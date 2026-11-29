@@ -1,0 +1,60 @@
+// 📍 Տարածքներ (ղեկավար, Խանութներ ներդիր). թաղամաս → պատասխանատու մենեջեր։
+// Այդ թաղամասի նոր խանութների հայտերը գնում են նրան, և որոնման մեջ խանութները նրան են տեսնում որպես իրենց մենեջեր։
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { districts } from '@/lib/districts';
+import { useStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
+import { colors } from '@/lib/theme';
+import { Card, Chips, styles } from '@/lib/ui';
+
+export function Territories({ firmId }: { firmId: string }) {
+  const { employees, links, shops, reload } = useStore();
+  const [open, setOpen] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const managers = employees.filter((e) => e.firmId === firmId && e.role === 'manager' && e.active !== false);
+  const shopCount = (d: string) => links.filter((l) => l.firmId === firmId && l.status === 'active' && shops.find((s) => s.id === l.shopId)?.district === d).length;
+  const owner = (d: string) => managers.find((m) => (m.districts ?? []).includes(d));
+  // լռելյայն՝ միայն այն թաղամասերը, որտեղ կան խանութներ կամ մենեջեր
+  const list = all ? districts : districts.filter((d) => shopCount(d) > 0 || owner(d));
+
+  return (
+    <Card style={{ gap: 8 }}>
+      <Text style={styles.strong}>📍 Տարածքներ</Text>
+      <Text style={styles.muted}>Ով է պատասխանատու թաղամասի համար։ Նոր խանութների հայտերը գնում են այդ մենեջերին։</Text>
+      {!managers.length ? <Text style={styles.muted}>Դեռ մենեջեր չկա (Աշխատողներ ներդիր → Նոր աշխատող)</Text> : null}
+      {managers.length
+        ? list.map((d) => (
+            <View key={d} style={{ gap: 6, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border }}>
+              <Pressable accessibilityRole="button" onPress={() => setOpen(open === d ? null : d)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={[styles.body, { flex: 1 }]}>
+                  {d} <Text style={styles.muted}>· {shopCount(d)} խանութ</Text>
+                </Text>
+                <Text style={{ color: owner(d) ? colors.primary : colors.warnText, fontWeight: '600' }}>{owner(d)?.name ?? 'Նշանակել'} ▾</Text>
+              </Pressable>
+              {open === d ? (
+                <Chips
+                  options={[...managers.map((m) => ({ value: m.id, label: m.name })), { value: '__none', label: 'Ոչ մեկը' }]}
+                  value={owner(d)?.id ?? '__none'}
+                  onChange={async (v) => {
+                    const { error } = await supabase.rpc('set_district_manager', { p_district: d, p_manager: v === '__none' ? null : v });
+                    setMsg(error?.message ?? null);
+                    setOpen(null);
+                    reload();
+                  }}
+                />
+              ) : null}
+            </View>
+          ))
+        : null}
+      {managers.length ? (
+        <Pressable accessibilityRole="button" onPress={() => setAll(!all)} hitSlop={8}>
+          <Text style={{ color: colors.primary, fontWeight: '600' }}>{all ? 'Ցույց տալ միայն իմ թաղամասերը' : '+ Բոլոր թաղամասերը'}</Text>
+        </Pressable>
+      ) : null}
+      {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
+    </Card>
+  );
+}

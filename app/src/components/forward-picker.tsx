@@ -2,7 +2,7 @@
 // · կանաչ = այսօր սեղմել է «Գործի եմ»
 // · քանի բաց պատվեր ունի, որ խանութներն են (սեղմելով)
 // · ⭐ = խանութի գծի վարորդը / լռելյայնը
-// · ներքևում՝ իմ խմբի ներքին աշխատողները
+// · ներքևում՝ ֆիրմայի ներքին աշխատողները՝ ըստ բաժնի
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -29,7 +29,7 @@ export function ForwardPicker({ order }: { order: Order }) {
 
   const candidates = forwardCandidates(order);
   const suggested = new Set(candidates.filter((c) => c.suggested).map((c) => c.employee.id));
-  const staff = candidates.filter((c) => c.employee.role !== 'driver');
+  const staff = candidates.filter((c) => c.employee.role !== 'driver').sort((a, b) => (a.employee.department ?? '').localeCompare(b.employee.department ?? '', 'hy'));
   const shopName = shops.find((s) => s.id === order.shopId)?.name ?? '';
   const drivers = [...(loads ?? [])].sort(
     (a, b) => Number(suggested.has(b.driver_id)) - Number(suggested.has(a.driver_id)) || Number(b.checked_in) - Number(a.checked_in) || a.open_orders - b.open_orders,
@@ -103,6 +103,7 @@ export function ForwardPicker({ order }: { order: Order }) {
                 <Text style={[styles.strong, { flex: 1 }]}>
                   {s ? '⭐ ' : ''}
                   {e.name}
+                  {e.department ? <Text style={styles.muted}> · {e.department}</Text> : null}
                 </Text>
                 <Text style={styles.muted}>{e.department ?? 'աշխատող'}</Text>
               </Pressable>

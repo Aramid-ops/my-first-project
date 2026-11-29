@@ -33,6 +33,8 @@ export interface Data {
   perms: Perm[];
   /** Կատեգորիաների ցանկը (կառավարում է հարթակը) */
   categories: string[];
+  /** Իմ ֆիրմայի բաժինները (աշխատողի համար) */
+  departments: string[];
   /** Խանութի անհատական գները՝ ըստ ապրանքի */
   prices: Record<string, number>;
 }

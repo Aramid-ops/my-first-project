@@ -561,5 +561,26 @@ do $$ begin assert (select category from products where name = 'Թեստ պտո�
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- 39. Բաժիններ՝ միավորված, տարածքներ՝ մեկ մենեջեր
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+select invite_employee('Թեստ Պահեստապետ', 'staff', ' պահեստ ');
+select invite_employee('Թեստ Պահեստապետ 2', 'staff', 'ՊԱՀԵՍՏ');
+do $$ begin
+  assert (select count(distinct department) from employees where name like 'Թեստ Պահեստապետ%') = 1, 'պետք է լիներ մեկ բաժին';
+  assert (select count(*) from departments where lower(name) = 'պահեստ') = 1, 'ցանկում՝ մեկ անգամ';
+end $$;
+select rename_department((select department from employees where name = 'Թեստ Պահեստապետ'), 'Պահեստ և առաքում');
+do $$ begin assert (select department from employees where name = 'Թեստ Պահեստապետ 2') = 'Պահեստ և առաքում', 'անվանափոխումը պետք է անցներ աշխատողներին'; end $$;
+select set_district_manager('Ավան', '20000000-0000-0000-0000-000000000001');
+do $$ begin assert (select 'Ավան' = any(districts) from employees where id = '20000000-0000-0000-0000-000000000001'), 'Ավանը՝ Կարենին'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (մենեջեր)
+do $$ begin
+  begin perform set_district_manager('Ավան', null); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

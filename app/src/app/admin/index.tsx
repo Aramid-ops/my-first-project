@@ -6,6 +6,8 @@ import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-nati
 
 import { formatAmd, normalizePhone, toISODate } from '@/lib/rules';
 import { ChatButton, PlatformLink } from '@/components/chat-button';
+import { DepartmentsEditor } from '@/components/departments-editor';
+import { Territories } from '@/components/territories';
 import { InviteButton } from '@/components/invite-button';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
@@ -21,8 +23,8 @@ import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 
 export default function Admin() {
-  const { session, employees, firms, shops, links, lines, teams, orders, issues, debts, payments, setLineDriver, setLineCutoff, toggleTeamMember, setLinkManager, setLinkLine, inviteEmployee, setLinkTerms, updateFirm, signOut, reload } = useStore();
-  const [tab, setTab] = useState<'today' | 'lines' | 'teams' | 'shops' | 'people' | 'firm'>('today');
+  const { session, employees, firms, shops, links, lines, orders, issues, debts, payments, setLineDriver, setLineCutoff, setLinkManager, setLinkLine, inviteEmployee, setLinkTerms, updateFirm, signOut, reload, departments } = useStore();
+  const [tab, setTab] = useState<'today' | 'lines' | 'shops' | 'people' | 'firm'>('today');
   const [inv, setInv] = useState<{ name: string; role: 'manager' | 'staff' | 'driver'; department: string; phone: string }>({ name: '', role: 'driver', department: '', phone: '' });
   const [code, setCode] = useState<{ code: string; phone: string; name: string } | null>(null);
   const [drivers, setDrivers] = useState<{ driver_id: string; name: string; checked_in: boolean; open_orders: number }[]>([]);
@@ -37,7 +39,6 @@ export default function Admin() {
   const driverList = staff.filter((e) => e.role === 'driver');
   const managers = staff.filter((e) => e.role === 'manager');
   const firmLines = lines.filter((l) => l.firmId === me.firmId);
-  const firmTeams = teams.filter((t) => t.firmId === me.firmId);
   const firmLinks = links.filter((l) => l.firmId === me.firmId);
   const run = async (p: Promise<string | null>) => setError(await p);
   const roleName = (r: string, d?: string) => d ?? ({ manager: 'մենեջեր', driver: 'վարորդ', staff: 'աշխատող', admin: 'ղեկավար' } as Record<string, string>)[r];
@@ -76,7 +77,6 @@ export default function Admin() {
           options={[
             { value: 'today', label: 'Այսօր' },
             { value: 'lines', label: 'Գծեր' },
-            { value: 'teams', label: 'Խմբեր' },
             { value: 'shops', label: 'Խանութներ' },
             { value: 'people', label: 'Աշխատողներ' },
             { value: 'firm', label: 'Ֆիրմա' },
@@ -149,7 +149,16 @@ export default function Admin() {
                 value={inv.role}
                 onChange={(v) => setInv({ ...inv, role: v as typeof inv.role })}
               />
-              {inv.role === 'staff' ? <Field label="Բաժին (օր.՝ Պահեստ, Հաշվապահություն)" value={inv.department} onChangeText={(v) => setInv({ ...inv, department: v })} /> : null}
+              {inv.role === 'staff' ? (
+                departments.length ? (
+                  <>
+                    <Text style={styles.muted}>Բաժին</Text>
+                    <Chips options={[...departments.map((d) => ({ value: d, label: d })), { value: '', label: 'Առանց բաժնի' }]} value={inv.department} onChange={(v) => setInv({ ...inv, department: v })} />
+                  </>
+                ) : (
+                  <Field label="Բաժին (օր.՝ Պահեստ, Հաշվապահություն)" value={inv.department} onChangeText={(v) => setInv({ ...inv, department: v })} />
+                )
+              ) : null}
               <Field label="Հեռախոս" value={inv.phone} onChangeText={(v) => setInv({ ...inv, phone: v })} keyboardType="phone-pad" />
               <Button
                 label="Ստանալ հրավերի կոդ"
@@ -169,6 +178,7 @@ export default function Admin() {
                 </View>
               ) : null}
             </Card>
+            <DepartmentsEditor firmId={me.firmId} />
             {[me, ...staff].map((e) => (
               <View key={e.id} style={[styles.card, { gap: 6 }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -223,43 +233,9 @@ export default function Admin() {
           </>
         ) : null}
 
-        {tab === 'teams'
-          ? firmTeams.map((t) => (
-              <View key={t.id} style={[styles.card, { gap: 8 }]}>
-                <Text style={styles.strong}>{t.name}</Text>
-                <Text style={styles.muted}>Սեղմեք՝ ավելացնելու կամ հանելու համար</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {staff.map((e) => {
-                    const on = t.memberIds.includes(e.id);
-                    return (
-                      <Pressable
-                        key={e.id}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: on }}
-                        onPress={() => run(toggleTeamMember(t.id, e.id))}
-                        style={{
-                          minHeight: 40,
-                          paddingHorizontal: 12,
-                          borderRadius: 999,
-                          justifyContent: 'center',
-                          backgroundColor: on ? colors.primary : colors.card,
-                          borderWidth: 1,
-                          borderColor: on ? colors.primary : colors.borderStrong,
-                        }}>
-                        <Text style={{ color: on ? '#FFFFFF' : colors.text }}>
-                          {on ? '✓ ' : ''}
-                          {e.name} · {roleName(e.role, e.department)}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ))
-          : null}
-
         {tab === 'shops' ? <Button kind="dark" label="🏪 Բոլոր խանութները (նոր հաճախորդներ)" onPress={() => router.push('/firm/shops')} /> : null}
         {tab === 'shops' ? <Button kind="outline" label="🟢 Live շուկա" onPress={() => router.push('/market')} /> : null}
+        {tab === 'shops' ? <Territories firmId={me.firmId} /> : null}
         {tab === 'shops'
           ? // Խանութները՝ ըստ թաղամասերի. սեղմելով՝ խանութի քարտ (ամփոփում, պայմաններ, պատվերներ)
             [...new Set(firmLinks.map((l) => shops.find((x) => x.id === l.shopId)?.district || 'Առանց թաղամասի'))].sort().map((dist) => {

@@ -26,6 +26,7 @@ export const emptyData: Data = {
   prices: {},
   perms: [],
   categories: defaultCategories,
+  departments: [],
 };
 
 const cacheKey = (uid: string) => `snapshot:${uid}`;
@@ -113,7 +114,11 @@ export async function loadData(uid: string): Promise<Data | null> {
   };
 
   // Աշխատողի համար՝ իր թույլտվությունները (կոճակները ցույց տալու համար. բազան էլ է ստուգում)
-  if (session.kind === 'employee') data.perms = ((await supabase.rpc('my_permissions')).data ?? []) as Data['perms'];
+  if (session.kind === 'employee') {
+    const [pm, dp2] = await Promise.all([supabase.rpc('my_permissions'), supabase.from('departments').select('name').order('name')]);
+    data.perms = (pm.data ?? []) as Data['perms'];
+    data.departments = ((dp2.data ?? []) as { name: string }[]).map((d) => d.name);
+  }
 
   // Խանութի համար՝ իր գները և պահված ցուցակները
   if (session.kind === 'shop') {

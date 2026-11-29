@@ -47,11 +47,11 @@ export function orderActions(c: ActionCtx): OrderActions {
     forwardCandidates: (order) => {
       const me = c.me;
       if (!me) return [];
-      const ids = new Set(c.teams.filter((t) => t.memberIds.includes(me.id)).flatMap((t) => t.memberIds));
       const link = c.links.find((x) => x.shopId === order.shopId && x.firmId === order.firmId);
       const suggested = new Set([lineOf(link?.lineId)?.driverId, me.defaultForwardToId].filter(Boolean) as string[]);
       return c.employees
-        .filter((x) => x.id !== me.id && x.firmId === me.firmId && (x.role === 'staff' || x.role === 'driver') && (ids.has(x.id) || suggested.has(x.id)))
+        // ֆիրմայի բոլոր ներքին աշխատողներն ու վարորդները; գծի վարորդը՝ առաջինը
+        .filter((x) => x.id !== me.id && x.firmId === me.firmId && x.active !== false && (x.role === 'staff' || x.role === 'driver'))
         .map((x) => ({ employee: x, suggested: suggested.has(x.id) }))
         .sort((a, b) => Number(b.suggested) - Number(a.suggested));
     },
