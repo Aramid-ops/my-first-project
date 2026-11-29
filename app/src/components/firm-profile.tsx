@@ -1,4 +1,4 @@
-// Ֆիրմայի պրոֆիլ (ղեկավար). ինչ ենք մատակարարում (կատեգորիաներ), որտեղ ենք առաքում (տարածք), հասցե, կոնտակտ։
+// Ֆիրմայի պրոֆիլ (ղեկավար). ինչ ենք մատակարարում (կատեգորիաներ), որտեղ ենք առաքում ([Երևան] / [Մարզեր]), գրասենյակի հասցե, կոնտակտ։
 // Կատեգորիաները և տարածքը համակարգը «հասկանում է». որոնում, «Մոտիկից», «Ով է գնում», «Փնտրում եմ մատակարար» ծանուցումներ
 import { useState } from 'react';
 import { Text } from 'react-native';
@@ -23,6 +23,9 @@ export function FirmProfile({ firm }: { firm: Firm }) {
   });
   const [f, setF] = useState(init);
   const [msg, setMsg] = useState<string | null>(null);
+  const [areaTab, setAreaTab] = useState<'yvn' | 'reg'>((firm.serviceAreas ?? []).some((a) => regions.includes(a)) && !(firm.serviceAreas ?? []).some((a) => a === ALL_YEREVAN || districts.includes(a)) ? 'reg' : 'yvn');
+  const [placeTab, setPlaceTab] = useState<'yvn' | 'reg'>(firm.district && regions.includes(firm.district) ? 'reg' : 'yvn');
+  const [editPlace, setEditPlace] = useState(false);
   // Ապրանքներից առաջարկվող կատեգորիաները
   const fromProducts = [...new Set(products.filter((p) => p.firmId === firm.id && p.category && p.category !== 'Այլ').map((p) => p.category!))];
   const suggest = fromProducts.filter((c) => !f.categories.includes(c));
@@ -39,14 +42,37 @@ export function FirmProfile({ firm }: { firm: Firm }) {
       <MultiChips options={[...new Set([...categories.filter((c) => c !== 'Այլ'), ...f.categories])]} value={f.categories} onChange={(v) => set({ categories: v })} />
 
       <Text style={[styles.strong, { marginTop: 8 }]}>Որտեղ ենք առաքում</Text>
-      <MultiChips options={[ALL_YEREVAN]} value={f.areas} onChange={(v) => set({ areas: v })} />
-      {!f.areas.includes(ALL_YEREVAN) ? <MultiChips options={districts} value={f.areas} onChange={(v) => set({ areas: v })} /> : null}
-      <Text style={styles.muted}>Մարզեր</Text>
-      <MultiChips options={regions} value={f.areas} onChange={(v) => set({ areas: v })} />
+      <Chips options={[{ value: 'yvn', label: 'Երևան' }, { value: 'reg', label: 'Մարզեր' }]} value={areaTab} onChange={setAreaTab} />
+      {areaTab === 'yvn' ? (
+        <>
+          <MultiChips options={[ALL_YEREVAN]} value={f.areas} onChange={(v) => set({ areas: v })} />
+          {!f.areas.includes(ALL_YEREVAN) ? <MultiChips options={districts} value={f.areas} onChange={(v) => set({ areas: v })} /> : null}
+        </>
+      ) : (
+        <MultiChips options={regions} value={f.areas} onChange={(v) => set({ areas: v })} />
+      )}
+      <Text style={styles.muted}>Ընտրված՝ {f.areas.length ? f.areas.join(', ') : 'դեռ ոչինչ'}</Text>
 
-      <Text style={[styles.strong, { marginTop: 8 }]}>Հասցե (պահեստ / գրասենյակ)</Text>
-      <Chips options={[...districts, ...regions].map((d) => ({ value: d, label: d }))} value={f.district} onChange={(v) => set({ district: v })} />
-      <Field label="Փողոց, շենք (միայն ցույց տալու համար)" value={f.street} onChangeText={(v) => set({ street: v })} autoComplete="off" />
+      <Text style={[styles.strong, { marginTop: 8 }]}>Գրասենյակի հասցե</Text>
+      <Text style={styles.muted}>Ցույց է տրվում խանութներին։ Պահեստի տեղը (հեռավորության համար)՝ ներքևում «📍 Պահեստ»։</Text>
+      {f.district && !editPlace ? (
+        <Text style={styles.body}>
+          📍 {f.district}{' '}
+          <Text style={{ color: colors.primary, fontWeight: '600' }} onPress={() => setEditPlace(true)}>
+            · փոխել
+          </Text>
+        </Text>
+      ) : (
+        <>
+          <Chips options={[{ value: 'yvn', label: 'Երևան' }, { value: 'reg', label: 'Մարզ' }]} value={placeTab} onChange={setPlaceTab} />
+          <Chips
+            options={(placeTab === 'yvn' ? districts : regions).map((d) => ({ value: d, label: d }))}
+            value={f.district}
+            onChange={(v) => { set({ district: v }); setEditPlace(false); }}
+          />
+        </>
+      )}
+      <Field label="Փողոց, շենք" value={f.street} onChangeText={(v) => set({ street: v })} autoComplete="off" />
 
       <Field label="Մեր մասին (ըստ ցանկության, օր.՝ ընտանեկան ֆերմա, 15 տարի)" value={f.description} onChangeText={(v) => set({ description: v })} autoComplete="off" />
       <Field label="Հեռախոս" value={f.phone} onChangeText={(v) => set({ phone: v })} keyboardType="phone-pad" />

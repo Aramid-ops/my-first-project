@@ -187,12 +187,13 @@ export default function SignUp() {
                 <Text style={styles.muted}>Եթե ցուցակում չկա, պարզապես շարունակեք. կստեղծվի նոր ֆիրմա «{f.firm_name.trim()}» անունով</Text>
               </View>
             ) : null}
-            {kind === 'firm' || !f.firm_id ? <Field label="Կատեգորիա (օր.՝ Կաթնամթերք)" value={f.category} onChangeText={set('category')} /> : null}
+            {/* Ֆիրմայի կատեգորիաները, պահեստը, առաքման տարածքը՝ գրանցվելուց հետո «Ֆիրմա» ներդիրում */}
+            {kind === 'manager' && !f.firm_id ? <Field label="Կատեգորիա (օր.՝ Կաթնամթերք)" value={f.category} onChangeText={set('category')} /> : null}
             {kind === 'firm' ? (
               <>
                 <Field label="Իրավաբանական անվանում՝ միայն եթե տարբեր է (օր.՝ «Աթենք» ՍՊԸ)" value={f.legal_name} onChangeText={set('legal_name')} />
                 <Field label="ՀՎՀՀ" value={f.tax_id} onChangeText={(v) => set('tax_id')(v.replace(/\D/g, '').slice(0, 8))} keyboardType="number-pad" />
-                <Field label="Պահեստի հասցե" value={f.address} onChangeText={set('address')} />
+                <Text style={styles.muted}>Պահեստը, առաքման տարածքը և ապրանքների կատեգորիաները կնշեք գրանցվելուց հետո՝ «Ֆիրմա» ներդիրում։</Text>
               </>
             ) : null}
           </Card>

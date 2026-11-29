@@ -11,6 +11,8 @@ export interface Firm {
   category: string;
   /** Ֆիրմայի բազա (պահեստ)՝ կանգառները մոտիկից հեռու շարելու համար */
   baseLat?: number;
+  /** Պահեստի հասցեն (տեքստ) */
+  baseAddress?: string;
   baseLng?: number;
   /** Վճարովի «առաջարկվող» տեղը՝ մինչև այս օրը */
   featuredUntil?: string;

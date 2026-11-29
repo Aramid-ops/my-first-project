@@ -25,6 +25,7 @@ export const mapFirm = (r: any): Firm => ({
   logoUrl: r.logo_url ?? undefined,
   color: colorFor(r.id),
   baseLat: r.base_lat ?? undefined,
+  baseAddress: r.base_address ?? undefined,
   baseLng: r.base_lng ?? undefined,
   featuredUntil: r.featured_until ?? undefined,
   minOrderAmount: num(r.min_order_amount),

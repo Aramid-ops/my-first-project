@@ -12,6 +12,7 @@ import { colors } from '@/lib/theme';
 import { linePrice, lineQty, shopStatusLabel, type Order, type Perm } from '@/lib/types';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
 
+const dayShort: Record<number, string> = { 1: 'երկ', 2: 'երք', 3: 'չրք', 4: 'հնգ', 5: 'ուրբ', 6: 'շբթ', 7: 'կիր' };
 const orderTotal = (o: Order) => o.items.reduce((s, i) => s + lineQty(i) * linePrice(i), 0);
 
 export default function FirmShopCard() {
@@ -46,6 +47,9 @@ export default function FirmShopCard() {
   const d = discount ?? String(link.discountPct ?? 0);
   const lim = limit ?? (link.creditLimit != null ? String(link.creditLimit) : '');
   const pd = days ?? (link.paymentDays != null ? String(link.paymentDays) : '');
+  const changed = d !== String(link.discountPct ?? 0) || lim !== (link.creditLimit != null ? String(link.creditLimit) : '') || pd !== (link.paymentDays != null ? String(link.paymentDays) : '');
+  const summary = `Զեղչ ${link.discountPct ?? 0}% · սահմանաչափ ${link.creditLimit != null ? formatAmd(link.creditLimit) : 'չկա'} · վճարում՝ ${link.paymentDays != null ? `առաքումից ${link.paymentDays} օրում` : 'ժամկետ չկա'}`;
+  const curLine = lines.find((x) => x.id === link.lineId);
 
   return (
     <Screen>
@@ -92,9 +96,11 @@ export default function FirmShopCard() {
             </View>
           </View>
           <Field label="Վճարման ժամկետ՝ առաքումից քանի օր հետո" value={pd} onChangeText={(v) => setDays(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="Չկա (օր.՝ 7)" />
+          {/* «Պահել»՝ միայն երբ ինչ-որ բան փոխվել է; այլապես՝ ամփոփում */}
+          {changed ? (
           <Button
             label="Պահել պայմանները"
-            disabled={(discount === null && limit === null && days === null) || Number(d) > 100 || Number(pd) > 180}
+            disabled={Number(d) > 100 || Number(pd) > 180}
             onPress={async () => {
               await run(setLinkTerms(id, me.firmId, Number(d) || 0, lim ? Number(lim) : null, pd ? Number(pd) : null));
               setDiscount(null);
@@ -102,25 +108,33 @@ export default function FirmShopCard() {
               setDays(null);
             }}
           />
+          ) : (
+            <Text style={{ color: colors.primary }}>✓ {summary}</Text>
+          )}
           </>
           ) : (
-            <Text style={styles.body}>
-              Զեղչ՝ {link.discountPct ?? 0}% · սահմանաչափ՝ {link.creditLimit != null ? formatAmd(link.creditLimit) : 'չկա'} · վճարում՝ {link.paymentDays != null ? `${link.paymentDays} օրում` : 'ժամկետ չկա'}
-            </Text>
+            <Text style={styles.body}>{summary}</Text>
           )}
           {can('lines') || can('shop_terms') ? (
           <>
-          <Text style={styles.muted}>Գիծ (առաքման օրեր)</Text>
+          <Text style={[styles.muted, { marginTop: 6 }]}>Գիծ · պահվում է սեղմելիս</Text>
           <Chips
-            options={[{ value: 'none', label: 'Առանց գծի' }, ...lines.filter((x) => x.firmId === me.firmId).map((x) => ({ value: x.id, label: x.name }))]}
+            options={[{ value: 'none', label: 'Գիծ չկա (առաքում՝ ցանկացած օր)' }, ...lines.filter((x) => x.firmId === me.firmId).map((x) => ({ value: x.id, label: x.name }))]}
             value={link.lineId ?? 'none'}
             onChange={(v) => run(setLinkLine(id, me.firmId, v === 'none' ? null : v))}
           />
+          {curLine ? (
+            <Text style={{ color: colors.primary }}>
+              ✓ {curLine.name} · {curLine.deliveryDays.length ? curLine.deliveryDays.map((x) => dayShort[x]).join(', ') : 'ամեն օր'}
+              {curLine.driverId ? ` · վարորդ՝ ${employees.find((e) => e.id === curLine.driverId)?.name ?? ''}` : ''}
+              {curLine.orderCutoff ? ` · պատվիրել նախորդ օրը մինչև ${curLine.orderCutoff}` : ''}
+            </Text>
+          ) : null}
           </>
           ) : null}
           {isAdmin && employees.some((e) => e.firmId === me.firmId && e.role === 'manager') ? (
             <>
-              <Text style={styles.muted}>Մենեջեր</Text>
+              <Text style={[styles.muted, { marginTop: 6 }]}>Մենեջեր · պահվում է սեղմելիս</Text>
               <Chips
                 options={employees.filter((e) => e.firmId === me.firmId && e.role === 'manager').map((m) => ({ value: m.id, label: m.name }))}
                 value={link.managerId}

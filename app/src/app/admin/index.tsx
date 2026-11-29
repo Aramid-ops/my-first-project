@@ -8,11 +8,11 @@ import { formatAmd, normalizePhone, toISODate } from '@/lib/rules';
 import { ChatButton, PlatformLink } from '@/components/chat-button';
 import { DepartmentsEditor } from '@/components/departments-editor';
 import { Territories } from '@/components/territories';
+import { WarehouseLocation } from '@/components/warehouse-location';
 import { InviteButton } from '@/components/invite-button';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
-import { currentPoint } from '@/lib/geo';
 import { pickAndUpload } from '@/lib/media';
 import { LinesEditor, LinesExplainer } from '@/components/lines-editor';
 import { ActivationCard } from '@/components/activation-card';
@@ -88,6 +88,13 @@ export default function Admin() {
       {error ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>{error}</Text> : null}
 
       <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+        {/* Հիշեցում. պահեստի տեղը (հեռավորության համար) */}
+        {tab === 'today' && firm.baseLat == null ? (
+          <Pressable accessibilityRole="button" onPress={() => setTab('firm')} style={[styles.card, { backgroundColor: '#FBF3EC', borderColor: '#FBF3EC' }]}>
+            <Text style={[styles.strong, { color: colors.warnText }]}>📍 Նշեք պահեստի տեղը</Text>
+            <Text style={styles.body}>որ խանութները տեսնեն՝ որքան մոտ եք · «Ֆիրմա» ներդիր →</Text>
+          </Pressable>
+        ) : null}
         {tab === 'today' ? (
           (() => {
             const today = toISODate(new Date());
@@ -207,20 +214,7 @@ export default function Admin() {
             </View>
             {/* Խանութները սա տեսնում են «Բոլոր մատակարարները» էջում */}
             <FirmProfile firm={firm} />
-            {/* Պահեստի տեղը՝ «մոտիկից» դասավորման և վարորդների երթուղու համար */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={[styles.body, { flex: 1 }]}>{firm.baseLat != null ? '📍 Պահեստի տեղը նշված է ✓' : '📍 Պահեստի տեղը նշված չէ'}</Text>
-              <Button
-                kind="outline"
-                label={firm.baseLat != null ? 'Թարմացնել' : 'Նշել'}
-                onPress={async () => {
-                  const p = await currentPoint();
-                  if (!p) return setError('Չհաջողվեց որոշել տեղը. թույլ տվեք տեղորոշումը');
-                  run(updateFirm({ base_lat: p.lat, base_lng: p.lng }));
-                }}
-              />
-            </View>
-            <Text style={styles.muted}>Սեղմեք, երբ գտնվում եք պահեստում։</Text>
+            <WarehouseLocation firm={firm} />
             <Button kind="dark" label="Ապրանքներ →" onPress={() => router.push('/firm/products')} />
             <Button kind="outline" label="📦 Պահեստ →" onPress={() => router.push('/firm/stock')} />
           </Card>

@@ -237,12 +237,17 @@ export default function FirmProducts() {
             <Field label="Փաթեթավորում (օր.՝ 1 բլոկ = 30 հատ)" value={draft.packNote} onChangeText={(v) => set({ packNote: v })} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <Field label="Նվազագույն քանակ" value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
+                <Field label="Նվազագույն պատվեր" value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
               </View>
               <View style={{ flex: 1 }}>
-                <Field label="Քայլ" value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
+                <Field label="Ավելանում է՝ քանի-քանի" value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
               </View>
             </View>
+            {num(draft.minQty) > 0 && num(draft.step) > 0 ? (
+              <Text style={styles.muted}>
+                Խանութը կպատվիրի՝ {[0, 1, 2].map((k) => +(num(draft.minQty) + k * num(draft.step)).toFixed(3)).join(', ')}… {draft.unit}
+              </Text>
+            ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={styles.body}>Կշռվող (իրական քաշը՝ առաքելիս)</Text>
               <Switch value={draft.weighed} onValueChange={(v) => set({ weighed: v })} />
