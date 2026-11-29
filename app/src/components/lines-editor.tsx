@@ -162,12 +162,17 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
               <View style={{ flex: 1 }}>
                 <Field label="Պատվերի վերջնաժամ (ժժ:րր)" value={t} onChangeText={(v) => setTimes({ ...times, [l.id]: toTime(v) })} keyboardType="number-pad" placeholder="Չկա" />
               </View>
-              <Button
-                label="Պահել"
-                disabled={t === (l.orderCutoff ?? '') || (t !== '' && !validTime(t))}
-                onPress={() => setLineCutoff(l.id, t || null)}
-              />
+              {/* «Պահել»՝ միայն երբ ժամը փոխվել է */}
+              {t !== (l.orderCutoff ?? '') ? <Button label="Պահել" disabled={t !== '' && !validTime(t)} onPress={() => setLineCutoff(l.id, t || null)} /> : null}
             </View>
+            <Text style={styles.muted}>
+              {t !== '' && !validTime(t)
+                ? 'Գրեք ժամը, օր.՝ 17:00 կամ 23:50'
+                : l.orderCutoff
+                  ? `✓ Խանութները պատվիրում են առաքումից նախորդ օրը՝ մինչև ${l.orderCutoff}`
+                  : '✓ Վերջնաժամ չկա՝ խանութները կարող են պատվիրել ցանկացած ժամի'}
+            </Text>
+            <Text style={styles.muted}>Օրերը և վարորդը պահվում են ինքնաբերաբար՝ սեղմելիս։</Text>
             {l.orderCutoff ? (
               <>
                 <Text style={styles.muted}>Հիշեցում խանութներին, որոնք դեռ չեն պատվիրել</Text>
