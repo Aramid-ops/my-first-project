@@ -18,7 +18,7 @@ body.light{--bg:#F6F3EE;--tx:#17201C;--mu:#7A817C;--card:#fff;--line:#E7E2D8}
 .sw{display:flex;gap:10px}.sw div{flex:1;text-align:center;padding:13px;border-radius:16px;font-weight:800}
 .no{background:rgba(255,255,255,.12)}.yes{background:#34D399;color:#0F1513}
 .dots{display:flex;justify-content:center;gap:6px;margin-top:12px}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}.dots i.on{width:18px;border-radius:9px;background:#fff}
-.chips{display:flex;gap:8px;padding:2px 18px 14px;flex-wrap:wrap}.chips span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px 18px 16px}.ti{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between}.ti .ic{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px}.ti b{font-size:15px;display:block;margin-top:8px}.ti span{font-size:12px;color:var(--mu)}.ti .w{color:#F59E0B;font-weight:700}
 .tl{padding:0 18px}.tl h2{font-size:16px;margin:4px 0 12px}
 .ev{display:flex;gap:12px;position:relative;padding-bottom:16px}
 .ev:not(:last-child):before{content:"";position:absolute;left:15px;top:32px;bottom:0;width:2px;background:var(--line)}
@@ -36,7 +36,12 @@ body.light{--bg:#F6F3EE;--tx:#17201C;--mu:#7A817C;--card:#fff;--line:#E7E2D8}
  <div class="items"><span>🥛 Կաթ ×24</span><span>🥚 Ձու ×60</span><span>🧀 Պանիր ×3</span><span>վերջին անգամ</span></div>
  <div class="sw"><div class="no">✏️ Փոխել</div><div class="yes">🔁 Կրկնել</div></div>
  <div class="dots"><i class="on"></i><i></i><i></i></div></div>
-<div class="chips"><span>🏭 Իմ մատակարարները</span><span>🧾 Պատվերներ</span><span>💳 Հաշիվներ</span><span>🟢 Live շուկա</span></div>
+<div class="tiles">
+ <div class="ti"><div class="ic" style="background:rgba(122,35,56,.18)">🏭</div><div><b>Իմ մատակարարները</b><span>5 մատակարար</span></div></div>
+ <div class="ti"><div class="ic" style="background:rgba(242,179,61,.2)">🧾</div><div><b>Պատվերներ</b><span>1 ճանապարհին</span></div></div>
+ <div class="ti"><div class="ic" style="background:rgba(245,158,11,.18)">💳</div><div><b>Հաշիվներ</b><span class="w">35 000 ֏ պարտք</span></div></div>
+ <div class="ti"><div class="ic" style="background:rgba(52,211,153,.18)">🟢</div><div><b>Live շուկա</b><span>3 նոր առաջարկ</span></div></div>
+</div>
 <div class="tl"><h2>Այսօր</h2>
  <div class="ev"><div class="ic" style="background:#F2B33D">🚚</div><div><b>Աթենքի պատվերը ճանապարհին է</b><span>Վահե · 15 ր-ից · 48 600 ֏</span></div></div>
  <div class="ev"><div class="ic" style="background:#2FB67E">✓</div><div><b>Կաթնամթերք ՍՊԸ-ն առաքեց</b><span>10:20 · 21 300 ֏</span></div></div>
