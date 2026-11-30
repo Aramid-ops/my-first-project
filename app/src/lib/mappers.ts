@@ -153,6 +153,8 @@ export const mapIssue = (r: any): Issue => ({
   note: r.note ?? undefined,
   photoUrl: r.photo_url ?? undefined,
   createdAt: r.created_at,
+  resolvedAt: r.resolved_at ?? undefined,
+  resolvedBy: r.resolved_by ?? undefined,
 });
 
 export const mapDebt = (r: any): Debt => ({

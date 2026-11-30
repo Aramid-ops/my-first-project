@@ -1,0 +1,33 @@
+// Բրաուզերային թեստ՝ SPEC §36 (մենեջերի նոր գլխավոր էջ. մեծ կոճակներ, բաժիններ, ներքևի ընտրացանկ, խնդիր → «Լուծված է», 👤 Ես)
+const { chromium } = require('playwright');
+const { execSync } = require('child_process');
+const fs = require('fs');
+const [S, SQ] = process.argv.slice(2);
+const BASE = 'http://localhost:8100/my-first-project';
+const sql = (q) => { fs.writeFileSync(S + '/q.sql', q); const out = execSync(`bash ${SQ} -f ${S}/q.sql`).toString(); if (!out.includes('HTTP 201')) throw new Error('SQL: ' + out); return out; };
+const ok = (name, cond) => { console.log(`${cond ? '✅' : '❌'} ${name}`); if (!cond) process.exitCode = 1; };
+const F = `(select id from firms where name = 'Թեստ Ֆիրմա')`;
+(async () => {
+  sql(`insert into order_issues (order_id, kind, qty, note) select id, 'broken', 3, 'Թեստ խնդիր' from orders where firm_id = ${F} and status = 'delivered' limit 1;`);
+  const b = await chromium.launch();
+  const m = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const errs = []; m.on('pageerror', (e) => errs.push(e.message));
+  await m.goto(BASE + '/'); await m.waitForTimeout(2500);
+  await m.getByLabel('Էլ. փոստ').fill('t-man@demo.matakarar.com');
+  await m.getByRole('textbox', { name: 'Գաղտնաբառ' }).fill('Test-12345x');
+  await m.getByText('Մուտք', { exact: true }).click();
+  await m.waitForURL((u) => !/my-first-project\/?$/.test(u.pathname), { timeout: 25000 }).catch(() => {}); await m.waitForTimeout(3000);
+  ok('երկու գլխավոր կոճակ', (await m.getByLabel('🧾 Նոր պատվերներ').count()) === 1 && (await m.getByLabel('➕ Պատվեր խանութի համար').count()) === 1);
+  ok('վերևում Չաթ / Դուրս գալ չկա', (await m.getByText('Դուրս գալ').count()) === 0);
+  ok('ներքևի ընտրացանկ', (await m.getByRole('tab', { name: 'Գլխավոր' }).count()) === 1 && (await m.getByRole('tab', { name: 'Ես' }).count()) === 1);
+  ok('Խնդիրներ բաժին', (await m.getByText(/⚠️ Խնդիրներ · 1/).count()) === 1);
+  await m.screenshot({ path: S + '/h-manager.png', fullPage: true });
+  await m.getByText('✓ Լուծված է').first().click(); await m.waitForTimeout(3000);
+  ok('խնդիրը լուծված է (բազայում)', sql(`select count(*) n from order_issues where note = 'Թեստ խնդիր' and resolved_at is not null`).includes('"n":1'));
+  await m.getByLabel('Խանութներ').first().click(); await m.waitForTimeout(800);
+  ok('ընտրացանկից՝ Իմ խանութները', (await m.getByText('🏪 Իմ խանութները').count()) >= 1);
+  await m.getByRole('tab', { name: 'Ես' }).click(); await m.waitForTimeout(1500);
+  ok('👤 Ես էջ՝ «Դուրս գալ»', (await m.getByText('Դուրս գալ').count()) === 1 && (await m.getByText('🔑 Կոդ').count()) === 1);
+  ok('JS սխալ չկա', errs.length === 0 || (console.log(errs), false));
+  await b.close();
+})().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

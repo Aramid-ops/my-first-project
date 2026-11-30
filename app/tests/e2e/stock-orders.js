@@ -32,7 +32,7 @@ const P = (n) => `(select id from products where name = '${n}' and firm_id = ${F
   const b = await chromium.launch();
   // 18. Excel ներմուծում՝ նախադիտումով
   const a = await login(b, 't-boss@demo.matakarar.com');
-  await a.goto(BASE + '/firm/products'); await a.waitForTimeout(2500);
+  await a.goto(BASE + '/firm/products'); await a.getByText(/Ներբեռնել նմուշը/).first().waitFor({ timeout: 15000 }).catch(() => {});
   ok('18. «📥 Ներբեռնել նմուշը» կա', (await a.getByText(/Ներբեռնել նմուշը/).count()) === 1);
   const [fc] = await Promise.all([a.waitForEvent('filechooser'), vis(a, '📊 Ներմուծել Excel-ից').click()]);
   await fc.setFiles(XLSX); await a.waitForTimeout(2500);
@@ -88,6 +88,7 @@ const P = (n) => `(select id from products where name = '${n}' and firm_id = ${F
        insert into order_items (order_id, product_id, qty, price) select o.id, ${P('Թեստ ձու')}, 30, 60 from o
        union all select o.id, ${P('Թեստ կաթ 1 լ')}, 6, 777 from o;`);
   const m = await login(b, 't-man@demo.matakarar.com');
+  await m.getByLabel('🧾 Նոր պատվերներ').click(); await m.waitForTimeout(800);
   await vis(m, /Փոխել քանակ \/ գին/).click(); await m.waitForTimeout(800);
   await m.getByLabel('Ուղարկվող քանակ').first().fill('20');
   await m.getByLabel('Գին այս պատվերի համար').first().fill('55');

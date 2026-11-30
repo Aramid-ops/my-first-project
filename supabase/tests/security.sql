@@ -582,5 +582,20 @@ end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- 40. Խնդիր → «Լուծված է» (միայն ֆիրմայի աշխատող)
+reset role;
+insert into order_issues (order_id, kind, qty) select id, 'broken', 2 from orders where firm_id = '10000000-0000-0000-0000-000000000001' limit 1;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- Կետ (խանութ)
+do $$ begin
+  begin perform resolve_issue((select id from order_issues where qty = 2 limit 1)); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+select resolve_issue((select id from order_issues where qty = 2 limit 1));
+do $$ begin assert (select resolved_at is not null from order_issues where qty = 2 limit 1), 'պետք է լուծված լիներ'; end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

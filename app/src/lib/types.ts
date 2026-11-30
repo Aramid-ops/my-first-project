@@ -161,6 +161,9 @@ export interface Issue {
   note?: string;
   photoUrl?: string;
   createdAt: string;
+  /** «✓ Լուծված է» (մատակարարը) */
+  resolvedAt?: string;
+  resolvedBy?: string;
 }
 
 export interface Debt {
