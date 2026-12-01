@@ -14,6 +14,10 @@
 - Կայք՝ https://aramid-ops.github.io/my-first-project/ · ադմին՝ `/platform`։
 - Ռեպո՝ https://github.com/Aramid-ops/my-first-project
 
+## GitHub
+- Dependabot (alerts, malware, security updates)՝ **միացված է** (2026-12-01)։
+- **Անել առաջինը**՝ GitHub Actions (`.github/workflows/ci.yml`). `tsc`, `npm test`, բազայի թեստերը (`supabase/tests/run-local.sh` Postgres service-ով) ամեն push-ի ժամանակ։
+
 ## Հաջորդ մեծ գործ՝ նոր դիզայն (որոշված է, դեռ չարված)
 **Ընտրված ոճը՝ «Դ»** (SPEC §37). նկարներ և HTML՝ `docs/design/`.
 `manager-*`, `shop-*`, `boss-*`, `acc-*` (հաշվապահ), `wh-*` (պահեստ), `drv-*` (վարորդ)՝ ամեն մեկը `-dark.png`, `-light.png`։
