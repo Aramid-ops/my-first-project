@@ -20,16 +20,22 @@ export default function Work() {
   useEffect(() => {
     const t = q.trim();
     if (t.length < 2) return;
+    let stale = false;
     const h = setTimeout(async () => {
-      const { data } = await supabase.rpc('work_search', { q: t });
+      const { data, error: e } = await supabase.rpc('work_search', { q: t });
+      if (stale) return; // ավելի նոր հարցում կա
       setRows((data ?? []) as Row[]);
+      setError(e ? e.message : null);
     }, 300);
-    return () => clearTimeout(h);
+    return () => {
+      stale = true;
+      clearTimeout(h);
+    };
   }, [q]);
   const open = async (r: Row) => {
     setBusy(true);
     setError(null);
-    const { data, error: e } = await supabase.rpc('work_open_chat', { p_kind: r.kind, p_id: r.id });
+    const { data, error: e } = await supabase.rpc('work_open_chat', { p_kind: r.kind, p_id: r.id, p_code: r.kind === 'person' ? r.code : null });
     setBusy(false);
     if (e) setError(e.message);
     else router.push(`/chat/${data}`);

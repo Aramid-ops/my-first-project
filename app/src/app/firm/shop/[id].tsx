@@ -132,11 +132,11 @@ export default function FirmShopCard() {
           ) : null}
           </>
           ) : null}
-          {isAdmin && employees.some((e) => e.firmId === me.firmId && e.role === 'manager') ? (
+          {isAdmin && employees.some((e) => e.firmId === me.firmId && e.role === 'manager' && !e.pending && e.active !== false) ? (
             <>
               <Text style={[styles.muted, { marginTop: 6 }]}>Մենեջեր · պահվում է սեղմելիս</Text>
               <Chips
-                options={employees.filter((e) => e.firmId === me.firmId && e.role === 'manager').map((m) => ({ value: m.id, label: m.name }))}
+                options={employees.filter((e) => e.firmId === me.firmId && e.role === 'manager' && !e.pending && e.active !== false).map((m) => ({ value: m.id, label: m.name }))}
                 value={link.managerId}
                 onChange={(v) => run(setLinkManager(id, me.firmId, v))}
               />

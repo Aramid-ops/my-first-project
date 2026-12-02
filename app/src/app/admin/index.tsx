@@ -38,7 +38,7 @@ export default function Admin() {
   if (session?.kind !== 'employee') return <Redirect href="/" />;
   const me = employees.find((e) => e.id === session.employeeId)!;
   const firm = firms.find((f) => f.id === me.firmId)!;
-  const staff = employees.filter((e) => e.firmId === me.firmId && e.id !== me.id);
+  const staff = employees.filter((e) => e.firmId === me.firmId && e.id !== me.id && !e.pending);
   const driverList = staff.filter((e) => e.role === 'driver');
   const managers = staff.filter((e) => e.role === 'manager');
   const firmLines = lines.filter((l) => l.firmId === me.firmId);

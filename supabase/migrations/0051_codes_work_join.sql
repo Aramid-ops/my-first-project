@@ -47,16 +47,26 @@ create trigger firms_code before insert on firms for each row execute function s
 create or replace function set_user_code() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into user_codes (user_id, code) values (new.id, gen_public_code('P')) on conflict (user_id) do nothing;
+  for i in 1..5 loop
+    begin
+      insert into user_codes (user_id, code) values (new.id, gen_public_code('P')) on conflict (user_id) do nothing;
+      exit;
+    exception when unique_violation then null;   -- միաժամանակ գրանցում՝ նույն կոդ, կրկին փորձ
+    end;
+  end loop;
   return new;
 end $$;
 drop trigger if exists on_auth_user_code on auth.users;
 create trigger on_auth_user_code after insert on auth.users for each row execute function set_user_code();
 
--- եղածներին՝ կոդեր
-update shops set code = gen_public_code('S') where code is null;
-update firms set code = gen_public_code('F') where code is null;
-insert into user_codes (user_id, code) select id, gen_public_code('P') from auth.users on conflict (user_id) do nothing;
+-- եղածներին՝ կոդեր (տող առ տող, որ ամեն կանչը տեսնի նախորդ կոդերը)
+do $$ declare r record; begin
+  for r in select id from shops where code is null loop update shops set code = gen_public_code('S') where id = r.id; end loop;
+  for r in select id from firms where code is null loop update firms set code = gen_public_code('F') where id = r.id; end loop;
+  for r in select id from auth.users u where not exists (select 1 from user_codes c where c.user_id = u.id) loop
+    insert into user_codes (user_id, code) values (r.id, gen_public_code('P'));
+  end loop;
+end $$;
 
 -- ───────────── 2. Խանութի տեսակ ─────────────
 alter table shops add column if not exists kind text;   -- Խանութ, Սրճարան, Ռեստորան, Սուպերմարկետ, Այլ
@@ -77,6 +87,9 @@ grant select on freelancers to authenticated;
 -- ───────────── 4. Մենեջերի միանալու հայտ, 48 ժամ հրավեր ─────────────
 alter table employees add column if not exists pending boolean not null default false;   -- սպասում է ղեկավարի հաստատմանը
 alter table employees add column if not exists invite_expires_at timestamptz;
+-- սեփական տողը (նաև սպասող հայտը) միշտ տեսանելի է իրեն
+drop policy if exists employees_own on employees;
+create policy employees_own on employees for select to authenticated using (user_id = auth.uid());
 -- եղած (դեռ չօգտագործված) կոդերը՝ 48 ժամ այսօրվանից
 update employees set invite_expires_at = now() + interval '48 hours' where invite_code is not null and invite_expires_at is null;
 
@@ -116,6 +129,7 @@ begin
     phone = coalesce(phone, (select phone from driver_profiles where user_id = auth.uid()), (select phone from freelancers where user_id = auth.uid()))
     where id = e.id;
   delete from freelancers where user_id = auth.uid();
+  delete from employees where user_id = auth.uid() and pending;   -- այլ ֆիրմայի սպասող հայտը
   select name into fname from firms where id = e.firm_id;
   return fname;
 end $$;
@@ -181,9 +195,17 @@ begin
     update employees set user_id = new.id, invite_code = null, invite_expires_at = null,
       name = coalesce(nullif(m->>'name', ''), name), phone = coalesce(phone, m->>'phone')
       where invite_code = m->>'code' and user_id is null and (invite_expires_at is null or invite_expires_at > now());
+    if not found then raise exception 'Հրավերի կոդը սխալ է կամ ժամկետն անցել է (48 ժամ)'; end if;
   end if;
   return new;
 end $$;
+
+-- Գրանցումից առաջ՝ կոդը գործո՞ւմ է (միայն այո/ոչ)
+create or replace function check_invite_code(p_code text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from employees where invite_code = trim(p_code) and user_id is null and (invite_expires_at is null or invite_expires_at > now()))
+$$;
+grant execute on function check_invite_code(text) to anon, authenticated;
 
 -- Ղեկավարը հաստատում / մերժում է մենեջերի հայտը
 create or replace function answer_join_request(p_employee uuid, p_accept boolean) returns void
@@ -194,6 +216,10 @@ begin
   select * into e from employees where id = p_employee and pending;
   if e.id is null then raise exception 'Հայտը չի գտնվել'; end if;
   if not is_firm_admin(e.firm_id) then raise exception 'Միայն ղեկավարը'; end if;
+  if p_accept and exists (select 1 from employees where user_id = e.user_id and active) then
+    delete from employees where id = e.id;
+    raise exception 'Այս մարդն արդեն այլ ֆիրմայի աշխատող է. հայտը հանվեց';
+  end if;
   if p_accept then
     update employees set pending = false, active = true where id = e.id;
   else
@@ -214,10 +240,18 @@ $$;
 grant execute on function my_join_request() to authenticated;
 
 -- ───────────── 5. «Աշխատանք». որոնում և չաթ ─────────────
+-- Մարդու որոնումներ (կոդով)՝ սահմանափակ (ժամում 30), որ կոդերը հնարավոր չլինի «թերթել»
+create table if not exists person_lookups (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  at timestamptz not null default now()
+);
+create index if not exists person_lookups_user_at on person_lookups (user_id, at);
+alter table person_lookups enable row level security;   -- միայն ֆունկցիաներից
 -- Խանութ/ֆիրմա՝ անունով կամ կոդով; մարդ՝ միայն ճշգրիտ P- կոդով
 create or replace function work_search(q text)
 returns table (kind text, id uuid, name text, subtitle text, code text)
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql volatile security definer set search_path = public as $$
 #variable_conflict use_column
 declare
   t text := trim(coalesce(q, ''));
@@ -225,6 +259,10 @@ declare
 begin
   if auth.uid() is null or length(t) < 2 then return; end if;
   if upper(t) ~ '^P-\d{5}$' then
+    if (select count(*) from person_lookups pl where pl.user_id = auth.uid() and pl.at > now() - interval '1 hour') >= 30 then
+      raise exception 'Չափից շատ որոնումներ. փորձեք մեկ ժամից';
+    end if;
+    insert into person_lookups (user_id) values (auth.uid());
     select uc.user_id into u from user_codes uc where uc.code = upper(t);
     if u is null or u = auth.uid() then return; end if;
     return query select 'person'::text, u,
@@ -268,7 +306,7 @@ create policy work_contacts_read on work_contacts for select to authenticated us
 grant select on work_contacts to authenticated;
 
 -- Բացում է չաթը գտնված խանութի (առաջին անդամ), ֆիրմայի (ղեկավար) կամ մարդու հետ
-create or replace function work_open_chat(p_kind text, p_id uuid) returns uuid
+create or replace function work_open_chat(p_kind text, p_id uuid, p_code text default null) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
   u uuid;
@@ -281,15 +319,18 @@ begin
     select e.user_id, f.name || ' · ղեկավար' into u, nm from employees e join firms f on f.id = e.firm_id
       where e.firm_id = p_id and e.role = 'admin' and e.active and e.user_id is not null limit 1;
   elsif p_kind = 'person' then
-    u := p_id;
-    select name || ' · ' || subtitle into nm from work_search((select code from user_codes where user_id = p_id));
+    -- մարդուն՝ միայն իր կոդով (ոչ թե id-ով)
+    select uc.user_id into u from user_codes uc where uc.code = upper(trim(coalesce(p_code, '')));
+    if u is not null then
+      select ws.name || ' · ' || ws.subtitle into nm from work_search(upper(trim(p_code))) ws limit 1;
+    end if;
   end if;
   if u is null then raise exception 'Չի գտնվել'; end if;
   if u = auth.uid() then raise exception 'Չի կարելի գրել ինքներդ ձեզ'; end if;
   insert into work_contacts (a, b, b_name) values (auth.uid(), u, nm) on conflict (a, b) do update set b_name = excluded.b_name;
   return open_chat(u);
 end $$;
-grant execute on function work_open_chat(text, uuid) to authenticated;
+grant execute on function work_open_chat(text, uuid, text) to authenticated;
 
 create or replace function can_chat(other uuid) returns boolean
 language sql stable security definer set search_path = public as $$
@@ -368,6 +409,7 @@ begin
       values (j.firm_id, auth.uid(), coalesce(dname, 'Աշխատող'), j.role, j.department, dphone);
     update job_invites set status = 'declined' where user_id = auth.uid() and status = 'pending' and id <> j.id;
     delete from freelancers where user_id = auth.uid();
+    delete from employees where user_id = auth.uid() and pending;
   end if;
   update job_invites set status = case when p_accept then 'accepted' else 'declined' end where id = j.id;
   perform push_to_users(array(select user_id from employees where id = j.invited_by and user_id is not null),

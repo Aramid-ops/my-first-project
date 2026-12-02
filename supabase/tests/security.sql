@@ -611,6 +611,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000051');
 do $$ begin assert (my_employee()).id is null, 'հաստատումից առաջ մենեջերը մուտք չունի'; end $$;
+do $$ begin assert (select pending from employees where user_id = auth.uid()), 'իր սպասող տողը տեսնում է'; end $$;
+do $$ begin assert (select count(*) from employees where user_id <> auth.uid()) = 0, 'ուրիշ աշխատողներ չի տեսնում'; end $$;
 do $$ begin assert (select firm_name from my_join_request()) is not null, 'սպասող հայտը երևում է'; end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (ոչ ղեկավար)
 do $$ begin
@@ -636,7 +638,6 @@ end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
 do $$ begin
   assert (select count(*) from work_search('Թեստ Հաշվետար') where kind = 'person') = 0, 'անունով մարդ չի գտնվում';
-  assert (select count(*) from work_search((select code from user_codes where user_id = '00000000-0000-0000-0000-000000000052'))) is not null, 'կոդով';
 end $$;
 reset role;
 do $$ declare c text := (select code from user_codes where user_id = '00000000-0000-0000-0000-000000000052'); begin
@@ -645,7 +646,20 @@ do $$ declare c text := (select code from user_codes where user_id = '00000000-0
 end $$;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
-select work_open_chat('person', '00000000-0000-0000-0000-000000000052');
+do $$ begin
+  begin perform work_open_chat('person', '00000000-0000-0000-0000-000000000052'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+reset role;
+do $$ declare c text := (select code from user_codes where user_id = '00000000-0000-0000-0000-000000000052'); begin
+  perform set_config('role', 'authenticated', false);
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000007', false);
+  perform work_open_chat('person', null, c);
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- երրորդ կողմ
+do $$ begin assert (select count(*) from work_contacts) = 0, 'երրորդը չի տեսնում ուրիշների կապերը'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
 do $$ begin assert can_chat('00000000-0000-0000-0000-000000000052'), 'չաթը բացվեց'; end $$;
 -- առաջարկ. խանութի հաշվին՝ ոչ, հաշվետարին՝ այո
 do $$ begin

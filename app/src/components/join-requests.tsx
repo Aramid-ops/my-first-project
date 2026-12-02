@@ -1,4 +1,5 @@
 // 🤝 Մենեջերների միանալու հայտեր (ղեկավարը հաստատում/մերժում է) — SPEC §41
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { useStore } from '@/lib/store';
@@ -8,10 +9,12 @@ import { Button, styles } from '@/lib/ui';
 
 export function JoinRequests({ firmId }: { firmId: string }) {
   const { employees, reload } = useStore();
+  const [error, setError] = useState<string | null>(null);
   const list = employees.filter((e) => e.firmId === firmId && e.pending);
   if (!list.length) return null;
   const answer = async (id: string, accept: boolean) => {
-    await supabase.rpc('answer_join_request', { p_employee: id, p_accept: accept });
+    const { error: e } = await supabase.rpc('answer_join_request', { p_employee: id, p_accept: accept });
+    setError(e ? e.message : null);
     reload();
   };
   return (
@@ -27,6 +30,7 @@ export function JoinRequests({ firmId }: { firmId: string }) {
           </View>
         </View>
       ))}
+      {error ? <Text style={{ color: colors.warnText }}>{error}</Text> : null}
       <Text style={styles.muted}>Հաստատելուց հետո մենեջերը կտեսնի իր թաղամասերի խանութներն ու պատվերները։</Text>
     </View>
   );

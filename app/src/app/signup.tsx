@@ -229,6 +229,14 @@ export default function SignUp() {
           disabled={busy || !!problem}
           onPress={async () => {
             setBusy(true);
+            if (kind === 'employee') {
+              const { data: ok } = await supabase.rpc('check_invite_code', { p_code: f.code });
+              if (!ok) {
+                setBusy(false);
+                setMsg({ ok: false, text: 'Կոդը սխալ է կամ ժամկետն անցել է (48 ժամ). խնդրեք ղեկավարից նորը' });
+                return;
+              }
+            }
             const { data: res, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password, options: { data: metadata() } });
             setBusy(false);
             if (error) setMsg({ ok: false, text: error.message });
