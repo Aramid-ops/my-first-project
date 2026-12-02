@@ -66,7 +66,12 @@ function resolve(m: ThemeMode) {
 
 /** Կարդում է պահված ընտրությունը և կիրառում գույները (մինչ էջերը կնկարվեն) */
 export async function applyTheme() {
-  const saved = (await AsyncStorage.getItem(KEY).catch(() => null)) as ThemeMode | null;
+  let saved: ThemeMode | null = null;
+  try {
+    saved = (await AsyncStorage.getItem(KEY)) as ThemeMode | null;
+  } catch {
+    saved = null; // պահոցը հասանելի չէ (օր.՝ որոշ դիտարկիչներում)
+  }
   mode = saved === 'dark' || saved === 'system' ? saved : 'light'; // լռելյայն՝ բաց
   isDark = resolve(mode);
   Object.assign(colors, isDark ? dark : light);
@@ -94,13 +99,7 @@ export function reloadApp() {
     .catch(() => DevSettings.reload());
 }
 
-/** «Ինչպես հեռախոսում»՝ հեռախոսի թեման փոխվելիս */
-export function watchSystemTheme() {
-  const sub = Appearance.addChangeListener(() => {
-    if (mode === 'system' && resolve('system') !== isDark) reloadApp();
-  });
-  return () => sub.remove();
-}
+// «Ինչպես հեռախոսում»՝ հեռախոսի թեման կիրառվում է հաջորդ բացելիս (ոչ թե անմիջապես վերաբեռնելով, որ վերաբեռնումների շղթա չլինի)
 
 export const radius = { sm: 10, md: 14, lg: 18, xl: 24 };
 
