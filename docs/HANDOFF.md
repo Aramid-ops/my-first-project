@@ -34,6 +34,16 @@
 
 Հիմա հավելվածում՝ մենեջերի էջը «Ա» տարբերակով (բաժիններ + ներքևի ընտրացանկ + 👤 Ես էջ `/account` + խնդիր → «✓ Լուծված է»)։ Մյուս էջերը՝ հին տեսքով։
 
+## Արված է — Փուլ 1 (2026-12-02, SPEC §42)
+Մուգ/բաց թեմա, նոր գույներ, կոդեր P/S/F, նոր գրանցում («Ո՞վ եք» → նվազագույնը), մենեջերի հայտ, `/nowork`, «💼 Աշխատանք», առաջարկ չաթում, 48 ժամ հրավերի հղում։ Միգրացիա 0051-ը կիրառված է։
+**Հաջորդը՝ փուլ 2** (գլխավոր էջեր «Դ» բոլոր դերերի համար), տես `docs/PLAN.md`։
+
+**Տեխնիկական նշումներ (ապագա զրույցների համար)**
+- Բազա՝ Management API (`api.supabase.com/v1/projects/wtramatlfdxbxakaoyyq/database/query`, proxy-ն ինքն է տալիս token-ը)։ Թեստային հաշիվներ՝ ստեղծել SQL-ով (`auth.users` + `auth.identities`, գաղտնաբառ `Test-12345x`), հետո `app/tests/e2e/cleanup.sql`։
+- Տեղական բազայի թեստեր՝ `service postgresql start && bash supabase/tests/run-local.sh`։
+- EAS CLI՝ npm պահոցում @babel 7.29.17-ի tarball-ները չկան → տեղադրել առանձին պանակում `overrides`-ով (`@babel/helper-string-parser` 7.29.15, `@babel/helper-globals`, `code-frame`, `helper-validator-identifier` 7.29.7), հետո `EXPO_TOKEN=dummy eas update --channel preview --environment preview --non-interactive`։
+- Կայք՝ `npx expo export -p web` → gh-pages (index.html → 404.html, .nojekyll)։
+
 ## Կառուցվածք (քննարկված 2026-12-02, դեռ չարված) — SPEC §38
 Որոշվեց՝ նախ **կառուցվածքը**, հետո միայն դիզայնը։ Խանութի կողմ.
 1. Տնօրեն → մի քանի խանութ, ընդհանուր հաշվետար, ընդհանուր պահեստ։
