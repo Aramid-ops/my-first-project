@@ -8,7 +8,7 @@ import { DHeader, FloatNav, FocusCards, Ring, Tiles, tint, Today, YELLOW, type E
 import { useChatBadge } from '@/components/home-kit';
 import type { Order } from '@/lib/types';
 import { colorFor } from '@/lib/mappers';
-import { deliveryLabel, formatAmd, formatTime } from '@/lib/rules';
+import { deliveryLabel, formatAmd, formatTime, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -39,13 +39,13 @@ export default function ShopHome() {
   const pending = links.filter((l) => l.shopId === shop.id && l.status === 'pending' && l.initiatedBy !== 'firm');
   // «🤝 X-ը ցանկանում է լինել ձեր մատակարարը»
   const offers = links.filter((l) => l.shopId === shop.id && l.status === 'pending' && l.initiatedBy === 'firm');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toISODate(new Date());
   const featured = firms.filter((f) => f.featuredUntil && f.featuredUntil >= today && !myLinks.some((l) => l.firmId === f.id));
   const cartCount = Object.keys(cart).length;
   const active = orders.filter((o) => o.shopId === shop.id && ['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status));
   const onTheWay = active.filter((o) => o.status === 'on_the_way').length;
   const debt = debts.filter((d) => d.shopId === shop.id).reduce((s, d) => s + d.debt, 0);
-  const deliveredToday = orders.filter((o) => o.shopId === shop.id && o.status === 'delivered' && o.events[o.events.length - 1]?.at?.slice(0, 10) === today);
+  const deliveredToday = orders.filter((o) => o.shopId === shop.id && o.status === 'delivered' && (o.events[o.events.length - 1]?.at ? toISODate(new Date(o.events[o.events.length - 1].at)) === today : false));
   const total = (o: Order) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
   const itemLine = (o: Order) => [
     ...o.items.slice(0, 3).map((it) => `${products.find((x) => x.id === it.productId)?.name ?? ''} ×${it.qty}`),
@@ -67,16 +67,20 @@ export default function ShopHome() {
     ...offers.map((l) => {
       const f = firms.find((x) => x.id === l.firmId);
       return {
-        key: `o-${l.firmId}`, label: '🤝 ՈՒԶՈՒՄ Է ԼԻՆԵԼ ՁԵՐ ՄԱՏԱԿԱՐԱՐԸ', title: f?.name ?? '', sub: f?.category ?? undefined,
-        secondary: { label: '👁 Դիտել', onPress: () => router.push(`/shop/firm/${l.firmId}`) },
+        key: `o-${l.firmId}`, label: '🤝 ՈՒԶՈՒՄ Է ԼԻՆԵԼ ՁԵՐ ՄԱՏԱԿԱՐԱՐԸ', title: f?.name ?? '', sub: [f?.category, 'սեղմեք անվան վրա՝ դիտելու'].filter(Boolean).join(' · '),
+        onPress: () => router.push(`/shop/firm/${l.firmId}`),
+        secondary: { label: '✕ Մերժել', onPress: () => answerPartnership(l.firmId, false) },
         primary: { label: '✓ Ընդունել', onPress: () => answerPartnership(l.firmId, true) },
       };
     }),
-    ...deadlines.map(({ l, f, cut }) => {
+    ...deadlines
+      // արդեն պատվիրված է հաջորդ առաքման համար → քարտ պետք չէ
+      .filter(({ l }) => !orders.some((o) => o.shopId === shop.id && o.firmId === l.firmId && ['sent', 'accepted', 'preparing'].includes(o.status) && o.deliveryDate >= toISODate(deliveryDate(l))))
+      .map(({ l, f, cut, left }) => {
       const last = orders.filter((o) => o.shopId === shop.id && o.firmId === l.firmId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
       return {
-        key: l.firmId, label: 'ՊԱՏՎԻՐԵԼՈՒ ԺԱՄՆ Է', title: f?.name ?? '',
-        sub: `${cut ? `Պատվիրեք մինչև ${cut}` : 'Պատվիրեք'} → կբերեն ${deliveryLabel(deliveryDate(l)).toLowerCase()}`,
+        key: l.firmId, label: left !== null ? 'ՊԱՏՎԻՐԵԼՈՒ ԺԱՄՆ Է' : 'ՀԱՋՈՐԴ ՊԱՏՎԵՐ', title: f?.name ?? '',
+        sub: `${cut && left !== null ? `Պատվիրեք մինչև ${cut} → ` : 'Առաքում՝ '}${cut && left !== null ? 'կբերեն ' : ''}${deliveryLabel(deliveryDate(l)).toLowerCase()}`,
         chips: last ? itemLine(last) : undefined,
         sum: last ? `Վերջին պատվեր՝ ${formatAmd(total(last))}` : undefined,
         secondary: { label: '✏️ Փոխել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
@@ -85,7 +89,7 @@ export default function ShopHome() {
     }),
   ];
   const todayEvents: Ev[] = orders
-    .filter((o) => o.shopId === shop.id && o.events.some((e) => e.at?.slice(0, 10) === today))
+    .filter((o) => o.shopId === shop.id && o.events.some((e) => !!e.at && toISODate(new Date(e.at)) === today))
     .sort((a, b) => (b.events[b.events.length - 1]?.at ?? '').localeCompare(a.events[a.events.length - 1]?.at ?? ''))
     .slice(0, 4)
     .map((o) => {

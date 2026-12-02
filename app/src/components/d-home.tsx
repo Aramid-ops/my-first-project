@@ -87,6 +87,7 @@ export type Focus = {
   chips?: string[];
   sum?: string;
   tone?: 'bordo' | 'blue';
+  onPress?: () => void; // քարտի վրա սեղմելիս (օր.՝ դիտել)
   secondary?: { label: string; onPress: () => void };
   primary?: { label: string; onPress: () => void };
 };
@@ -127,7 +128,9 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
                     </Pressable>
                   ) : null}
                 </View>
-                <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800' }} numberOfLines={1}>{f.title}</Text>
+                <Pressable accessibilityRole={f.onPress ? 'button' : undefined} disabled={!f.onPress} onPress={f.onPress}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800' }} numberOfLines={1}>{f.title}{f.onPress ? ' ›' : ''}</Text>
+                </Pressable>
                 {f.sub ? <Text style={{ color: colors.onDarkMuted, fontSize: 14 }}>{f.sub}</Text> : null}
                 {f.chips?.length ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>

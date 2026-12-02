@@ -8,7 +8,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { ItemChange, OrderEdit } from '@/components/order-edit';
 import { ForwardPicker } from '@/components/forward-picker';
 import { PaymentCard } from '@/components/payment-card';
-import { deliveryLabel, formatAmd, formatDayTime, formatQty, formatTime, placeLine } from '@/lib/rules';
+import { deliveryLabel, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
 import { IssueCard, RowCard, useChatBadge } from '@/components/home-kit';
 import { BLUE, DHeader, FloatNav, FocusCards, Ring, Tiles, tint, Today, YELLOW, type Ev, type FNav } from '@/components/d-home';
 import { districts } from '@/lib/districts';
@@ -39,14 +39,14 @@ export default function Inbox() {
   // Մենեջեր՝ իր խանութների նոր պատվերները; ներքին աշխատող՝ իրեն փոխանցվածները
   const open = (st: string) => st === 'sent' || st === 'accepted' || (!hasTeam && (st === 'preparing' || st === 'on_the_way'));
   const waiting = isManager
-    ? s.orders.filter((o) => (seesAll || o.managerId === me.id) && open(o.status))
+    ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && open(o.status))
     : s.orders.filter((o) => o.assigneeId === me.id && o.status === 'preparing');
   const done = isManager
-    ? s.orders.filter((o) => (seesAll || o.managerId === me.id) && !open(o.status))
+    ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && !open(o.status))
     : s.orders.filter((o) => o.assigneeId !== me.id && o.events.some((ev) => ev.byName === me.name));
   // խանութների հայտերը (ոչ մեր ուղարկած «🤝 համագործակցության» առաջարկները)
   const requests = s.links.filter((l) => l.firmId === me.firmId && l.status === 'pending' && l.initiatedBy !== 'firm');
-  const myLinks = s.links.filter((l) => (seesAll || l.managerId === me.id) && l.status === 'active');
+  const myLinks = s.links.filter((l) => l.firmId === me.firmId && (seesAll || l.managerId === me.id) && l.status === 'active');
   // Մենեջերը՝ իր խանութների վճարումները, ներքին աշխատողը (հաշվապահ)՝ ֆիրմայի բոլորը
   const pendingPayments = s.payments.filter(
     (p) => p.firmId === me.firmId && !p.confirmed && (!isManager || s.links.some((l) => l.shopId === p.shopId && l.firmId === p.firmId && (seesAll || l.managerId === me.id))),
@@ -59,9 +59,9 @@ export default function Inbox() {
     .sort((a, b) => Number(!!a.resolvedAt) - Number(!!b.resolvedAt) || b.createdAt.localeCompare(a.createdAt));
   const openIssues = issues.filter((i) => !i.resolvedAt);
   const statusText: Record<string, string> = { accepted: 'ընդունված', preparing: 'պատրաստվում է', on_the_way: 'ճանապարհին' };
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toISODate(new Date());
   const mine = (o: Order) => o.firmId === me.firmId && (isManager ? (seesAll || o.managerId === me.id) : o.assigneeId === me.id || o.events.some((ev) => ev.byName === me.name));
-  const todayAll = s.orders.filter((o) => mine(o) && (o.deliveryDate === today || o.createdAt.slice(0, 10) === today));
+  const todayAll = s.orders.filter((o) => mine(o) && (o.deliveryDate === today || toISODate(new Date(o.createdAt)) === today));
   const todayDelivered = todayAll.filter((o) => o.status === 'delivered');
   const todayOnWay = todayAll.filter((o) => o.status === 'on_the_way');
   const todayWaiting = todayAll.filter((o) => !['delivered', 'on_the_way'].includes(o.status));
@@ -115,7 +115,7 @@ export default function Inbox() {
               legend={[
                 { color: colors.primary, text: `${todayDelivered.length} առաքված` },
                 { color: YELLOW, text: `${todayOnWay.length} ճանապարհին` },
-                { color: colors.borderStrong, text: `${waiting.length + textOrders.length} սպասում է քեզ`, onPress: () => setTab('orders') },
+                { color: colors.borderStrong, text: `${todayWaiting.length} սպասում է${isManager ? ' քեզ' : ''}`, onPress: () => setTab('orders') },
                 ...(openIssues.length ? [{ icon: '⚠️', text: `${openIssues.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : []),
               ]}
             />

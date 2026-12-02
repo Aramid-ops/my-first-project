@@ -7,6 +7,7 @@ import { districts } from '@/lib/districts';
 import { currentPoint } from '@/lib/geo';
 import { isValidPhone, normalizePhone } from '@/lib/rules';
 import { useStore } from '@/lib/store';
+import { InviteButton } from '@/components/invite-button';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { colors } from '@/lib/theme';
@@ -94,6 +95,10 @@ export default function ShopProfile() {
         />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
         <Button kind="outline" label="💼 Աշխատանք (որոնում, աշխատող)" onPress={() => router.push('/work')} />
+        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+          <InviteButton />
+          <Text style={styles.muted}>Եթե ֆիրման ձեզ հրավիրել է՝ գրեք նրա կոդը</Text>
+        </View>
         <Card style={{ gap: 12 }}>
           <MyCodeCard code={shop?.code} label="Խանութի կոդը" />
           <MyCodeCard code={myCode} label="Ձեր կոդը" />

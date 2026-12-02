@@ -22,11 +22,13 @@ import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
 import { WorkLink } from '@/components/work-link';
 import { DHeader, FloatNav, FocusCards, Ring, Tiles, tint, YELLOW } from '@/components/d-home';
+import { useChatBadge } from '@/components/home-kit';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 
 export default function Admin() {
   const { session, employees, firms, shops, links, lines, orders, issues, debts, payments, setLineDriver, setLineCutoff, setLinkManager, setLinkLine, inviteEmployee, setLinkTerms, updateFirm, signOut, reload, departments } = useStore();
+  const chatBadge = useChatBadge();
   const [tab, setTab] = useState<'today' | 'lines' | 'shops' | 'people' | 'firm'>('today');
   const [inv, setInv] = useState<{ name: string; role: 'manager' | 'staff' | 'driver'; department: string; phone: string }>({ name: '', role: 'driver', department: '', phone: '' });
   const [code, setCode] = useState<{ code: string; phone: string; name: string } | null>(null);
@@ -103,9 +105,10 @@ export default function Admin() {
             const fo = orders.filter((o) => o.firmId === me.firmId);
             const todayOrders = fo.filter((o) => toISODate(new Date(o.createdAt)) === today);
             const pend = payments.filter((p) => p.firmId === me.firmId && !p.confirmed);
-            const deliveredToday = fo.filter((o) => o.status === 'delivered' && o.events.some((e) => e.text === 'Առաքեց' && toISODate(new Date(e.at)) === today)).length;
-            const inWork = fo.filter((o) => ['accepted', 'preparing', 'on_the_way'].includes(o.status)).length;
-            const waitingMgr = fo.filter((o) => o.status === 'sent').length;
+            // բոլորը՝ այսօրվա պատվերներից (նույն բազմությունը, ինչ կենտրոնի թիվը)
+            const deliveredToday = todayOrders.filter((o) => o.status === 'delivered').length;
+            const inWork = todayOrders.filter((o) => ['accepted', 'preparing', 'on_the_way'].includes(o.status)).length;
+            const waitingMgr = todayOrders.filter((o) => o.status === 'sent').length;
             const issues3 = issues.filter((i) => fo.some((o) => o.id === i.orderId) && Date.now() - new Date(i.createdAt).getTime() < 3 * 86400000).length;
             const totalDebt = debts.filter((d) => d.firmId === me.firmId).reduce((a, d) => a + d.debt, 0);
             return (
@@ -288,7 +291,7 @@ export default function Admin() {
         items={[
           { key: 'home', icon: '🏠', label: 'Գլխավոր', onPress: () => setTab('today') },
           { key: 'people', icon: '👥', label: 'Թիմ', onPress: () => setTab('people') },
-          { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats') },
+          { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats'), badge: chatBadge || undefined },
           { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/account') },
         ]}
         center={{ icon: '🧾', label: 'Պատվերներ', onPress: () => router.push('/manager') }} />

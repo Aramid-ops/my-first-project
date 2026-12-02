@@ -132,7 +132,7 @@ export default function DriverStops() {
         legend={[
           { color: colors.primary, text: `${done.length} առաքված` },
           { color: colors.borderStrong, text: `${open.length} մնացել է` },
-          ...(vsUsual && vsUsual > 0 ? [{ icon: '⏱', text: `${vsUsual} ր շուտ, քան սովորաբար` }] : []),
+          ...(today.finishedAt && vsUsual && vsUsual >= 10 ? [{ icon: '⏱', text: `${vsUsual} ր շուտ, քան սովորաբար` }] : []),
         ]}
       />
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 12 }}>
