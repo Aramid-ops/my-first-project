@@ -8,6 +8,8 @@ export type Session =
   | { kind: 'shop'; shopId: string }
   | { kind: 'employee'; employeeId: string; role: EmployeeRole }
   | { kind: 'driverSelf' } // անկախ վարորդ (ֆիրմայի աշխատող չէ)
+  | { kind: 'free' } // ազատ հաշվետար (աշխատավայր դեռ չունի)
+  | { kind: 'pending' } // մենեջեր, սպասում է ղեկավարի հաստատմանը
   | { kind: 'none' } // մուտք է գործել, բայց ոչ մի դերի կցված չէ
   | null;
 

@@ -69,13 +69,13 @@ export default function Inbox() {
 
   return (
     <Screen>
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.dark, marginBottom: 6 }}>Մատակարար</Text>
+      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brandText, marginBottom: 6 }}>Մատակարար</Text>
       {tab === 'home' ? (
         <Title sub={`${firm.name} · ${roleLabel}`}>Բարև, {me.name}</Title>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => setTab('home')} hitSlop={12}>
-            <Text style={{ fontSize: 24 }}>‹</Text>
+            <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
           </Pressable>
           <Title>{tabTitle[tab]}</Title>
         </View>

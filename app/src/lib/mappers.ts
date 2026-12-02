@@ -20,6 +20,7 @@ const num = (v: any) => (v == null ? undefined : Number(v));
 
 export const mapFirm = (r: any): Firm => ({
   id: r.id,
+  code: r.code ?? undefined,
   name: r.name,
   category: r.category ?? '',
   logoUrl: r.logo_url ?? undefined,
@@ -54,12 +55,15 @@ export const mapEmployee = (r: any): Employee => ({
   districts: r.districts ?? [],
   canConfirmPayments: !!r.can_confirm_payments,
   active: r.active ?? true,
+  pending: !!r.pending,
   hasAccount: !!r.user_id,
 });
 
 export const mapShop = (r: any): Shop => ({
   id: r.id,
   name: r.name,
+  code: r.code ?? undefined,
+  kind: r.kind ?? undefined,
   taxId: r.tax_id,
   city: r.city,
   district: r.district ?? '',

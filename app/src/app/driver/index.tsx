@@ -149,7 +149,7 @@ export default function DriverStops() {
 
       <VerificationBanner />
       {!checkedIn ? (
-        <View style={[styles.card, { gap: 10, marginBottom: 10, borderColor: '#2E9E5B' }]}>
+        <View style={[styles.card, { gap: 10, marginBottom: 10, borderColor: colors.live }]}>
           <Text style={styles.strong}>Բարի լույս, {me.name} 👋</Text>
           <Text style={styles.muted}>Սեղմեք, որ մենեջերները տեսնեն, որ այսօր գործի եք</Text>
           <Button

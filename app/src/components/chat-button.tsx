@@ -11,7 +11,7 @@ export function ChatButton() {
   const { unreadTotal } = useConversations();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Չաթ${unreadTotal ? `, ${unreadTotal} նոր` : ''}`} onPress={() => router.push('/chats')} hitSlop={12}>
-      <Text style={[styles.muted, unreadTotal ? { color: colors.dark, fontWeight: '700' } : null]}>💬{unreadTotal ? ` ${unreadTotal}` : ''}</Text>
+      <Text style={[styles.muted, unreadTotal ? { color: colors.brandText, fontWeight: '700' } : null]}>💬{unreadTotal ? ` ${unreadTotal}` : ''}</Text>
     </Pressable>
   );
 }

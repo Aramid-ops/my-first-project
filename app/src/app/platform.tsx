@@ -47,7 +47,7 @@ export default function Platform() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.dark }}>Մատակարար · հարթակ</Text>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brandText }}>Մատակարար · հարթակ</Text>
         <Pressable accessibilityRole="button" onPress={() => { signOut(); router.replace('/'); }} hitSlop={12}>
           <Text style={styles.muted}>Դուրս գալ</Text>
         </Pressable>

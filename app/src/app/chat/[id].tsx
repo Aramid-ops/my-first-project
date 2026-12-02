@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { JobOffers } from '@/components/job-offers';
 import { useMessages } from '@/lib/chat';
 import { pickAndUpload } from '@/lib/media';
 import { formatTime } from '@/lib/rules';
@@ -13,7 +14,7 @@ import { Screen, styles } from '@/lib/ui';
 
 export default function ChatThread() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { messages, me, title, send } = useMessages(id);
+  const { messages, me, title, other, send } = useMessages(id);
   const { session, employees } = useStore();
   const [text, setText] = useState('');
   const scroll = useRef<{ scrollToEnd: (o?: { animated?: boolean }) => void } | null>(null);
@@ -25,12 +26,13 @@ export default function ChatThread() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Text style={[styles.strong, { flex: 1, fontSize: 17 }]} numberOfLines={1}>{title}</Text>
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroll as never} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ gap: 6, paddingVertical: 8 }}>
+          <JobOffers other={other} />
           {messages.map((m) => {
             const mine = m.sender === me;
             return (

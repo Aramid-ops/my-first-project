@@ -6,6 +6,7 @@ import { LinesEditor, LinesExplainer } from '@/components/lines-editor';
 import { firmHasAdmin } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { Screen, Title } from '@/lib/ui';
+import { colors } from '@/lib/theme';
 
 export default function ManagerLines() {
   const { session, employees, links, lines, firms, perms } = useStore();
@@ -19,7 +20,7 @@ export default function ManagerLines() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title>Գծեր և վերջնաժամ</Title>
       </View>

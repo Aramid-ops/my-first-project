@@ -47,7 +47,7 @@ export default function ShopOrders() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.replace('/shop')} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title>Պատվերներ</Title>
       </View>
@@ -91,7 +91,7 @@ export default function ShopOrders() {
                   </Text>
                   <Pill text={shopStatusLabel[o.status]} tone={tone} />
                 </View>
-                <Text style={{ fontSize: 20, color: '#8A918D' }}>›</Text>
+                <Text style={{ fontSize: 20, color: colors.textMuted }}>›</Text>
               </Pressable>
             </View>
           );

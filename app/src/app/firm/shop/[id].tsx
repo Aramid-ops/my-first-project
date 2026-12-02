@@ -55,7 +55,7 @@ export default function FirmShopCard() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title sub={placeLine(shop.district, shop.address)}>{shop.name}</Title>
       </View>
@@ -75,7 +75,7 @@ export default function FirmShopCard() {
           ].map(([k, v]) => (
             <Card key={k as string} style={{ flex: 1, gap: 2 }}>
               <Text style={styles.muted}>{k}</Text>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: k === 'Պարտք' && Number(v) > 0 ? colors.dark : colors.text }}>{formatAmd(Number(v))}</Text>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: k === 'Պարտք' && Number(v) > 0 ? colors.brandText : colors.text }}>{formatAmd(Number(v))}</Text>
             </Card>
           ))}
         </View>

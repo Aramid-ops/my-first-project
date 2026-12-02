@@ -8,7 +8,10 @@ import { supabase } from '@/lib/supabase';
 import { ChatButton, PlatformLink } from '@/components/chat-button';
 import { VerificationBanner } from '@/components/verification-banner';
 import { InviteButton } from '@/components/invite-button';
+import { WorkLink } from '@/components/work-link';
+import { MyCodeCard, useMyCode } from '@/components/my-code';
 import { useStore } from '@/lib/store';
+import { ThemeSwitch } from '@/components/theme-switch';
 import { colors } from '@/lib/theme';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
 
@@ -16,6 +19,7 @@ const vehicleLabel: Record<string, string> = { car: 'Մարդատար', van: 'Ֆ
 
 export default function Me() {
   const { session, driverProfile: d, signOut, reload } = useStore();
+  const myCode = useMyCode();
   const [invites, setInvites] = useState<{ id: string; firm: string; role: string }[]>([]);
   const [looking, setLooking] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
@@ -44,9 +48,10 @@ export default function Me() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.dark }}>Մատակարար</Text>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brandText }}>Մատակարար</Text>
         <View style={{ flexDirection: 'row', gap: 16 }}>
           <PlatformLink />
+          <WorkLink />
           <ChatButton />
           <InviteButton />
           <Pressable accessibilityRole="button" onPress={() => { signOut(); router.replace('/'); }} hitSlop={12}>
@@ -101,6 +106,12 @@ export default function Me() {
         <Card style={{ gap: 6 }}>
           <Text style={styles.strong}>Աշխատանք ֆիրմայում</Text>
           <Text style={styles.muted}>Եթե ֆիրման ձեզ հրավիրել է, սեղմեք վերևում «🔑 Կոդ» և գրեք նրա տված կոդը։ Դրանից հետո կտեսնեք ձեր կանգառները։</Text>
+        </Card>
+        <Card>
+          <MyCodeCard code={myCode} label="Ձեր կոդը (տվեք գործատուին՝ ձեզ գտնելու համար)" />
+        </Card>
+        <Card>
+          <ThemeSwitch />
         </Card>
       </ScrollView>
     </Screen>

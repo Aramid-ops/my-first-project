@@ -7,6 +7,7 @@ import { ChatButton, PlatformLink } from '@/components/chat-button';
 import { InviteButton } from '@/components/invite-button';
 import { colorFor } from '@/lib/mappers';
 import { deliveryLabel, formatAmd } from '@/lib/rules';
+import { WorkLink } from '@/components/work-link';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -26,7 +27,7 @@ function Tile({ icon, title, sub, badge, dark, onPress }: { icon: string; title:
         { width: '48%', flexGrow: 1, minHeight: 100, justifyContent: 'space-between', gap: 6, opacity: pressed ? 0.85 : 1 },
         dark ? { backgroundColor: colors.dark, borderColor: colors.dark } : null,
       ]}>
-      <Text style={{ fontSize: 22, color: '#2E9E5B' }}>{icon}</Text>
+      <Text style={{ fontSize: 22, color: colors.live }}>{icon}</Text>
       <View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={[styles.strong, { flexShrink: 1, fontSize: 15 }, dark ? { color: '#FFFFFF' } : null]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>
@@ -79,9 +80,10 @@ export default function ShopHome() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Text style={{ fontSize: 16, fontWeight: '800', color: colors.dark }}>Մատակարար</Text>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: colors.brandText }}>Մատակարար</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
           <PlatformLink />
+          <WorkLink />
           <ChatButton />
           <InviteButton />
           <Pressable accessibilityRole="button" accessibilityLabel="Իմ տվյալները" onPress={() => router.push('/shop/profile')} hitSlop={12}>
@@ -168,7 +170,7 @@ export default function ShopHome() {
               onPress={() => router.push(`/shop/external?open=${e.id}`)}
               style={({ pressed }) => [
                 styles.card,
-                { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, backgroundColor: '#F0EEE8', borderStyle: 'dashed', opacity: pressed ? 0.8 : 1 },
+                { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, backgroundColor: colors.muteBg, borderStyle: 'dashed', opacity: pressed ? 0.8 : 1 },
               ]}>
               <Logo name={e.name} bg={c.bg} fg={c.fg} size={42} />
               <View style={{ flex: 1 }}>

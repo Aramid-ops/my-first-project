@@ -597,5 +597,68 @@ do $$ begin assert (select resolved_at is not null from order_issues where qty =
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- 41. Փուլ 1. կոդեր, մենեջերի հայտ, 48 ժամ հրավեր, «Աշխատանք» որոնում և առաջարկ չաթում
+reset role;
+do $$ begin
+  assert not exists (select 1 from shops where code is null or code !~ '^S-\d{5}$'), 'խանութների կոդերը';
+  assert not exists (select 1 from firms where code is null or code !~ '^F-\d{5}$'), 'ֆիրմաների կոդերը';
+  assert (select count(*) from auth.users) = (select count(*) from user_codes), 'մարդկանց կոդերը';
+end $$;
+update firms set status = 'active' where id = '10000000-0000-0000-0000-000000000001' and status = 'unclaimed';
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000051', 't-man2@demo.matakarar.com', '{"kind":"manager","name":"Թեստ Մենեջեր Հայտ","firm_id":"10000000-0000-0000-0000-000000000001","districts":["Ավան"]}'),
+  ('00000000-0000-0000-0000-000000000052', 't-acc2@demo.matakarar.com', '{"kind":"accountant","name":"Թեստ Հաշվետար","phone":"+37477000052"}');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000051');
+do $$ begin assert (my_employee()).id is null, 'հաստատումից առաջ մենեջերը մուտք չունի'; end $$;
+do $$ begin assert (select firm_name from my_join_request()) is not null, 'սպասող հայտը երևում է'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (ոչ ղեկավար)
+do $$ begin
+  begin perform answer_join_request((select id from employees where user_id = '00000000-0000-0000-0000-000000000051'), true); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+select answer_join_request((select id from employees where user_id = '00000000-0000-0000-0000-000000000051'), true);
+select pg_temp.as_user('00000000-0000-0000-0000-000000000051');
+do $$ begin assert (my_employee()).role = 'manager' and 'Ավան' = any((my_employee()).districts), 'հաստատվեց, թաղամասով'; end $$;
+-- 48 ժամ
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+select invite_employee('Թեստ Ուշացած', 'staff', 'Պահեստ');
+reset role;
+update employees set invite_expires_at = now() - interval '1 hour' where name = 'Թեստ Ուշացած';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000052');
+do $$ begin
+  begin perform accept_invite((select invite_code from employees where name = 'Թեստ Ուշացած')); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+-- որոնում. մարդը՝ միայն ճշգրիտ կոդով
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ begin
+  assert (select count(*) from work_search('Թեստ Հաշվետար') where kind = 'person') = 0, 'անունով մարդ չի գտնվում';
+  assert (select count(*) from work_search((select code from user_codes where user_id = '00000000-0000-0000-0000-000000000052'))) is not null, 'կոդով';
+end $$;
+reset role;
+do $$ declare c text := (select code from user_codes where user_id = '00000000-0000-0000-0000-000000000052'); begin
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000007', false);
+  assert (select count(*) from work_search(c) where kind = 'person') = 1, 'կոդով գտնվում է';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+select work_open_chat('person', '00000000-0000-0000-0000-000000000052');
+do $$ begin assert can_chat('00000000-0000-0000-0000-000000000052'), 'չաթը բացվեց'; end $$;
+-- առաջարկ. խանութի հաշվին՝ ոչ, հաշվետարին՝ այո
+do $$ begin
+  begin perform invite_user('00000000-0000-0000-0000-000000000001', 'staff', 'Հաշվապահություն'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select invite_user('00000000-0000-0000-0000-000000000052', 'staff', 'Հաշվապահություն');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000052');
+do $$ begin assert (select count(*) from chat_job_offers('00000000-0000-0000-0000-000000000007') where status = 'pending' and not mine) = 1, 'ստացողը տեսնում է քարտը'; end $$;
+select answer_job_invite((select id from chat_job_offers('00000000-0000-0000-0000-000000000007') limit 1), true);
+do $$ begin assert (my_employee()).department = 'Հաշվապահություն' and not exists (select 1 from freelancers where user_id = auth.uid()), 'դարձավ աշխատող'; end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

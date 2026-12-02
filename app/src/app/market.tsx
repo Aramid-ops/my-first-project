@@ -8,7 +8,7 @@ import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-nat
 import { formatAmd, formatDayTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { channelName, supabase } from '@/lib/supabase';
-import { colors, radius } from '@/lib/theme';
+import { colors, radius, themeIsDark } from '@/lib/theme';
 import { Button, Chips, Logo, Pill, Screen, styles } from '@/lib/ui';
 import { colorFor } from '@/lib/mappers';
 
@@ -31,7 +31,7 @@ function ago(iso: string) {
   return formatDayTime(iso);
 }
 
-const input = { minHeight: 52, borderWidth: 2, borderColor: colors.dark, borderRadius: radius.lg, paddingHorizontal: 16, fontSize: 16, backgroundColor: colors.card, color: colors.text } as const;
+const input = () => ({ minHeight: 52, borderWidth: 2, borderColor: colors.dark, borderRadius: radius.lg, paddingHorizontal: 16, fontSize: 16, backgroundColor: colors.card, color: colors.text }) as const;
 
 export default function LiveMarket() {
   const { session, employees, links, firms } = useStore();
@@ -110,10 +110,10 @@ export default function LiveMarket() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Text style={{ fontSize: 24, fontWeight: '700', color: colors.text, flex: 1 }}>
-          <Text style={{ color: '#2E9E5B' }}>●</Text> Live շուկա
+          <Text style={{ color: colors.live }}>●</Text> Live շուկա
         </Text>
       </View>
       <View style={{ marginBottom: 10 }}>
@@ -128,8 +128,8 @@ export default function LiveMarket() {
       </View>
       {/* Թեթև բացատրություն գույների մասին */}
       <Text style={[styles.muted, { marginBottom: 10 }]}>
-        <Text style={{ color: colors.dark, fontWeight: '700' }}>● Կարմիրը</Text>՝ մատակարարների առաջարկներն են ·{' '}
-        <Text style={{ color: green, fontWeight: '700' }}>● Կանաչը</Text>՝ խանութների պահանջները
+        <Text style={{ color: colors.brandText, fontWeight: '700' }}>● Կարմիրը</Text>՝ մատակարարների առաջարկներն են ·{' '}
+        <Text style={{ color: green(), fontWeight: '700' }}>● Կանաչը</Text>՝ խանութների պահանջները
       </Text>
       {/* Խանութը գրում է միայն իր ներդիրում, մատակարարը՝ իր */}
       {canPost && tab === postKind ? (
@@ -142,7 +142,7 @@ export default function LiveMarket() {
             placeholderTextColor={colors.textMuted}
             value={text}
             onChangeText={setText}
-            style={input}
+            style={input()}
           />
           {text.trim() ? (
             <>
@@ -155,7 +155,7 @@ export default function LiveMarket() {
                   value={qty}
                   onChangeText={(v) => setQty(v.replace(/[^\d.,]/g, ''))}
                   keyboardType="decimal-pad"
-                  style={[input, { flex: 1, borderWidth: 1, borderColor: colors.borderStrong, minHeight: 46 }]}
+                  style={[input(), { flex: 1, borderWidth: 1, borderColor: colors.borderStrong, minHeight: 46 }]}
                 />
                 <TextInput
                   importantForAutofill="no"
@@ -165,7 +165,7 @@ export default function LiveMarket() {
                   value={price}
                   onChangeText={(v) => setPrice(v.replace(/\D/g, ''))}
                   keyboardType="number-pad"
-                  style={[input, { flex: 1.4, borderWidth: 1, borderColor: colors.borderStrong, minHeight: 46 }]}
+                  style={[input(), { flex: 1.4, borderWidth: 1, borderColor: colors.borderStrong, minHeight: 46 }]}
                 />
               </View>
               <Chips options={units.map((u) => ({ value: u, label: u }))} value={unit} onChange={setUnit} />
@@ -188,7 +188,7 @@ export default function LiveMarket() {
           <>
             {reqs.length === 0 ? <Text style={styles.muted}>Դեռ հարցումներ չկան</Text> : null}
             {reqs.map((r) => (
-              <View key={r.id} style={[styles.card, { gap: 6, borderColor: green, borderWidth: r.mine ? 2 : 1, backgroundColor: greenSoft }]}>
+              <View key={r.id} style={[styles.card, { gap: 6, borderColor: green(), borderWidth: r.mine ? 2 : 1, backgroundColor: greenSoft() }]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                   <Text style={[styles.strong, { flex: 1, fontSize: 16 }]}>🛒 {r.text}</Text>
                   <Text style={styles.muted}>{ago(r.created_at)}</Text>
@@ -200,13 +200,13 @@ export default function LiveMarket() {
                 </Text>
                 {r.mine ? (
                   <>
-                    <Text style={{ color: green, fontWeight: '700' }}>{r.offers ? `💼 Ստացել է ${r.offers} առաջարկ` : 'Ձեր հարցումն է · դեռ առաջարկ չկա'}</Text>
+                    <Text style={{ color: green(), fontWeight: '700' }}>{r.offers ? `💼 Ստացել է ${r.offers} առաջարկ` : 'Ձեր հարցումն է · դեռ առաջարկ չկա'}</Text>
                     {/* Առաջարկները՝ հենց այստեղ (կարմիր), իսկ շարունակությունը՝ անձնական չաթում */}
                     {myOffers.filter((o) => o.request_id === r.id).map((o) => (
-                      <View key={o.id} style={{ borderLeftWidth: 3, borderLeftColor: colors.dark, backgroundColor: redSoft, borderRadius: 8, padding: 10, gap: 4 }}>
+                      <View key={o.id} style={{ borderLeftWidth: 3, borderLeftColor: colors.dark, backgroundColor: redSoft(), borderRadius: 8, padding: 10, gap: 4 }}>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                          <Text style={[styles.strong, { flex: 1, color: colors.dark }]}>💼 {firms.find((f) => f.id === o.firm_id)?.name ?? 'Մատակարար'}</Text>
-                          {o.price ? <Text style={[styles.strong, { color: colors.dark }]}>{formatAmd(Number(o.price))}</Text> : null}
+                          <Text style={[styles.strong, { flex: 1, color: colors.brandText }]}>💼 {firms.find((f) => f.id === o.firm_id)?.name ?? 'Մատակարար'}</Text>
+                          {o.price ? <Text style={[styles.strong, { color: colors.brandText }]}>{formatAmd(Number(o.price))}</Text> : null}
                         </View>
                         <Text style={styles.body}>{o.text}</Text>
                         <View style={{ flexDirection: 'row', gap: 16 }}>
@@ -239,7 +239,7 @@ export default function LiveMarket() {
                         value={offerText}
                         onChangeText={setOfferText}
                         multiline
-                        style={[input, { borderWidth: 1, borderColor: colors.borderStrong, minHeight: 70, paddingVertical: 10, textAlignVertical: 'top' }]}
+                        style={[input(), { borderWidth: 1, borderColor: colors.borderStrong, minHeight: 70, paddingVertical: 10, textAlignVertical: 'top' }]}
                       />
                       <View style={{ flexDirection: 'row', gap: 8 }}>
                         <TextInput
@@ -250,7 +250,7 @@ export default function LiveMarket() {
                           value={offerPrice}
                           onChangeText={(v) => setOfferPrice(v.replace(/\D/g, ''))}
                           keyboardType="number-pad"
-                          style={[input, { flex: 1, borderWidth: 1, borderColor: colors.borderStrong, minHeight: 46 }]}
+                          style={[input(), { flex: 1, borderWidth: 1, borderColor: colors.borderStrong, minHeight: 46 }]}
                         />
                         <Button
                           label="Ուղարկել"
@@ -287,7 +287,7 @@ export default function LiveMarket() {
               const c = colorFor(d.firm_id);
               const linked = links.find((l) => l.shopId === shopId && l.firmId === d.firm_id)?.status === 'active';
               return (
-                <View key={d.id} style={[styles.card, { gap: 6, borderColor: colors.dark, borderWidth: d.mine ? 2 : 1, backgroundColor: redSoft }]}>
+                <View key={d.id} style={[styles.card, { gap: 6, borderColor: colors.dark, borderWidth: d.mine ? 2 : 1, backgroundColor: redSoft() }]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <Logo name={d.firm_name} uri={d.firm_logo ?? undefined} bg={c.bg} fg={c.fg} size={40} />
                     <View style={{ flex: 1 }}>
@@ -383,6 +383,6 @@ function amountLine(qty: number | null, unit: string | null, price: number | nul
   return [qty ? `${Number(qty)} ${unit ?? ''}`.trim() : null, price ? `${priceLabel}${formatAmd(Number(price))}${unit ? `/${unit}` : ''}` : null].filter(Boolean).join(' · ');
 }
 
-const green = '#2E9E5B';
-const greenSoft = '#EEF7F1';
-const redSoft = '#F9EEF1';
+const green = () => colors.live;
+const greenSoft = () => (themeIsDark() ? '#21423A' : '#EEF7F1');
+const redSoft = () => (themeIsDark() ? '#3A2A2E' : '#F9EEF1');

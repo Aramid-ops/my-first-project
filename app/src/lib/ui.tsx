@@ -86,7 +86,7 @@ export function Pill({ text, tone = 'ok' }: { text: string; tone?: 'ok' | 'warn'
   );
 }
 
-export const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12 },
   title: { fontSize: 24, fontWeight: '700', color: colors.text },
@@ -110,6 +110,12 @@ export const styles = StyleSheet.create({
   body: { fontSize: 15, color: colors.text },
   strong: { fontSize: 16, fontWeight: '600', color: colors.text },
 });
+
+/** Ընդհանուր ոճեր. վերակառուցվում են թեման կիրառելուց հետո (live binding) */
+export let styles = makeStyles();
+export function rebuildStyles() {
+  styles = makeStyles();
+}
 
 /** Ընտրության կոճակներ (մեկ ընտրված) */
 export function Chips<T extends string>({

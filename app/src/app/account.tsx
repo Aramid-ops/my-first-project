@@ -4,6 +4,9 @@ import { Pressable, Text, View } from 'react-native';
 
 import { PlatformLink } from '@/components/chat-button';
 import { InviteButton } from '@/components/invite-button';
+import { ThemeSwitch } from '@/components/theme-switch';
+import { WorkLink } from '@/components/work-link';
+import { MyCodeCard, useMyCode } from '@/components/my-code';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
@@ -12,6 +15,7 @@ const roleName: Record<string, string> = { admin: 'ղեկավար', manager: 'մ
 
 export default function Account() {
   const { session, employees, firms, signOut } = useStore();
+  const myCode = useMyCode();
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   if (!me) return <Redirect href="/" />;
   const firm = firms.find((f) => f.id === me.firmId);
@@ -19,7 +23,7 @@ export default function Account() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title sub={`${firm?.name ?? ''} · ${me.department ?? roleName[me.role]}`}>👤 {me.name}</Title>
       </View>
@@ -31,7 +35,15 @@ export default function Account() {
         </View>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <PlatformLink />
+          <WorkLink />
         </View>
+      </Card>
+      <Card style={{ marginTop: 12, gap: 12 }}>
+        <MyCodeCard code={myCode} label="Ձեր կոդը" />
+        <MyCodeCard code={firm?.code} label="Ֆիրմայի կոդը" />
+      </Card>
+      <Card style={{ marginTop: 12 }}>
+        <ThemeSwitch />
       </Card>
       <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} style={{ marginTop: 16 }} />
       <Text style={[styles.muted, { textAlign: 'center', marginTop: 8, color: colors.textMuted }]}>Մատակարար</Text>

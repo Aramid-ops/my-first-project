@@ -19,6 +19,9 @@ import { ActivationCard } from '@/components/activation-card';
 import { PaymentCard } from '@/components/payment-card';
 import { FirmProfile } from '@/components/firm-profile';
 import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
+import { inviteLink } from '@/lib/links';
+import { JoinRequests } from '@/components/join-requests';
+import { WorkLink } from '@/components/work-link';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 
@@ -60,9 +63,10 @@ export default function Admin() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.dark }}>Մատակարար</Text>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brandText }}>Մատակարար</Text>
         <View style={{ flexDirection: 'row', gap: 16 }}>
           <PlatformLink />
+          <WorkLink />
           <ChatButton />
           <InviteButton />
           <Pressable accessibilityRole="button" onPress={() => { signOut(); router.replace('/'); }} hitSlop={12}>
@@ -71,6 +75,7 @@ export default function Admin() {
         </View>
       </View>
       <Title sub={`${firm.name} · ղեկավար`}>Կարգավորումներ</Title>
+      <JoinRequests firmId={me.firmId} />
 
       <View style={{ marginBottom: 12 }}>
         <Chips
@@ -90,7 +95,7 @@ export default function Admin() {
       <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {/* Հիշեցում. պահեստի տեղը (հեռավորության համար) */}
         {tab === 'today' && firm.baseLat == null ? (
-          <Pressable accessibilityRole="button" onPress={() => setTab('firm')} style={[styles.card, { backgroundColor: '#FBF3EC', borderColor: '#FBF3EC' }]}>
+          <Pressable accessibilityRole="button" onPress={() => setTab('firm')} style={[styles.card, { backgroundColor: colors.warmBg, borderColor: colors.warmBg }]}>
             <Text style={[styles.strong, { color: colors.warnText }]}>📍 Նշեք պահեստի տեղը</Text>
             <Text style={styles.body}>որ խանութները տեսնեն՝ որքան մոտ եք · «Ֆիրմա» ներդիր →</Text>
           </Pressable>
@@ -131,7 +136,7 @@ export default function Admin() {
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Վարորդներ</Text>
                 {drivers.map((d) => (
                   <View key={d.driver_id} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
-                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: d.checked_in ? '#2E9E5B' : '#C9CCC6' }} />
+                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: d.checked_in ? colors.live : colors.borderStrong }} />
                     <Text style={[styles.strong, { flex: 1 }]}>{d.name}</Text>
                     <Text style={styles.muted}>{d.checked_in ? 'գործի է' : 'դեռ ոչ'} · {d.open_orders} պատվեր</Text>
                   </View>
@@ -181,7 +186,9 @@ export default function Admin() {
                   <Text style={styles.body}>Ուղարկեք կոդը {code.name}-ին{code.phone.length > 4 ? ` (${code.phone})` : ''}՝</Text>
                   {/* Հեռախոսի հաղորդագրությունը բացվում է պատրաստի տեքստով, մնում է սեղմել «Ուղարկել» */}
                   <InviteSend code={code.code} phone={code.phone} firm={firm.name} />
-                  <CopyRow label="Կոդ (պահուստ)" value={code.code} />
+                  <CopyRow label="Հղում" value={inviteLink(code.code)} />
+                  <CopyRow label="Կոդ" value={code.code} />
+                  <Text style={styles.muted}>Մեկ անգամյա է և գործում է 48 ժամ։</Text>
                 </View>
               ) : null}
             </Card>
@@ -255,7 +262,7 @@ export default function Admin() {
                             {l.discountPct ? ` · զեղչ ${l.discountPct}%` : ''}
                           </Text>
                         </View>
-                        {debt > 0 ? <Text style={{ color: colors.dark, fontWeight: '700' }}>{formatAmd(debt)}</Text> : null}
+                        {debt > 0 ? <Text style={{ color: colors.brandText, fontWeight: '700' }}>{formatAmd(debt)}</Text> : null}
                         <Text style={{ color: colors.textMuted }}>›</Text>
                       </Pressable>
                     );
@@ -271,7 +278,7 @@ export default function Admin() {
 
 /** Հրավերի կոդը՝ SMS / WhatsApp / Viber-ով, պատրաստի տեքստով (ավտոմատ SMS՝ հետո, SMS ծառայությամբ) */
 function InviteSend({ code, phone, firm }: { code: string; phone: string; firm: string }) {
-  const text = `Բարև։ ${firm}-ը հրավիրում է ձեզ «Մատակարար» հավելված։ Բացեք հավելվածը → «Գրանցվել» → «Ֆիրմայի աշխատող» → կոդը՝ ${code}`;
+  const text = `Բարև։ ${firm}-ը հրավիրում է ձեզ «Մատակարար» հավելված։ Գրանցվեք այս հղումով (գործում է 48 ժամ)՝ ${inviteLink(code)}`;
   const t = encodeURIComponent(text);
   const digits = phone.replace(/\D/g, '');
   const has = digits.length > 4;

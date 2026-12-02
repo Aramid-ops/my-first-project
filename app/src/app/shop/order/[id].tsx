@@ -37,7 +37,7 @@ export default function ShopOrder() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title sub={o.invoiceNumber ? `Ֆակտուրա № ${o.invoiceNumber}` : undefined}>{firm?.name}</Title>
       </View>
@@ -58,7 +58,7 @@ export default function ShopOrder() {
             const reported = myIssues.filter((x) => x.productId === it.productId);
             const isOpen = openItem === it.productId;
             return (
-              <View key={it.id ?? it.productId} style={{ gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F0EEE7' }}>
+              <View key={it.id ?? it.productId} style={{ gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.body}>{p?.name}</Text>
@@ -72,12 +72,12 @@ export default function ShopOrder() {
                       accessibilityRole="button"
                       onPress={() => { setOpenItem(isOpen ? null : it.productId); setMsg(null); }}
                       style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderStrong, justifyContent: 'center' }}>
-                      <Text>Խնդիր</Text>
+                      <Text style={{ color: colors.text }}>Խնդիր</Text>
                     </Pressable>
                   ) : null}
                 </View>
                 {it.subStatus === 'proposed' && it.id ? (
-                  <View style={{ gap: 8, backgroundColor: '#FBF3EC', borderRadius: radius.md, padding: 10 }}>
+                  <View style={{ gap: 8, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 10 }}>
                     <Text style={styles.body}>
                       🔄 Մատակարարը առաջարկում է փոխարինել՝ <Text style={styles.strong}>{products.find((x) => x.id === it.subProductId)?.name}</Text> × {it.subQty}
                       {products.find((x) => x.id === it.subProductId) ? ` · ${formatAmd(products.find((x) => x.id === it.subProductId)!.price)}` : ''}
@@ -92,11 +92,11 @@ export default function ShopOrder() {
                   <Pill key={r.id} tone="warn" text={`${issueLabel[r.kind]}${r.qty ? ` · ${r.qty}` : ''} · ուղարկված է`} />
                 ))}
                 {isOpen ? (
-                  <View style={{ gap: 8, backgroundColor: '#FBF3EC', borderRadius: radius.md, padding: 12 }}>
+                  <View style={{ gap: 8, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 12 }}>
                     <Chips options={(Object.keys(issueLabel) as IssueKind[]).map((k) => ({ value: k, label: issueLabel[k] }))} value={kind} onChange={setKind} />
                     <View style={{ flexDirection: 'row', gap: 8 }}>
-                      <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Քանակ" placeholder="Քանակ" value={qty} onChangeText={(v) => setQty(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" style={input} />
-                      <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Նշում" placeholder="Նշում (ըստ ցանկության)" value={note} onChangeText={setNote} style={[input, { flex: 1 }]} />
+                      <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Քանակ" placeholder="Քանակ" value={qty} onChangeText={(v) => setQty(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" style={input()} />
+                      <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Նշում" placeholder="Նշում (ըստ ցանկության)" value={note} onChangeText={setNote} style={[input(), { flex: 1 }]} />
                     </View>
                     <Pressable
                       accessibilityRole="button"
@@ -139,7 +139,7 @@ export default function ShopOrder() {
   );
 }
 
-const input = {
+const input = () => ({
   minHeight: 44,
   minWidth: 80,
   borderWidth: 1,
@@ -148,4 +148,4 @@ const input = {
   paddingHorizontal: 10,
   backgroundColor: colors.card,
   color: colors.text,
-} as const;
+}) as const;

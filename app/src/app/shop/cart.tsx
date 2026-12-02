@@ -31,7 +31,7 @@ export default function Cart() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title>Զամբյուղ</Title>
       </View>
@@ -65,7 +65,7 @@ export default function Cart() {
                   <Pill text={`Առաքում՝ ${deliveryLabel(deliveryDate(link!))}`} />
                 </View>
                 {items.map(({ p, qty }) => (
-                  <View key={p.id} style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#F0EEE7', paddingTop: 8 }}>
+                  <View key={p.id} style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }}>
                     <Text style={[styles.body, { flex: 1 }]}>{p.name}</Text>
                     <Text style={styles.muted}>{formatQty(p, qty)}</Text>
                   </View>
@@ -91,7 +91,7 @@ export default function Cart() {
                 <Button kind="outline" label="Պահել" disabled={!listName?.trim()} onPress={async () => { setError(await saveList(listName!.trim())); setListName(null); }} />
               </View>
             )}
-            {error ? <Text style={{ color: '#8A3A0E', textAlign: 'center' }}>{error}</Text> : null}
+            {error ? <Text style={{ color: colors.warnText, textAlign: 'center' }}>{error}</Text> : null}
             <Text style={[styles.muted, { textAlign: 'center' }]}>
               Մոտավոր գումար՝ {formatAmd(total)} · ամեն մատակարար կստանա միայն իր մասը
             </Text>
