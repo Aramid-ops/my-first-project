@@ -3,54 +3,23 @@ import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { ChatButton, PlatformLink } from '@/components/chat-button';
-import { InviteButton } from '@/components/invite-button';
+import { PlatformLink } from '@/components/chat-button';
+import { DHeader, FloatNav, FocusCards, Ring, Tiles, tint, Today, YELLOW, type Ev, type FNav, type Focus } from '@/components/d-home';
+import { useChatBadge } from '@/components/home-kit';
+import type { Order } from '@/lib/types';
 import { colorFor } from '@/lib/mappers';
-import { deliveryLabel, formatAmd } from '@/lib/rules';
-import { WorkLink } from '@/components/work-link';
+import { deliveryLabel, formatAmd, formatTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Logo, Screen, styles, Title } from '@/lib/ui';
+import { Logo, Screen, styles } from '@/lib/ui';
 
 type Ext = { id: string; name: string; category: string | null; channel: string };
 const channelName: Record<string, string> = { whatsapp: 'WhatsApp', viber: 'Viber', sms: 'SMS' };
 
-function Tile({ icon, title, sub, badge, dark, onPress }: { icon: string; title: string; sub?: string; badge?: number; dark?: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        { width: '48%', flexGrow: 1, minHeight: 100, justifyContent: 'space-between', gap: 6, opacity: pressed ? 0.85 : 1 },
-        dark ? { backgroundColor: colors.dark, borderColor: colors.dark } : null,
-      ]}>
-      <Text style={{ fontSize: 22, color: colors.live }}>{icon}</Text>
-      <View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={[styles.strong, { flexShrink: 1, fontSize: 15 }, dark ? { color: '#FFFFFF' } : null]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>
-            {title}
-          </Text>
-          {badge ? (
-            <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>{badge}</Text>
-            </View>
-          ) : null}
-        </View>
-        {sub ? (
-          <Text style={[styles.muted, dark ? { color: colors.onDarkMuted } : null]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-            {sub}
-          </Text>
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
-
 export default function ShopHome() {
-  const { session, shops, links, firms, employees, cart, orders, debts, deliveryDate, answerPartnership } = useStore();
+  const { session, shops, links, firms, employees, cart, orders, debts, products, deliveryDate, cutoffOf, repeatOrder, answerPartnership } = useStore();
+  const chatBadge = useChatBadge();
   const [ext, setExt] = useState<Ext[]>([]);
   const [liveNew, setLiveNew] = useState(0);
   // Հավելվածից դուրս մատակարարներ և Live շուկայի թարմ առաջարկներ՝ ամեն անգամ էջ վերադառնալիս
@@ -76,56 +45,100 @@ export default function ShopHome() {
   const active = orders.filter((o) => o.shopId === shop.id && ['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status));
   const onTheWay = active.filter((o) => o.status === 'on_the_way').length;
   const debt = debts.filter((d) => d.shopId === shop.id).reduce((s, d) => s + d.debt, 0);
+  const deliveredToday = orders.filter((o) => o.shopId === shop.id && o.status === 'delivered' && o.events[o.events.length - 1]?.at?.slice(0, 10) === today);
+  const total = (o: Order) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
+  const itemLine = (o: Order) => [
+    ...o.items.slice(0, 3).map((it) => `${products.find((x) => x.id === it.productId)?.name ?? ''} ×${it.qty}`),
+    ...(o.items.length > 3 ? [`+${o.items.length - 3}`] : []),
+  ];
+  // Մինչև վերջնաժամ մնացած րոպեները (այսօր)
+  const now = new Date();
+  const minsLeft = (cut?: string) => {
+    if (!cut) return null;
+    const [h, m] = cut.split(':').map(Number);
+    const left = h * 60 + m - (now.getHours() * 60 + now.getMinutes());
+    return left > 0 ? left : null;
+  };
+  const deadlines = myLinks
+    .map((l) => ({ l, f: firms.find((x) => x.id === l.firmId), cut: cutoffOf(l), left: minsLeft(cutoffOf(l)) }))
+    .sort((a, b) => (a.left ?? 1e9) - (b.left ?? 1e9));
+  const soon = deadlines.find((d) => d.left !== null);
+  const focus: Focus[] = [
+    ...offers.map((l) => {
+      const f = firms.find((x) => x.id === l.firmId);
+      return {
+        key: `o-${l.firmId}`, label: '🤝 ՈՒԶՈՒՄ Է ԼԻՆԵԼ ՁԵՐ ՄԱՏԱԿԱՐԱՐԸ', title: f?.name ?? '', sub: f?.category ?? undefined,
+        secondary: { label: '👁 Դիտել', onPress: () => router.push(`/shop/firm/${l.firmId}`) },
+        primary: { label: '✓ Ընդունել', onPress: () => answerPartnership(l.firmId, true) },
+      };
+    }),
+    ...deadlines.map(({ l, f, cut }) => {
+      const last = orders.filter((o) => o.shopId === shop.id && o.firmId === l.firmId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+      return {
+        key: l.firmId, label: 'ՊԱՏՎԻՐԵԼՈՒ ԺԱՄՆ Է', title: f?.name ?? '',
+        sub: `${cut ? `Պատվիրեք մինչև ${cut}` : 'Պատվիրեք'} → կբերեն ${deliveryLabel(deliveryDate(l)).toLowerCase()}`,
+        chips: last ? itemLine(last) : undefined,
+        sum: last ? `Վերջին պատվեր՝ ${formatAmd(total(last))}` : undefined,
+        secondary: { label: '✏️ Փոխել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
+        primary: last ? { label: '🔁 Կրկնել', onPress: () => { repeatOrder(last); router.push('/shop/cart'); } } : { label: '🛒 Պատվիրել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
+      };
+    }),
+  ];
+  const todayEvents: Ev[] = orders
+    .filter((o) => o.shopId === shop.id && o.events.some((e) => e.at?.slice(0, 10) === today))
+    .sort((a, b) => (b.events[b.events.length - 1]?.at ?? '').localeCompare(a.events[a.events.length - 1]?.at ?? ''))
+    .slice(0, 4)
+    .map((o) => {
+      const f = firms.find((x) => x.id === o.firmId)?.name ?? '';
+      const last = o.events[o.events.length - 1];
+      const [icon, color, text] = o.status === 'delivered' ? ['✓', colors.primary, 'առաքեց'] : o.status === 'on_the_way' ? ['🚚', YELLOW, 'պատվերը ճանապարհին է'] : ['🧾', colors.dark, 'ընդունեց պատվերը'];
+      return { icon, color, title: `${f} ${text}`, sub: [last?.at ? formatTime(last.at) : null, formatAmd(total(o))].filter(Boolean).join(' · '), onPress: () => router.push(`/shop/order/${o.id}`) };
+    });
+  const nav: FNav[] = [
+    { key: 'home', icon: '🏠', label: 'Գլխավոր', onPress: () => {} },
+    { key: 'search', icon: '🔍', label: 'Որոնում', onPress: () => router.push('/shop/search') },
+    { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats'), badge: chatBadge || undefined },
+    { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/shop/profile') },
+  ];
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Text style={{ fontSize: 16, fontWeight: '800', color: colors.brandText }}>Մատակարար</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-          <PlatformLink />
-          <WorkLink />
-          <ChatButton />
-          <InviteButton />
-          <Pressable accessibilityRole="button" accessibilityLabel="Իմ տվյալները" onPress={() => router.push('/shop/profile')} hitSlop={12}>
-            <Text style={{ fontSize: 20 }}>👤</Text>
-          </Pressable>
-        </View>
-      </View>
-      <Title sub={shop.name}>Բարի օր</Title>
+      <DHeader sub={[shop.name, shop.district].filter(Boolean).join(' · ')} name={shop.contactPerson || shop.name}
+        right={<PlatformLink />} />
 
-      <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: cartCount ? 90 : 24 }}>
+      <ScrollView contentContainerStyle={{ gap: 6, paddingBottom: 12 }}>
         <Pressable
           accessibilityRole="search"
           accessibilityLabel="Որոնում"
           onPress={() => router.push('/shop/search')}
-          style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, borderWidth: 1.5 }]}>
+          style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, borderRadius: radius.lg }]}>
           <Text style={{ fontSize: 16 }}>🔍</Text>
-          <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>
-            Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)
-          </Text>
+          <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)</Text>
         </Pressable>
 
-        {offers.map((l) => {
-          const f = firms.find((x) => x.id === l.firmId);
-          return (
-            <View key={l.firmId} style={[styles.card, { gap: 8, borderColor: colors.primary }]}>
-              <Text style={styles.strong}>🤝 {f?.name}-ը ցանկանում է լինել ձեր մատակարարը</Text>
-              {f?.category ? <Text style={styles.muted}>{f.category}</Text> : null}
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button kind="outline" label="Մերժել" onPress={() => answerPartnership(l.firmId, false)} style={{ flex: 1 }} />
-                <Button kind="outline" label="Դիտել" onPress={() => router.push(`/shop/firm/${l.firmId}`)} style={{ flex: 1 }} />
-                <Button label="Ընդունել" onPress={() => answerPartnership(l.firmId, true)} style={{ flex: 1 }} />
-              </View>
-            </View>
-          );
-        })}
+        <Ring
+          segments={soon ? [{ value: Math.max(1, 600 - (soon.left ?? 0)), color: YELLOW }, { value: soon.left ?? 0, color: colors.border }] : [{ value: onTheWay, color: YELLOW }, { value: deliveredToday.length, color: colors.primary }, { value: active.length - onTheWay, color: colors.borderStrong }]}
+          center={soon ? `${Math.floor((soon.left ?? 0) / 60)}:${String((soon.left ?? 0) % 60).padStart(2, '0')}` : active.length}
+          sub={soon ? `մնաց պատվիրելու\n${soon.f?.name ?? ''}` : 'պատվեր\nընթացքում'}
+          onPress={() => router.push('/shop/orders')}
+          legend={[
+            { icon: '🚚', text: `${onTheWay} պատվեր ճանապարհին`, onPress: () => router.push('/shop/orders') },
+            { icon: '📦', text: `${deliveredToday.length} առաքված այսօր` },
+            ...(liveNew ? [{ icon: '💼', text: `${liveNew} նոր առաջարկ`, onPress: () => router.push('/market') }] : []),
+            { icon: '💳', text: debt > 0 ? `${formatAmd(debt)} պարտք` : 'Պարտք չկա', warn: debt > 0, onPress: () => router.push('/shop/debts') },
+          ]}
+        />
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <Tile icon="📦" title="Պատվերներ" badge={active.length || undefined} sub={onTheWay ? `${onTheWay} ճանապարհին` : active.length ? 'ընթացքում' : 'բոլորը'} onPress={() => router.push('/shop/orders')} />
-          <Tile icon="💳" title="Հաշիվներ" sub={debt > 0 ? `Պարտք՝ ${formatAmd(debt)}` : 'Պարտք չկա'} onPress={() => router.push('/shop/debts')} />
-          <Tile icon="●" title="Live շուկա" sub={liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ'} onPress={() => router.push('/market')} />
-          <Tile icon="🏪" title="Մատակարարներ" sub="Բոլորը · գտեք նորերին" dark onPress={() => router.push('/shop/suppliers')} />
-        </View>
+        <FocusCards items={focus} empty={myLinks.length ? undefined : 'Միացեք մատակարարների. «🏭 Մատակարարներ»'} />
+
+        <Tiles items={[
+          { icon: '🏭', title: 'Իմ մատակարարները', sub: `${myLinks.length} մատակարար`, tint: tint.bordo, onPress: () => router.push('/shop/suppliers') },
+          { icon: '🧾', title: 'Պատվերներ', sub: onTheWay ? `${onTheWay} ճանապարհին` : active.length ? `${active.length} ընթացքում` : 'բոլորը', badge: active.length || undefined, tint: tint.yellow, onPress: () => router.push('/shop/orders') },
+          { icon: '💳', title: 'Հաշիվներ', sub: debt > 0 ? `${formatAmd(debt)} պարտք` : 'Պարտք չկա', warn: debt > 0, tint: tint.orange, onPress: () => router.push('/shop/debts') },
+          { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', tint: tint.green, onPress: () => router.push('/market') },
+        ]} />
+
+        <Today items={todayEvents} onAll={() => router.push('/shop/orders')} />
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
           <Text style={[styles.strong, { fontSize: 14, color: colors.textMuted }]}>Իմ մատակարարները</Text>
@@ -204,27 +217,7 @@ export default function ShopHome() {
         ) : null}
       </ScrollView>
 
-      {cartCount ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/shop/cart')}
-          style={({ pressed }) => ({
-            position: 'absolute',
-            left: 16,
-            right: 16,
-            bottom: 20,
-            minHeight: 56,
-            borderRadius: radius.lg,
-            backgroundColor: colors.primary,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: pressed ? 0.9 : 1,
-          })}>
-          <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 16 }} maxFontSizeMultiplier={1.3}>
-            🛒 Զամբյուղ · {cartCount} ապրանք
-          </Text>
-        </Pressable>
-      ) : null}
+      <FloatNav items={nav} active="home" center={{ icon: cartCount ? `🛒${cartCount}` : '🛒', label: 'Զամբյուղ', onPress: () => router.push('/shop/cart') }} />
     </Screen>
   );
 }

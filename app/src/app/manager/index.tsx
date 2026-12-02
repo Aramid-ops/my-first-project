@@ -9,7 +9,8 @@ import { ItemChange, OrderEdit } from '@/components/order-edit';
 import { ForwardPicker } from '@/components/forward-picker';
 import { PaymentCard } from '@/components/payment-card';
 import { deliveryLabel, formatAmd, formatDayTime, formatQty, formatTime, placeLine } from '@/lib/rules';
-import { BigTile, BottomNav, IssueCard, QuickTile, RowCard, Section, useChatBadge, type NavItem } from '@/components/home-kit';
+import { IssueCard, RowCard, useChatBadge } from '@/components/home-kit';
+import { BLUE, DHeader, FloatNav, FocusCards, Ring, Tiles, tint, Today, YELLOW, type Ev, type FNav } from '@/components/d-home';
 import { districts } from '@/lib/districts';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
@@ -28,40 +29,59 @@ export default function Inbox() {
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
   if (!me) return <Redirect href="/" />;
   const firm = s.firms.find((f) => f.id === me.firmId)!;
-  const isManager = me.role === 'manager';
+  // ղեկավարը այստեղ տեսնում է ֆիրմայի բոլոր պատվերները (ինչպես մենեջեր՝ առանց խանութների սահմանափակման)
+  const seesAll = me.role === 'admin';
+  const isManager = me.role === 'manager' || seesAll;
   // Ունի՞ ֆիրման ուրիշ աշխատողներ / վարորդներ, որոնց կարելի է փոխանցել
   const hasTeam = s.employees.some((e) => e.firmId === me.firmId && e.id !== me.id && (e.role === 'staff' || e.role === 'driver'));
-  const roleLabel = isManager ? 'մենեջեր' : me.department ?? 'աշխատող';
+  const roleLabel = seesAll ? 'ղեկավար' : isManager ? 'մենեջեր' : me.department ?? 'աշխատող';
 
   // Մենեջեր՝ իր խանութների նոր պատվերները; ներքին աշխատող՝ իրեն փոխանցվածները
   const open = (st: string) => st === 'sent' || st === 'accepted' || (!hasTeam && (st === 'preparing' || st === 'on_the_way'));
   const waiting = isManager
-    ? s.orders.filter((o) => o.managerId === me.id && open(o.status))
+    ? s.orders.filter((o) => (seesAll || o.managerId === me.id) && open(o.status))
     : s.orders.filter((o) => o.assigneeId === me.id && o.status === 'preparing');
   const done = isManager
-    ? s.orders.filter((o) => o.managerId === me.id && !open(o.status))
+    ? s.orders.filter((o) => (seesAll || o.managerId === me.id) && !open(o.status))
     : s.orders.filter((o) => o.assigneeId !== me.id && o.events.some((ev) => ev.byName === me.name));
   // խանութների հայտերը (ոչ մեր ուղարկած «🤝 համագործակցության» առաջարկները)
   const requests = s.links.filter((l) => l.firmId === me.firmId && l.status === 'pending' && l.initiatedBy !== 'firm');
-  const myLinks = s.links.filter((l) => l.managerId === me.id && l.status === 'active');
+  const myLinks = s.links.filter((l) => (seesAll || l.managerId === me.id) && l.status === 'active');
   // Մենեջերը՝ իր խանութների վճարումները, ներքին աշխատողը (հաշվապահ)՝ ֆիրմայի բոլորը
   const pendingPayments = s.payments.filter(
-    (p) => p.firmId === me.firmId && !p.confirmed && (!isManager || s.links.some((l) => l.shopId === p.shopId && l.firmId === p.firmId && l.managerId === me.id)),
+    (p) => p.firmId === me.firmId && !p.confirmed && (!isManager || s.links.some((l) => l.shopId === p.shopId && l.firmId === p.firmId && (seesAll || l.managerId === me.id))),
   );
   // Գրված / թելադրված պատվերներ իմ խանութներից (ղեկավարը տեսնում է բոլորը)
   const textOrders = s.textOrders.filter((t) => t.status === 'new' && t.firmId === me.firmId && (t.managerId === me.id || me.role === 'admin'));
   // Խնդիրներ՝ իմ պատվերների (մենեջեր) կամ ֆիրմայի (մյուսները); չլուծվածները՝ վերևում
   const issues = s.issues
-    .filter((i) => s.orders.some((o) => o.id === i.orderId && o.firmId === me.firmId && (!isManager || o.managerId === me.id)))
+    .filter((i) => s.orders.some((o) => o.id === i.orderId && o.firmId === me.firmId && (!isManager || (seesAll || o.managerId === me.id))))
     .sort((a, b) => Number(!!a.resolvedAt) - Number(!!b.resolvedAt) || b.createdAt.localeCompare(a.createdAt));
   const openIssues = issues.filter((i) => !i.resolvedAt);
-  const inProgress = s.orders.filter((o) => o.firmId === me.firmId && (isManager ? o.managerId === me.id : o.assigneeId === me.id) && ['accepted', 'preparing', 'on_the_way'].includes(o.status));
   const statusText: Record<string, string> = { accepted: 'ընդունված', preparing: 'պատրաստվում է', on_the_way: 'ճանապարհին' };
+  const today = new Date().toISOString().slice(0, 10);
+  const mine = (o: Order) => o.firmId === me.firmId && (isManager ? (seesAll || o.managerId === me.id) : o.assigneeId === me.id || o.events.some((ev) => ev.byName === me.name));
+  const todayAll = s.orders.filter((o) => mine(o) && (o.deliveryDate === today || o.createdAt.slice(0, 10) === today));
+  const todayDelivered = todayAll.filter((o) => o.status === 'delivered');
+  const todayOnWay = todayAll.filter((o) => o.status === 'on_the_way');
+  const todayWaiting = todayAll.filter((o) => !['delivered', 'on_the_way'].includes(o.status));
+  const evIcon: Record<string, [string, string]> = { delivered: ['✓', colors.primary], on_the_way: ['🚚', YELLOW], accepted: ['👍', colors.dark], preparing: ['📦', BLUE] };
+  const todayEvents: Ev[] = [
+    ...openIssues.slice(0, 2).map((i) => ({ icon: '⚠', color: '#D9534F', title: `${s.shops.find((x) => x.id === s.orders.find((o) => o.id === i.orderId)?.shopId)?.name ?? ''}՝ ${i.qty ? `${i.qty} ` : ''}${issueLabel[i.kind].toLowerCase()}`, sub: 'սեղմիր՝ լուծելու', onPress: () => setTab('issues') })),
+    ...todayAll
+      .filter((o) => evIcon[o.status])
+      .sort((a, b) => (b.events[b.events.length - 1]?.at ?? '').localeCompare(a.events[a.events.length - 1]?.at ?? ''))
+      .slice(0, 4)
+      .map((o) => {
+        const last = o.events[o.events.length - 1];
+        const [icon, color] = evIcon[o.status];
+        return { icon, color, title: `${s.shops.find((x) => x.id === o.shopId)?.name ?? ''} · ${statusText[o.status] ?? (o.status === 'delivered' ? 'առաքված է' : o.status)}`, sub: [last?.byName, last?.at ? formatTime(last.at) : null].filter(Boolean).join(' · ') };
+      }),
+  ];
   const total = (o: (typeof s.orders)[number]) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
-  const nav: NavItem[] = [
+  const nav: FNav[] = [
     { key: 'home', icon: '🏠', label: 'Գլխավոր', onPress: () => setTab('home') },
     { key: 'orders', icon: '🧾', label: 'Պատվերներ', onPress: () => setTab('orders'), badge: waiting.length + textOrders.length },
-    ...(isManager ? [{ key: 'shops', icon: '🏪', label: 'Խանութներ', onPress: () => setTab('shops') }] : []),
     { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats'), badge: chatBadge },
     { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/account') },
   ];
@@ -69,9 +89,13 @@ export default function Inbox() {
 
   return (
     <Screen>
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brandText, marginBottom: 6 }}>Մատակարար</Text>
       {tab === 'home' ? (
-        <Title sub={`${firm.name} · ${roleLabel}`}>Բարև, {me.name}</Title>
+        <DHeader sub={`${firm.name} · ${roleLabel}`} name={me.name}
+          right={seesAll ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Ղեկավարի էջ" onPress={() => router.replace('/admin')} hitSlop={8}>
+              <Text style={{ fontSize: 20 }}>⚙️</Text>
+            </Pressable>
+          ) : undefined} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => setTab('home')} hitSlop={12}>
@@ -83,62 +107,68 @@ export default function Inbox() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {tab === 'home' ? (
           <>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <BigTile title="🧾 Նոր պատվերներ" value={waiting.length + textOrders.length} onPress={() => setTab('orders')} />
-              {isManager ? (
-                <BigTile tone="primary" title="➕ Պատվեր խանութի համար" sub="ընտրել խանութը →" onPress={() => setTab('shops')} />
-              ) : (
-                <BigTile tone="primary" title="🚚 Ընթացքում" value={inProgress.length} onPress={() => setTab('orders')} />
-              )}
-            </View>
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              <QuickTile icon="⚠️" label="Խնդիրներ" count={openIssues.length} onPress={() => setTab('issues')} />
-              {isManager ? <QuickTile icon="🤝" label="Հայտեր" count={requests.length} onPress={() => setTab('requests')} /> : null}
-              {s.perms.includes('payments_view') ? <QuickTile icon="💳" label="Վճարումներ" count={pendingPayments.length} onPress={() => setTab('payments')} /> : null}
-              {isManager ? <QuickTile icon="🟢" label="Live շուկա" onPress={() => router.push('/market')} /> : <QuickTile icon="📦" label="Պահեստ" onPress={() => router.push('/firm/stock')} />}
-            </View>
-            <Section title="🧾 Նոր պատվերներ" onAll={() => setTab('orders')}>
-              {waiting.length + textOrders.length === 0 ? <Text style={styles.muted}>Նոր պատվեր չկա</Text> : null}
-              {textOrders.slice(0, 2).map((t) => (
-                <RowCard key={t.id} title={`📝 ${s.shops.find((x) => x.id === t.shopId)?.name ?? ''}`} sub={t.text.slice(0, 60)} onPress={() => setTab('orders')} />
-              ))}
-              {waiting.slice(0, 3).map((o) => (
-                <RowCard key={o.id} title={s.shops.find((x) => x.id === o.shopId)?.name ?? ''} sub={`${o.items.length} ապրանք · ${formatAmd(total(o))} · առաքում՝ ${deliveryLabel(new Date(o.deliveryDate + 'T00:00:00'))}`}
-                  right={<Pill text={o.status === 'sent' ? 'նոր' : 'ընդունված'} tone="info" />} onPress={() => setTab('orders')} />
-              ))}
-            </Section>
-            {inProgress.length ? (
-              <Section title="🚚 Ընթացքում" onAll={() => setTab('orders')}>
-                {inProgress.slice(0, 3).map((o) => (
-                  <RowCard key={o.id} title={s.shops.find((x) => x.id === o.shopId)?.name ?? ''}
-                    sub={[s.employees.find((e) => e.id === (o.driverId ?? o.assigneeId))?.name, formatAmd(total(o))].filter(Boolean).join(' · ')}
-                    right={<Pill text={statusText[o.status] ?? o.status} tone="ok" />} />
-                ))}
-              </Section>
+            <Ring
+              segments={[{ value: todayDelivered.length, color: colors.primary }, { value: todayOnWay.length, color: YELLOW }, { value: todayWaiting.length, color: colors.borderStrong }]}
+              center={todayAll.length}
+              sub={'պատվեր\nայսօր'}
+              onPress={() => setTab('orders')}
+              legend={[
+                { color: colors.primary, text: `${todayDelivered.length} առաքված` },
+                { color: YELLOW, text: `${todayOnWay.length} ճանապարհին` },
+                { color: colors.borderStrong, text: `${waiting.length + textOrders.length} սպասում է քեզ`, onPress: () => setTab('orders') },
+                ...(openIssues.length ? [{ icon: '⚠️', text: `${openIssues.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : []),
+              ]}
+            />
+            <FocusCards
+              empty="✓ Բոլոր պատվերները ընդունված են"
+              items={[
+                ...textOrders.map((t) => ({
+                  key: `t-${t.id}`,
+                  label: '📝 ԳՐՎԱԾ ՊԱՏՎԵՐ',
+                  title: s.shops.find((x) => x.id === t.shopId)?.name ?? '',
+                  sub: t.text.slice(0, 80),
+                  secondary: { label: '✓ Արված է', onPress: () => s.finishTextOrder(t.id) },
+                  primary: { label: 'Ձևակերպել', onPress: () => router.push(`/manager/new-order/${t.shopId}?text=${t.id}`) },
+                })),
+                ...waiting.map((o) => ({
+                  key: o.id,
+                  label: isManager ? (o.status === 'sent' ? 'ՍՊԱՍՈՒՄ Է ՔԵԶ' : 'ԸՆԴՈՒՆՎԱԾ · ՓՈԽԱՆՑԵԼ') : 'ՊԱՏՐԱՍՏԵԼ',
+                  title: s.shops.find((x) => x.id === o.shopId)?.name ?? '',
+                  sub: `${o.items.length} ապրանք · ${formatAmd(total(o))} · առաքում՝ ${deliveryLabel(new Date(o.deliveryDate + 'T00:00:00'))}`,
+                  chips: [
+                    ...o.items.slice(0, 2).map((it) => { const p = s.products.find((x) => x.id === it.productId); return `${p?.name ?? ''} ×${it.sentQty ?? it.qty}`; }),
+                    ...(o.items.length > 2 ? [`+${o.items.length - 2}`] : []),
+                  ],
+                  secondary: { label: '👁 Դիտել', onPress: () => setTab('orders') },
+                  primary: isManager && o.status === 'sent'
+                    ? { label: '✓ Ընդունել', onPress: () => s.accept(o.id) }
+                    : { label: hasTeam ? '➜ Փոխանցել' : '🚚 Առաքել', onPress: () => setTab('orders') },
+                })),
+              ]}
+            />
+            <Tiles
+              items={isManager ? [
+                { icon: '🤝', title: 'Նոր հայտեր', sub: requests.length ? `${requests.length} խանութ սպասում է` : 'նոր հայտ չկա', badge: requests.length || undefined, tint: tint.bordo, onPress: () => setTab('requests') },
+                ...(s.perms.includes('payments_view') ? [{ icon: '💳', title: 'Վճարումներ', sub: pendingPayments.length ? `${pendingPayments.length} սպասում է` : 'հաստատված են', warn: pendingPayments.length > 0, tint: tint.orange, onPress: () => setTab('payments') }] : []),
+                { icon: '🏪', title: 'Իմ խանութները', sub: `${myLinks.length} խանութ`, tint: tint.yellow, onPress: () => setTab('shops') },
+                { icon: '🟢', title: 'Live շուկա', sub: 'թարմ պահանջներ', tint: tint.green, onPress: () => router.push('/market') },
+                { icon: '⚠️', title: 'Խնդիրներ', sub: openIssues.length ? `${openIssues.length} չլուծված` : 'խնդիր չկա', warn: openIssues.length > 0, tint: tint.orange, onPress: () => setTab('issues') },
+                { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ', tint: tint.blue, onPress: () => router.push('/firm/stock') },
+              ] : [
+                { icon: '🧾', title: 'Պատվերներ', sub: waiting.length ? `${waiting.length} պատրաստելու` : 'նոր չկա', badge: waiting.length || undefined, tint: tint.bordo, onPress: () => setTab('orders') },
+                ...(s.perms.includes('payments_view') ? [{ icon: '💳', title: 'Վճարումներ', sub: pendingPayments.length ? `${pendingPayments.length} սպասում է` : 'հաստատված են', warn: pendingPayments.length > 0, tint: tint.orange, onPress: () => setTab('payments') }] : []),
+                { icon: '📦', title: 'Պահեստ', sub: 'մուտք · դուրս գրում · գույքագրում', tint: tint.blue, onPress: () => router.push('/firm/stock') },
+                { icon: '⚠️', title: 'Խնդիրներ', sub: openIssues.length ? `${openIssues.length} չլուծված` : 'խնդիր չկա', warn: openIssues.length > 0, tint: tint.orange, onPress: () => setTab('issues') },
+              ]}
+            />
+            <Today items={todayEvents} onAll={() => setTab('orders')} />
+            {s.perms.includes('products') || s.perms.includes('lines') || isManager ? (
+              <View style={{ gap: 8, marginTop: 4 }}>
+                {s.perms.includes('products') ? <RowCard title="🛒 Ապրանքներ և գներ" onPress={() => router.push('/firm/products')} /> : null}
+                {isManager ? <RowCard title="🔍 Գտնել վարորդ" onPress={() => router.push('/firm/drivers')} /> : null}
+                {s.perms.includes('lines') ? <RowCard title="🚚 Գծեր և առաքման օրեր" onPress={() => router.push('/firm/lines')} /> : null}
+              </View>
             ) : null}
-            {openIssues.length ? (
-              <Section title={`⚠️ Խնդիրներ · ${openIssues.length}`} onAll={() => setTab('issues')}>
-                {openIssues.slice(0, 2).map((i) => <IssueCard key={i.id} issue={i} />)}
-              </Section>
-            ) : null}
-            {isManager ? (
-              <Section title={`🏪 Իմ խանութները · ${myLinks.length}`} onAll={() => setTab('shops')}>
-                {myLinks.slice(0, 3).map((l) => {
-                  const shop = s.shops.find((x) => x.id === l.shopId);
-                  const debt = s.debts.find((d) => d.shopId === l.shopId && d.firmId === l.firmId);
-                  return (
-                    <RowCard key={l.shopId} title={shop?.name ?? ''} sub={[shop?.district, debt?.debt ? `պարտք՝ ${formatAmd(debt.debt)}` : null].filter(Boolean).join(' · ')}
-                      right={debt?.overdue ? <Pill text="⏰ ուշացում" tone="warn" /> : undefined} onPress={() => router.push(`/firm/shop/${l.shopId}`)} />
-                  );
-                })}
-              </Section>
-            ) : null}
-            <Section title="🧰 Գործիքներ">
-              <RowCard title="📦 Պահեստ" onPress={() => router.push('/firm/stock')} />
-              {s.perms.includes('products') ? <RowCard title="🛒 Ապրանքներ և գներ" onPress={() => router.push('/firm/products')} /> : null}
-              {isManager ? <RowCard title="🔍 Գտնել վարորդ" onPress={() => router.push('/firm/drivers')} /> : null}
-              {s.perms.includes('lines') ? <RowCard title="🚚 Գծեր և առաքման օրեր" onPress={() => router.push('/firm/lines')} /> : null}
-            </Section>
           </>
         ) : null}
 
@@ -254,7 +284,8 @@ export default function Inbox() {
           )
         ) : null}
       </ScrollView>
-      <BottomNav items={nav} active={tab === 'home' || tab === 'orders' || tab === 'shops' ? tab : ''} />
+      <FloatNav items={nav} active={tab === 'home' || tab === 'orders' || tab === 'shops' ? tab : ''}
+        center={isManager ? { icon: '➕', label: 'Պատվեր խանութի համար', onPress: () => setTab('shops') } : { icon: '📦', label: 'Պահեստ', onPress: () => router.push('/firm/stock') }} />
     </Screen>
   );
 }

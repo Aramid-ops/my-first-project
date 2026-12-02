@@ -93,6 +93,7 @@ export default function ShopProfile() {
           }}
         />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
+        <Button kind="outline" label="💼 Աշխատանք (որոնում, աշխատող)" onPress={() => router.push('/work')} />
         <Card style={{ gap: 12 }}>
           <MyCodeCard code={shop?.code} label="Խանութի կոդը" />
           <MyCodeCard code={myCode} label="Ձեր կոդը" />

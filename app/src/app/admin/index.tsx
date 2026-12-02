@@ -5,11 +5,10 @@ import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { formatAmd, normalizePhone, toISODate } from '@/lib/rules';
-import { ChatButton, PlatformLink } from '@/components/chat-button';
+import { PlatformLink } from '@/components/chat-button';
 import { DepartmentsEditor } from '@/components/departments-editor';
 import { Territories } from '@/components/territories';
 import { WarehouseLocation } from '@/components/warehouse-location';
-import { InviteButton } from '@/components/invite-button';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -22,6 +21,7 @@ import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from
 import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
 import { WorkLink } from '@/components/work-link';
+import { DHeader, FloatNav, FocusCards, Ring, Tiles, tint, YELLOW } from '@/components/d-home';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 
@@ -62,22 +62,19 @@ export default function Admin() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brandText }}>Մատակարար</Text>
-        <View style={{ flexDirection: 'row', gap: 16 }}>
-          <PlatformLink />
-          <WorkLink />
-          <ChatButton />
-          <InviteButton />
-          <Pressable accessibilityRole="button" onPress={() => { signOut(); router.replace('/'); }} hitSlop={12}>
-          <Text style={styles.muted}>Դուրս գալ</Text>
-        </Pressable>
+      {tab === 'today' ? (
+        <DHeader sub={`${firm.name} · ղեկավար`} name={me.name} right={<View style={{ flexDirection: 'row', gap: 12 }}><PlatformLink /><WorkLink /></View>} />
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => setTab('today')} hitSlop={12}>
+            <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
+          </Pressable>
+          <Title sub={`${firm.name} · ղեկավար`}>Կարգավորումներ</Title>
         </View>
-      </View>
-      <Title sub={`${firm.name} · ղեկավար`}>Կարգավորումներ</Title>
+      )}
       <JoinRequests firmId={me.firmId} />
 
-      <View style={{ marginBottom: 12 }}>
+      <View style={{ marginBottom: 12, display: tab === 'today' ? 'none' : 'flex' }}>
         <Chips
           options={[
             { value: 'today', label: 'Այսօր' },
@@ -105,25 +102,40 @@ export default function Admin() {
             const today = toISODate(new Date());
             const fo = orders.filter((o) => o.firmId === me.firmId);
             const todayOrders = fo.filter((o) => toISODate(new Date(o.createdAt)) === today);
-            const kpis = [
-              { label: 'Պատվերներ այսօր', value: `${todayOrders.length}` },
-              { label: 'Սպասում են մենեջերին', value: `${fo.filter((o) => o.status === 'sent').length}` },
-              { label: 'Ընթացքում', value: `${fo.filter((o) => ['accepted', 'preparing', 'on_the_way'].includes(o.status)).length}` },
-              { label: 'Առաքված այսօր', value: `${fo.filter((o) => o.status === 'delivered' && o.events.some((e) => e.text === 'Առաքեց' && toISODate(new Date(e.at)) === today)).length}` },
-              { label: 'Խնդիրներ (3 օր)', value: `${issues.filter((i) => fo.some((o) => o.id === i.orderId) && Date.now() - new Date(i.createdAt).getTime() < 3 * 86400000).length}` },
-              { label: 'Ընդհանուր պարտք', value: formatAmd(debts.filter((d) => d.firmId === me.firmId).reduce((a, d) => a + d.debt, 0)) },
-            ];
             const pend = payments.filter((p) => p.firmId === me.firmId && !p.confirmed);
+            const deliveredToday = fo.filter((o) => o.status === 'delivered' && o.events.some((e) => e.text === 'Առաքեց' && toISODate(new Date(e.at)) === today)).length;
+            const inWork = fo.filter((o) => ['accepted', 'preparing', 'on_the_way'].includes(o.status)).length;
+            const waitingMgr = fo.filter((o) => o.status === 'sent').length;
+            const issues3 = issues.filter((i) => fo.some((o) => o.id === i.orderId) && Date.now() - new Date(i.createdAt).getTime() < 3 * 86400000).length;
+            const totalDebt = debts.filter((d) => d.firmId === me.firmId).reduce((a, d) => a + d.debt, 0);
             return (
               <>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {kpis.map((k) => (
-                    <View key={k.label} style={[styles.card, { flexGrow: 1, flexBasis: '45%', gap: 2 }]}>
-                      <Text style={styles.muted}>{k.label}</Text>
-                      <Text style={{ fontSize: 22, fontWeight: '700', color: colors.text }}>{k.value}</Text>
-                    </View>
-                  ))}
-                </View>
+                <Ring
+                  segments={[{ value: deliveredToday, color: colors.primary }, { value: inWork, color: YELLOW }, { value: waitingMgr, color: colors.borderStrong }]}
+                  center={todayOrders.length}
+                  sub={'պատվեր\nայսօր'}
+                  legend={[
+                    { color: colors.primary, text: `${deliveredToday} առաքված` },
+                    { color: YELLOW, text: `${inWork} ընթացքում` },
+                    { color: colors.borderStrong, text: `${waitingMgr} սպասում են մենեջերին` },
+                    ...(issues3 ? [{ icon: '⚠️', text: `${issues3} խնդիր (3 օր)`, warn: true }] : []),
+                  ]}
+                />
+                <FocusCards items={fo.filter((o) => o.status === 'sent').slice(0, 5).map((o) => ({
+                  key: o.id,
+                  label: 'ՍՊԱՍՈՒՄ Է ՄԵՆԵՋԵՐԻՆ',
+                  title: shops.find((x) => x.id === o.shopId)?.name ?? '',
+                  sub: [employees.find((e) => e.id === o.managerId)?.name, `${o.items.length} ապրանք`].filter(Boolean).join(' · '),
+                  primary: { label: '👁 Դիտել', onPress: () => router.push('/manager') },
+                }))} />
+                <Tiles items={[
+                  { icon: '👥', title: 'Աշխատողներ', sub: `${staff.length} մարդ`, tint: tint.bordo, onPress: () => setTab('people') },
+                  { icon: '🛣', title: 'Գծեր', sub: `${firmLines.length} գիծ`, tint: tint.yellow, onPress: () => setTab('lines') },
+                  { icon: '🏪', title: 'Խանութներ', sub: 'տարածքներ, մենեջերներ', tint: tint.green, onPress: () => setTab('shops') },
+                  { icon: '💳', title: 'Պարտքեր', sub: formatAmd(totalDebt), warn: pend.length > 0, tint: tint.orange, onPress: () => router.push('/manager') },
+                  { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ', tint: tint.blue, onPress: () => router.push('/firm/stock') },
+                  { icon: '🏢', title: 'Ֆիրմա', sub: 'պրոֆիլ, պահեստի տեղը', tint: tint.bordo, onPress: () => setTab('firm') },
+                ]} />
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Մենեջերներ</Text>
                 {managers.map((m) => (
                   <View key={m.id} style={[styles.card, { flexDirection: 'row', justifyContent: 'space-between' }]}>
@@ -272,6 +284,14 @@ export default function Admin() {
             })
           : null}
       </ScrollView>
+      <FloatNav active={tab === 'today' ? 'home' : tab}
+        items={[
+          { key: 'home', icon: '🏠', label: 'Գլխավոր', onPress: () => setTab('today') },
+          { key: 'people', icon: '👥', label: 'Թիմ', onPress: () => setTab('people') },
+          { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats') },
+          { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/account') },
+        ]}
+        center={{ icon: '🧾', label: 'Պատվերներ', onPress: () => router.push('/manager') }} />
     </Screen>
   );
 }

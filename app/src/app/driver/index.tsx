@@ -10,16 +10,18 @@ import { driverDays, earlierThanUsualMin, type FinishedDayRow } from '@/lib/driv
 import { currentPoint } from '@/lib/geo';
 import { orderByNearest } from '@/lib/route';
 import { formatQty, formatTime, toISODate, placeLine } from '@/lib/rules';
-import { ChatButton, PlatformLink } from '@/components/chat-button';
+import { PlatformLink } from '@/components/chat-button';
+import { DHeader, FloatNav, Ring } from '@/components/d-home';
+import { useChatBadge } from '@/components/home-kit';
 import { VerificationBanner } from '@/components/verification-banner';
-import { InviteButton } from '@/components/invite-button';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Screen, styles } from '@/lib/ui';
 
 export default function DriverStops() {
-  const { session, employees, orders, shops, products, firms, reload, signOut } = useStore();
+  const { session, employees, orders, shops, products, firms, reload } = useStore();
+  const chatBadge = useChatBadge();
   const [uid, setUid] = useState<string | null>(null);
   const [outbox, setOutbox] = useState<DriverAction[]>([]);
   const [online, setOnline] = useState(true);
@@ -121,23 +123,18 @@ export default function DriverStops() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <View style={{ gap: 2 }}>
-          <Text style={styles.muted}>Վարորդ · {me.name}</Text>
-          <Text style={styles.title}>
-            Այսօր՝ {done.length} / {done.length + open.length}
-          </Text>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 16 }}>
-          <PlatformLink />
-          <ChatButton />
-          <InviteButton />
-          <Pressable accessibilityRole="button" onPress={() => { signOut(); router.replace('/'); }} hitSlop={12}>
-          <Text style={styles.muted}>Դուրս գալ</Text>
-        </Pressable>
-        </View>
-      </View>
-
+      <DHeader sub={`${firms.find((f) => f.id === me.firmId)?.name ?? ''} · վարորդ`} name={me.name}
+        right={<PlatformLink />} />
+      <Ring
+        segments={[{ value: done.length, color: colors.primary }, { value: open.length, color: colors.borderStrong }]}
+        center={`${done.length}/${done.length + open.length}`}
+        sub={'կանգառ\nայսօր'}
+        legend={[
+          { color: colors.primary, text: `${done.length} առաքված` },
+          { color: colors.borderStrong, text: `${open.length} մնացել է` },
+          ...(vsUsual && vsUsual > 0 ? [{ icon: '⏱', text: `${vsUsual} ր շուտ, քան սովորաբար` }] : []),
+        ]}
+      />
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 12 }}>
         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: online ? colors.primary : colors.accent }} />
         <Text style={styles.muted}>
@@ -292,6 +289,14 @@ export default function DriverStops() {
           </View>
         ))}
       </ScrollView>
+      <FloatNav active="home"
+        items={[
+          { key: 'home', icon: '🏠', label: 'Կանգառներ', onPress: () => {} },
+          { key: 'hist', icon: '🕓', label: 'Պատմություն', onPress: () => router.push('/driver/history') },
+          { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats'), badge: chatBadge || undefined },
+          { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/account') },
+        ]}
+        center={{ icon: '🧭', label: 'Ճանապարհ', onPress: () => { if (shop) openRoute(shop); } }} />
     </Screen>
   );
 }
