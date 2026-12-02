@@ -384,5 +384,5 @@ function amountLine(qty: number | null, unit: string | null, price: number | nul
 }
 
 const green = () => colors.live;
-const greenSoft = () => (themeIsDark() ? '#21423A' : '#EEF7F1');
-const redSoft = () => (themeIsDark() ? '#3A2A2E' : '#F9EEF1');
+const greenSoft = () => (themeIsDark() ? '#1B3A2F' : '#EEF7F1');
+const redSoft = () => (themeIsDark() ? '#2E2226' : '#F9EEF1');
