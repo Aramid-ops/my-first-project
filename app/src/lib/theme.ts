@@ -54,7 +54,7 @@ export const colors: Palette = { ...light };
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 const KEY = 'matakarar.theme';
-let mode: ThemeMode = 'system';
+let mode: ThemeMode = 'light';
 let isDark = false;
 
 export const themeMode = () => mode;
@@ -67,7 +67,7 @@ function resolve(m: ThemeMode) {
 /** Կարդում է պահված ընտրությունը և կիրառում գույները (մինչ էջերը կնկարվեն) */
 export async function applyTheme() {
   const saved = (await AsyncStorage.getItem(KEY).catch(() => null)) as ThemeMode | null;
-  mode = saved === 'light' || saved === 'dark' ? saved : 'system';
+  mode = saved === 'dark' || saved === 'system' ? saved : 'light'; // լռելյայն՝ բաց
   isDark = resolve(mode);
   Object.assign(colors, isDark ? dark : light);
   if (Platform.OS === 'web' && typeof document !== 'undefined') document.body.style.backgroundColor = colors.bg;
