@@ -31,6 +31,8 @@ export default function FirmShopCard() {
   const [days, setDays] = useState<string | null>(null);
   const [rdays, setRdays] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [pickLine, setPickLine] = useState(false);
+  const [lineSel, setLineSel] = useState<string | null>(null);
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   if (!me) return <Redirect href="/" />;
   const shop = shops.find((s) => s.id === id);
@@ -54,6 +56,8 @@ export default function FirmShopCard() {
   const changed = rd !== String(link.returnDays ?? 10) || d !== String(link.discountPct ?? 0) || lim !== (link.creditLimit != null ? String(link.creditLimit) : '') || pd !== (link.paymentDays != null ? String(link.paymentDays) : '');
   const summary = `Զեղչ ${link.discountPct ?? 0}% · սահմանաչափ ${link.creditLimit != null ? formatAmd(link.creditLimit) : 'չկա'} · վճարում՝ ${link.paymentDays != null ? `առաքումից ${link.paymentDays} օրում` : 'ժամկետ չկա'} · խնդիր/վերադարձ՝ ${link.returnDays ?? 10} օրում`;
   const curLine = lines.find((x) => x.id === link.lineId);
+  const firmLines = lines.filter((x) => x.firmId === me.firmId);
+  const canLine = can('lines') || can('shop_terms') || me.role === 'manager' || isAdmin;
 
   return (
     <Screen>
@@ -138,23 +142,35 @@ export default function FirmShopCard() {
           ) : (
             <Text style={styles.body}>{summary}</Text>
           )}
-          {can('lines') || can('shop_terms') ? (
-          <>
-          <Text style={[styles.muted, { marginTop: 6 }]}>Գիծ · պահվում է սեղմելիս</Text>
-          <Chips
-            options={[{ value: 'none', label: 'Գիծ չկա (առաքում՝ ցանկացած օր)' }, ...lines.filter((x) => x.firmId === me.firmId).map((x) => ({ value: x.id, label: x.name }))]}
-            value={link.lineId ?? 'none'}
-            onChange={(v) => run(setLinkLine(id, me.firmId, v === 'none' ? null : v))}
-          />
-          {curLine ? (
-            <Text style={{ color: colors.primaryText }}>
-              ✓ {curLine.name} · {curLine.deliveryDays.length ? curLine.deliveryDays.map((x) => dayShort[x]).join(', ') : 'ամեն օր'}
-              {curLine.driverId ? ` · վարորդ՝ ${employees.find((e) => e.id === curLine.driverId)?.name ?? ''}` : ''}
-              {curLine.orderCutoff ? ` · պատվիրել նախորդ օրը մինչև ${curLine.orderCutoff}` : ''}
-            </Text>
-          ) : null}
-          </>
-          ) : null}
+          {/* §58. գիծ՝ «Գծում չէ» → «➕ Ավելացնել գծի մեջ» → միայն գծերի անունները → Պահպանել */}
+          <View style={{ marginTop: 8, gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
+            {curLine ? (
+              <Text style={{ color: colors.primaryText, fontWeight: '700' }}>
+                ✓ Գիծ՝ {curLine.name} · {curLine.deliveryDays.length ? curLine.deliveryDays.map((x) => dayShort[x]).join(', ') : 'ամեն օր'}
+                {curLine.orderCutoff ? ` · մինչև ${curLine.orderCutoff}` : ''}
+                {curLine.driverId ? ` · ${employees.find((e) => e.id === curLine.driverId)?.name ?? ''}` : ''}
+              </Text>
+            ) : (
+              <Text style={{ color: colors.warnText, fontWeight: '700' }}>Գծում չէ</Text>
+            )}
+            {canLine && !pickLine ? (
+              <Button kind="outline" label={curLine ? '✏️ Փոխել գիծը' : '➕ Ավելացնել գծի մեջ'} onPress={() => { setPickLine(true); setLineSel(link.lineId ?? null); }} />
+            ) : null}
+            {canLine && pickLine ? (
+              firmLines.length ? (
+                <>
+                  <Chips options={[...firmLines.map((x) => ({ value: x.id, label: x.name })), ...(link.lineId ? [{ value: 'none', label: 'Հանել գծից' }] : [])]} value={lineSel ?? undefined} onChange={setLineSel} />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <Button kind="outline" label="Չեղարկել" style={{ flex: 1 }} onPress={() => setPickLine(false)} />
+                    <Button label="Պահպանել" style={{ flex: 1 }} disabled={!lineSel || lineSel === (link.lineId ?? null)}
+                      onPress={async () => { const err = await setLinkLine(id, me.firmId, lineSel === 'none' ? null : lineSel); setMsg(err); if (!err) setPickLine(false); }} />
+                  </View>
+                </>
+              ) : (
+                <Text style={styles.muted}>Գծեր դեռ չկան. ստեղծեք «🛣 Իմ գիծը» → «⚙️ Գծեր»-ում</Text>
+              )
+            ) : null}
+          </View>
           {isAdmin && employees.some((e) => e.firmId === me.firmId && e.role === 'manager' && !e.pending && e.active !== false) ? (
             <>
               <Text style={[styles.muted, { marginTop: 6 }]}>Մենեջեր · պահվում է սեղմելիս</Text>
