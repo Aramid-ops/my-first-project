@@ -1,6 +1,6 @@
 // Բոլոր խանութները (ռեստորաններ, սրճարաններ...)՝ մատակարարի համար. գտնել, զանգել, առաջարկել
 import { BadgeLine } from '@/components/score';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { placeLine } from '@/lib/rules';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -25,11 +25,15 @@ const statusLabel = {
 };
 
 export default function AllShops() {
-  const { session, perms, offerPartnership, links, categories, shops } = useStore();
+  const { session, perms, offerPartnership, links, categories, shops, employees } = useStore();
+  const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
+  // մենեջերը սկզբից տեսնում է իր թաղամասերը (SPEC §54), «Բոլորը»՝ ամբողջ քաղաքը; ղեկավարը՝ բոլորին
+  const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
+  const myDistricts = me?.role === 'manager' ? (me.districts ?? []) : [];
   const [sent, setSent] = useState<Record<string, string>>({});
   const [rows, setRows] = useState<Row[] | null>(null);
   const [q, setQ] = useState('');
-  const [district, setDistrict] = useState('all');
+  const [district, setDistrict] = useState(myDistricts.length ? 'mine' : 'all');
   const [sort, setSort] = useState<'name' | 'near'>('name');
   const [showDistricts, setShowDistricts] = useState(false);
   const [product, setProduct] = useState('');
@@ -47,7 +51,7 @@ export default function AllShops() {
   if (session?.kind !== 'employee') return <Redirect href="/" />;
 
   const list = ((demand ?? rows ?? []) as (Row & Partial<Demand>)[])
-    .filter((r) => (district === 'all' || r.district === district) && matches(`${r.name} ${r.address ?? ''} ${r.contact_person ?? ''}`, q))
+    .filter((r) => (district === 'all' || (district === 'mine' ? myDistricts.includes(r.district ?? '') : r.district === district)) && matches(`${r.name} ${r.address ?? ''} ${r.contact_person ?? ''}`, q))
     .sort((a, b) => (sort === 'near' ? (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9) : demand ? 0 : a.name.localeCompare(b.name, 'hy')));
 
   return (
@@ -63,6 +67,7 @@ export default function AllShops() {
         value={product}
         onChangeText={setProduct}
         placeholder="🔎 Ով է գնում… (օր.՝ ձու, միս, ձեթ)"
+        autoFocus={fromHome === '1'}
         accessibilityLabel="Ով է գնում ապրանքը"
         autoCorrect={false}
         style={{ minHeight: 46, borderWidth: 1, borderColor: colors.dark, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, color: colors.text, marginBottom: 8 }}
@@ -93,11 +98,11 @@ export default function AllShops() {
       <View style={{ gap: 8, marginBottom: 10 }}>
         <Chips options={[{ value: 'name', label: 'Ըստ անվան' }, { value: 'near', label: '📍 Մոտիկից' }]} value={sort} onChange={(v) => setSort(v as 'name' | 'near')} />
         <Pressable accessibilityRole="button" onPress={() => setShowDistricts(!showDistricts)} hitSlop={8}>
-          <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Թաղամաս՝ {district === 'all' ? 'բոլորը' : district} {showDistricts ? '▴' : '▾'}</Text>
+          <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Թաղամաս՝ {district === 'all' ? 'բոլորը' : district === 'mine' ? `իմը (${myDistricts.join(', ')})` : district} {showDistricts ? '▴' : '▾'}</Text>
         </Pressable>
         {showDistricts ? (
           <Chips
-            options={[{ value: 'all', label: 'Բոլորը' }, ...districts.map((d) => ({ value: d, label: d }))]}
+            options={[...(myDistricts.length ? [{ value: 'mine', label: '⭐ Իմ թաղամասերը' }] : []), { value: 'all', label: 'Բոլորը' }, ...districts.map((d) => ({ value: d, label: d }))]}
             value={district}
             onChange={(v) => {
               setDistrict(v);
