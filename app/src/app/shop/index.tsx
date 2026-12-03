@@ -133,10 +133,14 @@ export default function ShopHome() {
           ]}
         />
 
-        <FocusCards items={focus} empty={myLinks.length ? undefined : 'Միացեք մատակարարների. «🏭 Մատակարարներ»'} />
+        <FocusCards items={focus.length || myLinks.length ? focus : [{
+          key: 'start', label: 'ՍԿՍԵՆՔ', title: 'Գտեք մատակարարներ',
+          sub: 'Միացեք նրանց և պատվիրեք մեկ սեղմումով',
+          primary: { label: '🏭 Գտնել մատակարար', onPress: () => router.push('/shop/suppliers') },
+        }]} />
 
         <Tiles items={[
-          { icon: '🏭', title: 'Իմ մատակարարները', sub: pending.length ? `${myLinks.length} · ${pending.length} հայտ սպասում է` : `${myLinks.length} մատակարար`, tint: tint.bordo, onPress: () => router.push('/shop/suppliers') },
+          { icon: '🏭', title: 'Մատակարարներ', sub: pending.length ? `${myLinks.length} իմ · ${pending.length} հայտ սպասում է` : `${myLinks.length} իմ մատակարար`, tint: tint.bordo, onPress: () => router.push('/shop/suppliers') },
           { icon: '💳', title: 'Հաշիվներ', sub: debt > 0 ? `${formatAmd(debt)} պարտք` : debt < 0 ? `կանխավճար՝ ${formatAmd(-debt)}` : 'Պարտք չկա', warn: debt > 0, tint: tint.orange, onPress: () => router.push('/shop/debts') },
           { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', tint: tint.green, onPress: () => router.push('/market') },
           { icon: '📲', title: 'Դրսի մատակարարներ', sub: ext.length ? `${ext.length} · WhatsApp / Viber` : 'WhatsApp / Viber', tint: tint.blue, onPress: () => router.push('/shop/external') },

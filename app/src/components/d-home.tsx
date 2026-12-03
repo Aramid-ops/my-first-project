@@ -100,7 +100,7 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
   if (!items.length) {
     return empty ? (
       <View style={[styles.card, { alignItems: 'center', paddingVertical: 18, marginVertical: 6 }]}>
-        <Text style={[styles.strong, { color: colors.primary }]}>{empty}</Text>
+        <Text style={[styles.strong, { color: colors.primary, textAlign: 'center', paddingHorizontal: 8 }]}>{empty}</Text>
       </View>
     ) : null;
   }
@@ -193,8 +193,8 @@ export function Tiles({ items }: { items: TileItem[] }) {
             ) : null}
           </View>
           <View style={{ marginTop: 8 }}>
-            <Text style={[styles.strong, { fontSize: 15 }]} numberOfLines={1}>{t.title}</Text>
-            {t.sub ? <Text style={{ fontSize: 12, color: t.warn ? ORANGE : colors.textMuted, fontWeight: t.warn ? '700' : '400' }} numberOfLines={1}>{t.sub}</Text> : null}
+            <Text style={[styles.strong, { fontSize: 15 }]} numberOfLines={2}>{t.title}</Text>
+            {t.sub ? <Text style={{ fontSize: 12, color: t.warn ? ORANGE : colors.textMuted, fontWeight: t.warn ? '700' : '400' }} numberOfLines={2}>{t.sub}</Text> : null}
           </View>
         </Pressable>
       ))}

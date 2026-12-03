@@ -18,7 +18,7 @@ export function Screen({ children }: { children: ReactNode }) {
 
 export function Title({ children, sub }: { children: ReactNode; sub?: string }) {
   return (
-    <View style={{ gap: 2, marginBottom: 12 }}>
+    <View style={{ gap: 2, marginBottom: 12, flexShrink: 1 }}>
       {sub ? <Text style={styles.sub}>{sub}</Text> : null}
       <Text style={styles.title}>{children}</Text>
     </View>

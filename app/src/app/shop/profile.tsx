@@ -93,7 +93,6 @@ export default function ShopProfile() {
             setMsg(err ? { ok: false, text: err } : { ok: true, text: 'Պահված է ✓' });
           }}
         />
-        <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
         <Button kind="outline" label="💼 Աշխատանք (որոնում, աշխատող)" onPress={() => router.push('/work')} />
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
           <InviteButton />
@@ -106,6 +105,7 @@ export default function ShopProfile() {
         <Card>
           <ThemeSwitch />
         </Card>
+        <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
       </ScrollView>
     </Screen>
   );
