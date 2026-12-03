@@ -119,11 +119,11 @@ export default function Permissions() {
                     <Text style={styles.muted}>{inh.from}</Text>
                   ) : target.startsWith('role:') ? (
                     <Pressable accessibilityRole="button" onPress={() => reset(p)} hitSlop={6}>
-                      <Text style={{ color: colors.primary, fontSize: 13 }}>✋ փոխված է · ↺ լռելյայն</Text>
+                      <Text style={{ color: colors.primaryText, fontSize: 13 }}>✋ փոխված է · ↺ լռելյայն</Text>
                     </Pressable>
                   ) : (
                     <Pressable accessibilityRole="button" onPress={() => reset(p)} hitSlop={6}>
-                      <Text style={{ color: colors.primary, fontSize: 13 }}>✋ նշված է միայն {target.startsWith('dept:') ? 'այս բաժնի' : 'նրա'} համար · ↺ {inh.from}</Text>
+                      <Text style={{ color: colors.primaryText, fontSize: 13 }}>✋ նշված է միայն {target.startsWith('dept:') ? 'այս բաժնի' : 'նրա'} համար · ↺ {inh.from}</Text>
                     </Pressable>
                   )}
                 </View>

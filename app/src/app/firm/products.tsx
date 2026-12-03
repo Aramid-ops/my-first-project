@@ -182,7 +182,7 @@ export default function FirmProducts() {
               <Text style={styles.strong}>Գների փոփոխություն</Text>
               {preview.priceChanges.map((c) => (
                 <Text key={c.name} style={styles.body}>
-                  {c.name}՝ {formatAmd(c.from)} → <Text style={{ fontWeight: '700', color: c.to > c.from ? colors.warnText : colors.primary }}>{formatAmd(c.to)}</Text>
+                  {c.name}՝ {formatAmd(c.from)} → <Text style={{ fontWeight: '700', color: c.to > c.from ? colors.warnText : colors.primaryText }}>{formatAmd(c.to)}</Text>
                 </Text>
               ))}
             </Card>
@@ -270,7 +270,7 @@ export default function FirmProducts() {
             <Button kind="outline" label="📊 Ներմուծել Excel-ից" onPress={pickFile} style={{ flex: 1 }} />
           </View>
           <Pressable accessibilityRole="button" onPress={downloadTemplate} hitSlop={8} style={{ marginBottom: 10 }}>
-            <Text style={{ color: colors.primary, fontWeight: '600' }}>📥 Ներբեռնել նմուշը (Excel)</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📥 Ներբեռնել նմուշը (Excel)</Text>
           </Pressable>
           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no"
             accessibilityLabel="Որոնել ապրանք"
@@ -279,7 +279,7 @@ export default function FirmProducts() {
             onChangeText={setFilter}
             style={{ minHeight: 46, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, marginBottom: 10, color: colors.text }}
           />
-          {msg ? <Text style={{ color: colors.primary, marginBottom: 8 }}>{msg}</Text> : null}
+          {msg ? <Text style={{ color: colors.primaryText, marginBottom: 8 }}>{msg}</Text> : null}
           <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
             {!list.length ? <Text style={styles.muted}>Ապրանք չկա</Text> : null}
             {groups.map(([cat, items]) => (
@@ -311,7 +311,7 @@ export default function FirmProducts() {
                       </Pressable>
                       <View style={{ alignItems: 'center' }}>
                         <Switch value={p.inStock} onValueChange={(v) => toggleStock(p, v)} accessibilityLabel={`${p.name}՝ ${p.inStock ? 'Կա' : 'Չկա'}`} />
-                        <Text style={{ fontSize: 11, color: p.inStock ? colors.primary : colors.textMuted }}>{p.inStock ? 'Կա' : 'Չկա'}</Text>
+                        <Text style={{ fontSize: 11, color: p.inStock ? colors.primaryText : colors.textMuted }}>{p.inStock ? 'Կա' : 'Չկա'}</Text>
                       </View>
                     </View>
                     <HealthRow productId={p.id} firmId={me.firmId} h={health.map[p.id]} onChange={health.reload} />

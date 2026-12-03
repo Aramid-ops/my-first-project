@@ -68,7 +68,7 @@ export default function FirmShopCard() {
         <RateCard orderId={mine.find((o) => o.status === 'delivered')?.id} />
         {shop.phone ? (
           <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${shop.phone}`)}>
-            <Text style={{ color: colors.primary, fontWeight: '600' }}>📞 {shop.phone}{shop.contactPerson ? ` · ${shop.contactPerson}` : ''}</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 {shop.phone}{shop.contactPerson ? ` · ${shop.contactPerson}` : ''}</Text>
           </Pressable>
         ) : null}
 
@@ -117,7 +117,7 @@ export default function FirmShopCard() {
             }}
           />
           ) : (
-            <Text style={{ color: colors.primary }}>✓ {summary}</Text>
+            <Text style={{ color: colors.primaryText }}>✓ {summary}</Text>
           )}
           </>
           ) : (
@@ -132,7 +132,7 @@ export default function FirmShopCard() {
             onChange={(v) => run(setLinkLine(id, me.firmId, v === 'none' ? null : v))}
           />
           {curLine ? (
-            <Text style={{ color: colors.primary }}>
+            <Text style={{ color: colors.primaryText }}>
               ✓ {curLine.name} · {curLine.deliveryDays.length ? curLine.deliveryDays.map((x) => dayShort[x]).join(', ') : 'ամեն օր'}
               {curLine.driverId ? ` · վարորդ՝ ${employees.find((e) => e.id === curLine.driverId)?.name ?? ''}` : ''}
               {curLine.orderCutoff ? ` · պատվիրել նախորդ օրը մինչև ${curLine.orderCutoff}` : ''}

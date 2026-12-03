@@ -95,7 +95,7 @@ export function AdminCategories() {
             {c.name !== 'Այլ' ? (
               <>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Փոխել՝ ${c.name}`} hitSlop={8} onPress={() => { setMsg(null); setEdit({ name: c.name, newName: c.name, keywords: c.keywords.join(', ') }); }}>
-                  <Text style={{ color: colors.primary, fontWeight: '600' }}>✏️</Text>
+                  <Text style={{ color: colors.primaryText, fontWeight: '600' }}>✏️</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"

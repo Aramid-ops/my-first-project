@@ -18,7 +18,7 @@ export function PickupsCard() {
   useEffect(load, [load]);
   if (!list.length && !msg) return null;
   return (
-    <View style={{ gap: 8, borderRadius: radius.lg, borderWidth: 1, borderColor: '#0EA5E9', padding: 12, backgroundColor: colors.card }}>
+    <View style={{ gap: 8, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.blue, padding: 12, backgroundColor: colors.card }}>
       <Text style={styles.strong}>↩️ Վերցնել վերադարձ · {list.length}</Text>
       {list.map((p) => (
         <View key={p.issue_id} style={{ gap: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border }}>
@@ -27,7 +27,7 @@ export function PickupsCard() {
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             {p.phone ? (
               <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${p.phone}`)} hitSlop={8}>
-                <Text style={{ color: colors.primary, fontWeight: '600' }}>📞 Զանգել</Text>
+                <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 Զանգել</Text>
               </Pressable>
             ) : null}
             <Button label="✓ Վերցրի" style={{ flex: 1 }}

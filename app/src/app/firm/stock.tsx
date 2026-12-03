@@ -153,7 +153,7 @@ export default function Stock() {
                     />
                   ) : (
                     <Pressable accessibilityRole="button" onPress={() => setPicking(true)} hitSlop={6}>
-                      <Text style={{ color: p.categoryAuto !== false ? colors.warnText : colors.primary, fontWeight: '600' }}>
+                      <Text style={{ color: p.categoryAuto !== false ? colors.warnText : colors.primaryText, fontWeight: '600' }}>
                         🏷 {p.categoryAuto !== false ? `Կատեգորիան ընտրված չէ${p.category && p.category !== 'Այլ' ? ` (առաջարկ՝ ${p.category})` : ''} · ընտրել →` : `${p.category} · փոխել`}
                       </Text>
                     </Pressable>
@@ -188,7 +188,7 @@ export default function Stock() {
                         {kindLabel[m.kind]}
                         {m.note && m.note !== 'Գույքագրում' ? <Text style={styles.muted}> · {m.note}</Text> : null}
                       </Text>
-                      <Text style={[styles.strong, { color: Number(m.qty) > 0 ? colors.primary : colors.text }]}>
+                      <Text style={[styles.strong, { color: Number(m.qty) > 0 ? colors.primaryText : colors.text }]}>
                         {Number(m.qty) > 0 ? '+' : ''}
                         {n(m.qty)}
                       </Text>

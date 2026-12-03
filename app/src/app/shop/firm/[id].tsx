@@ -67,7 +67,7 @@ export default function FirmProfile() {
           {f.phone ? (
             <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${f.phone}`)} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={styles.muted}>Հեռախոս</Text>
-              <Text style={{ color: colors.primary, fontWeight: '600' }}>📞 {f.phone}</Text>
+              <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 {f.phone}</Text>
             </Pressable>
           ) : null}
           {rows.every(([, v]) => !v) && !f.phone ? <Text style={styles.muted}>Մատակարարը դեռ չի լրացրել իր տվյալները</Text> : null}

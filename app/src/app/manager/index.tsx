@@ -69,7 +69,7 @@ export default function Inbox() {
   const todayWaiting = todayAll.filter((o) => !['delivered', 'on_the_way'].includes(o.status));
   const evIcon: Record<string, [string, string]> = { delivered: ['✓', colors.primary], on_the_way: ['🚚', YELLOW], accepted: ['👍', colors.dark], preparing: ['📦', BLUE] };
   const todayEvents: Ev[] = [
-    ...openIssues.slice(0, 2).map((i) => ({ icon: '⚠', color: '#D9534F', title: `${s.shops.find((x) => x.id === s.orders.find((o) => o.id === i.orderId)?.shopId)?.name ?? ''}՝ ${i.qty ? `${i.qty} ` : ''}${issueLabel[i.kind].toLowerCase()}`, sub: 'սեղմիր՝ լուծելու', onPress: () => setTab('issues') })),
+    ...openIssues.slice(0, 2).map((i) => ({ icon: '⚠', color: colors.danger, title: `${s.shops.find((x) => x.id === s.orders.find((o) => o.id === i.orderId)?.shopId)?.name ?? ''}՝ ${i.qty ? `${i.qty} ` : ''}${issueLabel[i.kind].toLowerCase()}`, sub: 'սեղմիր՝ լուծելու', onPress: () => setTab('issues') })),
     ...todayAll
       .filter((o) => evIcon[o.status])
       .sort((a, b) => (b.events[b.events.length - 1]?.at ?? '').localeCompare(a.events[a.events.length - 1]?.at ?? ''))
@@ -331,7 +331,7 @@ function OrderCard({ order: o, action, withInvoice }: { order: Order; action: Re
       )}
       {canEdit && !editing ? (
         <Pressable accessibilityRole="button" onPress={() => setEditing(true)} hitSlop={8}>
-          <Text style={{ color: colors.primary, fontWeight: '600' }}>✏️ Փոխել քանակ / գին / փոխարինել</Text>
+          <Text style={{ color: colors.primaryText, fontWeight: '600' }}>✏️ Փոխել քանակ / գին / փոխարինել</Text>
         </Pressable>
       ) : null}
       {orderIssues.map((i) => (

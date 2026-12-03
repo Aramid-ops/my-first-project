@@ -8,7 +8,7 @@ import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-nat
 import { formatAmd, formatDayTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { channelName, supabase } from '@/lib/supabase';
-import { colors, radius, themeIsDark } from '@/lib/theme';
+import { colors, radius } from '@/lib/theme';
 import { Button, Chips, Logo, Pill, Screen, styles } from '@/lib/ui';
 import { colorFor } from '@/lib/mappers';
 
@@ -188,7 +188,7 @@ export default function LiveMarket() {
           <>
             {reqs.length === 0 ? <Text style={styles.muted}>Դեռ հարցումներ չկան</Text> : null}
             {reqs.map((r) => (
-              <View key={r.id} style={[styles.card, { gap: 6, borderColor: green(), borderWidth: r.mine ? 2 : 1, backgroundColor: greenSoft() }]}>
+              <View key={r.id} style={[styles.card, { gap: 6, borderColor: green(), borderWidth: r.mine ? 2 : 1, backgroundColor: colors.greenSoft }]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                   <Text style={[styles.strong, { flex: 1, fontSize: 16 }]}>🛒 {r.text}</Text>
                   <Text style={styles.muted}>{ago(r.created_at)}</Text>
@@ -203,7 +203,7 @@ export default function LiveMarket() {
                     <Text style={{ color: green(), fontWeight: '700' }}>{r.offers ? `💼 Ստացել է ${r.offers} առաջարկ` : 'Ձեր հարցումն է · դեռ առաջարկ չկա'}</Text>
                     {/* Առաջարկները՝ հենց այստեղ (կարմիր), իսկ շարունակությունը՝ անձնական չաթում */}
                     {myOffers.filter((o) => o.request_id === r.id).map((o) => (
-                      <View key={o.id} style={{ borderLeftWidth: 3, borderLeftColor: colors.dark, backgroundColor: redSoft(), borderRadius: 8, padding: 10, gap: 4 }}>
+                      <View key={o.id} style={{ borderLeftWidth: 3, borderLeftColor: colors.dark, backgroundColor: colors.redSoft, borderRadius: 8, padding: 10, gap: 4 }}>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                           <Text style={[styles.strong, { flex: 1, color: colors.brandText }]}>💼 {firms.find((f) => f.id === o.firm_id)?.name ?? 'Մատակարար'}</Text>
                           {o.price ? <Text style={[styles.strong, { color: colors.brandText }]}>{formatAmd(Number(o.price))}</Text> : null}
@@ -211,10 +211,10 @@ export default function LiveMarket() {
                         <Text style={styles.body}>{o.text}</Text>
                         <View style={{ flexDirection: 'row', gap: 16 }}>
                           <Pressable accessibilityRole="button" onPress={() => router.push('/chats')} hitSlop={8}>
-                            <Text style={{ color: colors.primary, fontWeight: '600' }}>💬 Չաթ</Text>
+                            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>💬 Չաթ</Text>
                           </Pressable>
                           <Pressable accessibilityRole="button" onPress={() => router.push(`/shop/firm/${o.firm_id}`)} hitSlop={8}>
-                            <Text style={{ color: colors.primary, fontWeight: '600' }}>Դիտել մատակարարին →</Text>
+                            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Դիտել մատակարարին →</Text>
                           </Pressable>
                         </View>
                       </View>
@@ -225,7 +225,7 @@ export default function LiveMarket() {
                 ) : null}
                 {me && r.my_offer ? (
                   <Pressable accessibilityRole="button" onPress={() => router.push('/chats')} hitSlop={8}>
-                    <Text style={{ color: colors.primary, fontWeight: '600' }}>✓ Ձեր առաջարկը ուղարկված է · 💬 չաթ →</Text>
+                    <Text style={{ color: colors.primaryText, fontWeight: '600' }}>✓ Ձեր առաջարկը ուղարկված է · 💬 չաթ →</Text>
                   </Pressable>
                 ) : null}
                 {me && !r.my_offer ? (
@@ -287,7 +287,7 @@ export default function LiveMarket() {
               const c = colorFor(d.firm_id);
               const linked = links.find((l) => l.shopId === shopId && l.firmId === d.firm_id)?.status === 'active';
               return (
-                <View key={d.id} style={[styles.card, { gap: 6, borderColor: colors.dark, borderWidth: d.mine ? 2 : 1, backgroundColor: redSoft() }]}>
+                <View key={d.id} style={[styles.card, { gap: 6, borderColor: colors.dark, borderWidth: d.mine ? 2 : 1, backgroundColor: colors.redSoft }]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <Logo name={d.firm_name} uri={d.firm_logo ?? undefined} bg={c.bg} fg={c.fg} size={40} />
                     <View style={{ flex: 1 }}>
@@ -304,7 +304,7 @@ export default function LiveMarket() {
                       {d.interested ? (
                         <View style={{ flex: 1 }}>
                           <Pressable accessibilityRole="button" onPress={() => router.push('/chats')} hitSlop={8}>
-                            <Text style={{ color: colors.primary, fontWeight: '600' }}>✓ Գրել եք մատակարարին · 💬 չաթ →</Text>
+                            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>✓ Գրել եք մատակարարին · 💬 չաթ →</Text>
                           </Pressable>
                         </View>
                       ) : (
@@ -319,7 +319,7 @@ export default function LiveMarket() {
                         />
                       )}
                       <Pressable accessibilityRole="button" onPress={() => router.push(linked ? `/shop/supplier/${d.firm_id}` : `/shop/firm/${d.firm_id}`)} hitSlop={8} style={{ padding: 8 }}>
-                        <Text style={{ color: colors.primary, fontWeight: '600' }}>{linked ? 'Պատվիրել →' : 'Դիտել →'}</Text>
+                        <Text style={{ color: colors.primaryText, fontWeight: '600' }}>{linked ? 'Պատվիրել →' : 'Դիտել →'}</Text>
                       </Pressable>
                       {d.phone ? (
                         <Pressable accessibilityRole="button" accessibilityLabel="Զանգել" onPress={() => Linking.openURL(`tel:${d.phone}`)} hitSlop={8} style={{ padding: 8 }}>
@@ -339,7 +339,7 @@ export default function LiveMarket() {
                           setWho((data ?? []) as typeof who);
                         }}
                         hitSlop={8}>
-                        <Text style={{ color: colors.primary, fontWeight: '600' }}>🙋 Հետաքրքրված է՝ {d.interests ?? 0} խանութ {whoFor === d.id ? '▴' : '▾'}</Text>
+                        <Text style={{ color: colors.primaryText, fontWeight: '600' }}>🙋 Հետաքրքրված է՝ {d.interests ?? 0} խանութ {whoFor === d.id ? '▴' : '▾'}</Text>
                       </Pressable>
                       {whoFor === d.id
                         ? who.map((w) => (
@@ -350,7 +350,7 @@ export default function LiveMarket() {
                               </Text>
                               {w.phone ? (
                                 <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${w.phone}`)} hitSlop={8}>
-                                  <Text style={{ color: colors.primary, fontWeight: '600' }}>📞 {w.phone}</Text>
+                                  <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 {w.phone}</Text>
                                 </Pressable>
                               ) : null}
                             </View>
@@ -384,5 +384,3 @@ function amountLine(qty: number | null, unit: string | null, price: number | nul
 }
 
 const green = () => colors.live;
-const greenSoft = () => (themeIsDark() ? '#1B3A2F' : '#EEF7F1');
-const redSoft = () => (themeIsDark() ? '#2E2226' : '#F9EEF1');

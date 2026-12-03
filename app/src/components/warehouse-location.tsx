@@ -35,7 +35,7 @@ export function WarehouseLocation({ firm }: { firm: Firm }) {
         <View style={{ gap: 2 }}>
           <Text style={styles.body}>✓ {firm.baseAddress ?? 'Տեղը նշված է'}</Text>
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL(mapLink({ lat: firm.baseLat!, lng: firm.baseLng! }))} hitSlop={6}>
-            <Text style={{ color: colors.primary, fontWeight: '600' }}>🗺 Բացել քարտեզում՝ ստուգելու համար →</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>🗺 Բացել քարտեզում՝ ստուգելու համար →</Text>
           </Pressable>
         </View>
       ) : (
@@ -78,7 +78,7 @@ export function WarehouseLocation({ firm }: { firm: Firm }) {
         <Pressable key={`${p.lat},${p.lng}`} accessibilityRole="button" onPress={() => save(p)}
           style={{ padding: 10, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card }}>
           <Text style={styles.body}>📍 {p.label}</Text>
-          <Text style={{ color: colors.primary, fontSize: 13 }}>Ընտրել որպես պահեստ</Text>
+          <Text style={{ color: colors.primaryText, fontSize: 13 }}>Ընտրել որպես պահեստ</Text>
         </Pressable>
       ))}
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primary : colors.warnText, fontWeight: '600' }}>{msg}</Text> : null}

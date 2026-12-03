@@ -31,7 +31,7 @@ export function ActivationCard({ code, paidAt, onPaid }: { code?: string; paidAt
         <Text style={{ color: colors.warnText }}>Մեր բանկային հաշվի տվյալները շուտով կավելացվեն։</Text>
       )}
       {paidAt ? (
-        <Text style={{ color: colors.primary, fontWeight: '600' }}>⏳ Նշել եք, որ վճարել եք։ Ստուգում ենք (1–2 օր), կստանաք ծանուցում։</Text>
+        <Text style={{ color: colors.primaryText, fontWeight: '600' }}>⏳ Նշել եք, որ վճարել եք։ Ստուգում ենք (1–2 օր), կստանաք ծանուցում։</Text>
       ) : (
         <Button
           label="Վճարել եմ ✓"

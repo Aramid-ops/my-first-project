@@ -10,7 +10,8 @@ const light = {
   borderStrong: '#DEDCD3',
   text: '#17201C',
   textMuted: '#5B635F',
-  primary: '#1C8A5C', // կանաչ՝ «Ընդունել», կոճակներ
+  primary: '#1A8456', // կանաչ՝ «Ընդունել», կոճակներ (ֆոն; սպիտակ տեքստ՝ 4.7:1, SPEC §48)
+  primaryText: '#187A4F', // կանաչ տեքստ ֆոնի/քարտի վրա (≥4.5:1)
   primarySoft: '#E3F1E9',
   dark: '#4F1C27', // բորդո (Dark Cherry)
   darkSoft: '#5E2230',
@@ -24,6 +25,16 @@ const light = {
   muteBg: '#F2F1EC', // մոխրագույն տեղապահ
   live: '#2E9E5B',
   brandText: '#4F1C27', // բորդո տեքստ ֆոնի վրա
+  greenSoft: '#EEF7F1', // Live շուկա՝ առաջարկի քարտ
+  redSoft: '#F9EEF1', // Live շուկա՝ պահանջի քարտ
+  // Նույնը երկու թեմայում («Դ» ոճ, SPEC §48)
+  gold: '#F2C46B', // վերնապիտակ բորդոյի վրա
+  yellow: '#F2B33D', // «ճանապարհին»
+  blue: '#0EA5E9', // «պատրաստվում է», վերադարձ
+  focusBlue: '#0E5A70', // կապույտ «հաջորդ գործ» քարտ
+  focusBlueLabel: '#A5F3FC', // վերնապիտակ focusBlue-ի վրա
+  purple: '#8B5CF6', // պահեստ՝ ելք խանութին
+  danger: '#D9534F', // կարմիր՝ խնդիր, «Չի գնում»
 };
 export type Palette = typeof light;
 
@@ -35,7 +46,8 @@ const dark: Palette = {
   borderStrong: '#3D444D',
   text: '#E6EDF3',
   textMuted: '#8B949E',
-  primary: '#1C8A5C',
+  primary: '#1A8456',
+  primaryText: '#3DBA72',
   primarySoft: '#1B3A2F',
   dark: '#4F1C27',
   darkSoft: '#5E2230',
@@ -49,6 +61,15 @@ const dark: Palette = {
   muteBg: '#2A3038',
   live: '#3DBA72',
   brandText: '#E8A0B0',
+  greenSoft: '#1B3A2F',
+  redSoft: '#2E2226',
+  gold: '#F2C46B',
+  yellow: '#F2B33D',
+  blue: '#0EA5E9',
+  focusBlue: '#0E5A70',
+  focusBlueLabel: '#A5F3FC',
+  purple: '#8B5CF6',
+  danger: '#D9534F',
 };
 
 export const colors: Palette = { ...light };

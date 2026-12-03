@@ -35,7 +35,7 @@ export function FirmProfile({ firm }: { firm: Firm }) {
     <>
       <Text style={styles.strong}>Ինչ ենք մատակարարում</Text>
       {suggest.length ? (
-        <Text style={{ color: colors.primary }} onPress={() => set({ categories: [...f.categories, ...suggest] })}>
+        <Text style={{ color: colors.primaryText }} onPress={() => set({ categories: [...f.categories, ...suggest] })}>
           Ձեր ապրանքներից՝ {suggest.join(', ')} · ավելացնել →
         </Text>
       ) : null}
@@ -58,7 +58,7 @@ export function FirmProfile({ firm }: { firm: Firm }) {
       {f.district && !editPlace ? (
         <Text style={styles.body}>
           📍 {f.district}{' '}
-          <Text style={{ color: colors.primary, fontWeight: '600' }} onPress={() => setEditPlace(true)}>
+          <Text style={{ color: colors.primaryText, fontWeight: '600' }} onPress={() => setEditPlace(true)}>
             · փոխել
           </Text>
         </Text>

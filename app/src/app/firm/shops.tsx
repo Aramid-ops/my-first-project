@@ -17,7 +17,7 @@ type Row = { id: string; name: string; district: string | null; address: string 
 type Demand = Row & { qty_band: string | null; unit: string | null; last_band: string | null; price_status: 'none' | 'mine' | 'cheaper' | 'pricier' | 'same' | null };
 // Համեմատությունը՝ ձեր գնի հետ (ուրիշի գինը չի երևում)
 const statusLabel = {
-  none: { text: '🔴 Չի գնում', color: '#D9534F' },
+  none: { text: '🔴 Չի գնում', color: colors.danger },
   cheaper: { text: '🟢 Գնում է ձեր գնից էժան', color: '#2E9E5B' },
   pricier: { text: '🟡 Գնում է ձեր գնից թանկ. արժի առաջարկել', color: '#D99A1E' },
   same: { text: '⚪ Գնում է մոտավորապես ձեր գնով', color: '#8A918D' },
@@ -93,7 +93,7 @@ export default function AllShops() {
       <View style={{ gap: 8, marginBottom: 10 }}>
         <Chips options={[{ value: 'name', label: 'Ըստ անվան' }, { value: 'near', label: '📍 Մոտիկից' }]} value={sort} onChange={(v) => setSort(v as 'name' | 'near')} />
         <Pressable accessibilityRole="button" onPress={() => setShowDistricts(!showDistricts)} hitSlop={8}>
-          <Text style={{ color: colors.primary, fontWeight: '600' }}>Թաղամաս՝ {district === 'all' ? 'բոլորը' : district} {showDistricts ? '▴' : '▾'}</Text>
+          <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Թաղամաս՝ {district === 'all' ? 'բոլորը' : district} {showDistricts ? '▴' : '▾'}</Text>
         </Pressable>
         {showDistricts ? (
           <Chips
@@ -132,7 +132,7 @@ export default function AllShops() {
             {r.contact_person ? <Text style={styles.body}>{r.contact_person}</Text> : null}
             {r.phone ? (
               <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${r.phone}`)} hitSlop={8}>
-                <Text style={{ color: colors.primary, fontWeight: '600' }}>📞 {r.phone}</Text>
+                <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 {r.phone}</Text>
               </Pressable>
             ) : null}
             {!r.is_client && perms.includes('shops_new') ? (
