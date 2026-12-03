@@ -9,6 +9,7 @@ import { ThemeSwitch } from '@/components/theme-switch';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
 import { ScoreCardView } from '@/components/score';
 import { useStore } from '@/lib/store';
+import { DangerZone } from '@/components/danger-zone';
 import { colors } from '@/lib/theme';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
 
@@ -59,7 +60,8 @@ export default function Account() {
       <Card style={{ marginTop: 12 }}>
         <ThemeSwitch />
       </Card>
-      <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} style={{ marginTop: 16 }} />
+      <DangerZone />
+        <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} style={{ marginTop: 16 }} />
       <Text style={[styles.muted, { textAlign: 'center', marginTop: 8, color: colors.textMuted }]}>Մատակարար</Text>
       </ScrollView>
     </Screen>

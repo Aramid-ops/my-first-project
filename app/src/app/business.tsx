@@ -10,6 +10,7 @@ import { InviteButton } from '@/components/invite-button';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { PLACE_KEY } from '@/lib/data';
 import { useStore } from '@/lib/store';
+import { DangerZone } from '@/components/danger-zone';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
@@ -193,7 +194,8 @@ export default function Business() {
               </View>
               <ThemeSwitch />
             </Card>
-            <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
+            <DangerZone />
+        <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
           </>
         ) : null}
         {shops.length === 0 && !list ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}

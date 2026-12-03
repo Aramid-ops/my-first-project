@@ -12,6 +12,7 @@ import { WorkLink } from '@/components/work-link';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
 import { ScoreCardView } from '@/components/score';
 import { useStore } from '@/lib/store';
+import { DangerZone } from '@/components/danger-zone';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { colors } from '@/lib/theme';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
@@ -115,6 +116,7 @@ export default function Me() {
         <Card>
           <ThemeSwitch />
         </Card>
+        <DangerZone />
       </ScrollView>
     </Screen>
   );

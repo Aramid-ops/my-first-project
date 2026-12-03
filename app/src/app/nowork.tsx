@@ -7,6 +7,7 @@ import { InviteButton } from '@/components/invite-button';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { useStore } from '@/lib/store';
+import { DangerZone } from '@/components/danger-zone';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
@@ -76,6 +77,7 @@ export default function NoWork() {
         <Card>
           <ThemeSwitch />
         </Card>
+        <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
       </ScrollView>
     </Screen>
