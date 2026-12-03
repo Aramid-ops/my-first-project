@@ -52,6 +52,7 @@ export default function Account() {
       {perms.includes('products') || perms.includes('lines') || me.role === 'manager' || me.role === 'admin' ? (
         <View style={{ marginTop: 12, gap: 8 }}>
           <Text style={styles.strong}>⚙️ Կարգավորումներ</Text>
+          {me.role === 'manager' ? <RowCard title="🛣 Իմ գիծը" sub="թաղամասեր, խանութների գծեր" onPress={() => router.push('/manager?tab=line')} /> : null}
           {perms.includes('products') ? <RowCard title="🛒 Ապրանքներ և գներ" onPress={() => router.push('/firm/products')} /> : null}
           {me.role === 'manager' || me.role === 'admin' ? <RowCard title="🔍 Գտնել վարորդ" onPress={() => router.push('/firm/drivers')} /> : null}
           {perms.includes('lines') ? <RowCard title="🚚 Գծեր և առաքման օրեր" onPress={() => router.push('/firm/lines')} /> : null}

@@ -20,7 +20,7 @@ import { issueLabel, type Order } from '@/lib/types';
 import { Button, Chips, CopyRow, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
-const TABS = ['home', 'orders', 'issues', 'requests', 'shops', 'payments', 'pick'] as const;
+const TABS = ['home', 'orders', 'issues', 'requests', 'shops', 'line', 'payments', 'pick'] as const;
 type Tab = (typeof TABS)[number];
 
 export default function Inbox() {
@@ -32,6 +32,7 @@ export default function Inbox() {
   // «✏️ Փոխել» (կամ քարտի սեղմում)՝ «Պատվերներ» ներդիրը, տվյալ պատվերը՝ վերևում և ընդգծված
   const { open: openId } = useLocalSearchParams<{ open?: string }>();
   const openOrder = (id?: string) => router.setParams({ tab: 'orders', open: id ?? '' });
+  const [shopQ, setShopQ] = useState('');
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
   if (!me) return <Redirect href="/" />;
@@ -53,6 +54,11 @@ export default function Inbox() {
   // խանութների հայտերը (ոչ մեր ուղարկած «🤝 համագործակցության» առաջարկները)
   const requests = s.links.filter((l) => l.firmId === me.firmId && l.status === 'pending' && l.initiatedBy !== 'firm');
   const myLinks = s.links.filter((l) => l.firmId === me.firmId && (seesAll || l.managerId === me.id) && l.status === 'active');
+  const shopNeedle = shopQ.trim().toLowerCase();
+  const myShops = myLinks
+    .map((link) => ({ link, shop: s.shops.find((x) => x.id === link.shopId), debt: s.debts.find((d) => d.shopId === link.shopId && d.firmId === me.firmId)?.debt ?? 0 }))
+    .filter((x) => !shopNeedle || `${x.shop?.name ?? ''} ${x.shop?.district ?? ''} ${x.shop?.address ?? ''}`.toLowerCase().includes(shopNeedle))
+    .sort((a, b) => (a.shop?.name ?? '').localeCompare(b.shop?.name ?? ''));
   // Մենեջերը՝ իր խանութների վճարումները, ներքին աշխատողը (հաշվապահ)՝ ֆիրմայի բոլորը
   const pendingPayments = s.payments.filter(
     (p) => p.firmId === me.firmId && !p.confirmed && (!isManager || s.links.some((l) => l.shopId === p.shopId && l.firmId === p.firmId && (seesAll || l.managerId === me.id))),
@@ -71,7 +77,7 @@ export default function Inbox() {
   const todayOnWay = todayAll.filter((o) => o.status === 'on_the_way');
   const todayWaiting = todayAll.filter((o) => !['delivered', 'on_the_way'].includes(o.status));
   const total = (o: (typeof s.orders)[number]) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
-  const tabTitle: Record<Tab, string> = { home: '', orders: '🧾 Պատվերներ', issues: '⚠️ Խնդիրներ', requests: '🤝 Հայտեր', shops: '🏪 Իմ խանութները', payments: '💳 Վճարումներ', pick: '➕ Ո՞ր խանութի համար' };
+  const tabTitle: Record<Tab, string> = { home: '', orders: '🧾 Պատվերներ', issues: '⚠️ Խնդիրներ', requests: '🤝 Հայտեր', shops: '🏪 Իմ խանութները', line: '🛣 Իմ գիծը', payments: '💳 Վճարումներ', pick: '➕ Ո՞ր խանութի համար' };
 
   return (
     <Screen>
@@ -213,6 +219,27 @@ export default function Inbox() {
           : null}
 
         {tab === 'shops' ? (
+          <>
+            <TextInput accessibilityLabel="Փնտրել խանութ" value={shopQ} onChangeText={setShopQ} placeholder="🔎 Փնտրել խանութ…" placeholderTextColor={colors.textMuted} importantForAutofill="no"
+              style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
+            {myLinks.length === 0 ? <Text style={styles.muted}>Դեռ խանութ չունեք։ Գտեք նոր հաճախորդներ ներքևի կոճակով</Text> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {myShops.map(({ link: l, shop, debt }) => (
+                <Pressable key={l.shopId} accessibilityRole="button" accessibilityLabel={shop?.name} onPress={() => router.push(`/firm/shop/${l.shopId}`)}
+                  style={{ width: '48%', flexGrow: 1, maxWidth: '49%', aspectRatio: 1, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, padding: 12, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  <ShopLogo name={shop?.name ?? ''} uri={shop?.logoUrl} size={56} />
+                  <Text style={[styles.strong, { textAlign: 'center' }]} numberOfLines={2}>{shop?.name}</Text>
+                  <Text style={[styles.muted, { fontSize: 12, textAlign: 'center' }]} numberOfLines={1}>{shop?.district ?? ''}</Text>
+                  {debt > 0 ? <Text style={{ color: colors.brandText, fontSize: 12, fontWeight: '700' }}>Պարտք՝ {formatAmd(debt)}</Text> : null}
+                </Pressable>
+              ))}
+            </View>
+            {shopQ && !myShops.length && myLinks.length ? <Text style={styles.muted}>Չգտնվեց</Text> : null}
+            <Button kind="outline" label="🔎 Գտնել նոր խանութներ" onPress={() => router.push('/firm/shops')} />
+          </>
+        ) : null}
+
+        {tab === 'line' ? (
           <View style={[styles.card, { gap: 8 }]}>
             <Text style={styles.strong}>Իմ թաղամասերը</Text>
             <Text style={styles.muted}>Այս թաղամասերի խանութների հայտերը կգան ձեզ, և խանութները որոնման մեջ ձեզ կտեսնեն որպես իրենց մենեջեր</Text>
@@ -235,27 +262,23 @@ export default function Inbox() {
                 );
               })}
             </View>
-            <Button kind="dark" label="🏪 Բոլոր խանութները (նոր հաճախորդներ)" onPress={() => router.push('/firm/shops')} />
-            {s.perms.includes('lines') ? <Button kind="outline" label="⚙️ Գծեր, առաքման օրեր և վերջնաժամ" onPress={() => router.push('/firm/lines')} /> : null}
+            {s.perms.includes('lines') ? <Button kind="dark" label="⚙️ Գծեր, առաքման օրեր և վերջնաժամ" onPress={() => router.push('/firm/lines')} /> : null}
           </View>
         ) : null}
-        {tab === 'shops'
+        {tab === 'line' && myLinks.length ? <Text style={[styles.strong, { marginTop: 4 }]}>Խանութների գծերը</Text> : null}
+        {tab === 'line'
           ? myLinks.map((l) => {
               const shop = s.shops.find((x) => x.id === l.shopId);
               return (
                 <View key={l.shopId} style={[styles.card, { gap: 8 }]}>
                   <Text style={styles.strong}>{shop?.name}</Text>
                   <Text style={styles.muted}>{placeLine(shop?.district, shop?.address, ' · ')}</Text>
-                  <Text style={styles.muted}>Գիծ՝</Text>
+                  <Text style={styles.muted}>Գիծ՝{s.lines.some((x) => x.firmId === me.firmId) ? '' : ' դեռ չկա (ստեղծեք «⚙️ Գծեր»-ում)'}</Text>
                   <Chips
                     options={s.lines.filter((x) => x.firmId === me.firmId).map((x) => ({ value: x.id, label: x.name, hint: x.deliveryDays.length ? x.deliveryDays.map((d) => dayShort[d]).join(', ') : 'ամեն օր' }))}
                     value={l.lineId ?? null}
                     onChange={(v) => s.setLinkLine(l.shopId, l.firmId, v)}
                   />
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Button kind="outline" label="Նոր պատվեր" onPress={() => router.push(`/manager/new-order/${l.shopId}`)} style={{ flex: 1 }} />
-                    <Button kind="outline" label="⚙️ Քարտ" onPress={() => router.push(`/firm/shop/${l.shopId}`)} style={{ flex: 1 }} />
-                  </View>
                 </View>
               );
             })
