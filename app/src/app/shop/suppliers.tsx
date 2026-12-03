@@ -101,7 +101,7 @@ export default function AllSuppliers() {
               <Text style={styles.strong}>Մեր պահեստը · {wh.name}</Text>
               <Text style={styles.muted}>Պատվեր և վերադարձ · ներքին, պարտք չի ստեղծում</Text>
             </View>
-            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primary }}>Պատվիրել →</Text>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primaryText }}>Պատվիրել →</Text>
           </Pressable>
         ) : null}
         {list.length === 0 ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
@@ -118,7 +118,7 @@ export default function AllSuppliers() {
               <BadgeLine kind="firm" id={f.id} />
               <Text style={styles.muted} numberOfLines={2}>{f.category || ' '}</Text>
               {q.trim() && byProduct[f.id] ? <Text style={{ fontSize: 13, color: colors.text }}>🔎 {byProduct[f.id]} ապրանք՝ «{q.trim()}»</Text> : null}
-              <Text style={{ fontSize: 13, fontWeight: '600', color: st === 'active' ? colors.primary : colors.infoText }}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: st === 'active' ? colors.primaryText : colors.infoText }}>
                 {st === 'active' ? 'Իմ մատակարարը →' : st === 'pending' ? 'Հայտը ուղարկված է' : 'Դիտել →'}
               </Text>
             </Pressable>

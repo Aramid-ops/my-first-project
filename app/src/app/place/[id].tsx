@@ -17,16 +17,17 @@ type Bal = { key: string; product_id: string | null; name: string; unit: string 
 type IO = { id: string; shop_id: string; warehouse_id: string; status: string; items: { key: string; name: string; unit: string; qty: number; issued?: number }[]; created_at: string };
 type Count = { id: string; status: string; created_at: string; closed_at: string | null; lines: unknown[] };
 
-const kindLabel: Record<string, { t: string; c: string }> = {
-  in: { t: '⬇️ Մուտք (մատակարար)', c: '#1C8A5C' },
-  manual_in: { t: '⬇️ Մուտք (դրսից)', c: '#1C8A5C' },
-  internal_in: { t: '⬇️ Մուտք պահեստից', c: '#1C8A5C' },
-  return_in: { t: '↩️ Վերադարձ խանութից', c: '#0EA5E9' },
-  out: { t: '⬆️ Ելք խանութին', c: '#8B5CF6' },
-  return_out: { t: '↩️ Վերադարձ պահեստ', c: '#0EA5E9' },
-  waste: { t: '🗑 Թափոն', c: '#F59E0B' },
-  writeoff: { t: '🗑 Դուրս գրում', c: '#F59E0B' },
-};
+// գույները՝ թեմայից (կանչվում է էջի ներսում, որ մուգ/բաց թեման կիրառվի, SPEC §48)
+const kindLabel = (): Record<string, { t: string; c: string }> => ({
+  in: { t: '⬇️ Մուտք (մատակարար)', c: colors.primary },
+  manual_in: { t: '⬇️ Մուտք (դրսից)', c: colors.primary },
+  internal_in: { t: '⬇️ Մուտք պահեստից', c: colors.primary },
+  return_in: { t: '↩️ Վերադարձ խանութից', c: colors.blue },
+  out: { t: '⬆️ Ելք խանութին', c: colors.purple },
+  return_out: { t: '↩️ Վերադարձ պահեստ', c: colors.blue },
+  waste: { t: '🗑 Թափոն', c: colors.accent },
+  writeoff: { t: '🗑 Դուրս գրում', c: colors.accent },
+});
 const n = (v: string) => Number(v.replace(',', '.').replace(/[^\d.]/g, '')) || 0;
 const day = (iso: string) => iso.slice(0, 10);
 
@@ -46,6 +47,7 @@ export default function PlacePage() {
   const [f, setF] = useState({ name: '', unit: 'հատ', qty: '', price: '', note: '' });
   const [issue, setIssue] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const kinds = kindLabel();
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -91,7 +93,7 @@ export default function PlacePage() {
 
   const csv = () => exportCsv(`${place.name}-${new Date().toISOString().slice(0, 10)}`, [
     ['Ամսաթիվ', 'Տեսակ', 'Ապրանք', 'Քանակ', 'Միավոր', 'Գին', 'Գումար', 'Նշում'],
-    ...shown.map((m) => [m.created_at.slice(0, 16).replace('T', ' '), kindLabel[m.kind]?.t.replace(/^\S+ /, '') ?? m.kind, m.name, m.qty, m.unit, m.price, m.price != null ? Math.round(m.qty * m.price) : '', m.note]),
+    ...shown.map((m) => [m.created_at.slice(0, 16).replace('T', ' '), kinds[m.kind]?.t.replace(/^\S+ /, '') ?? m.kind, m.name, m.qty, m.unit, m.price, m.price != null ? Math.round(m.qty * m.price) : '', m.note]),
   ]);
 
   return (
@@ -114,11 +116,11 @@ export default function PlacePage() {
         />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
-        {msg ? <Text style={{ color: msg.ok ? colors.primary : colors.warnText }}>{msg.text}</Text> : null}
+        {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
 
         {/* Սպասող գործեր (պահեստ). ներքին պատվերներ և վերադարձներ */}
         {wh && sentIO.map((o) => (
-          <Card key={o.id} style={{ gap: 8, borderColor: '#8B5CF6' }}>
+          <Card key={o.id} style={{ gap: 8, borderColor: colors.purple }}>
             <Text style={styles.strong}>📦 Ներքին պատվեր՝ {shops.find((s) => s.id === o.shop_id)?.name} · {formatTime(o.created_at)}</Text>
             {o.items.map((it) => (
               <View key={it.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -135,7 +137,7 @@ export default function PlacePage() {
           </Card>
         ))}
         {wh && pendingReturns.map((m) => (
-          <Card key={m.id} style={{ gap: 8, borderColor: '#0EA5E9' }}>
+          <Card key={m.id} style={{ gap: 8, borderColor: colors.blue }}>
             <Text style={styles.strong}>↩️ Վերադարձ՝ {m.note} · {formatTime(m.created_at)}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={[styles.body, { flex: 1 }]}>{m.name} · {m.qty} {m.unit}</Text>
@@ -185,20 +187,20 @@ export default function PlacePage() {
               <View style={{ flex: 1 }}>
                 <Chips options={[{ value: '7', label: '7 օր' }, { value: '30', label: 'Ամիս' }, { value: '90', label: '3 ամիս' }]} value={period} onChange={setPeriod} />
               </View>
-              <Pressable accessibilityRole="button" onPress={csv} hitSlop={8}><Text style={{ color: colors.primary, fontWeight: '700' }}>⬇️ Excel</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={csv} hitSlop={8}><Text style={{ color: colors.primaryText, fontWeight: '700' }}>⬇️ Excel</Text></Pressable>
             </View>
             {!shown.length ? <Text style={styles.muted}>Գրառում չկա։ Մատակարարներից ստացածը այստեղ կհայտնվի ինքնաբերաբար։</Text> : null}
             {Object.entries(byDay).map(([d, ms]) => (
               <View key={d} style={{ gap: 6 }}>
                 <Text style={[styles.strong, { color: colors.textMuted, fontSize: 14 }]}>{d.split('-').reverse().join('.')}</Text>
                 {ms.map((m) => (
-                  <View key={m.id} style={[styles.card, { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 10, borderLeftWidth: 4, borderLeftColor: kindLabel[m.kind]?.c ?? colors.border }]}>
+                  <View key={m.id} style={[styles.card, { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 10, borderLeftWidth: 4, borderLeftColor: kinds[m.kind]?.c ?? colors.border }]}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.body}>{m.name}</Text>
-                      <Text style={styles.muted}>{kindLabel[m.kind]?.t ?? m.kind}{m.status === 'pending' ? ' · ⏳ չի ընդունվել' : ''}{m.note ? ` · ${m.note}` : ''}</Text>
+                      <Text style={styles.muted}>{kinds[m.kind]?.t ?? m.kind}{m.status === 'pending' ? ' · ⏳ չի ընդունվել' : ''}{m.note ? ` · ${m.note}` : ''}</Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={[styles.strong, { color: m.qty > 0 ? colors.primary : colors.text }]}>{m.qty > 0 ? '+' : ''}{Number(m.qty)} {m.unit ?? ''}</Text>
+                      <Text style={[styles.strong, { color: m.qty > 0 ? colors.primaryText : colors.text }]}>{m.qty > 0 ? '+' : ''}{Number(m.qty)} {m.unit ?? ''}</Text>
                       {m.price != null ? <Text style={styles.muted}>{formatAmd(Math.abs(m.qty * m.price))}</Text> : null}
                     </View>
                   </View>
@@ -244,7 +246,7 @@ export default function PlacePage() {
             {counts.map((c) => (
               <Pressable key={c.id} accessibilityRole="button" onPress={() => router.push(`/place/count?place=${id}&id=${c.id}`)} style={[styles.card, { gap: 4 }]}>
                 <Text style={styles.strong}>{formatTime(c.created_at)} · {c.lines.length} ապրանք</Text>
-                <Text style={{ color: c.status === 'closed' ? colors.primary : colors.warnText }}>{c.status === 'closed' ? `✓ Փակված ${c.closed_at ? formatTime(c.closed_at) : ''}` : '⏳ Սպասում է հաշվետարին'}</Text>
+                <Text style={{ color: c.status === 'closed' ? colors.primaryText : colors.warnText }}>{c.status === 'closed' ? `✓ Փակված ${c.closed_at ? formatTime(c.closed_at) : ''}` : '⏳ Սպասում է հաշվետարին'}</Text>
               </Pressable>
             ))}
           </>

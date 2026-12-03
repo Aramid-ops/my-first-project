@@ -75,7 +75,7 @@ export default function SignIn() {
             {forgot ? (
               <>
                 <Text style={styles.body}>Գրեք ձեր էլ. փոստը. կուղարկենք հղում՝ նոր գաղտնաբառ դնելու համար։</Text>
-                {sent ? <Text style={{ color: colors.primary }}>✓ Եթե այս փոստով հաշիվ կա, նամակը կգա մի քանի րոպեում (ստուգեք նաև Spam-ը)։</Text> : null}
+                {sent ? <Text style={{ color: colors.primaryText }}>✓ Եթե այս փոստով հաշիվ կա, նամակը կգա մի քանի րոպեում (ստուգեք նաև Spam-ը)։</Text> : null}
                 {error ? <Text style={{ color: colors.warnText }}>{error}</Text> : null}
                 <Button
                   label={busy ? 'Ուղարկվում է…' : '📧 Ուղարկել հղումը'}
@@ -90,7 +90,7 @@ export default function SignIn() {
                   }}
                 />
                 <Pressable accessibilityRole="button" onPress={() => { setForgot(false); setSent(false); setError(null); }} hitSlop={8}>
-                  <Text style={{ textAlign: 'center', color: colors.primary, fontWeight: '600', paddingVertical: 8 }}>‹ Վերադառնալ մուտքին</Text>
+                  <Text style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '600', paddingVertical: 8 }}>‹ Վերադառնալ մուտքին</Text>
                 </Pressable>
               </>
             ) : (
@@ -115,7 +115,7 @@ export default function SignIn() {
                 </Pressable>
               </>
             )}
-            <Link href="/signup" style={{ textAlign: 'center', color: colors.primary, fontWeight: '600', paddingVertical: 8 }}>
+            <Link href="/signup" style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '600', paddingVertical: 8 }}>
               Չունեք հաշիվ. գրանցվել
             </Link>
           </Card>

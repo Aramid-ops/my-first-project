@@ -86,7 +86,7 @@ export default function OurWarehouse() {
         {waiting.map((o) => (
           <Text key={o.id} style={styles.muted}>⏳ Պատվեր ({o.items.length} ապրանք)՝ սպասում է պահեստին</Text>
         ))}
-        {msg ? <Text style={{ color: msg.ok ? colors.primary : colors.warnText }}>{msg.text}</Text> : null}
+        {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
         {stock === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
         {stock !== null && !list.length ? (
           <Text style={styles.muted}>{tab === 'order' ? 'Պահեստում հիմա ոչինչ չկա։' : 'Դեռ ապրանք չեք ստացել. վերադարձնելու բան չկա։'}</Text>
