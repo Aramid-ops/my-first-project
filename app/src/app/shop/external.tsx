@@ -109,7 +109,7 @@ export default function ExternalSuppliers() {
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
-        {sentMsg ? <Text style={{ color: colors.primary }}>{sentMsg}</Text> : null}
+        {sentMsg ? <Text style={{ color: colors.primaryText }}>{sentMsg}</Text> : null}
         {list.map((e) =>
           form?.id === e.id ? (
             <View key={e.id}>{formCard}</View>
@@ -125,7 +125,7 @@ export default function ExternalSuppliers() {
                     {e.phone} · {channelLabel[e.channel]}
                   </Text>
                 </View>
-                <Text style={{ color: colors.primary, fontWeight: '600' }}>Պատվիրել</Text>
+                <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Պատվիրել</Text>
               </Pressable>
               {openId === e.id ? (
                 <>
@@ -141,7 +141,7 @@ export default function ExternalSuppliers() {
                   <Button label={`Ուղարկել ${channelLabel[e.channel]}-ով`} disabled={!text.trim()} onPress={() => send(e)} />
                   <View style={{ flexDirection: 'row', gap: 20, justifyContent: 'center', paddingTop: 4 }}>
                     <Pressable accessibilityRole="button" onPress={() => { setForm({ ...e, category: e.category ?? '' }); setFormErr(null); }} hitSlop={8}>
-                      <Text style={{ color: colors.primary, fontWeight: '600' }}>✏️ Փոխել</Text>
+                      <Text style={{ color: colors.primaryText, fontWeight: '600' }}>✏️ Փոխել</Text>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"

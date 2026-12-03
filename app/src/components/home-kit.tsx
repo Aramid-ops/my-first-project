@@ -48,7 +48,7 @@ export function Section({ title, onAll, children }: { title: string; onAll?: () 
         <Text style={[styles.strong, { fontSize: 17, flex: 1 }]}>{title}</Text>
         {onAll ? (
           <Pressable accessibilityRole="button" onPress={onAll} hitSlop={8}>
-            <Text style={{ color: colors.primary, fontWeight: '600' }}>Բոլորը →</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Բոլորը →</Text>
           </Pressable>
         ) : null}
       </View>
@@ -147,7 +147,7 @@ export function IssueCard({ issue: i }: { issue: Issue }) {
         </View>
       </View>
       {i.status !== 'open' ? (
-        <Text style={{ color: i.status === 'rejected' ? colors.warnText : colors.primary }}>{issueStatusText(i)}{i.resolvedBy ? ` · ${i.resolvedBy}` : ''}</Text>
+        <Text style={{ color: i.status === 'rejected' ? colors.warnText : colors.primaryText }}>{issueStatusText(i)}{i.resolvedBy ? ` · ${i.resolvedBy}` : ''}</Text>
       ) : null}
       {i.status === 'return' ? (
         <SmallBtn primary label="✓ Վերցրի" onPress={async () => { const { error } = await supabase.rpc('pick_return', { p_issue: i.id }); setMsg(error?.message ?? null); reload(); }} />

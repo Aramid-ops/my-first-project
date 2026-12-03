@@ -74,7 +74,7 @@ export function Button({
 
 export function Pill({ text, tone = 'ok' }: { text: string; tone?: 'ok' | 'warn' | 'info' }) {
   const map = {
-    ok: [colors.primarySoft, colors.primary],
+    ok: [colors.primarySoft, colors.primaryText],
     warn: [colors.warnBg, colors.warnText],
     info: [colors.infoBg, colors.infoText],
   } as const;

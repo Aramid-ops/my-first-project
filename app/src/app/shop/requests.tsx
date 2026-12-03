@@ -95,9 +95,9 @@ export default function SupplyRequests() {
                   <Text style={styles.body}>{o.text}</Text>
                   <View style={{ flexDirection: 'row', gap: 16 }}>
                     <Pressable accessibilityRole="button" onPress={() => router.push('/chats')} hitSlop={8}>
-                      <Text style={{ color: colors.primary, fontWeight: '600' }}>💬 Չաթ</Text>
+                      <Text style={{ color: colors.primaryText, fontWeight: '600' }}>💬 Չաթ</Text>
                     </Pressable>
-                    <Text style={{ color: colors.primary, fontWeight: '600' }}>{linked ? 'Պատվիրել →' : 'Դիտել և միանալ →'}</Text>
+                    <Text style={{ color: colors.primaryText, fontWeight: '600' }}>{linked ? 'Պատվիրել →' : 'Դիտել և միանալ →'}</Text>
                   </View>
                 </Pressable>
               );

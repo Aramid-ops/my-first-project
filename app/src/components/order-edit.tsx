@@ -78,7 +78,7 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
           </View>
         ) : (
           <Pressable accessibilityRole="button" onPress={() => setSub({ item: i.id!, product: '', qty: String(i.qty) })} hitSlop={8}>
-            <Text style={{ color: colors.primary, fontWeight: '600' }}>🔄 Առաջարկել փոխարինող</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>🔄 Առաջարկել փոխարինող</Text>
           </Pressable>
         )}
       </View>

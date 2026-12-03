@@ -51,7 +51,7 @@ export function Territories({ firmId }: { firmId: string }) {
         : null}
       {managers.length ? (
         <Pressable accessibilityRole="button" onPress={() => setAll(!all)} hitSlop={8}>
-          <Text style={{ color: colors.primary, fontWeight: '600' }}>{all ? 'Ցույց տալ միայն իմ թաղամասերը' : '+ Բոլոր թաղամասերը'}</Text>
+          <Text style={{ color: colors.primaryText, fontWeight: '600' }}>{all ? 'Ցույց տալ միայն իմ թաղամասերը' : '+ Բոլոր թաղամասերը'}</Text>
         </Pressable>
       ) : null}
       {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}

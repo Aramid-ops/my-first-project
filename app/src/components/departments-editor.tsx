@@ -31,7 +31,7 @@ export function DepartmentsEditor({ firmId }: { firmId: string }) {
     <View key={e.id} style={{ gap: 6 }}>
       <Pressable accessibilityRole="button" onPress={() => setMoving(moving === e.id ? null : e.id)} hitSlop={4}>
         <Text style={styles.body}>
-          👤 {e.name} <Text style={{ color: colors.primary, fontSize: 13 }}>{moving === e.id ? '▴' : '· փոխել բաժինը ▾'}</Text>
+          👤 {e.name} <Text style={{ color: colors.primaryText, fontSize: 13 }}>{moving === e.id ? '▴' : '· փոխել բաժինը ▾'}</Text>
         </Text>
       </Pressable>
       {moving === e.id ? (

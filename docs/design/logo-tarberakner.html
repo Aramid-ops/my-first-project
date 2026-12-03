@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Մատակարար — լոգո</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm product review — four abstract marks, nothing else competes
+   IDEA: an app-icon contact sheet, the way a studio pins options on a board
+   PICTURE: each mark as a real glossy icon (big, home-screen, favicon) and a splash screen
+   COLOUR and TYPE: icon ground switchable (bordo / green / night), page in Դ warm & night; Noto Sans Armenian
+   LAYOUT: colour switch, then one card per option; stack under 860px */
+:root{color-scheme:light dark;--bg:light-dark(#F6F3EE,#161B22);--card:light-dark(#fff,#21262D);--line:light-dark(#E7E2D8,#30363D);--ink:light-dark(#17201C,#E6EDF3);--mut:light-dark(#5B635F,#8B949E);--c1:#8A3346;--c2:#4F1C27;--c3:#2E0E16}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body.green{--c1:#2FA06A;--c2:#1A8456;--c3:#0E5234}
+body.night{--c1:#3A2A30;--c2:#21181C;--c3:#0E0A0C}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Armenian",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance;font-weight:800}
+.lead{color:var(--mut);margin:0 0 18px;max-width:62ch}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px}
+.sw button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px inherit;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:8px}
+.sw button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.sw i{width:16px;height:16px;border-radius:50%}
+.sw button:focus-visible{outline:3px solid #1A8456;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:18px}
+@media(max-width:480px){.opt{grid-template-columns:minmax(0,1fr)}.splash{justify-self:center}}
+.head{grid-column:1/-1;display:flex;align-items:baseline;gap:10px}
+.num{width:34px;height:34px;border-radius:12px;background:#4F1C27;color:#fff;font-weight:800;display:grid;place-items:center;flex:none;font-size:17px}
+.head h2{font-size:20px;margin:0;font-weight:800}
+.head p{margin:0;color:var(--mut);font-size:14px}
+.icons{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.ic{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--c1),var(--c2) 55%,var(--c3));box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.ic svg{position:absolute;inset:0;width:100%;height:100%}
+.xl{width:128px;height:128px;border-radius:29px}.md{width:60px;height:60px;border-radius:14px}.sm{width:32px;height:32px;border-radius:8px;box-shadow:none}
+.sm .grid-bg{display:none}
+.cap{font-size:13px;color:var(--mut);margin-top:6px;text-align:center}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-radius:16px;overflow:hidden;margin-top:14px;border:1px solid var(--line)}
+.strip>div{display:flex;align-items:center;gap:10px;padding:12px}
+.strip .l{background:#F6F3EE;color:#17201C}.strip .d{background:#161B22;color:#E6EDF3}
+.strip b{font-size:14px;white-space:nowrap}.strip .ic{flex:none}
+.splash{width:132px;height:236px;border-radius:22px;background:linear-gradient(170deg,var(--c1),var(--c2) 50%,var(--c3));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;border:5px solid #17201C;align-self:start}
+.splash svg{width:76px;height:76px}.splash b{font-size:14px;letter-spacing:.2px}
+.splash .grid-bg{display:none}
+.splash i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;margin-top:8px}
+.note{margin-top:28px;color:var(--mut);font-size:14px;max-width:80ch}
+</style>
+</head>
+<body>
+<main class="band">
+<h1>Մատակարարի լոգո՝ վերացական ձևեր</h1>
+<p class="lead">Առանց տառի, ծավալային ոճով՝ գրադիենտ ֆոն, թեթև ցանց, սպիտակ փայլուն նշան։ Ֆոնի գույնը փոխեք կոճակներով. նշանները նույնն են մնում։</p>
+<div class="sw" role="group" aria-label="Ֆոնի գույն">
+ <button type="button" data-c="" aria-pressed="true"><i style="background:#4F1C27"></i>Բորդո</button>
+ <button type="button" data-c="green" aria-pressed="false"><i style="background:#1A8456"></i>Կանաչ</button>
+ <button type="button" data-c="night" aria-pressed="false"><i style="background:#21181C"></i>Մուգ</button>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+   <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".62"/>
+  </linearGradient>
+  <linearGradient id="gs" x1="0" y1="10" x2="0" y2="90" gradientUnits="userSpaceOnUse">
+   <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".62"/>
+  </linearGradient>
+  <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".28"/></filter>
+  <pattern id="gp" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width=".5"/></pattern>
+  <symbol id="bg" viewBox="0 0 100 100"><g class="grid-bg"><rect width="100" height="100" fill="url(#gp)"/>
+   <g stroke="#fff" stroke-opacity=".18" stroke-width=".6"><path d="M20 18v4M18 20h4M80 18v4M78 20h4M20 78v4M18 80h4M80 78v4M78 80h4M50 8v4M48 10h4M50 88v4M48 90h4"/></g></g></symbol>
+
+  <!-- 1. Սլաք առաջ -->
+  <symbol id="m1" viewBox="0 0 100 100"><g filter="url(#sh)">
+   <path d="M36 22 L66 50 L36 78" fill="none" stroke="url(#gs)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/></g></symbol>
+  <!-- 2. Երկու միացող օղակ -->
+  <symbol id="m2" viewBox="0 0 100 100"><g filter="url(#sh)" fill="none" stroke-width="11">
+   <circle cx="39" cy="50" r="19" stroke="url(#gs)"/>
+   <path d="M61 31 A19 19 0 1 1 61 69 A19 19 0 0 1 49 33" stroke="url(#gs)" stroke-linecap="round"/></g></symbol>
+  <!-- 3. Շերտեր -->
+  <symbol id="m3" viewBox="0 0 100 100"><g filter="url(#sh)">
+   <path d="M50 18 L80 34 L50 50 L20 34 Z" fill="url(#gs)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+   <path d="M22 50 L50 65 L78 50" fill="none" stroke="url(#gs)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="M22 66 L50 81 L78 66" fill="none" stroke="url(#gs)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".8"/></g></symbol>
+  <!-- 4. Օղակ-շրջապտույտ -->
+  <symbol id="m4" viewBox="0 0 100 100"><g filter="url(#sh)">
+   <path d="M71 34 A26 26 0 1 0 74 60" fill="none" stroke="url(#gs)" stroke-width="13" stroke-linecap="round"/>
+   <path d="M60 22 L80 26 L74 45 Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></g></symbol>
+ </defs>
+</svg>
+
+<div class="grid" id="grid"></div>
+<p class="note">Փոքր չափում (32px) ամենամաքուրը 1-ն ու 3-ն են։ Ընտրեք համարը և գույնը չաթում, կամ գրեք, թե որ ձևը փոխել (հաստություն, անկյուններ, փայլ)։</p>
+</main>
+<script>
+{
+  const opts=[
+    ['m1','Սլաք առաջ','Կլորացված «›». շարժում, առաքում, «հաջորդ գործ»։'],
+    ['m2','Երկու օղակ','Իրար մեջ մտնող օղակներ. մատակարարն ու խանութը՝ կապված։'],
+    ['m3','Շերտեր','Դարսված շերտեր. արկղեր, պահեստ, պատվերի կազմ։'],
+    ['m4','Շրջապտույտ','Փակվող օղակ սլաքով. պատվեր → առաքում → նոր պատվեր։']
+  ];
+  const ic=(id,cls)=>`<div class="ic ${cls}"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#bg"/><use href="#${id}"/></svg></div>`;
+  document.getElementById('grid').innerHTML=opts.map(([id,name,desc],i)=>`
+   <section class="opt" aria-label="Տարբերակ ${i+1}">
+    <div class="head"><span class="num">${i+1}</span><div><h2>${name}</h2><p>${desc}</p></div></div>
+    <div>
+     <div class="icons">
+      <div>${ic(id,'xl')}<div class="cap">պատկերակ</div></div>
+      <div>${ic(id,'md')}<div class="cap">հեռախոսում</div></div>
+      <div>${ic(id,'sm')}<div class="cap">32px</div></div>
+     </div>
+     <div class="strip">
+      <div class="l">${ic(id,'sm')}<b>Մատակարար</b></div>
+      <div class="d">${ic(id,'sm')}<b>Մատակարար</b></div>
+     </div>
+    </div>
+    <div class="splash"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#${id}"/></svg><b>Մատակարար</b><i></i></div>
+   </section>`).join('');
+  const bs=document.querySelectorAll('.sw button');
+  bs.forEach(b=>b.addEventListener('click',()=>{
+    document.body.className=b.dataset.c;
+    bs.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  }));
+}
+</script>
+</body>
+</html>

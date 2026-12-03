@@ -50,7 +50,7 @@ export function JobOffers({ other }: { other: string }) {
     <View style={{ gap: 8 }}>
       {offers.map((o) => (
         <View key={o.id} style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 14, gap: 4 }}>
-          <Text style={{ color: '#F2C46B', fontSize: 12, fontWeight: '800' }}>{o.mine ? '💼 ԴՈՒՔ ԱՌԱՋԱՐԿԵՑԻՔ ԱՇԽԱՏԱՆՔ' : '💼 ԱՌԱՋԱՐԿ ԱՇԽԱՏԱՆՔ'}</Text>
+          <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '800' }}>{o.mine ? '💼 ԴՈՒՔ ԱՌԱՋԱՐԿԵՑԻՔ ԱՇԽԱՏԱՆՔ' : '💼 ԱՌԱՋԱՐԿ ԱՇԽԱՏԱՆՔ'}</Text>
           <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>{o.firm_name} · {o.department ?? roleName[o.role] ?? o.role}</Text>
           <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>{statusText[o.status] ?? o.status} · մեկ անգամյա</Text>
           {!o.mine && o.status === 'pending' ? (

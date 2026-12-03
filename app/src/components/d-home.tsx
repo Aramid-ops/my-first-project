@@ -11,10 +11,11 @@ import { styles } from '@/lib/ui';
 
 const wd = ['կիր', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ'];
 const mo = ['հուն', 'փետ', 'մար', 'ապր', 'մայ', 'հուն', 'հուլ', 'օգս', 'սեպ', 'հոկ', 'նոյ', 'դեկ'];
-export const GOLD = '#F2C46B';
-export const ORANGE = '#F59E0B';
-export const YELLOW = '#F2B33D';
-export const BLUE = '#0EA5E9';
+// Գույները՝ theme.ts-ից (նույնն են երկու թեմայում)
+export const GOLD = colors.gold;
+export const ORANGE = colors.accent;
+export const YELLOW = colors.yellow;
+export const BLUE = colors.blue;
 
 /** 1. Վերնագիր */
 export function DHeader({ sub, name, right }: { sub: string; name: string; right?: ReactNode }) {
@@ -71,7 +72,7 @@ export function Ring({ segments, center, sub, legend, onPress }: { segments: Seg
         {legend.map((l, i) => (
           <Pressable key={i} accessibilityRole={l.onPress ? 'button' : undefined} disabled={!l.onPress} onPress={l.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {l.color ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: l.color }} /> : <Text style={{ fontSize: 14 }}>{l.icon}</Text>}
-            <Text style={{ flex: 1, fontSize: 14, color: l.warn ? ORANGE : colors.text, fontWeight: l.warn ? '700' : '400' }}>{l.text}</Text>
+            <Text style={{ flex: 1, fontSize: 14, color: l.warn ? colors.warnText : colors.text, fontWeight: l.warn ? '700' : '400' }}>{l.text}</Text>
           </Pressable>
         ))}
       </View>
@@ -100,7 +101,7 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
   if (!items.length) {
     return empty ? (
       <View style={[styles.card, { alignItems: 'center', paddingVertical: 18, marginVertical: 6 }]}>
-        <Text style={[styles.strong, { color: colors.primary, textAlign: 'center', paddingHorizontal: 8 }]}>{empty}</Text>
+        <Text style={[styles.strong, { color: colors.primaryText, textAlign: 'center', paddingHorizontal: 8 }]}>{empty}</Text>
       </View>
     ) : null;
   }
@@ -119,9 +120,9 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
           {items.map((f) => {
             const blue = f.tone === 'blue';
             return (
-              <View key={f.key} style={{ width: w, borderRadius: radius.xl, padding: 16, gap: 4, backgroundColor: blue ? '#0E5A70' : colors.dark, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
+              <View key={f.key} style={{ width: w, borderRadius: radius.xl, padding: 16, gap: 4, backgroundColor: blue ? colors.focusBlue : colors.dark, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={{ color: blue ? '#A5F3FC' : GOLD, fontSize: 12, fontWeight: '800', letterSpacing: 0.4, flex: 1 }} numberOfLines={1}>{f.label}</Text>
+                  <Text style={{ color: blue ? colors.focusBlueLabel : colors.gold, fontSize: 12, fontWeight: '800', letterSpacing: 0.4, flex: 1 }} numberOfLines={1}>{f.label}</Text>
                   {items.length > 1 ? (
                     <Pressable accessibilityRole="button" accessibilityLabel="Հաջորդը" onPress={() => go(cur + 1)} hitSlop={10}>
                       <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{cur + 1} / {items.length} ▸</Text>
@@ -194,7 +195,7 @@ export function Tiles({ items }: { items: TileItem[] }) {
           </View>
           <View style={{ marginTop: 8 }}>
             <Text style={[styles.strong, { fontSize: 15 }]} numberOfLines={2}>{t.title}</Text>
-            {t.sub ? <Text style={{ fontSize: 12, color: t.warn ? ORANGE : colors.textMuted, fontWeight: t.warn ? '700' : '400' }} numberOfLines={2}>{t.sub}</Text> : null}
+            {t.sub ? <Text style={{ fontSize: 12, color: t.warn ? colors.warnText : colors.textMuted, fontWeight: t.warn ? '700' : '400' }} numberOfLines={2}>{t.sub}</Text> : null}
           </View>
         </Pressable>
       ))}
@@ -213,7 +214,7 @@ export function Today({ items, title = 'Այսօր', onAll }: { items: Ev[]; tit
         <Text style={[styles.strong, { fontSize: 17 }]}>{title}</Text>
         {onAll ? (
           <Pressable accessibilityRole="button" onPress={onAll} hitSlop={8}>
-            <Text style={{ color: colors.primary, fontWeight: '600' }}>Բոլորը →</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Բոլորը →</Text>
           </Pressable>
         ) : null}
       </View>
@@ -245,7 +246,7 @@ export function FloatNav({ items, active, center }: { items: FNav[]; active: str
     <Pressable key={it.key} accessibilityRole="tab" accessibilityLabel={it.label} accessibilityState={{ selected: active === it.key }} onPress={it.onPress}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 50 }}>
       <Text style={{ fontSize: 20 }}>{it.icon}</Text>
-      <Text style={{ fontSize: 10, color: active === it.key ? colors.primary : colors.textMuted, fontWeight: active === it.key ? '800' : '400' }} numberOfLines={1}>{it.label}</Text>
+      <Text style={{ fontSize: 10, color: active === it.key ? colors.primaryText : colors.textMuted, fontWeight: active === it.key ? '800' : '400' }} numberOfLines={1}>{it.label}</Text>
       {it.badge ? (
         <View style={{ position: 'absolute', top: 2, right: '22%', minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
           <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{it.badge}</Text>

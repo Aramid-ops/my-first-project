@@ -117,7 +117,7 @@ export default function Search() {
                 <Text style={styles.strong}>{f.name}</Text>
                 <Text style={styles.muted}>{f.category}</Text>
               </View>
-              {st === 'active' ? <Pill text="Իմ մատակարարը" /> : st === 'pending' ? <Pill text="Հայտը ուղարկված է" tone="info" /> : <Text style={{ color: colors.primary }}>Դիտել →</Text>}
+              {st === 'active' ? <Pill text="Իմ մատակարարը" /> : st === 'pending' ? <Pill text="Հայտը ուղարկված է" tone="info" /> : <Text style={{ color: colors.primaryText }}>Դիտել →</Text>}
             </Pressable>
           );
         })}
@@ -154,7 +154,7 @@ export default function Search() {
               {market && h.in_stock && h.unit === hits[0].unit && Number(h.price) < market.avg ? <Pill text={`Միջինից ${Math.round((1 - Number(h.price) / market.avg) * 100)}% էժան`} /> : null}
               {linkFor(h.firm_id)?.status !== 'active' && h.manager_phone ? (
                 <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${h.manager_phone}`)} hitSlop={8}>
-                  <Text style={{ color: colors.primary, fontWeight: '600' }}>📞 Զանգել</Text>
+                  <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 Զանգել</Text>
                 </Pressable>
               ) : null}
             </View>

@@ -59,7 +59,7 @@ export default function NoWork() {
         {offers.length ? <Text style={styles.strong}>Առաջարկներ</Text> : null}
         {offers.map((o) => (
           <View key={o.id} style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 16, gap: 6 }}>
-            <Text style={{ color: '#F2C46B', fontSize: 12, fontWeight: '800' }}>💼 ԱՌԱՋԱՐԿ ԱՇԽԱՏԱՆՔ</Text>
+            <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '800' }}>💼 ԱՌԱՋԱՐԿ ԱՇԽԱՏԱՆՔ</Text>
             <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '800' }}>{o.firm} · {o.department ?? roleName[o.role] ?? o.role}</Text>
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
               <Button kind="outline" label="✕ Մերժել" onPress={() => answer(o.id, false)} style={{ flex: 1 }} />

@@ -21,7 +21,7 @@ export function JoinRequests({ firmId }: { firmId: string }) {
     <View style={{ gap: 10, marginBottom: 12 }}>
       {list.map((e) => (
         <View key={e.id} style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 16, gap: 6 }}>
-          <Text style={{ color: '#F2C46B', fontSize: 12, fontWeight: '800' }}>ՈՒԶՈՒՄ Է ՄԻԱՆԱԼ</Text>
+          <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '800' }}>ՈՒԶՈՒՄ Է ՄԻԱՆԱԼ</Text>
           <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '800' }}>{e.name} · մենեջեր</Text>
           <Text style={{ color: colors.onDarkMuted }}>{[e.phone, (e.districts ?? []).join(', ')].filter(Boolean).join(' · ')}</Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>

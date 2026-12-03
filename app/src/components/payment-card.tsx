@@ -50,7 +50,7 @@ export function PaymentCard({ payment: p, me }: { payment: Payment; me: Employee
               setReceipt(data?.signedUrl ?? null);
             }}
             hitSlop={8}>
-            <Text style={{ color: colors.primary, fontWeight: '600' }}>📎 Տեսնել չեկը</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📎 Տեսնել չեկը</Text>
           </Pressable>
         )
       ) : null}

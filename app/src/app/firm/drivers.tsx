@@ -46,7 +46,7 @@ export default function FindDrivers() {
               {[d.vehicle_type ? vehicleLabel[d.vehicle_type] : null, d.vehicle_model, d.capacity_kg ? `${d.capacity_kg / 1000} տ` : null, d.refrigerated ? '❄️' : null].filter(Boolean).join(' · ')}
             </Text>
             <Text style={styles.muted}>Իրավունք՝ {d.license_categories.join(', ') || '—'}{d.district ? ` · ${d.district}` : ''}</Text>
-            {invited[d.user_id] ? <Text style={{ color: colors.primary }}>{invited[d.user_id]}</Text> : null}
+            {invited[d.user_id] ? <Text style={{ color: colors.primaryText }}>{invited[d.user_id]}</Text> : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button
                 kind="outline"

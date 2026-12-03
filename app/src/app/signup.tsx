@@ -193,7 +193,7 @@ export default function SignUp() {
                 <Field label={kind === 'manager' ? 'Ո՞ր ֆիրմայում եք աշխատում' : 'Ֆիրմայի անուն'} value={f.firm_name} placeholder="Սկսեք գրել անունը"
                   onChangeText={(v) => { setF((x) => ({ ...x, firm_name: v, firm_id: '' })); setFirmQuery(v); }} />
                 {chosenFirm ? (
-                  <Text style={{ color: colors.primary, fontWeight: '600' }}>
+                  <Text style={{ color: colors.primaryText, fontWeight: '600' }}>
                     ✓ {chosenFirm.name}{kind === 'manager' && chosenFirm.status !== 'unclaimed' ? ' · ղեկավարը կստանա ձեր հայտը և կհաստատի' : ''}
                   </Text>
                 ) : firmQuery.trim() && firmOptions.length ? (

@@ -36,7 +36,7 @@ export function HealthRow({ productId, firmId, h, onChange }: { productId: strin
   let text = '❤️ Առողջ սնունդ՝ ներբեռնել որակի թուղթը';
   let color = colors.textMuted;
   if (h?.status === 'pending') { text = '❤️ Թուղթը ստուգման մեջ է ⏳'; color = colors.infoText; }
-  else if (valid) { text = `❤️ Առողջ սնունդ ✓ մինչև ${h!.valid_until}${soon(h!.valid_until!) ? ' · ներբեռնեք նորը' : ''}`; color = soon(h!.valid_until!) ? colors.warnText : colors.primary; }
+  else if (valid) { text = `❤️ Առողջ սնունդ ✓ մինչև ${h!.valid_until}${soon(h!.valid_until!) ? ' · ներբեռնեք նորը' : ''}`; color = soon(h!.valid_until!) ? colors.warnText : colors.primaryText; }
   else if (h?.status === 'rejected') { text = `❤️ Մերժված${h.note ? `՝ ${h.note}` : ''} · ներբեռնել նորից`; color = colors.warnText; }
   else if (h?.status === 'revoked' || (h?.status === 'approved' && !valid)) { text = `❤️ Հանված${h?.note ? `՝ ${h.note}` : ' (ժամկետն անցել է)'} · ներբեռնել նորը`; color = colors.warnText; }
   const canUpload = h?.status !== 'pending' && (!valid || soon(h!.valid_until!));
