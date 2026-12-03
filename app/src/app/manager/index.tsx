@@ -33,6 +33,7 @@ export default function Inbox() {
   const { open: openId } = useLocalSearchParams<{ open?: string }>();
   const openOrder = (id?: string) => router.setParams({ tab: 'orders', open: id ?? '' });
   const [shopQ, setShopQ] = useState('');
+  const [openLine, setOpenLine] = useState<string | null>(null);
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
   if (!me) return <Redirect href="/" />;
@@ -265,24 +266,40 @@ export default function Inbox() {
             {s.perms.includes('lines') ? <Button kind="dark" label="⚙️ Գծեր, առաքման օրեր և վերջնաժամ" onPress={() => router.push('/firm/lines')} /> : null}
           </View>
         ) : null}
-        {tab === 'line' && myLinks.length ? <Text style={[styles.strong, { marginTop: 4 }]}>Խանութների գծերը</Text> : null}
+        {/* §58. գծերը՝ փակ քարտեր; սեղմելիս՝ գծի խանութները (միայն դիտելու, գիծը դնում են խանութի էջից) */}
         {tab === 'line'
-          ? myLinks.map((l) => {
-              const shop = s.shops.find((x) => x.id === l.shopId);
-              return (
-                <View key={l.shopId} style={[styles.card, { gap: 8 }]}>
-                  <Text style={styles.strong}>{shop?.name}</Text>
-                  <Text style={styles.muted}>{placeLine(shop?.district, shop?.address, ' · ')}</Text>
-                  <Text style={styles.muted}>Գիծ՝{s.lines.some((x) => x.firmId === me.firmId) ? '' : ' դեռ չկա (ստեղծեք «⚙️ Գծեր»-ում)'}</Text>
-                  <Chips
-                    options={s.lines.filter((x) => x.firmId === me.firmId).map((x) => ({ value: x.id, label: x.name, hint: x.deliveryDays.length ? x.deliveryDays.map((d) => dayShort[d]).join(', ') : 'ամեն օր' }))}
-                    value={l.lineId ?? null}
-                    onChange={(v) => s.setLinkLine(l.shopId, l.firmId, v)}
-                  />
-                </View>
-              );
-            })
+          ? [...s.lines.filter((x) => x.firmId === me.firmId).map((x) => ({ key: x.id, line: x, shops: myLinks.filter((l) => l.lineId === x.id) })),
+             { key: 'none', line: null, shops: myLinks.filter((l) => !l.lineId || !s.lines.some((x) => x.id === l.lineId)) }]
+              .filter((g) => g.line || g.shops.length)
+              .map((g) => {
+                const isOpen = openLine === g.key;
+                return (
+                  <View key={g.key} style={[styles.card, { gap: 8 }, g.line ? null : { borderColor: colors.warnText }]}>
+                    <Pressable accessibilityRole="button" accessibilityState={{ expanded: isOpen }} onPress={() => setOpenLine(isOpen ? null : g.key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.strong, g.line ? null : { color: colors.warnText }]}>{g.line ? `🛣 ${g.line.name}` : '⚠️ Գծում չեն'}</Text>
+                        {g.line ? (
+                          <Text style={styles.muted}>
+                            {g.line.deliveryDays.length ? g.line.deliveryDays.map((d) => dayShort[d]).join(', ') : 'ամեն օր'}
+                            {g.line.orderCutoff ? ` · մինչև ${g.line.orderCutoff}` : ''}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Text style={styles.muted}>{g.shops.length} խանութ {isOpen ? '▴' : '▾'}</Text>
+                    </Pressable>
+                    {isOpen
+                      ? g.shops.length
+                        ? g.shops.map((l) => {
+                            const shop = s.shops.find((x) => x.id === l.shopId);
+                            return <RowCard key={l.shopId} left={<ShopLogo name={shop?.name ?? ''} uri={shop?.logoUrl} />} title={shop?.name ?? ''} sub={placeLine(shop?.district, shop?.address, ' · ')} onPress={() => router.push(`/firm/shop/${l.shopId}`)} />;
+                          })
+                        : <Text style={styles.muted}>Այս գծում ձեր խանութներից չկա</Text>
+                      : null}
+                  </View>
+                );
+              })
           : null}
+        {tab === 'line' && !s.lines.some((x) => x.firmId === me.firmId) ? <Text style={styles.muted}>Գծեր դեռ չկան. ստեղծեք «⚙️ Գծեր»-ում</Text> : null}
 
         {tab === 'payments' ? (
           pendingPayments.length === 0 ? (
