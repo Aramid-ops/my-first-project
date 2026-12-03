@@ -1,0 +1,103 @@
+<!doctype html><html lang="hy"><head><meta charset="utf-8"><title>Մատյան (առաջարկ)</title>
+<style>
+body{margin:0;background:#E9E4DB;font:14px/1.3 "Noto Sans Armenian",system-ui,sans-serif;color:#17201C}
+#sheet{display:flex;gap:36px;padding:28px;width:max-content;align-items:flex-start}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.col>b{font-size:16px}
+.notes{width:330px;font-size:13px;line-height:1.45;background:#fff;border-radius:16px;padding:16px 18px;border:1px solid #DDD6CA}
+.notes h3{margin:0 0 8px;font-size:15px}.notes ol{margin:0;padding-left:18px}.notes li{margin-bottom:6px}
+.ph{width:360px;height:760px;border-radius:34px;border:7px solid #17201C;overflow:hidden;position:relative;background:#F6F3EE;--card:#fff;--bd:#E7E2D9;--tx:#17201C;--mu:#6B716D;--gr:#187A4F;--grbg:#1A8456;--chip:#F1ECE3}
+.ph.dk{background:#161B22;--card:#21262D;--bd:#30363D;--tx:#E6EDF3;--mu:#8B949E;--gr:#3DBA72;--grbg:#1A8456;--chip:#2D333B}
+.pg{padding:14px 16px 110px;display:flex;flex-direction:column;gap:12px;color:var(--tx)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.hi{font-size:24px;font-weight:800}.hi small{display:block;font-size:12px;font-weight:500;color:var(--mu)}
+.av{width:38px;height:38px;border-radius:12px;background:#4F1C27;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+/* ամփոփում՝ փոքր օղակ + 3 թիվ */
+.sum{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:12px 14px}
+.ring{width:84px;height:84px;flex:none;position:relative}
+.ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px}
+.ring b i{font-style:normal;font-size:10px;color:var(--mu);font-weight:500}
+.stats{display:flex;flex-direction:column;gap:6px;flex:1}
+.st{display:flex;align-items:center;gap:8px;font-size:13px}.st u{width:9px;height:9px;border-radius:5px;flex:none}
+.st em{margin-left:auto;font-style:normal;font-weight:800}
+.st.warn{color:#D9731E;font-weight:700}
+/* սպասող պատվերներ՝ կոմպակտ */
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin-top:2px}
+.sec b{font-size:15px}.sec a{font-size:12px;color:var(--gr);font-weight:700}
+.list{background:var(--card);border:1px solid var(--bd);border-radius:20px;overflow:hidden}
+.o{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--bd)}
+.o:first-child{border-top:0}
+.lg{width:36px;height:36px;border-radius:11px;background:#F3E7DA;color:#7A2E3B;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.dk .lg{background:#3A2A2E;color:#E8B4BE}
+.o .t{flex:1;min-width:0}.o .t b{display:block;font-size:14px}.o .t span{font-size:12px;color:var(--mu)}
+.ok{background:var(--grbg);color:#fff;font-weight:800;font-size:12px;border-radius:12px;padding:8px 10px;white-space:nowrap}
+.txt{background:#4F1C27;color:#fff}
+/* ով է գնում */
+.srch{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;color:var(--mu)}
+.srch b{color:var(--tx);font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips span{background:var(--chip);border-radius:10px;padding:5px 9px;font-size:12px}
+/* 2 սալիկ */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tl{border-radius:18px;padding:12px;min-height:74px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.tl b{font-size:14px}.tl span{font-size:11px;opacity:.75}
+.tl i{font-style:normal;font-size:22px}
+.bdg{position:absolute;top:10px;right:10px;background:#4F1C27;color:#fff;border-radius:9px;min-width:18px;height:18px;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.t1{background:#F3E1E4;color:#4F1C27}.t2{background:#DDF1E5;color:#14583A}
+.dk .t1{background:#3A2329;color:#F0C9D1}.dk .t2{background:#1C3328;color:#A7E3C2}
+/* գոտի (Գ) */
+.nav{position:absolute;left:10px;right:10px;bottom:14px;height:72px;border-radius:24px;display:flex;align-items:center;overflow:hidden;background:rgba(236,231,222,.94);border:1px solid #CFC8BB;box-shadow:0 8px 22px rgba(0,0,0,.18);color:#4A4F4C}
+.dk .nav{background:rgba(48,54,61,.94);border-color:#484F58;color:#C9D1D9}
+.it{flex:none;width:66px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:600;position:relative}
+.it i{font-style:normal;font-size:20px}
+.it.act{color:#187A4F;font-weight:800}.dk .it.act{color:#3DBA72}
+.it u{position:absolute;top:-4px;right:12px;background:#4F1C27;color:#fff;border-radius:9px;min-width:16px;height:16px;font-size:10px;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.mid{flex:none;width:54px;height:54px;border-radius:18px;background:#4F1C27;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 4px}
+.tg{width:38px;height:38px;border-radius:12px;border:1px solid var(--bd);background:var(--card);display:flex;align-items:center;justify-content:center;font-size:17px}
+.rgt{display:flex;gap:8px}
+.big{display:flex;gap:16px;align-items:center;padding:4px 2px}
+.oc{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.oh{display:flex;gap:10px;align-items:center}.oh .t{flex:1}.oh .t b{display:block;font-size:15px}.oh .t span{font-size:12px;color:var(--mu)}
+.oh .chev{color:var(--mu);font-size:20px}
+.btns{display:flex;gap:8px}.btns div{flex:1;text-align:center;border-radius:12px;padding:9px 0;font-weight:800;font-size:13px}
+.ed{border:1.5px solid var(--bd);color:var(--tx)}.ac{background:var(--grbg);color:#fff}.fm{background:#4F1C27;color:#fff}
+.more{text-align:center;font-size:13px;color:var(--gr);font-weight:700;padding:2px 0}
+.sc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sc div{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:10px 4px;text-align:center;font-size:12px;font-weight:700;position:relative}
+.sc i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}
+.sc u{position:absolute;top:6px;right:8px;background:#4F1C27;color:#fff;border-radius:9px;min-width:16px;height:16px;font-size:10px;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.cal{min-width:48px;height:52px;border-radius:14px;background:var(--card);border:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.cal small{font-size:11px;color:var(--mu)}.cal b{font-size:17px}
+
+.flt{display:flex;gap:6px;flex-wrap:wrap}.flt span{border:1px solid var(--bd);background:var(--card);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600}
+.flt span.on{background:#4F1C27;border-color:#4F1C27;color:#fff}
+.q{border:1px solid var(--bd);background:var(--card);border-radius:14px;padding:10px 12px;color:var(--mu);font-size:13px}
+.day{font-size:12px;font-weight:800;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;margin-top:4px}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-top:1px solid var(--bd)}.ev:first-child{border-top:0}
+.ev .tm{width:38px;font-size:12px;color:var(--mu);padding-top:2px;flex:none}
+.ev .ic{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none;background:var(--chip)}
+.ev .tx{flex:1;font-size:13px;line-height:1.3}.ev .tx b{font-weight:700}.ev .tx span{display:block;color:var(--mu);font-size:12px}
+.ev .ch{color:var(--mu)}
+.ro{font-size:11px;color:var(--mu);text-align:center}
+.xl{color:var(--gr);font-weight:700;font-size:13px}
+</style></head><body><div id="sheet">
+<div class="notes"><h3>📒 Մատյան՝ առաջարկ</h3><ol>
+<li>Բացվում է ներքևի գոտուց («📒 Մատյան») և «Ես» էջից։</li>
+<li>Ժապավեն՝ <b>նորերը վերևում</b>, խմբավորված ըստ օրվա. ժամ · ով · ինչ արեց։</li>
+<li>Տողը սեղմելիս՝ բացվում է պատվերը / վճարումը (›)։</li>
+<li>Զտիչներ՝ <b>Այսօր / Շաբաթ / Ամիս</b> և <b>տեսակ</b> (Պատվեր, Վճարում, Խնդիր, Արխիվ, Աշխատողներ), որոնում՝ խանութով կամ մարդով, <b>⬇️ Excel</b>։</li>
+<li><b>Ղեկավար</b>՝ ամբողջ ֆիրման, <b>մենեջեր</b>՝ իր խանութները, <b>վարորդ</b>՝ իր առաքումները, <b>խանութ</b>՝ իր մատակարարների հետ ամեն ինչ։</li>
+<li><b>Միայն կարդալու</b>՝ ոչինչ չի ջնջվում և չի փոխվում (պատմություն է)։</li>
+</ol></div>
+<script>
+const E=[['Այսօր',[['14:02','⚠️','Արևիկ մարկետ','խնդիր՝ 2 կաթ պակաս',1,'#FBE3D3'],['12:40','✅','Կարեն (վարորդ)','առաքեց Արևիկ մարկետին · ֆակտուրա №125',1,'#DDF1E5'],['11:05','🚚','Կարեն (վարորդ)','ճանապարհին · 3 կանգառ',0,'#F6EAC8'],['09:20','👍','Աննա (մենեջեր)','ընդունեց Արևիկ մարկետի պատվերը',1,'#F3E1E4'],['09:12','🛒','Արևիկ մարկետ','ուղարկեց պատվեր · 6 ապրանք · 48 500 ֏',1,'#F3E1E4']]],
+['Երեկ',[['19:30','🚪','Գոռ (մենեջեր)','դուրս եկավ ֆիրմայից',0,'#E6E2DA'],['19:10','🗄','Տիգրան','արխիվացրեց «Թթվասեր 20%»',0,'#E6E2DA'],['18:45','✔️','Աննա (մենեջեր)','հաստատեց Զովքի վճարումը',1,'#DDF1E5'],['18:30','💳','Զովք սրճարան','նշեց վճարում · 20 000 ֏',1,'#FBEFD9']]]];
+function phone(dk){let h=`<div class="col"><b>${dk?'Մուգ':'Բաց'} · ղեկավար</b><div class="ph ${dk?'dk':''}"><div class="pg">
+<div class="top"><div class="hi"><small>Կաթնամթերք ՍՊԸ · ամբողջ ֆիրման</small>📒 Մատյան</div><div class="xl">⬇️ Excel</div></div>
+<div class="flt"><span class="on">Այսօր</span><span>Շաբաթ</span><span>Ամիս</span></div>
+<div class="flt"><span class="on">Բոլորը</span><span>🛒 Պատվեր</span><span>💳 Վճարում</span><span>⚠️ Խնդիր</span><span>🗄 Արխիվ</span><span>👥 Աշխատողներ</span></div>
+<div class="q">🔎 Խանութ կամ մարդ…</div>`;
+for(const [d,rows] of E){h+=`<div class="day">${d}</div><div class="list">`;for(const [t,ic,who,what,lnk,bg] of rows){h+=`<div class="ev"><div class="tm">${t}</div><div class="ic" style="${dk?'':'background:'+bg}">${ic}</div><div class="tx"><b>${who}</b><span>${what}</span></div>${lnk?'<div class="ch">›</div>':''}</div>`}h+='</div>'}
+h+=`<div class="ro">🔒 Միայն կարդալու · ոչինչ չի ջնջվում</div></div>
+<div class="nav"><div class="it"><i>🏠</i>Գլխավոր</div><div class="it"><i>🧾</i>Պատվերներ</div><div class="mid">➕</div><div class="it"><i>💬</i>Չաթ</div><div class="it act"><i>📒</i>Մատյան</div><div class="it"><i>👤</i>Ես</div></div>
+</div></div>`;return h}
+document.getElementById('sheet').insertAdjacentHTML('beforeend',phone(false)+phone(true));
+</script></div></body></html>
