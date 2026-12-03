@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { exportCsv } from '@/lib/export';
-import { formatAmd } from '@/lib/rules';
+import { formatAmd, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -16,6 +16,8 @@ type Line = { key: string; date: string; kind: 'order' | 'pay' | 'return'; text:
 type Pending = { id: string; date: string; amount: number; method: PaymentMethod };
 
 const day = (iso: string) => iso.slice(0, 10).split('-').reverse().join('.');
+/** UTC ժամանակը՝ տեղական օրով (կեսգիշերից հետո կատարվածը նախորդ օրը չընկնի) */
+const local = (ts: string) => toISODate(new Date(ts));
 
 export default function DebtStatement() {
   const { firmId } = useLocalSearchParams<{ firmId: string }>();
@@ -40,11 +42,11 @@ export default function DebtStatement() {
     }
     const wait: Pending[] = [];
     for (const x of (p.data ?? []) as { id: string; amount: number; method: PaymentMethod; confirmed_at: string | null; marked_paid_by_shop_at: string }[]) {
-      if (x.confirmed_at) out.push({ key: `p${x.id}`, date: x.confirmed_at, kind: 'pay', text: `💳 Վճարում · ${paymentMethodLabel[x.method] ?? ''}`, amount: -Number(x.amount) });
-      else wait.push({ id: x.id, date: x.marked_paid_by_shop_at, amount: Number(x.amount), method: x.method });
+      if (x.confirmed_at) out.push({ key: `p${x.id}`, date: local(x.confirmed_at), kind: 'pay', text: `💳 Վճարում · ${paymentMethodLabel[x.method] ?? ''}`, amount: -Number(x.amount) });
+      else wait.push({ id: x.id, date: local(x.marked_paid_by_shop_at), amount: Number(x.amount), method: x.method });
     }
     for (const x of (r.data ?? []) as unknown as { id: string; amount: number | null; picked_at: string | null; created_at: string; order_id: string }[]) {
-      out.push({ key: `r${x.id}`, date: x.picked_at ?? x.created_at, kind: 'return', text: '↩️ Վերադարձ (վարորդը վերցրեց)', amount: -Number(x.amount ?? 0), orderId: x.order_id });
+      out.push({ key: `r${x.id}`, date: local(x.picked_at ?? x.created_at), kind: 'return', text: '↩️ Վերադարձ (վարորդը վերցրեց)', amount: -Number(x.amount ?? 0), orderId: x.order_id });
     }
     out.sort((a, b) => a.date.localeCompare(b.date));
     setLines(out);

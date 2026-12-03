@@ -13,12 +13,22 @@ type Item = { key: string; icon: string; label: string; href: string; badge?: nu
 
 const ITEM_W = 78;
 const CENTER_W = 64;
+/** Ներքին էջ → բաժնի հասցե (ակտիվ կոճակի համար) */
+const PARENT: [string, string][] = [
+  ['/shop/debt/', '/shop/debts'],
+  ['/shop/order/', '/shop/orders'],
+  ['/shop/warehouse', '/shop/suppliers'],
+  ['/shop/supplier/', '/shop/suppliers'],
+  ['/shop/firm/', '/shop/suppliers'],
+];
 /** Էջեր, որտեղ գոտի չկա (մուտք, ձևեր, չաթի զրույց՝ ներքևում գրելու դաշտ կա) */
 const hidden = (path: string) => ['/', '/signup', '/reset', '/verify', '/platform'].includes(path) || path.startsWith('/chat/');
 
 export function AppNav() {
-  const { session, shops, orders, cart } = useStore();
-  const path = usePathname();
+  const { session, shops, orders, cart, employees, textOrders } = useStore();
+  const rawPath = usePathname();
+  // ներքին էջերը՝ իրենց բաժնի կոճակով (օր.՝ քաղվածքը՝ «Հաշիվներ», ոչ «Գլխավոր»)
+  const path = PARENT.find(([pre]) => rawPath.startsWith(pre))?.[1] ?? rawPath;
   const { tab } = useGlobalSearchParams<{ tab?: string }>();
   const chat = useChatBadge();
   const insets = useSafeAreaInsets();
@@ -40,7 +50,7 @@ export function AppNav() {
     ref.current?.scrollTo({ x: Math.max(0, x - w / 2 + ITEM_W / 2), animated: false });
   }, [idx, w, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!session || hidden(path) || !items.length) return null;
+  if (!session || hidden(rawPath) || !items.length) return null;
 
   function navItems(): Item[] {
     if (!session) return [];
@@ -79,7 +89,16 @@ export function AppNav() {
           ...common,
           { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
         ];
-      const waiting = orders.filter((o) => o.status === 'sent').length;
+      // նույն հաշվարկը, ինչ /manager-ում. մենեջեր՝ իր խանութների նորերը (+ գրված պատվերներ), ներքին աշխատող՝ իրեն փոխանցվածները
+      const me = employees.find((e) => e.id === session.employeeId);
+      const all = session.role === 'admin';
+      const hasTeam = !!me && employees.some((e) => e.firmId === me.firmId && e.id !== me.id && (e.role === 'staff' || e.role === 'driver'));
+      const open = (st: string) => st === 'sent' || st === 'accepted' || (!hasTeam && (st === 'preparing' || st === 'on_the_way'));
+      const waiting = !me ? 0
+        : session.role === 'staff'
+          ? orders.filter((o) => o.assigneeId === me.id && o.status === 'preparing').length
+          : orders.filter((o) => o.firmId === me.firmId && (all || o.managerId === me.id) && open(o.status)).length
+            + textOrders.filter((t) => t.status === 'new' && t.firmId === me.firmId && (all || t.managerId === me.id)).length;
       if (session.role === 'admin')
         return [
           { key: 'home', icon: '🏠', label: 'Գլխավոր', href: '/admin' },

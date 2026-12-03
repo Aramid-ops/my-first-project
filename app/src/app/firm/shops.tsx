@@ -12,7 +12,7 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Chips, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
-type Row = { id: string; name: string; district: string | null; address: string | null; phone: string | null; contact_person: string | null; distance_km: number | null; is_client: boolean };
+type Row = { id: string; name: string; district: string | null; address: string | null; phone: string | null; contact_person: string | null; distance_km: number | null; is_client: boolean; logo_url?: string | null };
 /** «Ով է գնում»՝ ծավալը միայն միջակայքով, առանց մատակարարի և գնի */
 type Demand = Row & { qty_band: string | null; unit: string | null; last_band: string | null; price_status: 'none' | 'mine' | 'cheaper' | 'pricier' | 'same' | null };
 // Համեմատությունը՝ ձեր գնի հետ (ուրիշի գինը չի երևում)
@@ -111,7 +111,7 @@ export default function AllShops() {
         {list.map((r) => (
           <View key={r.id} style={[styles.card, { gap: 4 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-              <ShopLogo name={r.name} uri={shops.find((x) => x.id === r.id)?.logoUrl} />
+              <ShopLogo name={r.name} uri={r.logo_url ?? shops.find((x) => x.id === r.id)?.logoUrl} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.strong}>{r.name}</Text>
                 <BadgeLine kind="shop" id={r.id} />
