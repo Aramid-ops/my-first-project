@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Մատակարար — լոգոյի ոճեր</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;700;800&family=Noto+Serif+Armenian:wght@700&display=swap" rel="stylesheet">
+<style>
+/* 8 տարբեր ոճ՝ ուղղությունը գտնելու համար (նուռ և զարդանախշ՝ ոչ, ըստ օգտատիրոջ) */
+*{box-sizing:border-box}
+body{margin:0;background:#F6F3EE;color:#17201C;font:16px/1.5 "Noto Sans Armenian",system-ui,sans-serif}
+#sheet{padding:28px 32px;display:grid;grid-template-columns:repeat(4,200px);gap:26px 28px;width:max-content}
+.t{display:flex;flex-direction:column;align-items:center;gap:10px}
+.row{display:flex;align-items:flex-end;gap:12px}
+.ic{width:132px;height:132px;border-radius:30px;overflow:hidden;box-shadow:0 8px 18px rgba(0,0,0,.14);display:grid;place-items:center}
+.ic.s{width:44px;height:44px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.ic svg{width:100%;height:100%}
+b{font-size:16px}.c{font-size:13px;color:#5B635F;text-align:center;max-width:200px;line-height:1.35}
+.wm{width:200px;height:132px;border-radius:24px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 8px 18px rgba(0,0,0,.08)}
+.wm span{font:700 27px "Noto Serif Armenian",serif;color:#4F1C27;letter-spacing:.3px}
+.wm i{display:block;width:44px;height:4px;border-radius:2px;background:#1A8456}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0E5A70"/></linearGradient>
+ <linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FA06A"/><stop offset="1" stop-color="#0E5234"/></linearGradient>
+ <filter id="sh"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity=".3"/></filter>
+
+ <symbol id="s1" viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#g1)"/>
+  <g filter="url(#sh)" fill="none" stroke="url(#gw)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M26 26 L50 50 L26 74"/><path d="M52 26 L76 50 L52 74" stroke-opacity=".75"/></g></symbol>
+
+ <symbol id="s2" viewBox="0 0 100 100"><rect width="100" height="100" fill="#F59E0B"/>
+  <rect x="24" y="34" width="52" height="42" rx="6" fill="#fff"/><rect x="20" y="24" width="60" height="14" rx="5" fill="#fff"/><rect x="42" y="44" width="16" height="6" rx="3" fill="#F59E0B"/></symbol>
+
+ <symbol id="s4" viewBox="0 0 100 100"><rect width="100" height="100" fill="#FFC93C"/>
+  <rect x="14" y="34" width="44" height="32" rx="8" fill="#4F1C27"/><path d="M58 44 H72 Q78 44 81 50 L86 58 V66 H58 Z" fill="#4F1C27"/>
+  <rect x="64" y="48" width="10" height="8" rx="2" fill="#FFC93C"/>
+  <circle cx="30" cy="70" r="9" fill="#fff" stroke="#4F1C27" stroke-width="5"/><circle cx="72" cy="70" r="9" fill="#fff" stroke="#4F1C27" stroke-width="5"/>
+  <path d="M24 48 Q30 54 36 48" fill="none" stroke="#FFC93C" stroke-width="4" stroke-linecap="round"/></symbol>
+
+ <symbol id="s5" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0F1E3D"/>
+  <rect x="22" y="22" width="56" height="56" rx="4" fill="none" stroke="#fff" stroke-width="3"/>
+  <g fill="#fff"><rect x="32" y="54" width="8" height="16"/><rect x="46" y="44" width="8" height="26"/><rect x="60" y="32" width="8" height="38"/></g></symbol>
+
+ <symbol id="s6" viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#g6)"/>
+  <g filter="url(#sh)" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M16 26 H26 L34 62 H74 L80 36 H30"/><path d="M44 48 l6 6 l12 -12" stroke="#F2C46B"/></g>
+  <g fill="#fff"><circle cx="38" cy="74" r="5.5"/><circle cx="70" cy="74" r="5.5"/></g></symbol>
+
+ <symbol id="s7" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff"/>
+  <path d="M18 80 Q30 62 46 70 Q58 76 62 64" fill="none" stroke="#1A8456" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 9"/>
+  <path d="M66 16 a18 18 0 0 1 18 18 c0 14 -18 30 -18 30 s-18 -16 -18 -30 a18 18 0 0 1 18 -18 z" fill="#4F1C27"/><circle cx="66" cy="34" r="7" fill="#fff"/></symbol>
+
+ <symbol id="s8" viewBox="0 0 100 100"><rect width="100" height="100" fill="#4F46E5"/>
+  <path d="M22 26 H78 Q84 26 84 32 V62 Q84 68 78 68 H46 L30 80 V68 H22 Q16 68 16 62 V32 Q16 26 22 26 Z" fill="#fff"/>
+  <path d="M36 47 l9 9 l19 -19" fill="none" stroke="#4F46E5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div id="sheet"></div>
+<script>
+{
+  const L=[
+    ['s1','1 · Ծավալային','Expo-ի ոճով. փայլուն «››»՝ առաջ, արագ'],
+    ['s2','2 · Հարթ մինիմալ','Մեկ գույն, պարզ արկղ, առանց ստվերի'],
+    ['wm','3 · Գրանիշ','Միայն բառը՝ գեղեցիկ տառատեսակով'],
+    ['s4','4 · Ընկերական','Վառ դեղին, «ժպտացող» բեռնատար'],
+    ['s5','5 · Լուրջ բիզնես','Մուգ կապույտ, խիստ գծեր, աճ'],
+    ['s6','6 · Զամբյուղ','Սայլակ ✓-ով՝ պատվերն ընդունված է'],
+    ['s7','7 · Ճանապարհ','Կետագիծ դեպի նշիչ՝ առաքում'],
+    ['s8','8 · Չաթ ✓','Պատվեր հաղորդագրությամբ, առանց կորուստի']
+  ];
+  const ic=(id,c)=>`<div class="ic ${c}"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#${id}"/></svg></div>`;
+  document.getElementById('sheet').innerHTML=L.map(([id,n,c])=>`<div class="t">${id==='wm'
+    ?'<div class="wm"><span>Մատակարար</span><i></i></div>'
+    :`<div class="row">${ic(id,'')}${ic(id,'s')}</div>`}<b>${n}</b><div class="c">${c}</div></div>`).join('');
+}
+</script>
+</body>
+</html>
