@@ -23,7 +23,7 @@ function dayTitle(iso: string) {
 }
 
 export default function ShopOrders() {
-  const { session, orders, firms, employees } = useStore();
+  const { session, orders, firms, employees, links } = useStore();
   const [ext, setExt] = useState<ExtOrder[]>([]);
   const [openExt, setOpenExt] = useState<string | null>(null);
   useEffect(() => {
@@ -38,7 +38,7 @@ export default function ShopOrders() {
 
   // Մեկ ցուցակ՝ նորից հին, օրերի վերնագրերով
   const rows = [
-    ...orders.filter((o) => o.shopId === session.shopId).map((o) => ({ at: o.createdAt, app: o, ext: undefined })),
+    ...orders.filter((o) => o.shopId === session.shopId && !links.some((l) => l.shopId === o.shopId && l.firmId === o.firmId && l.archived)).map((o) => ({ at: o.createdAt, app: o, ext: undefined })),
     ...ext.map((e) => ({ at: e.created_at, app: undefined, ext: e })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 

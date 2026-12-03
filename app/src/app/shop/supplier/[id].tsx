@@ -6,6 +6,7 @@ import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-nat
 import { matches } from '@/lib/search';
 import { decQty, deliveryLabel, formatAmd, incQty, orderDeadlineLabel } from '@/lib/rules';
 import { useStore } from '@/lib/store';
+import { ArchiveButton } from '@/components/archive-kit';
 import { colors, radius } from '@/lib/theme';
 import { Button, Logo, Pill, Screen, styles } from '@/lib/ui';
 
@@ -19,7 +20,7 @@ export default function SupplierCatalog() {
   if (!firm || !link) return null;
   // մենեջեր կարող է դեռ չլինել (ֆիրման աշխատում է առանց մենեջերի)
   const manager = employees.find((e) => e.id === link.managerId);
-  const list = products.filter((p) => p.firmId === firm.id && (matches(`${p.name} ${p.packNote ?? ''}`, filter) || (p.sku ?? '').toLowerCase().startsWith(filter.trim().toLowerCase())));
+  const list = products.filter((p) => p.firmId === firm.id && !p.archived && (matches(`${p.name} ${p.packNote ?? ''}`, filter) || (p.sku ?? '').toLowerCase().startsWith(filter.trim().toLowerCase())));
   const inCart = Object.keys(cart).length;
 
   return (
@@ -114,6 +115,14 @@ export default function SupplierCatalog() {
             </View>
           );
         })}
+        {/* 👋 Հեռանալ մատակարարից (SPEC §55). պատվերները՝ արխիվ, մատակարարի մոտ պատմությունը մնում է */}
+        {session?.kind === 'shop' ? (
+          <View style={{ alignItems: 'center', paddingVertical: 16 }}>
+            <ArchiveButton kind="link" refId={firm.id} shopId={session.shopId} title={`👋 Հեռանալ՝ ${firm.name}`}>
+              <Text style={{ color: colors.warnText, fontWeight: '600' }}>👋 Հեռանալ այս մատակարարից</Text>
+            </ArchiveButton>
+          </View>
+        ) : null}
       </ScrollView>
 
       <View style={{ paddingBottom: 20 }}>

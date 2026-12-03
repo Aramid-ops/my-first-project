@@ -80,7 +80,7 @@ export async function loadData(uid: string): Promise<Data | null> {
   const memberIds = ((res[17].data ?? []) as { shop_id: string }[]).map((r) => r.shop_id);
   // ընտրվածը (նաև պահեստը՝ մատակարարներից պատվիրելու համար), այլապես՝ առաջին խանութը
   const shopId = memberIds.includes(placePref ?? '') ? placePref! : (memberIds.find((id) => !whIds.has(id)) ?? memberIds[0]);
-  const biz = shopId ? null : (await supabase.from('business_staff').select('id').eq('user_id', uid).not('user_id', 'is', null).limit(1)).data?.[0];
+  const biz = shopId ? null : (await supabase.from('business_staff').select('id').eq('user_id', uid).not('user_id', 'is', null).is('archived_at', null).limit(1)).data?.[0];
   const [f, e, s, l, p, o, tm, tmm, ln, iss, dbt, pay, pa, cats, dp, me, free, , txt] = res;
   // ժամկետանց պարտքեր. սխալի դեպքում՝ պարզապես դատարկ (մնացածը չի տուժում)
   const overdue = ((await supabase.rpc('overdue_debts')).data ?? []) as { shop_id: string; firm_id: string; overdue: number; days_late: number }[];

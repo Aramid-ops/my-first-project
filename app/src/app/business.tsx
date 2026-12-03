@@ -10,6 +10,8 @@ import { InviteButton } from '@/components/invite-button';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { PLACE_KEY } from '@/lib/data';
 import { useStore } from '@/lib/store';
+import { RowCard } from '@/components/home-kit';
+import { ArchiveButton } from '@/components/archive-kit';
 import { DangerZone } from '@/components/danger-zone';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -110,6 +112,7 @@ export default function Business() {
                     {p.member && p.id !== shopId && !p.warehouse ? <Button label="Բացել →" onPress={() => open(p.id)} style={{ flex: 1 }} /> : null}
                     {p.id === shopId ? <Text style={[styles.muted, { alignSelf: 'center', color: colors.primaryText }]}>✓ Հիմա բաց է</Text> : null}
                   </View>
+                  {owner && p.warehouse ? <ArchiveButton kind="warehouse" refId={p.id} title={`🗄 Արխիվացնել՝ ${p.name}`} /> : null}
                 </Card>
               ))}
               {b.requests.map((r) => (
@@ -158,9 +161,9 @@ export default function Business() {
                       <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Text style={[styles.body, { flex: 1 }]}>👤 {x.name ?? x.person_code}{x.person_code ? <Text style={styles.muted}> · {x.person_code}</Text> : null}</Text>
                         {owner ? (
-                          <Pressable accessibilityRole="button" onPress={() => run(supabase.rpc('business_remove_staff', { p_id: x.id }))} hitSlop={8}>
-                            <Text style={{ color: colors.warnText }}>Հեռացնել</Text>
-                          </Pressable>
+                          <ArchiveButton kind="staff" refId={x.id} title={`🗄 Հեռացնել՝ ${x.name ?? x.person_code ?? ''}`}>
+                            <Text style={{ color: colors.warnText }}>🗄 Հեռացնել</Text>
+                          </ArchiveButton>
                         ) : null}
                       </View>
                     ))}
@@ -194,7 +197,8 @@ export default function Business() {
               </View>
               <ThemeSwitch />
             </Card>
-            <DangerZone />
+            <View style={{ marginTop: 12 }}><RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
+        <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
           </>
         ) : null}

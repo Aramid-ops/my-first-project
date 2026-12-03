@@ -14,6 +14,7 @@ import { buildPreview, csvRows, type ImportPreview } from '@/lib/product-import'
 import { formatAmd } from '@/lib/rules';
 import { matches } from '@/lib/search';
 import { useStore } from '@/lib/store';
+import { ArchiveButton } from '@/components/archive-kit';
 import { colors, radius } from '@/lib/theme';
 import { units, type Product, type Unit } from '@/lib/types';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
@@ -51,7 +52,7 @@ export default function FirmProducts() {
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const health = useFirmHealth(me?.firmId);
   if (!me || !perms.includes('products')) return <Redirect href="/" />;
-  const list = products.filter((p) => p.firmId === me.firmId && (matches(p.name, filter) || (p.sku ?? '').toLowerCase().startsWith(filter.trim().toLowerCase())));
+  const list = products.filter((p) => p.firmId === me.firmId && !p.archived && (matches(p.name, filter) || (p.sku ?? '').toLowerCase().startsWith(filter.trim().toLowerCase())));
   // Կատեգորիաներով խմբավորված (այբբենական, «Այլ»-ը՝ վերջում)
   const groups = Object.entries(
     list.reduce<Record<string, Product[]>>((g, p) => ((g[p.category || 'Այլ'] ??= []).push(p), g), {}),
@@ -262,6 +263,11 @@ export default function FirmProducts() {
           {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
           <Button label={busy ? 'Պահվում է…' : 'Պահել'} disabled={busy || !draft.name.trim() || !num(draft.price)} onPress={save} />
           <Button kind="outline" label="Չեղարկել" onPress={() => setDraft(null)} />
+          {draft.id ? (
+            <View style={{ alignItems: 'center', paddingVertical: 8 }}>
+              <ArchiveButton kind="product" refId={draft.id} title={`🗄 Արխիվացնել՝ ${draft.name}`} />
+            </View>
+          ) : null}
         </ScrollView>
       ) : (
         <>

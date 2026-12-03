@@ -82,6 +82,7 @@ export const mapShop = (r: any): Shop => ({
 });
 
 export const mapLink = (r: any): ShopFirmLink => ({
+  archived: !!r.archived_at,
   shopId: r.shop_id,
   firmId: r.firm_id,
   managerId: r.manager_id,
@@ -116,6 +117,7 @@ export const mapTeams = (teams: any[], members: any[]): Team[] =>
   }));
 
 export const mapProduct = (r: any): Product => ({
+  archived: !!(r.archived_at || r.deleted_at),
   id: r.id,
   sku: r.sku ?? undefined,
   firmId: r.firm_id,

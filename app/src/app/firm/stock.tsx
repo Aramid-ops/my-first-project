@@ -56,7 +56,7 @@ export default function Stock() {
 
   if (!me || me.role === 'driver') return <Redirect href="/" />;
   const canEdit = perms.includes('stock');
-  const mine = products.filter((p) => p.firmId === me.firmId && matches(p.name, filter));
+  const mine = products.filter((p) => p.firmId === me.firmId && !p.archived && matches(p.name, filter));
   // հաշվառվողները՝ վերևում, «քիչ է մնացել»-ը՝ ամենավերևում
   const isLow = (p: Product) => !!bal[p.id] && p.lowStock != null && Number(bal[p.id].balance) <= p.lowStock;
   // ապրանքների էջի 📦-ից եկած ապրանքը՝ ամենավերևում
