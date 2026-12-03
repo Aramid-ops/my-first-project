@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Մատակարար — լոգո (ընտրված)</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* Ընտրված՝ «››» բորդո + սպիտակ + կանաչ, կրեմագույն աննշան երկրաչափական ցանց (առանց «+») (միշտ, բոլոր չափերում) */
+*{box-sizing:border-box}
+body{margin:0;background:#F6F3EE;color:#17201C;font:16px/1.5 "Noto Sans Armenian",system-ui,sans-serif}
+#sheet{padding:28px 32px;display:grid;grid-template-columns:repeat(3,280px);gap:22px 28px;width:max-content;align-items:end}
+.t{display:flex;flex-direction:column;gap:10px;align-items:center}
+.row{display:flex;align-items:flex-end;gap:14px}
+.ic{overflow:hidden;box-shadow:0 8px 18px rgba(0,0,0,.16)}
+.xl{width:220px;height:220px;border-radius:50px}.l{width:140px;height:140px;border-radius:32px}.m{width:60px;height:60px;border-radius:14px}.s{width:32px;height:32px;border-radius:8px;box-shadow:none}
+.ic svg{width:100%;height:100%;display:block}
+b{font-size:16px}.c{font-size:13px;color:#5B635F;text-align:center;line-height:1.35}
+.strip{width:300px;border-radius:14px;overflow:hidden;border:1px solid #E7E2D8}
+.strip div{display:flex;align-items:center;gap:10px;padding:10px 12px;font-weight:700;font-size:15px}
+.strip .ic{flex:none}.strip .lt{background:#fff}.strip .dk{background:#161B22;color:#E6EDF3}
+.splash{width:150px;height:270px;border-radius:24px;border:5px solid #17201C;overflow:hidden;position:relative;color:#fff}
+.splash svg{position:absolute;inset:0;width:100%;height:100%}
+.splash div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:15px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <linearGradient id="bb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A3346"/><stop offset=".55" stop-color="#4F1C27"/><stop offset="1" stop-color="#2E0E16"/></linearGradient>
+ <linearGradient id="w" x1="0" y1="20" x2="0" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".62"/></linearGradient>
+ <linearGradient id="gr" x1="0" y1="20" x2="0" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3DBA72"/><stop offset="1" stop-color="#1A8456"/></linearGradient>
+ <radialGradient id="shine" cx=".3" cy="0" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <!-- կրեմագույն ցանց՝ #F3E9D8 -->
+ <pattern id="gp" width="12.5" height="12.5" patternUnits="userSpaceOnUse"><path d="M12.5 0H0V12.5" fill="none" stroke="#F3E9D8" stroke-opacity=".13" stroke-width=".6"/></pattern>
+ <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".3"/></filter>
+ <symbol id="logo" viewBox="0 0 100 100">
+  <rect width="100" height="100" fill="url(#bb)"/><rect width="100" height="100" fill="url(#gp)"/>
+  <rect width="100" height="100" fill="url(#shine)"/>
+  <g filter="url(#sh)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M25 26 L49 50 L25 74" stroke="url(#w)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g>
+ </symbol>
+</defs></svg>
+<div id="sheet"><div class="t"><div class="row"><div class="ic l"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#bb)"/><rect width="100" height="100" fill="url(#gp)"/><rect width="100" height="100" fill="url(#shine)"/><g transform="translate(0 -5)"><g filter="url(#sh)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M25 26 L49 50 L25 74" stroke="url(#w)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g></g></svg></div><div class="ic m"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#bb)"/><rect width="100" height="100" fill="url(#gp)"/><rect width="100" height="100" fill="url(#shine)"/><g transform="translate(0 -5)"><g filter="url(#sh)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M25 26 L49 50 L25 74" stroke="url(#w)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g></g></svg></div><div class="ic s"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#bb)"/><rect width="100" height="100" fill="url(#gp)"/><rect width="100" height="100" fill="url(#shine)"/><g transform="translate(0 -5)"><g filter="url(#sh)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M25 26 L49 50 L25 74" stroke="url(#w)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g></g></svg></div></div><b>Առանց կետի</b></div><div class="t"><div class="row"><div class="ic l"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#bb)"/><rect width="100" height="100" fill="url(#gp)"/><rect width="100" height="100" fill="url(#shine)"/><g transform="translate(0 -5)"><g filter="url(#sh)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M25 26 L49 50 L25 74" stroke="url(#w)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g><circle cx="63" cy="88" r="5.5" fill="#F59E0B" filter="url(#sh)"/></g></svg></div><div class="ic m"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#bb)"/><rect width="100" height="100" fill="url(#gp)"/><rect width="100" height="100" fill="url(#shine)"/><g transform="translate(0 -5)"><g filter="url(#sh)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M25 26 L49 50 L25 74" stroke="url(#w)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g><circle cx="63" cy="88" r="5.5" fill="#F59E0B" filter="url(#sh)"/></g></svg></div><div class="ic s"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#bb)"/><rect width="100" height="100" fill="url(#gp)"/><rect width="100" height="100" fill="url(#shine)"/><g transform="translate(0 -5)"><g filter="url(#sh)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M25 26 L49 50 L25 74" stroke="url(#w)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g><circle cx="63" cy="88" r="5.5" fill="#F59E0B" filter="url(#sh)"/></g></svg></div></div><b>Նարնջագույն կետ</b></div><div class="t"><div class="row"><div class="ic l"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#bb)"/><rect width="100" height="100" fill="url(#gp)"/><rect width="100" height="100" fill="url(#shine)"/><g transform="translate(0 -5)"><g filter="url(#sh)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M25 26 L49 50 L25 74" stroke="url(#w)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g><circle cx="63" cy="88" r="7.5" fill="url(#gr)" filter="url(#sh)"/></g></svg></div><div class="ic m"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#bb)"/><rect width="100" height="100" fill="url(#gp)"/><rect width="100" height="100" fill="url(#shine)"/><g transform="translate(0 -5)"><g filter="url(#sh)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M25 26 L49 50 L25 74" stroke="url(#w)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g><circle cx="63" cy="88" r="7.5" fill="url(#gr)" filter="url(#sh)"/></g></svg></div><div class="ic s"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#bb)"/><rect width="100" height="100" fill="url(#gp)"/><rect width="100" height="100" fill="url(#shine)"/><g transform="translate(0 -5)"><g filter="url(#sh)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M25 26 L49 50 L25 74" stroke="url(#w)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g><circle cx="63" cy="88" r="7.5" fill="url(#gr)" filter="url(#sh)"/></g></svg></div></div><b>Կանաչ կլոր (մեծ)</b></div></div>
+</body>
+</html>
