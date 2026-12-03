@@ -1,13 +1,14 @@
 // Գաղտնաբառի վերականգնում (SPEC §49). նամակի հղումը բացում է այս էջը՝ #access_token…&type=recovery
 // → նիստը վերականգնվում է → մարդը գրում է նոր գաղտնաբառը → գնում է իր գլխավոր էջ
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
-import { Button, Card, Field, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Field, Screen, styles } from '@/lib/ui';
 
 /** Հղման #… մասից՝ access_token, refresh_token, type կամ error_description */
 const readHash = (): Record<string, string> => {
@@ -47,9 +48,14 @@ export default function ResetPassword() {
   };
 
   return (
-    <Screen>
+    <Screen bg={colors.dark}>
+      {/* բորդո ֆոն (SPEC §50). ժամ/մարտկոց՝ սպիտակ */}
+      <StatusBar style="light" />
       <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
-        <Title sub="Մատակարար">🔑 Նոր գաղտնաբառ</Title>
+        <View style={{ gap: 2 }}>
+          <Text style={{ color: colors.onDarkMuted, fontSize: 14 }}>Մատակարար</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '800' }}>🔑 Նոր գաղտնաբառ</Text>
+        </View>
         <Card style={{ gap: 12 }}>
           {state === 'checking' ? <Text style={styles.muted}>Ստուգվում է…</Text> : null}
           {state === 'bad' ? (

@@ -8,9 +8,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius, touch } from './theme';
 import { isValidPhone } from './rules';
 
-export function Screen({ children }: { children: ReactNode }) {
+/** `bg`՝ ֆոնի այլ գույն (օր.՝ մուտքի էջը՝ բորդո, SPEC §50) */
+export function Screen({ children, bg }: { children: ReactNode; bg?: string }) {
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[styles.screen, bg ? { backgroundColor: bg } : null]} edges={['top', 'left', 'right']}>
       <View style={styles.inner}>{children}</View>
     </SafeAreaView>
   );
