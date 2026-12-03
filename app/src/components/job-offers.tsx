@@ -7,7 +7,7 @@ import { Text, View } from 'react-native';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { BordoGrid, Button, Chips, styles } from '@/lib/ui';
+import { Button, Chips, styles } from '@/lib/ui';
 
 type Offer = { id: string; firm_name: string; role: string; department: string | null; status: string; mine: boolean };
 const roleName: Record<string, string> = { manager: 'Մենեջեր', staff: 'Աշխատող', driver: 'Վարորդ' };
@@ -49,8 +49,7 @@ export function JobOffers({ other }: { other: string }) {
   return (
     <View style={{ gap: 8 }}>
       {offers.map((o) => (
-        <View key={o.id} style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 14, gap: 4, overflow: 'hidden' }}>
-          <BordoGrid />
+        <View key={o.id} style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 14, gap: 4 }}>
           <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '800' }}>{o.mine ? '💼 ԴՈՒՔ ԱՌԱՋԱՐԿԵՑԻՔ ԱՇԽԱՏԱՆՔ' : '💼 ԱՌԱՋԱՐԿ ԱՇԽԱՏԱՆՔ'}</Text>
           <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>{o.firm_name} · {o.department ?? roleName[o.role] ?? o.role}</Text>
           <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>{statusText[o.status] ?? o.status} · մեկ անգամյա</Text>
