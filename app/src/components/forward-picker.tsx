@@ -70,7 +70,7 @@ export function ForwardPicker({ order }: { order: Order }) {
                     accessibilityLabel={`${d.name}, ${d.checked_in ? 'գործի է' : 'դեռ գործի չէ'}, ${d.open_orders} պատվեր`}
                     onPress={() => setExpanded(isOpen ? null : d.driver_id)}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: d.checked_in ? '#2E9E5B' : '#C9CCC6' }} />
+                    <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: d.checked_in ? colors.live : colors.borderStrong }} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.strong}>
                         {suggested.has(d.driver_id) ? '⭐ ' : ''}

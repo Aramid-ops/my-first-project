@@ -61,7 +61,8 @@ export async function loadData(uid: string): Promise<Data | null> {
     supabase.from('platform_admins').select('user_id').maybeSingle(),
     supabase.from('categories').select('name'),
     supabase.from('driver_profiles').select('*').eq('user_id', uid).maybeSingle(),
-    supabase.from('employees').select('id, role').eq('user_id', uid).maybeSingle(),
+    supabase.from('employees').select('id, role, active, pending').eq('user_id', uid).order('active', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('freelancers').select('user_id').eq('user_id', uid).maybeSingle(),
     supabase.from('shop_members').select('shop_id').eq('user_id', uid).maybeSingle(),
     supabase
       .from('text_orders')
@@ -71,18 +72,22 @@ export async function loadData(uid: string): Promise<Data | null> {
       .limit(100),
   ]);
   if (res.some((r) => r.error)) return fromCache(uid);
-  const [f, e, s, l, p, o, tm, tmm, ln, iss, dbt, pay, pa, cats, dp, me, member, txt] = res;
+  const [f, e, s, l, p, o, tm, tmm, ln, iss, dbt, pay, pa, cats, dp, me, free, member, txt] = res;
   // ժամկետանց պարտքեր. սխալի դեպքում՝ պարզապես դատարկ (մնացածը չի տուժում)
   const overdue = ((await supabase.rpc('overdue_debts')).data ?? []) as { shop_id: string; firm_id: string; overdue: number; days_late: number }[];
 
   const lines = (ln.data ?? []).map(mapLine);
   const session: Session = member.data
     ? { kind: 'shop', shopId: member.data.shop_id }
-    : me.data
+    : me.data?.active
       ? { kind: 'employee', employeeId: me.data.id, role: me.data.role }
-      : dp.data
-        ? { kind: 'driverSelf' }
-        : { kind: 'none' };
+      : me.data?.pending
+        ? { kind: 'pending' }
+        : dp.data
+          ? { kind: 'driverSelf' }
+          : free.data
+            ? { kind: 'free' }
+            : { kind: 'none' };
   const data: Data = {
     ...emptyData,
     session,

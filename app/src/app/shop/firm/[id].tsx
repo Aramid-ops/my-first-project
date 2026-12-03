@@ -40,7 +40,7 @@ export default function FirmProfile() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={56} />
         <View style={{ flex: 1 }}>

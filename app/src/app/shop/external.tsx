@@ -103,7 +103,7 @@ export default function ExternalSuppliers() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title sub="Պատվերը կգնա հաղորդագրությամբ">Այլ մատակարարներ</Title>
       </View>

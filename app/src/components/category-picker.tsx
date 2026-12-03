@@ -24,7 +24,7 @@ export function CategoryPicker({ product: p, onDone }: { product: Product; onDon
   };
 
   return (
-    <View style={{ gap: 8, backgroundColor: '#FBF3EC', borderRadius: radius.md, padding: 10 }}>
+    <View style={{ gap: 8, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 10 }}>
       <Text style={styles.body}>
         🏷 Ընտրեք «{p.name}»-ի կատեգորիան
         {p.categoryAuto !== false && p.category && p.category !== 'Այլ' ? <Text style={styles.muted}> (առաջարկ՝ {p.category})</Text> : null}

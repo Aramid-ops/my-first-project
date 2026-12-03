@@ -7,11 +7,15 @@ import { districts } from '@/lib/districts';
 import { currentPoint } from '@/lib/geo';
 import { isValidPhone, normalizePhone } from '@/lib/rules';
 import { useStore } from '@/lib/store';
+import { InviteButton } from '@/components/invite-button';
+import { MyCodeCard, useMyCode } from '@/components/my-code';
+import { ThemeSwitch } from '@/components/theme-switch';
 import { colors } from '@/lib/theme';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
 
 export default function ShopProfile() {
   const { session, shops, updateShop, signOut } = useStore();
+  const myCode = useMyCode();
   const shop = session?.kind === 'shop' ? shops.find((s) => s.id === session.shopId) : undefined;
   const [f, setF] = useState({
     name: shop?.name ?? '',
@@ -33,7 +37,7 @@ export default function ShopProfile() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title sub="Մատակարարները տեսնում են սրանք միանալու հայտում">Իմ տվյալները</Title>
       </View>
@@ -89,6 +93,18 @@ export default function ShopProfile() {
             setMsg(err ? { ok: false, text: err } : { ok: true, text: 'Պահված է ✓' });
           }}
         />
+        <Button kind="outline" label="💼 Աշխատանք (որոնում, աշխատող)" onPress={() => router.push('/work')} />
+        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+          <InviteButton />
+          <Text style={styles.muted}>Եթե ֆիրման ձեզ հրավիրել է՝ գրեք նրա կոդը</Text>
+        </View>
+        <Card style={{ gap: 12 }}>
+          <MyCodeCard code={shop?.code} label="Խանութի կոդը" />
+          <MyCodeCard code={myCode} label="Ձեր կոդը" />
+        </Card>
+        <Card>
+          <ThemeSwitch />
+        </Card>
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
       </ScrollView>
     </Screen>

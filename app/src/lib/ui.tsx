@@ -18,7 +18,7 @@ export function Screen({ children }: { children: ReactNode }) {
 
 export function Title({ children, sub }: { children: ReactNode; sub?: string }) {
   return (
-    <View style={{ gap: 2, marginBottom: 12 }}>
+    <View style={{ gap: 2, marginBottom: 12, flexShrink: 1 }}>
       {sub ? <Text style={styles.sub}>{sub}</Text> : null}
       <Text style={styles.title}>{children}</Text>
     </View>
@@ -86,7 +86,7 @@ export function Pill({ text, tone = 'ok' }: { text: string; tone?: 'ok' | 'warn'
   );
 }
 
-export const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12 },
   title: { fontSize: 24, fontWeight: '700', color: colors.text },
@@ -110,6 +110,12 @@ export const styles = StyleSheet.create({
   body: { fontSize: 15, color: colors.text },
   strong: { fontSize: 16, fontWeight: '600', color: colors.text },
 });
+
+/** Ընդհանուր ոճեր. վերակառուցվում են թեման կիրառելուց հետո (live binding) */
+export let styles = makeStyles();
+export function rebuildStyles() {
+  styles = makeStyles();
+}
 
 /** Ընտրության կոճակներ (մեկ ընտրված) */
 export function Chips<T extends string>({
@@ -176,9 +182,9 @@ export function Field({
   const phoneBad = phone && touched && value.replace(/\D/g, '').length > 3 && !isValidPhone(value);
   const auto = autoComplete ?? (keyboardType === 'email-address' ? 'email' : secure ? 'password' : keyboardType === 'phone-pad' ? 'tel' : 'off');
   return (
-    <View style={{ gap: 4 }}>
+    <View style={{ gap: 4, minWidth: 0 }}>
       <Text style={styles.muted}>{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, backgroundColor: colors.card }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, backgroundColor: colors.card }}>
         <TextInput
           accessibilityLabel={label}
           value={value}
@@ -194,7 +200,7 @@ export function Field({
           importantForAutofill={auto === 'off' ? 'no' : 'auto'}
           autoCapitalize={keyboardType === 'email-address' || secure ? 'none' : 'sentences'}
           autoCorrect={false}
-          style={{ flex: 1, minHeight: 48, paddingHorizontal: 14, fontSize: 16, color: colors.text }}
+          style={{ flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 14, fontSize: 16, color: colors.text }}
         />
         {secure ? (
           <Pressable

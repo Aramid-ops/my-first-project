@@ -5,11 +5,10 @@ import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { formatAmd, normalizePhone, toISODate } from '@/lib/rules';
-import { ChatButton, PlatformLink } from '@/components/chat-button';
+import { PlatformLink } from '@/components/chat-button';
 import { DepartmentsEditor } from '@/components/departments-editor';
 import { Territories } from '@/components/territories';
 import { WarehouseLocation } from '@/components/warehouse-location';
-import { InviteButton } from '@/components/invite-button';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -19,11 +18,17 @@ import { ActivationCard } from '@/components/activation-card';
 import { PaymentCard } from '@/components/payment-card';
 import { FirmProfile } from '@/components/firm-profile';
 import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
+import { inviteLink } from '@/lib/links';
+import { JoinRequests } from '@/components/join-requests';
+import { WorkLink } from '@/components/work-link';
+import { DHeader, FloatNav, FocusCards, Ring, Tiles, tint, YELLOW } from '@/components/d-home';
+import { useChatBadge } from '@/components/home-kit';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 
 export default function Admin() {
   const { session, employees, firms, shops, links, lines, orders, issues, debts, payments, setLineDriver, setLineCutoff, setLinkManager, setLinkLine, inviteEmployee, setLinkTerms, updateFirm, signOut, reload, departments } = useStore();
+  const chatBadge = useChatBadge();
   const [tab, setTab] = useState<'today' | 'lines' | 'shops' | 'people' | 'firm'>('today');
   const [inv, setInv] = useState<{ name: string; role: 'manager' | 'staff' | 'driver'; department: string; phone: string }>({ name: '', role: 'driver', department: '', phone: '' });
   const [code, setCode] = useState<{ code: string; phone: string; name: string } | null>(null);
@@ -35,7 +40,7 @@ export default function Admin() {
   if (session?.kind !== 'employee') return <Redirect href="/" />;
   const me = employees.find((e) => e.id === session.employeeId)!;
   const firm = firms.find((f) => f.id === me.firmId)!;
-  const staff = employees.filter((e) => e.firmId === me.firmId && e.id !== me.id);
+  const staff = employees.filter((e) => e.firmId === me.firmId && e.id !== me.id && !e.pending);
   const driverList = staff.filter((e) => e.role === 'driver');
   const managers = staff.filter((e) => e.role === 'manager');
   const firmLines = lines.filter((l) => l.firmId === me.firmId);
@@ -59,38 +64,24 @@ export default function Admin() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.dark }}>Մատակարար</Text>
-        <View style={{ flexDirection: 'row', gap: 16 }}>
-          <PlatformLink />
-          <ChatButton />
-          <InviteButton />
-          <Pressable accessibilityRole="button" onPress={() => { signOut(); router.replace('/'); }} hitSlop={12}>
-          <Text style={styles.muted}>Դուրս գալ</Text>
-        </Pressable>
+      {tab === 'today' ? (
+        <DHeader sub={`${firm.name} · ղեկավար`} name={me.name} right={<View style={{ flexDirection: 'row', gap: 12 }}><PlatformLink /><WorkLink /></View>} />
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => setTab('today')} hitSlop={12}>
+            <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
+          </Pressable>
+          <Title sub={`${firm.name} · ղեկավար`}>{({ lines: '🛣 Գծեր', shops: '🏪 Խանութներ', people: '👥 Թիմ', firm: '🏢 Ֆիրմա', today: '' } as Record<string, string>)[tab]}</Title>
         </View>
-      </View>
-      <Title sub={`${firm.name} · ղեկավար`}>Կարգավորումներ</Title>
+      )}
+      {tab === 'today' || tab === 'people' ? <JoinRequests firmId={me.firmId} /> : null}
 
-      <View style={{ marginBottom: 12 }}>
-        <Chips
-          options={[
-            { value: 'today', label: 'Այսօր' },
-            { value: 'lines', label: 'Գծեր' },
-            { value: 'shops', label: 'Խանութներ' },
-            { value: 'people', label: 'Աշխատողներ' },
-            { value: 'firm', label: 'Ֆիրմա' },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
-      </View>
       {error ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>{error}</Text> : null}
 
       <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {/* Հիշեցում. պահեստի տեղը (հեռավորության համար) */}
         {tab === 'today' && firm.baseLat == null ? (
-          <Pressable accessibilityRole="button" onPress={() => setTab('firm')} style={[styles.card, { backgroundColor: '#FBF3EC', borderColor: '#FBF3EC' }]}>
+          <Pressable accessibilityRole="button" onPress={() => setTab('firm')} style={[styles.card, { backgroundColor: colors.warmBg, borderColor: colors.warmBg }]}>
             <Text style={[styles.strong, { color: colors.warnText }]}>📍 Նշեք պահեստի տեղը</Text>
             <Text style={styles.body}>որ խանութները տեսնեն՝ որքան մոտ եք · «Ֆիրմա» ներդիր →</Text>
           </Pressable>
@@ -100,25 +91,41 @@ export default function Admin() {
             const today = toISODate(new Date());
             const fo = orders.filter((o) => o.firmId === me.firmId);
             const todayOrders = fo.filter((o) => toISODate(new Date(o.createdAt)) === today);
-            const kpis = [
-              { label: 'Պատվերներ այսօր', value: `${todayOrders.length}` },
-              { label: 'Սպասում են մենեջերին', value: `${fo.filter((o) => o.status === 'sent').length}` },
-              { label: 'Ընթացքում', value: `${fo.filter((o) => ['accepted', 'preparing', 'on_the_way'].includes(o.status)).length}` },
-              { label: 'Առաքված այսօր', value: `${fo.filter((o) => o.status === 'delivered' && o.events.some((e) => e.text === 'Առաքեց' && toISODate(new Date(e.at)) === today)).length}` },
-              { label: 'Խնդիրներ (3 օր)', value: `${issues.filter((i) => fo.some((o) => o.id === i.orderId) && Date.now() - new Date(i.createdAt).getTime() < 3 * 86400000).length}` },
-              { label: 'Ընդհանուր պարտք', value: formatAmd(debts.filter((d) => d.firmId === me.firmId).reduce((a, d) => a + d.debt, 0)) },
-            ];
             const pend = payments.filter((p) => p.firmId === me.firmId && !p.confirmed);
+            // բոլորը՝ այսօրվա պատվերներից (նույն բազմությունը, ինչ կենտրոնի թիվը)
+            const deliveredToday = todayOrders.filter((o) => o.status === 'delivered').length;
+            const inWork = todayOrders.filter((o) => ['accepted', 'preparing', 'on_the_way'].includes(o.status)).length;
+            const waitingMgr = todayOrders.filter((o) => o.status === 'sent').length;
+            const issues3 = issues.filter((i) => fo.some((o) => o.id === i.orderId) && Date.now() - new Date(i.createdAt).getTime() < 3 * 86400000).length;
+            const totalDebt = debts.filter((d) => d.firmId === me.firmId).reduce((a, d) => a + d.debt, 0);
             return (
               <>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {kpis.map((k) => (
-                    <View key={k.label} style={[styles.card, { flexGrow: 1, flexBasis: '45%', gap: 2 }]}>
-                      <Text style={styles.muted}>{k.label}</Text>
-                      <Text style={{ fontSize: 22, fontWeight: '700', color: colors.text }}>{k.value}</Text>
-                    </View>
-                  ))}
-                </View>
+                <Ring
+                  segments={[{ value: deliveredToday, color: colors.primary }, { value: inWork, color: YELLOW }, { value: waitingMgr, color: colors.borderStrong }]}
+                  center={todayOrders.length}
+                  sub={'պատվեր\nայսօր'}
+                  legend={[
+                    { color: colors.primary, text: `${deliveredToday} առաքված` },
+                    { color: YELLOW, text: `${inWork} ընթացքում` },
+                    { color: colors.borderStrong, text: `${waitingMgr} սպասում են մենեջերին` },
+                    ...(issues3 ? [{ icon: '⚠️', text: `${issues3} խնդիր (3 օր)`, warn: true }] : []),
+                  ]}
+                />
+                <FocusCards items={fo.filter((o) => o.status === 'sent').slice(0, 5).map((o) => ({
+                  key: o.id,
+                  label: 'ՍՊԱՍՈՒՄ Է ՄԵՆԵՋԵՐԻՆ',
+                  title: shops.find((x) => x.id === o.shopId)?.name ?? '',
+                  sub: [employees.find((e) => e.id === o.managerId)?.name, `${o.items.length} ապրանք`].filter(Boolean).join(' · '),
+                  primary: { label: '👁 Դիտել', onPress: () => router.push('/manager?tab=orders') },
+                }))} />
+                <Tiles items={[
+                  { icon: '👥', title: 'Թիմ', sub: `${staff.length} մարդ`, tint: tint.bordo, onPress: () => setTab('people') },
+                  { icon: '🛣', title: 'Գծեր', sub: `${firmLines.length} գիծ`, tint: tint.yellow, onPress: () => setTab('lines') },
+                  { icon: '🏪', title: 'Խանութներ', sub: 'տարածքներ, մենեջերներ', tint: tint.green, onPress: () => setTab('shops') },
+                  { icon: '💳', title: 'Վճարումներ', sub: pend.length ? `${pend.length} սպասում է հաստատման` : totalDebt >= 0 ? `պարտք՝ ${formatAmd(totalDebt)}` : `կանխավճար՝ ${formatAmd(-totalDebt)}`, warn: pend.length > 0, tint: tint.orange, onPress: () => router.push('/manager?tab=payments') },
+                  { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', tint: tint.blue, onPress: () => router.push('/firm/stock') },
+                  { icon: '🏢', title: 'Ֆիրմա', sub: 'պրոֆիլ, պահեստի տեղը', tint: tint.bordo, onPress: () => setTab('firm') },
+                ]} />
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Մենեջերներ</Text>
                 {managers.map((m) => (
                   <View key={m.id} style={[styles.card, { flexDirection: 'row', justifyContent: 'space-between' }]}>
@@ -131,7 +138,7 @@ export default function Admin() {
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Վարորդներ</Text>
                 {drivers.map((d) => (
                   <View key={d.driver_id} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
-                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: d.checked_in ? '#2E9E5B' : '#C9CCC6' }} />
+                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: d.checked_in ? colors.live : colors.borderStrong }} />
                     <Text style={[styles.strong, { flex: 1 }]}>{d.name}</Text>
                     <Text style={styles.muted}>{d.checked_in ? 'գործի է' : 'դեռ ոչ'} · {d.open_orders} պատվեր</Text>
                   </View>
@@ -181,7 +188,9 @@ export default function Admin() {
                   <Text style={styles.body}>Ուղարկեք կոդը {code.name}-ին{code.phone.length > 4 ? ` (${code.phone})` : ''}՝</Text>
                   {/* Հեռախոսի հաղորդագրությունը բացվում է պատրաստի տեքստով, մնում է սեղմել «Ուղարկել» */}
                   <InviteSend code={code.code} phone={code.phone} firm={firm.name} />
-                  <CopyRow label="Կոդ (պահուստ)" value={code.code} />
+                  <CopyRow label="Հղում" value={inviteLink(code.code)} />
+                  <CopyRow label="Կոդ" value={code.code} />
+                  <Text style={styles.muted}>Մեկ անգամյա է և գործում է 48 ժամ։</Text>
                 </View>
               ) : null}
             </Card>
@@ -228,7 +237,6 @@ export default function Admin() {
         ) : null}
 
         {tab === 'shops' ? <Button kind="dark" label="🏪 Բոլոր խանութները (նոր հաճախորդներ)" onPress={() => router.push('/firm/shops')} /> : null}
-        {tab === 'shops' ? <Button kind="outline" label="🟢 Live շուկա" onPress={() => router.push('/market')} /> : null}
         {tab === 'shops' ? <Territories firmId={me.firmId} /> : null}
         {tab === 'shops'
           ? // Խանութները՝ ըստ թաղամասերի. սեղմելով՝ խանութի քարտ (ամփոփում, պայմաններ, պատվերներ)
@@ -255,7 +263,7 @@ export default function Admin() {
                             {l.discountPct ? ` · զեղչ ${l.discountPct}%` : ''}
                           </Text>
                         </View>
-                        {debt > 0 ? <Text style={{ color: colors.dark, fontWeight: '700' }}>{formatAmd(debt)}</Text> : null}
+                        {debt > 0 ? <Text style={{ color: colors.brandText, fontWeight: '700' }}>{formatAmd(debt)}</Text> : null}
                         <Text style={{ color: colors.textMuted }}>›</Text>
                       </Pressable>
                     );
@@ -265,13 +273,21 @@ export default function Admin() {
             })
           : null}
       </ScrollView>
+      <FloatNav active={tab === 'today' ? 'home' : tab}
+        items={[
+          { key: 'home', icon: '🏠', label: 'Գլխավոր', onPress: () => setTab('today') },
+          { key: 'orders', icon: '🧾', label: 'Պատվերներ', onPress: () => router.push('/manager?tab=orders') },
+          { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats'), badge: chatBadge || undefined },
+          { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/account') },
+        ]}
+        center={{ icon: '➕', label: 'Հրավիրել աշխատող', onPress: () => setTab('people') }} />
     </Screen>
   );
 }
 
 /** Հրավերի կոդը՝ SMS / WhatsApp / Viber-ով, պատրաստի տեքստով (ավտոմատ SMS՝ հետո, SMS ծառայությամբ) */
 function InviteSend({ code, phone, firm }: { code: string; phone: string; firm: string }) {
-  const text = `Բարև։ ${firm}-ը հրավիրում է ձեզ «Մատակարար» հավելված։ Բացեք հավելվածը → «Գրանցվել» → «Ֆիրմայի աշխատող» → կոդը՝ ${code}`;
+  const text = `Բարև։ ${firm}-ը հրավիրում է ձեզ «Մատակարար» հավելված։ Գրանցվեք այս հղումով (գործում է 48 ժամ)՝ ${inviteLink(code)}`;
   const t = encodeURIComponent(text);
   const digits = phone.replace(/\D/g, '');
   const has = digits.length > 4;

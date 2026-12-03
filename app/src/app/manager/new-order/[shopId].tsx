@@ -28,7 +28,7 @@ export default function NewOrderForShop() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title sub="Նոր պատվեր խանութի անունից">{shop.name}</Title>
       </View>
@@ -58,11 +58,11 @@ export default function NewOrderForShop() {
                   {formatAmd(p.price)} / {p.unit}
                 </Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Պակասեցնել" onPress={() => setQty({ ...qty, [p.id]: decQty(p, q) })} style={step}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Պակասեցնել" onPress={() => setQty({ ...qty, [p.id]: decQty(p, q) })} style={step()}>
                 <Text style={{ fontSize: 18 }}>−</Text>
               </Pressable>
               <Text style={{ minWidth: 52, textAlign: 'center', fontWeight: '600' }}>{q}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Ավելացնել" onPress={() => setQty({ ...qty, [p.id]: incQty(p, q) })} style={[step, { backgroundColor: colors.primary }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Ավելացնել" onPress={() => setQty({ ...qty, [p.id]: incQty(p, q) })} style={[step(), { backgroundColor: colors.primary }]}>
                 <Text style={{ fontSize: 18, color: '#FFFFFF' }}>+</Text>
               </Pressable>
             </View>
@@ -91,4 +91,4 @@ export default function NewOrderForShop() {
   );
 }
 
-const step = { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: '#F2F1EC', alignItems: 'center', justifyContent: 'center' } as const;
+const step = () => ({ width: 40, height: 40, borderRadius: radius.sm, backgroundColor: colors.muteBg, alignItems: 'center', justifyContent: 'center' }) as const;

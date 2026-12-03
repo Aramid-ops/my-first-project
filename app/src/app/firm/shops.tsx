@@ -16,11 +16,11 @@ type Row = { id: string; name: string; district: string | null; address: string 
 type Demand = Row & { qty_band: string | null; unit: string | null; last_band: string | null; price_status: 'none' | 'mine' | 'cheaper' | 'pricier' | 'same' | null };
 // Համեմատությունը՝ ձեր գնի հետ (ուրիշի գինը չի երևում)
 const statusLabel = {
-  none: { text: '🔴 Չի գնում', color: '#9B2C2C' },
-  cheaper: { text: '🟢 Գնում է ձեր գնից էժան', color: '#2F5A2A' },
-  pricier: { text: '🟡 Գնում է ձեր գնից թանկ. արժի առաջարկել', color: '#7A5214' },
-  same: { text: '⚪ Գնում է մոտավորապես ձեր գնով', color: '#5B6470' },
-  mine: { text: '✓ Գնում է ձեզանից', color: '#1F5E4E' },
+  none: { text: '🔴 Չի գնում', color: '#D9534F' },
+  cheaper: { text: '🟢 Գնում է ձեր գնից էժան', color: '#2E9E5B' },
+  pricier: { text: '🟡 Գնում է ձեր գնից թանկ. արժի առաջարկել', color: '#D99A1E' },
+  same: { text: '⚪ Գնում է մոտավորապես ձեր գնով', color: '#8A918D' },
+  mine: { text: '✓ Գնում է ձեզանից', color: '#1C8A5C' },
 };
 
 export default function AllShops() {
@@ -53,7 +53,7 @@ export default function AllShops() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title sub={rows ? `${rows.length} խանութ, ռեստորան, սրճարան` : undefined}>Բոլոր խանութները</Title>
       </View>

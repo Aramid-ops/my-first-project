@@ -81,9 +81,9 @@ export function BottomNav({ items, active }: { items: NavItem[]; active: string 
         <Pressable key={it.key} accessibilityRole="tab" accessibilityState={{ selected: active === it.key }} accessibilityLabel={it.label} onPress={it.onPress} style={{ flex: 1, alignItems: 'center', gap: 1 }}>
           <Text style={{ fontSize: 20 }}>
             {it.icon}
-            {it.badge ? <Text style={{ fontSize: 11, color: colors.dark, fontWeight: '800' }}> {it.badge}</Text> : null}
+            {it.badge ? <Text style={{ fontSize: 11, color: colors.brandText, fontWeight: '800' }}> {it.badge}</Text> : null}
           </Text>
-          <Text style={{ fontSize: 11, color: active === it.key ? colors.dark : colors.textMuted, fontWeight: active === it.key ? '700' : '400' }}>{it.label}</Text>
+          <Text style={{ fontSize: 11, color: active === it.key ? colors.brandText : colors.textMuted, fontWeight: active === it.key ? '700' : '400' }}>{it.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -110,7 +110,7 @@ export function IssueCard({ issue: i }: { issue: Issue }) {
             <Image source={{ uri: i.photoUrl }} style={{ width: 48, height: 48, borderRadius: 10 }} contentFit="cover" />
           </Pressable>
         ) : (
-          <View style={{ width: 48, height: 48, borderRadius: 10, backgroundColor: '#FBF3EC', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 48, height: 48, borderRadius: 10, backgroundColor: colors.warmBg, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontSize: 20 }}>⚠️</Text>
           </View>
         )}

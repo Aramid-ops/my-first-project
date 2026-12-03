@@ -5,6 +5,7 @@ export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7; // 1 = երկուշաբթի
 export interface Firm {
   id: string;
   name: string;
+  code?: string; // F-12345
   /** Լոգո չլինելու դեպքում՝ գունավոր տառ */
   logoUrl?: string;
   color: { bg: string; fg: string };
@@ -52,6 +53,7 @@ export interface Employee {
   /** Հաստատում է «գումարը ստացվել է» (նշում է ղեկավարը) */
   canConfirmPayments?: boolean;
   active?: boolean;
+  pending?: boolean; // մենեջերի հայտ, սպասում է ղեկավարի հաստատմանը
   /** Գրանցվել է հավելվածում (ոչ միայն հրավիրված) */
   hasAccount?: boolean;
 }
@@ -59,6 +61,8 @@ export interface Employee {
 export interface Shop {
   id: string;
   name: string;
+  code?: string; // S-12345
+  kind?: string; // Խանութ, Սրճարան, Ռեստորան…
   taxId: string; // ՀՎՀՀ
   city: string;
   district: string;

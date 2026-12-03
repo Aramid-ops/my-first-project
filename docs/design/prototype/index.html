@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="hy"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Մատակարար · նախատիպ</title>
+<style>
+/* VOICE: the real app, shipped-looking, calm. IDEA: a phone you can tap through.
+   PICTURE: the phone itself. COLOUR: Dark Cherry #4F1C27, green #1C8A5C, mid-dark ground.
+   TYPE: Noto Sans Armenian. LAYOUT: demo bar on top, phone centred. */
+:root{color-scheme:light dark;--pg:light-dark(#E9E5DD,#141917);--pt:light-dark(#17201C,#E9E5DD)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{background:var(--pg);color:var(--pt);font:15px/1.45 "Noto Sans Armenian",system-ui,sans-serif;overflow-x:clip}
+.demo{max-width:460px;margin:0 auto;padding:12px 12px 4px}
+.demo p{font-size:13px;opacity:.75;margin-bottom:6px}
+.dchips{display:flex;flex-wrap:wrap;gap:6px}
+.dchips button{border:1px solid #8884;background:none;color:inherit;border-radius:999px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
+.dchips button.on{background:#4F1C27;color:#fff;border-color:#4F1C27}
+.phone{max-width:420px;margin:10px auto 24px;border-radius:34px;overflow:hidden;border:8px solid #0b0e0d;box-shadow:0 20px 50px #0005;
+ --bg:#1E2623;--card:#2A3430;--line:#3A4540;--tx:#F4F1EA;--mu:#97A19B;background:var(--bg);color:var(--tx);min-height:760px;position:relative;display:flex;flex-direction:column}
+.phone.light{--bg:#F6F3EE;--card:#fff;--line:#E7E2D8;--tx:#17201C;--mu:#6F7772}
+.scr{flex:1;overflow-y:auto;padding-bottom:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{padding:20px 18px 6px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top small{color:var(--mu);font-size:13px;display:block}.top h1{font-size:21px}
+.sq{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 11px;text-align:center;font-size:12px;color:var(--mu);min-width:44px}
+.sq b{display:block;font-size:17px;color:var(--tx)}
+.hd{padding:18px;display:flex;align-items:center;gap:12px}.hd h1{font-size:19px;flex:1}.hd small{display:block;color:var(--mu);font-size:12px;font-weight:400}
+.bk{width:42px;height:42px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:18px}
+.ringw{display:flex;align-items:center;gap:16px;padding:12px 18px}
+.ring{width:118px;height:118px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.ring div{width:88px;height:88px;border-radius:50%;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring b{font-size:21px}.ring span{font-size:11px;color:var(--mu)}
+.leg div{font-size:13px;margin:5px 0}.w{color:#F59E0B;font-weight:700}
+.focus{margin:6px 18px 14px;background:linear-gradient(160deg,#5E2230,#4F1C27);border:1px solid #ffffff1f;border-radius:24px;padding:16px;color:#fff}
+.focus .lab{font-size:12px;font-weight:800;color:#F2C46B;display:flex;justify-content:space-between}
+.focus h3{font-size:20px;margin:6px 0 2px}.focus p{color:#E8D5DA;font-size:14px}
+.sw{display:flex;gap:10px;margin-top:12px}.sw button{flex:1;padding:12px;border-radius:14px;font-weight:800;border:0;min-height:46px}
+.no{background:#ffffff21;color:#fff}.yes{background:#1C8A5C;color:#fff}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px 18px 14px}
+.ti{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:13px;min-height:98px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;position:relative}
+.ti .ic{font-size:24px}.ti b{font-size:15px;display:block;margin-top:6px}.ti span{font-size:12px;color:var(--mu)}
+.ti.lock{opacity:.5}.ti.lock:after{content:"🔒";position:absolute;right:12px;top:10px}
+.ti.new{border-color:#1C8A5C}
+.sec{padding:6px 18px 8px;font-size:13px;font-weight:800;color:var(--mu)}
+.list{margin:0 18px 14px;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left}
+.row:last-child{border-bottom:0}.row .m{flex:1}.row b{display:block;font-size:14px}.row span{font-size:12px;color:var(--mu)}
+.ev{display:flex;gap:12px;padding:0 18px 14px}.ev i{font-style:normal;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;color:#fff;font-size:14px}
+.ev b{display:block;font-size:14px}.ev span{font-size:12px;color:var(--mu)}
+.nav{margin:0 12px 12px;background:var(--card);border:1px solid var(--line);border-radius:22px;display:flex;justify-content:space-around;padding:6px}
+.nav button{background:none;border:0;font-size:11px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;min-height:46px;justify-content:center}
+.nav button em{font-style:normal;font-size:20px}.nav .on{color:#1C8A5C;font-weight:800}
+.form{padding:10px 18px;display:flex;flex-direction:column;gap:12px}
+.form h2{font-size:24px;line-height:1.15}.form p{color:var(--mu)}
+input{font:inherit;font-size:16px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);width:100%}
+.big{padding:15px;border-radius:16px;border:0;font-weight:800;font-size:16px;background:#1C8A5C;color:#fff;min-height:50px}
+.big.b{background:#4F1C27}.big.o{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.who button{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:left;min-height:90px}
+.who button b{display:block;margin-top:4px}.who button span{font-size:12px;color:var(--mu)}
+.who button.on{border:2px solid #1C8A5C}
+.code{font-size:30px;font-weight:800;letter-spacing:2px;text-align:center;padding:14px;background:var(--card);border:1px dashed var(--line);border-radius:18px}
+.tog{width:48px;height:28px;border-radius:14px;background:var(--line);border:0;position:relative;flex:none}
+.tog:after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.tog.on{background:#1C8A5C}.tog.on:after{left:23px}
+.av{width:104px;height:104px;margin:6px auto 4px;position:relative}
+.av .face{position:absolute;inset:16px;border-radius:50%;background:#4F1C27;color:#fff;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:#1C8A5C}
+.pts{display:flex;flex-wrap:wrap;gap:6px}.pts button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 10px;font-size:13px;min-height:38px}
+.msg{margin:8px 18px;max-width:80%;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.msg.me{margin-left:auto;background:#1C8A5C;color:#fff;border:0}
+.offer{margin:8px 18px;border-radius:20px;padding:14px;background:linear-gradient(160deg,#5E2230,#4F1C27);color:#fff}
+.offer small{color:#F2C46B;font-weight:800;font-size:12px}.offer h3{font-size:17px;margin:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 12px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 12px;font-size:13px;min-height:40px}
+.note{margin:0 18px 14px;border-radius:14px;padding:11px 13px;font-size:13px;background:#1C8A5C22;color:var(--tx)}
+.tag{font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;background:#1C8A5C33;color:#1C8A5C}
+.tag.l{background:#F59E0B33;color:#D98A07}
+.lbl{font-size:13px;font-weight:700;color:var(--mu);margin-bottom:-6px}
+.seg2{display:flex;gap:6px;flex-wrap:wrap}.seg2 button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px;font-size:14px;min-height:42px}
+.seg2 button.on{background:#4F1C27;color:#fff;border-color:#4F1C27}
+.chk{display:flex;align-items:center;gap:10px;background:none;border:0;font-size:14px;text-align:left;min-height:40px}
+select{font:inherit;font-size:16px;padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);width:100%}
+.items{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}.items span{background:#ffffff1f;border-radius:999px;padding:5px 10px;font-size:12px}
+.sub{font-size:12px;color:var(--mu);padding:0 14px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sub button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 10px;font-size:12px;min-height:36px}
+.sub button.on{border-color:#1C8A5C;color:#1C8A5C;font-weight:800}
+@media (prefers-reduced-motion:reduce){.tog:after{transition:none}}
+</style></head><body>
+<div class="demo">
+ <p>Նախատիպ (օրինակային տվյալներ)։ Սկսիր գրանցումից, կամ միանգամից դիտիր որպես.</p>
+ <div class="dchips" id="dbar"></div>
+</div>
+<div class="phone" id="ph"><div class="scr" id="scr"></div><nav class="nav" id="nav"></nav></div>
+<script>
+{
+const R={
+ shop:{ic:'🏪',t:'Խանութ / ռեստորան',d:'պատվիրում եմ մատակարարներից',name:'Անի',org:'☕ Կետ · սրճարան · Ավան',code:'P-48210',oc:'S-20715',mk:1},
+ manager:{ic:'👔',t:'Մատակարար (մենեջեր)',d:'կարող եմ լինել առանց ֆիրմայի',name:'Կարեն',org:'Աթենք · մենեջեր',code:'P-48211',oc:'F-30566',mk:1},
+ firm:{ic:'🏢',t:'Ֆիրմա',d:'ղեկավար, թիմ, գծեր',name:'Արամ',org:'Աթենք · ղեկավար',code:'P-48212',oc:'F-30566',mk:1},
+ driver:{ic:'🚗',t:'Վարորդ',d:'աշխատավայրը՝ հետո',name:'Վահե',org:'Աթենք · վարորդ',code:'P-48213',mk:1},
+ acc:{ic:'🧮',t:'Հաշվետար',d:'ազատ մասնագետ',name:'Լիլիթ',org:'«Կետ» ցանց · հաշվետար',code:'P-48214',mk:1},
+ emp:{ic:'🔑',t:'Ֆիրմայի աշխատող',d:'կոդով կամ հղումով',name:'Սամվել',org:'Աթենք 🏅 · պահեստ',code:'P-48215',mk:0},
+ dir:{ic:'👑',t:'Տնօրեն (ցանց)',d:'',name:'Անի',org:'«Կետ» ցանց · տնօրեն',code:'P-48210',oc:'S-20715',mk:1}
+};
+const PTS={
+ shop:[['✅ Մենեջերը ընդունեց պատվերը',10],['💳 Վճարում (պարտքը նվազեց)',5],['⏰ Վճարման ուշացում (օրը)',-2],['👍 մենեջերից',5],['👎 մենեջերից',-20]],
+ manager:[['✅ Առաքված պատվեր',10],['🆕 Նոր խանութ պատվիրեց',30],['👍 խանութից',5],['👎 խանութից',-20]],
+ firm:[['✅ Առաքված պատվեր',10],['🆕 Նոր խանութ',30],['👍 խանութից',5],['👎 խանութից',-20],['⏰ Ուշացած առաքում',-10],['⚠️ Հաստատված խնդիր',-10]],
+ driver:[['👍 խանութից',5],['👎 խանութից',-20]],
+ acc:[['👍 տնօրենից (ամսական)',5],['👎 տնօրենից',-20],['📝 Գույքագրումը ժամանակին',5],['📝 Գույքագրման ուշացում',-5],['🤝 Սվերկա',5],['💳 Ժամկետանց պարտք չկա',5]]
+};PTS.dir=PTS.shop;
+const CK={
+ shop:[['sms','Հեռախոս (SMS)'],['photo','Նկար / լոգո'],['addr','Հասցե (GPS)'],['tax','ՀՎՀՀ'],['act','Բանկային ակտիվացում']],
+ firm:[['sms','Հեռախոս (SMS)'],['photo','Լոգո'],['tax','ՀՎՀՀ'],['legal','Իրավաբանական անուն'],['addr','Գրասենյակի / պահեստի հասցե'],['act','Բանկային ակտիվացում']],
+ manager:[['sms','Հեռախոս (SMS)'],['photo','Նկար'],['firm','Աշխատում եմ ստուգված ֆիրմայում կամ բանկային ակտիվացում']],
+ driver:[['sms','Հեռախոս (SMS)'],['photo','Նկար'],['lic','Վարորդական իրավունք (կարգեր)'],['car','Մեքենա (մակնիշ, համար)']],
+ acc:[['sms','Հեռախոս (SMS)'],['photo','Նկար'],['tax','ՀՎՀՀ / ԱՁ · կամընտիր',1],['edu','Կրթություն / վկայական · կամընտիր',1]]
+};CK.dir=CK.shop;
+const S={scr:'reg-phone',role:null,pick:null,theme:'dark',tab:'home',wh:false,ac:false,whBy:null,acBy:null,
+ shops:[['Կետ','սրճարան','Ավան, Ազատության 14']],done:{},pts:{},hired:false,chatWith:null,chat:[],q:'',inv:null,invRole:null,
+ reg:{type:'',name:'',noname:false,city:'yer'},add:null};
+const $=id=>document.getElementById(id),ph=$('ph'),scr=$('scr'),nav=$('nav');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const lvl=p=>p>=6000?5:p>=4000?4:p>=2500?3:p>=1500?2:1, nxt=[1500,2500,4000,6000,6000];
+const role=()=>S.role==='shop'&&(S.wh||S.ac||S.shops.length>1)?'dir':S.role;
+const pts=()=>S.pts[role()]??1000;
+const isDone=(r,k)=>k==='sms'||S.done[r+':'+k];
+const verified=r=>CK[r]&&CK[r].every(([k,,opt])=>opt||isDone(r,k));
+const who=by=>by==='self'?'դուք':by;
+const laurel=()=>{let l='';for(let i=0;i<9;i++){const a=200+i*15;l+=`<ellipse cx="0" cy="-44" rx="5" ry="11" transform="rotate(${a})" fill="#C9A227"/><ellipse cx="0" cy="-44" rx="5" ry="11" transform="rotate(${-a})" fill="#E2BE48"/>`}
+ return `<svg viewBox="-56 -56 112 112" style="position:absolute;inset:0;width:100%;height:100%">${l}</svg>`};
+const top=(r)=>`<div class="top"><div><small>${esc(R[r].org)}</small><h1>Բարև, ${esc(R[r].name)}</h1></div><div style="display:flex;gap:8px"><button class="sq" data-a="theme">${S.theme==='dark'?'🌙':'☀️'}</button><div class="sq">չրք<b>2</b>դեկ</div></div></div>`;
+const ring=(c,mid,sub,leg)=>`<div class="ringw"><div class="ring" style="background:${c}"><div><b>${mid}</b><span>${sub}</span></div></div><div class="leg">${leg.map(x=>`<div>${x}</div>`).join('')}</div></div>`;
+const card=(lab,h,p,a,b,it,sum)=>`<div class="focus"><div class="lab"><span>${lab}</span><span style="color:#E8D5DA">1 / 3 ▸</span></div><h3>${h}</h3><p>${p}</p>${it?`<div class="items">${it.map(x=>`<span>${x}</span>`).join('')}</div>`:''}${sum?`<p style="font-weight:800;color:#fff">${sum}</p>`:''}<div class="sw"><button class="no">${a}</button><button class="yes">${b}</button></div></div>`;
+const tiles=t=>`<div class="tiles">${t.map(([ic,n,s,c])=>`<div class="ti ${c||''}"><div class="ic">${ic}</div><div><b>${n}</b><span>${s}</span></div></div>`).join('')}</div>`;
+const today=e=>`<div class="sec">Այսօր</div>${e.map(([c,ic,b,s])=>`<div class="ev"><i style="background:${c}">${ic}</i><div><b>${b}</b><span>${s}</span></div></div>`).join('')}`;
+const teamLock=()=>!(isDone('firm','tax')&&lvl(S.pts.firm??1000)>=3);
+const F={
+ shop:()=>[['Պատվիրել, զամբյուղ',1],['Իմ մատակարարները',1],['Պատվերներ, ⚠️ խնդիր, վերադարձ',1],['Թափոն',1],['Չաթ, Live շուկա',1],['Պահեստ',S.wh,'👤 Ես → Իմ բիզնեսը'],['Հաշվետար',S.ac,'👤 Ես → Իմ բիզնեսը'],['Մի քանի խանութ',S.shops.length>1,'👤 Ես → Իմ բիզնեսը']],
+ dir:()=>[...F.shop(),['Բոլոր խանութների պատկերը',1],['Գույքագրում',S.wh,'միացնել Պահեստը']],
+ manager:()=>[['Հայտեր (իմ թաղամաս)',1],['Պատվերներ, ընդունել, ուղղել',1],['Իմ խանութները',1],['Չաթ, Live շուկա',1],['Պահեստ՝ միայն դիտել',1],['Վերադարձի հայտեր',1],['Թիմ (աշխատողներ)',0,'պետք է ֆիրմա']],
+ firm:()=>[['Ամեն ինչ, ինչ մենեջերը',1],['Պահեստ՝ մուտք, դուրս գրում',1],['Թույլտվություններ',1],['Գծեր, տարածքներ',1],['Թիմ՝ հրավեր, բաժիններ',!teamLock(),'Լևել 3 + ՀՎՀՀ']],
+ driver:()=>[['Իմ գիծը, կանգառներ',1],['✓ Առաքված',1],['↩️ Վերցրի (վերադարձ)',1],['Չաթ',1],['Պարտքեր',0,'ղեկավարը կարող է բացել']],
+ acc:()=>[['Պարտքեր, վճարումներ',1],['Սվերկա',1],['Գույքագրում՝ տեսնել, փակել',1],['Excel',1],['Մի քանի տնօրեն',1]],
+ emp:()=>[['📥 Մուտք',1],['🗑 Դուրս գրում',1],['📝 Գույքագրում',1],['↩️ Վերադարձների ընդունում',1],['Պարտքեր',0,'ղեկավարը կարող է բացել']]
+};
+const shopCard=()=>card('ՊԱՏՎԻՐԵԼՈՒ ԺԱՄՆ Է','Աթենք','Պատվիրեք մինչև այսօր 17:00 → կբերեն վաղը','✏️ Փոխել','🔁 Կրկնել',['🥛 Կաթ ×24','🥚 Ձու ×60','🧀 Պանիր ×3','+5'],'Վերջին պատվեր՝ 48 600 ֏');
+const H={
+ shop:()=>ring('conic-gradient(#F59E0B 0 70%,var(--line) 70%)','2:40','մնաց<br>պատվիրելու',['🚚 1 ճանապարհին','📦 1 առաքված','<span class="w">💳 35 000 ֏ պարտք</span>'])+shopCard()
+  +tiles([['🏭','Մատակարարներ','5'],['🧾','Պատվերներ','1 ճանապարհին'],['💳','Հաշիվներ','35 000 ֏'],['🟢','Live շուկա','3 առաջարկ']])
+  +today([['#F59E0B','🚚','Աթենքի պատվերը ճանապարհին է','Վահե · 15 ր-ից'],['#1C8A5C','✓','Կաթնամթերքը առաքեց','10:20 · 21 300 ֏']]),
+ dir:()=>ring('conic-gradient(#1C8A5C 0 60%,#F59E0B 60% 85%,var(--line) 85%)',S.shops.length,'խանութ',['📦 Պահեստ՝ '+(S.wh?(S.whBy?who(S.whBy):'չնշանակված'):'—'),'🧮 Հաշվետար՝ '+(S.ac?(S.acBy?who(S.acBy):'չնշանակված'):'—'),'<span class="w">💳 47 400 ֏ պարտք</span>'])
+  +(S.wh?card('ԽԱՆՈՒԹԸ ՊԱՏՎԻՐԵԼ Է ՊԱՀԵՍՏԻՑ','Կետ · Արաբկիր','ներքին պատվեր · պարտք չի ստեղծում','👁 Դիտել','📤 Տալ',['🥛 Կաթ ×12','☕ Սուրճ ×4 կգ','+6']):shopCard())
+  +tiles([['☕','Խանութներ',S.shops.length+' խանութ'],['🧾','Պատվերներ','բոլորը'],...(S.wh?[['📦','Պահեստ','146 ապրանք','new'],['📝','Գույքագրում','1 սպասում է','new']]:[]),...(S.ac?[['🧮','Հաշվետար',S.acBy?who(S.acBy):'նշանակել','new']]:[]),['💳','Պարտքեր','47 400 ֏']])
+  +today([['#1C8A5C','📥','Աթենքից մուտք՝ ավտոմատ','14 ապրանք']]),
+ manager:()=>ring('conic-gradient(#1C8A5C 0 62%,#F2B33D 62% 87%,var(--line) 87%)','8','պատվեր<br>այսօր',['🟢 5 առաքված','🟡 2 ճանապարհին','⚪ 1 սպասում է քեզ','<span class="w">⚠️ 1 խնդիր</span>'])+card('ՍՊԱՍՈՒՄ Է ՔԵԶ','Կետ · սրճարան · Ավան','առաքում՝ վաղը','👁 Դիտել','✓ Ընդունել',['🥛 Կաթ ×24','🥚 Ձու ×60','+10'],'12 ապրանք · 48 600 ֏')
+  +tiles([['🤝','Նոր հայտեր','1'],['💳','Վճարումներ','35 000 ֏ սպասում'],['🟢','Live շուկա','3'],['📦','Պահեստ','միայն դիտել'],['↩️','Վերադարձներ','1 հայտ']])
+  +today([['#1C8A5C','✓','«Անի»-ին առաքված է','Վահե · 14:20'],['#F59E0B','⚠️','Կետ՝ 10 ջարդված','սեղմիր՝ լուծելու']]),
+ firm:()=>ring('conic-gradient(#1C8A5C 0 70%,#F59E0B 70% 80%,var(--line) 80%)','42','պատվեր<br>այսօր',['👔 3 մենեջեր','🚗 4 վարորդ','🛣 6 գիծ','<span class="w">⚠️ 2 խնդիր</span>'])
+  +card('ՈՒԶՈՒՄ Է ՄԻԱՆԱԼ','Սամվել · Պահեստ','եկել է հրավերով','✕ Մերժել','✓ Հաստատել')
+  +tiles([['👥','Թիմ',teamLock()?'Լևել 3 + ՀՎՀՀ':'12 մարդ',teamLock()?'lock':''],['🛣','Գծեր','6 գիծ'],['📍','Տարածքներ','4 թաղամաս'],['📦','Պահեստ','2 քիչ է'],['🧮','Հաշվապահ','գույքագրում 1'],['🔐','Թույլտվություններ','ըստ պաշտոնի']])
+  +today([['#1C8A5C','📦','Պահեստը փակեց գույքագրումը','−2 կոլա'],['#4F1C27','🆕','Նոր խանութ՝ Արև · խանութ','Կարեն']]),
+ driver:()=>card('ՀԱՋՈՐԴ ԿԱՆԳԱՌ · 3 / 9','Կետ · սրճարան','Ավան, Ազատության 14','🧭 Ճանապարհ','✓ Առաքված',['📦 Տալ՝ 11 ապրանք','↩️ Վերցնել՝ Կոնյակ ×5'])
+  +tiles([['📍','Կանգառներ','9 այսօր'],['↩️','Վերցնելու','1'],['🛣','Իմ գիծը','Ավան · երկ, հնգ'],['🕓','Պատմություն','երեկ՝ 12']])+today([['#1C8A5C','✓','«Անի»-ին առաքված է','14:20']]),
+ acc:()=>ring('conic-gradient(#4F1C27 0 55%,#F59E0B 55% 80%,#0EA5E9 80%)','47 400','֏ պարտք',['🏭 Աթենք՝ 26 100','🏭 Կաթնամթերք՝ 12 000','<span class="w">⚠️ 1 ժամկետանց</span>'])
+  +card('ՍՎԵՐԿԱ · ՆՈՅԵՄԲԵՐ','Աթենք','Ստացել 412 600 · վճարել 386 500','👁 Դիտել','✓ Հաստատել',['Մնացորդ՝ 26 100 ֏','↩️ −34 500'])
+  +tiles([['💳','Պարտքեր','1 ժամկետանց'],['🤝','Սվերկա','3 սպասում'],['📝','Գույքագրում','1 փակելու'],['📄','Excel','մուտք · ելք · թափոն']])+today([['#1C8A5C','💳','Վճարվեց Կաթնամթերքին','21 300 ֏']]),
+ emp:()=>ring('conic-gradient(#1C8A5C 0 80%,#F59E0B 80%)','312','ապրանք',['📥 2 մուտք այսօր','📤 18 ելք (ավտոմատ)','<span class="w">⚠️ 2 քիչ է</span>'])
+  +card('↩️ ՎԵՐԱԴԱՐՁ Է ԳԱԼԻՍ','Կետ · սրճարան · Ավան','Վահեն վերցրեց 14:10','🗑 Դուրս գրել','✓ Ընդունել',['🥃 Կոնյակ ×5'])
+  +tiles([['📥','Մուտք','2 այսօր'],['🗑','Դուրս գրում','պատճառով'],['📝','Գույքագրում','հաշվապահը կփակի'],['↩️','Վերադարձ','1 գալիս է']])
+};
+const noWork=()=>`<div class="form"><h2>Դեռ աշխատավայր չունեք</h2><p>Ուղարկեք ձեր կոդը գործատուին։ Նա կգտնի ձեզ «Աշխատանք» բաժնում և կառաջարկի աշխատանք չաթում։</p>
+ <div class="code">${R[S.role].code}</div><button class="big o">📤 Ուղարկել կոդս</button></div>
+ <div class="sec">Առաջարկներ</div><div class="offer"><small>💼 ԱՌԱՋԱՐԿ ԱՇԽԱՏԱՆՔ</small><h3>${S.role==='driver'?'Աթենք · Վարորդ':'«Կետ» ցանց · Հաշվետար'}</h3><p style="color:#E8D5DA;font-size:13px">մեկ անգամյա առաջարկ</p><div class="sw"><button class="no">✕ Մերժել</button><button class="yes" data-a="hire">✓ Ընդունել</button></div></div>`;
+const home=()=>{const r=role();if((S.role==='driver'||S.role==='acc')&&!S.hired)return noWork();return top(r)+H[r]()};
+const funcs=()=>{const r=role();return `<div class="hd"><h1>Ֆունկցիաներ<small>${esc(R[r].t)} · ինչ է բացված</small></h1></div>
+ <div class="list">${F[r]().map(([n,o,w])=>`<div class="row"><div style="font-size:18px">${o?'✅':'🔒'}</div><div class="m"><b>${n}</b>${o?'':`<span>${w}</span>`}</div></div>`).join('')}</div>
+ <div class="note">Լռելյայն՝ ըստ պաշտոնի։ Ղեկավարը/տնօրենը կարող է փոխել (պարտադիր չէ)։</div>`};
+const me=()=>{const r=role(),p=pts(),L=lvl(p),ck=CK[r]||[],need=ck.filter(x=>!x[2]),done=need.filter(([k])=>isDone(r,k)).length,v=verified(r);
+ const head=`<div class="hd"><h1>👤 Ես<small>${esc(R[r].t)}</small></h1></div>
+ <div class="av">${v?laurel():''}<div class="face">${R[r].name[0]}</div></div>
+ <div style="text-align:center;font-weight:800">${esc(R[r].name)} ${v?'<span class="tag">✓ Ստուգված</span>':''}</div>
+ <div style="text-align:center;color:var(--mu);font-size:13px;margin-bottom:12px">Կոդ՝ <b style="color:var(--tx)">${R[r].code}</b>${R[r].oc?' · '+R[r].oc:''}</div>`;
+ const theme=`<div class="sec">Թեմա</div><div class="chips">${[['dark','🌙 Մուգ'],['light','☀️ Բաց'],['auto','📱 Ինչպես հեռախոսում']].map(([k,t])=>`<button data-t="${k}" style="${(S.theme===k)?'border-color:#1C8A5C;font-weight:800':''}">${t}</button>`).join('')}</div>`;
+ if(!R[r].mk)return head+`<div class="note">📦 Ներքին աշխատող. լևել, միավոր և օղակ չունեք։ Դրսում երևում եք ձեր ֆիրմայի անունով և օղակով՝ <b>Սամվել · Աթենք 🏅</b>։</div>
+  <div class="sec">Պետք է միայն</div><div class="list"><div class="row"><div style="font-size:18px">✅</div><div class="m"><b>Հեռախոս (SMS)</b></div></div><button class="row" data-c="photo"><div style="font-size:18px">${isDone(r,'photo')?'✅':'⬜'}</div><div class="m"><b>Նկար</b></div></button></div>`+theme;
+ return head+`<div class="list" style="padding:14px"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>📈 Լևել ${L}</b><span style="color:var(--mu)">${p} միավոր${L<5?' / '+nxt[L-1]:''} · 👍 97%</span></div>
+ <div class="bar"><i style="width:${L<5?Math.min(100,p/nxt[L-1]*100):100}%"></i></div>
+ <div style="font-size:12px;color:var(--mu);margin:10px 0 6px">Ինչից են փոխվում միավորները (սեղմիր՝ փորձելու).</div>
+ <div class="pts">${[...PTS[r],['🛡 ադմին',1000]].map(([t,v])=>`<button data-p="${v}">${t} ${v>0?'+':''}${v}</button>`).join('')}</div></div>
+ <div class="sec">${v?'🏅 Բարեխիղճ օղակ ✓':`🏅 Ստացեք բարեխիղճ օղակը · ${done} / ${need.length}`}</div>
+ <div class="list">${ck.map(([k,l])=>`<button class="row" data-c="${k}"><div style="font-size:18px">${isDone(r,k)?'✅':'⬜'}</div><div class="m"><b>${l}</b></div><span>${isDone(r,k)?'':'Լրացնել ›'}</span></button>`).join('')}</div>
+ ${S.role==='shop'?`<button class="row list" style="margin:0 18px 14px;width:calc(100% - 36px)" data-go="biz"><div style="font-size:20px">🏢</div><div class="m"><b>Իմ բիզնեսը</b><span>պահեստ, հաշվետար, մի քանի խանութ</span></div>›</button>`:''}`+theme};
+const assign=(key,by,label)=>`<div class="sub">${by?`<span>Կատարում է՝ <b style="color:var(--tx)">${who(by)}</b></span>`:`<span style="width:100%">${label}՝ ո՞վ կանի.</span>`}
+ <button data-as="${key}:self" class="${by==='self'?'on':''}">👤 Ինքս</button><button data-as="${key}:inv">🔗 Հրավիրել (48 ժ)</button><button data-tab="work">💼 Գտնել «Աշխատանք»-ում</button></div>`;
+const biz=()=>`<div class="hd"><button class="bk" data-go="me">←</button><h1>🏢 Իմ բիզնեսը<small>Միացրեք միայն պետք եղածը</small></h1></div>
+ <div class="list">
+ <div class="row"><div style="font-size:20px">📦</div><div class="m"><b>Պահեստ</b><span>մուտք, ավտոմատ ելք, գույքագրում</span></div><button class="tog ${S.wh?'on':''}" data-a="wh" aria-label="Պահեստ"></button></div>
+ ${S.wh?assign('wh',S.whBy,'Պահեստապետ'):''}
+ <div class="row"><div style="font-size:20px">🧮</div><div class="m"><b>Հաշվետարություն</b><span>պարտքեր, սվերկա, գույքագրում</span></div><button class="tog ${S.ac?'on':''}" data-a="ac" aria-label="Հաշվետար"></button></div>
+ ${S.ac?assign('ac',S.acBy,'Հաշվետար'):''}</div>
+ ${S.inv?`<div class="note">🔗 Հրավեր՝ <b>${S.inv}</b> · հղում matakarar.am/i/7KQ2 · մեկ անգամյա · 48 ժամ։ Գրանցվողը միանգամից կդառնա ձեր ${S.inv.toLowerCase()}ը։<br><button class="pill" style="margin-top:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 10px" data-a="joined">(նախատիպ) Լիլիթը միացավ</button></div>`:''}
+ <div class="sec">Խանութներ</div><div class="list">${S.shops.map(([n,t,a])=>`<div class="row"><div style="font-size:20px">☕</div><div class="m"><b>${esc(n)} · ${esc(t)}</b><span>${esc(a)}</span></div></div>`).join('')}
+ <button class="row" data-go="add"><div style="font-size:20px">➕</div><div class="m"><b>Ավելացնել խանութ</b><span>նոր կամ եղածը՝ կոդով</span></div>›</button></div>
+ <div class="note">${S.shops.length>1||S.wh||S.ac?'Դուք հիմա <b>տնօրեն</b> եք։ ':''}Միացնելուն պես գլխավոր էջում կհայտնվեն նոր սալիկներ (կանաչ եզրով)։</div>`;
+const add=()=>`<div class="hd"><button class="bk" data-go="biz">←</button><h1>Ավելացնել խանութ</h1></div>
+ <div class="form" style="padding-top:0"><div class="seg2"><button class="${S.add!=='code'?'on':''}" data-add="new">🆕 Նոր խանութ</button><button class="${S.add==='code'?'on':''}" data-add="code">🔗 Եղածը՝ կոդով</button></div>
+ ${S.add==='code'?`<div class="lbl">Խանութի կոդը</div><input placeholder="S-21034"><p style="font-size:13px">Խանութը կստանա հայտ և կհաստատի։</p><button class="big" data-a="addCode">Ուղարկել հայտ</button>`
+ :`<div class="lbl">Տեսակ</div><div class="seg2">${['Խանութ','Սրճարան','Ռեստորան','Սուպերմարկետ'].map(x=>`<button>${x}</button>`).join('')}</div><div class="lbl">Ի՞նչ է գրված ցուցանակին</div><input placeholder="օր.՝ Կետ"><div class="lbl">Հասցե</div><input placeholder="Արաբկիր, Կոմիտաս 5"><button class="big" data-a="addNew">Ավելացնել</button>`}</div>`;
+const DIR=[['Կետ','սրճարան · Ավան','S-20715'],['Կետ','խանութ · Վանաձոր','S-22410'],['Կետ','ռեստորան · Արաբկիր','S-23001'],['Արև','խանութ · Նոր Նորք','S-21034'],['Աթենք','մատակարար','F-30566'],['Կաթնամթերք ՍՊԸ','մատակարար','F-30871']];
+const work=()=>{const q=S.q.trim().toLowerCase();let res=DIR.filter(([n,,c])=>q&&(n.toLowerCase().includes(q)||c.toLowerCase()===q));
+ if(/^p-\d{5}$/.test(q)){const p=Object.values(R).find(x=>x.code.toLowerCase()===q);res=p?[[p.name,'մարդ · միայն կոդով',p.code]]:[]}
+ return `<div class="hd"><h1>💼 Աշխատանք<small>Որոնեք խանութի/ֆիրմայի անունով կամ կոդով</small></h1></div>
+ <div style="padding:0 18px 12px"><input id="q" value="${esc(S.q)}" placeholder="օր.՝ Կետ, F-30566, P-48214"></div>
+ <div class="list">${res.length?res.map(([n,d,c])=>`<button class="row" data-chat="${esc(n)}"><div style="font-size:20px">💬</div><div class="m"><b>${esc(n)} <span>· ${esc(d)}</span></b><span>${c}</span></div>›</button>`).join(''):'<div class="row"><div class="m"><span>Գրեք անուն կամ կոդ (փորձեք «Կետ»)։ Մարդուն՝ միայն ճշգրիտ կոդով (P-48214)։</span></div></div>'}</div>`};
+const chat=()=>{if(!S.chatWith)return `<div class="hd"><h1>💬 Չաթ</h1></div><div class="note">Գտեք մեկին «💼 Աշխատանք»-ում և բացեք չաթը։</div>`;
+ return `<div class="hd"><button class="bk" data-tab="work">←</button><h1>${esc(S.chatWith)}<small>չաթ</small></h1></div>
+ <div class="msg">Բարև, կարո՞ղ ենք խոսել աշխատանքի մասին</div>
+ ${S.chat.map(r=>`<div class="offer"><small>💼 ԴՈՒՔ ԱՌԱՋԱՐԿԵՑԻՔ ԱՇԽԱՏԱՆՔ</small><h3>Դեր՝ ${esc(r)}</h3><p style="color:#E8D5DA;font-size:13px">Սպասում է պատասխանի · մեկ անգամյա</p></div>`).join('')}
+ <div class="sec">💼 Առաջարկել աշխատանք</div><div class="chips">${['Մենեջեր','Վարորդ','Պահեստ','Հաշվապահ','Հաշվետար','Խանութի աշխատող'].map(x=>`<button data-off="${x}">${x}</button>`).join('')}</div>`};
+const shopReg=()=>{const g=S.reg;return `<div class="lbl">Տեսակ</div><div class="seg2">${['Խանութ','Սրճարան','Ռեստորան','Սուպերմարկետ','Այլ'].map(x=>`<button data-rt="${x}" class="${g.type===x?'on':''}">${x}</button>`).join('')}</div>
+ <div class="lbl">Ի՞նչ է գրված ձեր ցուցանակին</div><input placeholder="օր.՝ Կետ" ${g.noname?'disabled':''}>
+ <button class="chk" data-a="noname"><span style="font-size:20px">${g.noname?'☑️':'⬜'}</span> Անուն / ցուցանակ չունենք</button>
+ ${g.noname?'<div class="lbl">Ձեր ֆիրմայի կամ ԱՁ-ի անունը</div><input placeholder="օր.՝ ԱՁ Արամ Պետրոսյան">':''}
+ <div class="lbl">Հասցե</div><div class="seg2"><button data-city="yer" class="${g.city==='yer'?'on':''}">Երևան</button><button data-city="mrz" class="${g.city==='mrz'?'on':''}">Մարզ</button></div>
+ ${g.city==='yer'?'<select aria-label="Թաղամաս"><option>Թաղամաս՝ ընտրել</option><option>Ավան</option><option>Արաբկիր</option><option>Նոր Նորք</option><option>Կենտրոն</option></select>'
+  :'<select aria-label="Մարզ"><option>Մարզ՝ ընտրել</option><option>Լոռի</option><option>Շիրակ</option><option>Կոտայք</option></select><select aria-label="Քաղաք"><option>Քաղաք՝ ընտրել</option><option>Վանաձոր</option><option>Սպիտակ</option></select>'}
+ <input placeholder="Փողոց, տուն (օր.՝ Ազատության 14)"><button class="big o">📍 Ես հիմա այստեղ եմ</button>`};
+const REG={
+ 'reg-phone':()=>`<div class="form" style="padding-top:40px"><h2>Մատակարար</h2><p>Գրանցում · քայլ 1 / 4</p><div class="lbl">Հեռախոս</div><input placeholder="+374 __ ___ ___"><button class="big" data-go="reg-code">Ուղարկել SMS կոդ</button><button class="big o" data-a="invite">🔗 Ունեմ հրավերի հղում</button></div>`,
+ 'reg-code':()=>`<div class="form" style="padding-top:40px"><h2>SMS կոդ</h2><p>Քայլ 2 / 4</p><div class="lbl">4 նիշանոց կոդը</div><input placeholder="_ _ _ _"><button class="big" data-go="reg-name">Հաստատել</button></div>`,
+ 'reg-name':()=>`<div class="form" style="padding-top:40px"><h2>Ձեր անունը</h2><p>Քայլ 3 / 4</p><div class="lbl">Անուն</div><input placeholder="օր.՝ Անի"><button class="big" data-go="${S.invited?'reg-done':'reg-who'}">Շարունակել</button>${S.invited?'<div class="note">Եկել եք հրավերով՝ «Աթենք · Պահեստ»։ «Ո՞վ եք» քայլը չի լինի։</div>':''}</div>`,
+ 'reg-who':()=>`<div class="form"><h2>Ո՞վ եք</h2><p>Քայլ 4 / 4 · մնացածը կլրացնեք հետո</p><div class="who">${['shop','manager','firm','driver','acc','emp'].map(k=>`<button data-pick="${k}" class="${S.pick===k?'on':''}"><span style="font-size:22px">${R[k].ic}</span><b>${R[k].t}</b><span>${R[k].d}</span></button>`).join('')}</div>${S.pick?`<button class="big" data-go="reg-min">Շարունակել</button>`:''}</div>`,
+ 'reg-min':()=>{const k=S.pick,f={manager:['Ֆիրմա (կամընտիր)','օր.՝ Աթենք'],firm:['Ֆիրմայի անուն','օր.՝ Աթենք'],emp:['Հրավերի կոդ (ղեկավարից)','6 նիշ']}[k];
+  return `<div class="form"><h2>${R[k].ic} ${R[k].t}</h2><p>Միայն նվազագույնը։ ՀՎՀՀ, նկար և այլն՝ հետո, «բարեխիղճ օղակի» ցանկում։</p>
+  ${k==='shop'?shopReg():f?`<div class="lbl">${f[0]}</div><input placeholder="${f[1]}">`:'<div class="note">Ուրիշ ոչինչ պետք չէ. աշխատավայրը կավելանա հետո։</div>'}
+  <button class="big" data-a="finish">Ավարտել գրանցումը</button></div>`},
+ 'reg-done':()=>`<div class="form" style="padding-top:60px;text-align:center"><div style="font-size:48px">✅</div><h2>Դուք «Աթենք · Պահեստ» բաժնում եք</h2><p>Հրավերով՝ առանց լրացուցիչ հաստատման</p><button class="big" data-a="asEmp">Բացել գլխավոր էջը</button></div>`
+};
+const NAV=[['home','●','Գլխավոր'],['funcs','🧩','Ֆունկցիաներ'],['work','💼','Աշխատանք'],['chat','💬','Չաթ'],['me','👤','Ես']];
+function render(){
+ const dark=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
+ ph.classList.toggle('light',!dark);
+ const reg=S.scr.startsWith('reg');
+ scr.innerHTML=reg?REG[S.scr]():({home,funcs,me,biz,add,work,chat})[S.tab]();
+ nav.style.display=reg?'none':'flex';
+ nav.innerHTML=NAV.map(([k,i,t])=>`<button data-tab="${k}" class="${S.tab===k||(k==='me'&&(S.tab==='biz'||S.tab==='add'))?'on':''}"><em>${i}</em>${t}</button>`).join('');
+ $('dbar').innerHTML=[['reg','📝 Գրանցում'],...['shop','dir','manager','firm','driver','acc','emp'].map(k=>[k,R[k].ic+' '+R[k].t])].map(([k,t])=>`<button data-demo="${k}" class="${(reg&&k==='reg')||(!reg&&role()===k)?'on':''}">${t}</button>`).join('');
+ const q=$('q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);q.oninput=e=>{S.q=e.target.value;render()}}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,r=role();let keep=false;
+ if(d.go){if(d.go.startsWith('reg'))S.scr=d.go;else S.tab=d.go}
+ if(d.tab)S.tab=d.tab;
+ if(d.pick)S.pick=d.pick;
+ if(d.p){S.pts[r]=Math.max(0,pts()+ +d.p);keep=true}
+ if(d.c){S.done[r+':'+d.c]=!S.done[r+':'+d.c];keep=true}
+ if(d.t)S.theme=d.t;
+ if(d.chat){S.chatWith=d.chat;S.chat=[];S.tab='chat'}
+ if(d.off)S.chat.push(d.off);
+ if(d.rt){S.reg.type=d.rt;keep=true} if(d.city){S.reg.city=d.city;keep=true}
+ if(d.add){S.add=d.add;keep=true}
+ if(d.as){const [k,v]=d.as.split(':');if(v==='self'){S[k+'By']='self';S.inv=null}else{S.inv=k==='wh'?'Պահեստապետ':'Հաշվետար';S.invRole=k}keep=true}
+ if(d.demo){if(d.demo==='reg'){Object.assign(S,{scr:'reg-phone',pick:null,invited:false})}else{S.scr='app';S.tab='home';S.hired=true;
+  if(d.demo==='dir'){S.role='shop';S.wh=S.ac=true;S.whBy='self';S.acBy='Լիլիթ';S.shops=[['Կետ','սրճարան','Ավան, Ազատության 14'],['Կետ','սրճարան','Արաբկիր, Կոմիտաս 5']]}
+  else{S.role=d.demo;if(d.demo==='shop'){S.wh=S.ac=false;S.whBy=S.acBy=null;S.shops=[['Կետ','սրճարան','Ավան, Ազատության 14']]}}}}
+ const a=d.a;
+ if(a==='theme')S.theme=S.theme==='dark'?'light':'dark';
+ if(a==='wh'){S.wh=!S.wh;if(!S.wh)S.whBy=null;keep=true} if(a==='ac'){S.ac=!S.ac;if(!S.ac)S.acBy=null;keep=true}
+ if(a==='joined'){S[S.invRole+'By']=S.invRole==='ac'?'Լիլիթ':'Գոռ';S.inv=null;keep=true}
+ if(a==='addNew'){S.shops.push(['Կետ','սրճարան','Արաբկիր, Կոմիտաս 5']);S.tab='biz'}
+ if(a==='addCode'){S.shops.push(['Արև','խանութ','Նոր Նորք · սպասում է հաստատման']);S.tab='biz'}
+ if(a==='noname'){S.reg.noname=!S.reg.noname;keep=true}
+ if(a==='hire')S.hired=true;
+ if(a==='invite'){S.invited=true;S.scr='reg-code'}
+ if(a==='finish'){S.role=S.pick;S.scr='app';S.tab='home';S.hired=!['driver','acc'].includes(S.pick);if(S.pick==='shop'){S.wh=S.ac=false;S.whBy=S.acBy=null;S.shops=[['Կետ','սրճարան','Ավան, Ազատության 14']]}}
+ if(a==='asEmp'){S.role='emp';S.scr='app';S.tab='home';S.hired=true}
+ const y=scr.scrollTop;render();scr.scrollTop=keep?y:0;
+});
+render();
+}
+</script></body></html>

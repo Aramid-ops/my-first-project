@@ -25,7 +25,7 @@ export default function SupplierCatalog() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} style={backBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} style={backBtn()}>
           <Text style={{ fontSize: 20 }}>‹</Text>
         </Pressable>
         <Logo name={firm.name} uri={firm.logoUrl} bg={firm.color.bg} fg={firm.color.fg} size={44} />
@@ -41,14 +41,14 @@ export default function SupplierCatalog() {
             accessibilityRole="button"
             accessibilityLabel={`Զանգել մենեջերին (${manager?.name})`}
             onPress={() => Linking.openURL(`tel:${manager?.phone}`)}
-            style={[backBtn, { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }]}>
+            style={[backBtn(), { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }]}>
             <Text style={{ fontSize: 16 }}>📞</Text>
           </Pressable>
         ) : null}
       </View>
 
       {link.blocked ? (
-        <View style={{ backgroundColor: '#FBF3EC', borderColor: '#F1D9C6', borderWidth: 1, borderRadius: radius.md, padding: 12, marginBottom: 10 }}>
+        <View style={{ backgroundColor: colors.warmBg, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 12, marginBottom: 10 }}>
           <Text style={{ color: colors.warnText }}>Այս մատակարարից պատվերը ժամանակավորապես անհասանելի է. կապվեք մենեջերի հետ։</Text>
         </View>
       ) : null}
@@ -80,7 +80,7 @@ export default function SupplierCatalog() {
               {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={{ width: '100%', height: 140, borderRadius: radius.md }} contentFit="cover" accessibilityLabel={p.name} /> : null}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={[styles.strong, { flex: 1 }]}>{p.name}</Text>
-                {p.sku ? <Text style={{ fontSize: 12, fontWeight: '700', color: colors.dark }}>{p.sku}</Text> : null}
+                {p.sku ? <Text style={{ fontSize: 12, fontWeight: '700', color: colors.brandText }}>{p.sku}</Text> : null}
               </View>
               {p.packNote ? <Text style={styles.muted}>{p.packNote}</Text> : null}
               <Text style={styles.muted}>
@@ -92,8 +92,8 @@ export default function SupplierCatalog() {
                   {formatAmd(priceOf(p))} / {p.unit}
                 </Text>
                 {p.inStock ? (
-                  <View style={stepper}>
-                    <Pressable accessibilityRole="button" accessibilityLabel="Պակասեցնել" onPress={() => setQty(p.id, decQty(p, qty))} style={stepBtn}>
+                  <View style={stepper()}>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Պակասեցնել" onPress={() => setQty(p.id, decQty(p, qty))} style={stepBtn()}>
                       <Text style={{ fontSize: 20 }}>−</Text>
                     </Pressable>
                     <Text style={{ minWidth: 64, textAlign: 'center', fontWeight: '600' }}>
@@ -103,7 +103,7 @@ export default function SupplierCatalog() {
                       accessibilityRole="button"
                       accessibilityLabel="Ավելացնել"
                       onPress={() => setQty(p.id, incQty(p, qty))}
-                      style={[stepBtn, { backgroundColor: colors.primary }]}>
+                      style={[stepBtn(), { backgroundColor: colors.primary }]}>
                       <Text style={{ fontSize: 20, color: '#FFFFFF' }}>+</Text>
                     </Pressable>
                   </View>
@@ -123,7 +123,7 @@ export default function SupplierCatalog() {
   );
 }
 
-const backBtn = {
+const backBtn = () => ({
   width: 44,
   height: 44,
   borderRadius: 22,
@@ -132,22 +132,22 @@ const backBtn = {
   backgroundColor: colors.card,
   alignItems: 'center',
   justifyContent: 'center',
-} as const;
+}) as const;
 
-const stepper = {
+const stepper = () => ({
   flexDirection: 'row',
   alignItems: 'center',
   gap: 4,
-  backgroundColor: '#F2F1EC',
+  backgroundColor: colors.muteBg,
   borderRadius: radius.md,
   padding: 2,
-} as const;
+}) as const;
 
-const stepBtn = {
+const stepBtn = () => ({
   width: 40,
   height: 40,
   borderRadius: radius.sm,
   backgroundColor: colors.card,
   alignItems: 'center',
   justifyContent: 'center',
-} as const;
+}) as const;

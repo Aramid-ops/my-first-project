@@ -60,9 +60,9 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
         </Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Ուղարկվող քանակ" placeholder={`Քանակ (${i.qty})`} value={v.qty}
-            onChangeText={(t) => set({ qty: t.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" style={input} />
+            onChangeText={(t) => set({ qty: t.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" style={input()} />
           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Գին այս պատվերի համար" placeholder={`Գին (${i.price ?? ''})`} value={v.price}
-            onChangeText={(t) => set({ price: t.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" style={input} />
+            onChangeText={(t) => set({ price: t.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" style={input()} />
         </View>
         {i.subStatus === 'proposed' ? (
           <Text style={styles.muted}>🔄 Փոխարինումը սպասում է խանութի պատասխանին</Text>
@@ -71,7 +71,7 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
             <Chips options={alternatives.filter((a) => a.id !== i.productId).map((a) => ({ value: a.id, label: `${a.name} · ${formatAmd(a.price)}` }))} value={sub!.product} onChange={(v2) => setSub((x) => x && { ...x, product: v2 })} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Փոխարինողի քանակ" placeholder="Քանակ" value={sub!.qty}
-                onChangeText={(t) => setSub((x) => x && { ...x, qty: t.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" style={input} />
+                onChangeText={(t) => setSub((x) => x && { ...x, qty: t.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" style={input()} />
               <Button label="Առաջարկել" disabled={!sub!.product || !sub!.qty} onPress={proposeSub} />
               <Button kind="outline" label="✕" onPress={() => setSub(null)} />
             </View>
@@ -86,7 +86,7 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
   };
 
   return (
-    <View style={{ gap: 6, backgroundColor: '#FBF3EC', borderRadius: radius.md, padding: 10 }}>
+    <View style={{ gap: 6, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 10 }}>
       <Text style={styles.muted}>Դատարկ՝ ինչպես պատվիրված է։ Ապրանքի հիմնական գինը չի փոխվի։</Text>
       {order.items.map(row)}
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primary : colors.warnText }}>{msg}</Text> : null}
@@ -112,7 +112,7 @@ export function ItemChange({ item: i, unit }: { item: OrderItem; unit?: string }
   );
 }
 
-const input = {
+const input = () => ({
   flex: 1,
   minHeight: 42,
   borderWidth: 1,
@@ -121,4 +121,4 @@ const input = {
   paddingHorizontal: 10,
   backgroundColor: colors.card,
   color: colors.text,
-} as const;
+}) as const;

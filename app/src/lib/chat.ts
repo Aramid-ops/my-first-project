@@ -58,6 +58,7 @@ export function useMessages(conversationId: string) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [me, setMe] = useState('');
   const [title, setTitle] = useState('');
+  const [other, setOther] = useState('');
   const load = useCallback(async () => {
     const uid = await myId();
     setMe(uid);
@@ -65,7 +66,10 @@ export function useMessages(conversationId: string) {
       supabase.from('messages').select('*').eq('conversation_id', conversationId).order('created_at'),
       supabase.from('conversations').select('*').eq('id', conversationId).maybeSingle(),
     ]);
-    if (conv) setTitle((conv.a === uid ? conv.b_name : conv.a_name) ?? '');
+    if (conv) {
+      setTitle((conv.a === uid ? conv.b_name : conv.a_name) ?? '');
+      setOther(conv.a === uid ? conv.b : conv.a);
+    }
     setMessages(
       (data ?? []).map((m) => ({ id: m.id, sender: m.sender, body: m.body ?? undefined, photoUrl: m.photo_url ?? undefined, createdAt: m.created_at, readAt: m.read_at ?? undefined })),
     );
@@ -87,5 +91,5 @@ export function useMessages(conversationId: string) {
     if (!error) load();
     return error?.message ?? null;
   };
-  return { messages, me, title, send };
+  return { messages, me, title, other, send };
 }

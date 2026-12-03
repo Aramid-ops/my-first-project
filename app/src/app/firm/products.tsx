@@ -159,7 +159,7 @@ export default function FirmProducts() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title sub={`${list.length} ապրանք`}>Ապրանքներ</Title>
       </View>
@@ -215,7 +215,7 @@ export default function FirmProducts() {
                 if (r.url) set({ imageUrl: r.url });
                 if (r.error) setMsg(r.error);
               }}
-              style={{ alignSelf: 'flex-start', width: 96, height: 96, borderRadius: radius.md, backgroundColor: '#F2F1EC', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              style={{ alignSelf: 'flex-start', width: 96, height: 96, borderRadius: radius.md, backgroundColor: colors.muteBg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
               {draft.imageUrl ? <Image source={{ uri: draft.imageUrl }} style={{ width: 96, height: 96 }} contentFit="cover" /> : <Text style={styles.muted}>+ Նկար</Text>}
             </Pressable>
             <Field label="Անվանում" value={draft.name} onChangeText={(v) => set({ name: v })} />
@@ -290,7 +290,7 @@ export default function FirmProducts() {
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <Pressable accessibilityRole="button" onPress={() => { setMsg(null); setNewCat(null); setActivate(null); setCatFor(null); setDraft(toDraft(p)); }}
                         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: p.inStock ? 1 : 0.6 }}>
-                        {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={{ width: 44, height: 44, borderRadius: 10 }} contentFit="cover" /> : <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: '#F2F1EC' }} />}
+                        {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={{ width: 44, height: 44, borderRadius: 10 }} contentFit="cover" /> : <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.muteBg }} />}
                         <View style={{ flex: 1 }}>
                           <Text style={styles.body}>{p.name}</Text>
                           <Text style={styles.muted}>
@@ -323,7 +323,7 @@ export default function FirmProducts() {
                       />
                     ) : null}
                     {activate?.id === p.id ? (
-                      <View style={{ gap: 8, backgroundColor: '#FBF3EC', borderRadius: radius.md, padding: 10 }}>
+                      <View style={{ gap: 8, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 10 }}>
                         <Text style={styles.body}>📦 Որ ապրանքը երևա խանութներին, նշեք՝ քանի՞ {p.unit} կա պահեստում</Text>
                         <View style={{ flexDirection: 'row', gap: 8 }}>
                           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Քանակ պահեստում" placeholder={`Քանակ, ${p.unit}`} value={activate.qty}

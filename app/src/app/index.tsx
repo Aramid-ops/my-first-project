@@ -34,6 +34,7 @@ export default function SignIn() {
   if (!ready || (busy && !session)) return <BrandSplash />;
   if (session?.kind === 'shop') return <Redirect href="/shop" />;
   if (session?.kind === 'driverSelf') return <Redirect href="/me" />;
+  if (session?.kind === 'free' || session?.kind === 'pending') return <Redirect href="/nowork" />;
   if (session?.kind === 'employee')
     return <Redirect href={session.role === 'driver' ? '/driver' : session.role === 'admin' ? '/admin' : '/manager'} />;
 

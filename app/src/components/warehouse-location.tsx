@@ -28,7 +28,7 @@ export function WarehouseLocation({ firm }: { firm: Firm }) {
   };
 
   return (
-    <View style={{ gap: 8, backgroundColor: set ? colors.primarySoft : '#FBF3EC', borderRadius: radius.md, padding: 12 }}>
+    <View style={{ gap: 8, backgroundColor: set ? colors.primarySoft : colors.warmBg, borderRadius: radius.md, padding: 12 }}>
       <Text style={styles.strong}>📍 Պահեստ (որտեղից են գնում ապրանքները)</Text>
       <Text style={styles.muted}>Խանութից հեռավորությունը և վարորդի երթուղին հաշվվում են այստեղից։</Text>
       {set ? (

@@ -32,13 +32,13 @@ export default function ShopDebts() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24 }}>‹</Text>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title>Հաշիվներ</Title>
       </View>
       <View style={[styles.card, { marginBottom: 12, alignItems: 'center', gap: 2 }]}>
-        <Text style={styles.muted}>Ընդհանուր պարտք</Text>
-        <Text style={{ fontSize: 28, fontWeight: '800', color: total > 0 ? colors.dark : colors.primary }}>{formatAmd(total)}</Text>
+        <Text style={styles.muted}>{total < 0 ? 'Կանխավճար (վճարել եք ավելի)' : 'Ընդհանուր պարտք'}</Text>
+        <Text style={{ fontSize: 28, fontWeight: '800', color: total > 0 ? colors.brandText : colors.primary }}>{formatAmd(Math.abs(total))}</Text>
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
@@ -54,7 +54,7 @@ export default function ShopDebts() {
                   {d?.delivered ? <Text style={styles.muted}>Առաքված՝ {formatAmd(d.delivered)} · վճարված՝ {formatAmd(d.paid)}</Text> : null}
                   {days != null ? <Text style={styles.muted}>Վճարման ժամկետ՝ առաքումից {days} օր</Text> : null}
                 </View>
-                <Text style={{ fontSize: 17, fontWeight: '700', color: (d?.debt ?? 0) > 0 ? colors.dark : colors.primary }}>{formatAmd(d?.debt ?? 0)}</Text>
+                <Text style={{ fontSize: 17, fontWeight: '700', color: (d?.debt ?? 0) > 0 ? colors.brandText : colors.primary }}>{(d?.debt ?? 0) < 0 ? `կանխավճար ${formatAmd(-(d?.debt ?? 0))}` : formatAmd(d?.debt ?? 0)}</Text>
               </View>
               {d?.overdue ? <Text style={{ color: colors.warnText, fontWeight: '600' }}>⏰ Ժամկետանց՝ {formatAmd(d.overdue)} · {d.daysLate} օր ուշացում</Text> : null}
               {d?.pending ? <Text style={styles.muted}>⏳ Սպասում է մատակարարի հաստատման՝ {formatAmd(d.pending)}</Text> : null}
