@@ -2,6 +2,7 @@
 import { Image } from 'expo-image';
 import { ActivationCard } from '@/components/activation-card';
 import { Link, Redirect, router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
@@ -47,17 +48,19 @@ export default function SignIn() {
     return <Redirect href={session.role === 'driver' ? '/driver' : session.role === 'admin' ? '/admin' : '/manager'} />;
 
   return (
-    <Screen>
+    <Screen bg={colors.dark}>
+      {/* բորդո ֆոն (SPEC §50). ժամ/մարտկոց՝ սպիտակ */}
+      <StatusBar style="light" />
       <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
         <View style={{ gap: 6, marginBottom: 8 }}>
           <Image
-            source={require('../../assets/images/splash-icon.png')}
-            tintColor={colors.dark}
-            contentFit="contain"
+            // ամբողջական լոգոն (բորդո ֆոնով). «››»-ի սպիտակ մասը բաց ֆոնի վրա չէր երևա (SPEC §48)
+            source={require('../../assets/images/icon.png')}
+            contentFit="cover"
             accessibilityLabel="Մատակարար"
-            style={{ width: 110, height: 110, alignSelf: 'center', marginBottom: 12 }}
+            style={{ width: 96, height: 96, borderRadius: 22, alignSelf: 'center', marginBottom: 12 }}
           />
-          <Text style={[styles.muted, { textAlign: 'center' }]}>Մուտք գործեք ձեր հաշվով</Text>
+          <Text style={{ textAlign: 'center', color: colors.onDarkMuted, fontSize: 15 }}>Մուտք գործեք ձեր հաշվով</Text>
         </View>
 
         {session?.kind === 'none' ? (
