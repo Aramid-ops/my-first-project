@@ -12,13 +12,14 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Issue } from '@/lib/types';
-import { styles } from '@/lib/ui';
+import { BordoGrid, styles } from '@/lib/ui';
 
 /** Մեծ գլխավոր կոճակ (2 հատ՝ կողք կողքի) */
 export function BigTile({ title, value, sub, tone = 'dark', onPress }: { title: string; value?: string | number; sub?: string; tone?: 'dark' | 'primary'; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
-      style={{ flex: 1, minHeight: 96, borderRadius: 18, padding: 14, justifyContent: 'space-between', backgroundColor: tone === 'dark' ? colors.dark : colors.primary }}>
+      style={{ flex: 1, minHeight: 96, borderRadius: 18, padding: 14, justifyContent: 'space-between', overflow: 'hidden', backgroundColor: tone === 'dark' ? colors.dark : colors.primary }}>
+      {tone === 'dark' ? <BordoGrid /> : null}
       <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 15 }}>{title}</Text>
       {value !== undefined ? <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 28 }}>{value}</Text> : null}
       {sub ? <Text style={{ color: '#FFFFFF', opacity: 0.85, fontSize: 13 }}>{sub}</Text> : null}

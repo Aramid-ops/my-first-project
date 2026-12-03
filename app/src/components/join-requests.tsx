@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, styles } from '@/lib/ui';
+import { BordoGrid, Button, styles } from '@/lib/ui';
 
 export function JoinRequests({ firmId }: { firmId: string }) {
   const { employees, reload } = useStore();
@@ -20,7 +20,8 @@ export function JoinRequests({ firmId }: { firmId: string }) {
   return (
     <View style={{ gap: 10, marginBottom: 12 }}>
       {list.map((e) => (
-        <View key={e.id} style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 16, gap: 6 }}>
+        <View key={e.id} style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 16, gap: 6, overflow: 'hidden' }}>
+          <BordoGrid />
           <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '800' }}>ՈՒԶՈՒՄ Է ՄԻԱՆԱԼ</Text>
           <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '800' }}>{e.name} · մենեջեր</Text>
           <Text style={{ color: colors.onDarkMuted }}>{[e.phone, (e.districts ?? []).join(', ')].filter(Boolean).join(' · ')}</Text>

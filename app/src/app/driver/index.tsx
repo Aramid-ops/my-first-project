@@ -18,7 +18,7 @@ import { VerificationBanner } from '@/components/verification-banner';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Screen, styles } from '@/lib/ui';
+import { BordoGrid, Button, Screen, styles } from '@/lib/ui';
 
 export default function DriverStops() {
   const { session, employees, orders, shops, products, firms, reload } = useStore();
@@ -166,7 +166,8 @@ export default function DriverStops() {
 
       <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {current && shop ? (
-          <View style={{ backgroundColor: colors.dark, borderRadius: 20, padding: 16, gap: 14 }}>
+          <View style={{ backgroundColor: colors.dark, borderRadius: 20, padding: 16, gap: 14, overflow: 'hidden' }}>
+            <BordoGrid />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>{shop.name}</Text>

@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Animated, StyleSheet, Text } from 'react-native';
 
 import { colors } from '@/lib/theme';
+import { BordoGrid } from '@/lib/ui';
 
 export function BrandSplash({ visible = true }: { visible?: boolean }) {
   const opacity = useRef(new Animated.Value(1)).current;
@@ -12,6 +13,7 @@ export function BrandSplash({ visible = true }: { visible?: boolean }) {
   }, [visible, opacity]);
   return (
     <Animated.View pointerEvents={visible ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, s.wrap, { opacity }]}>
+      <BordoGrid />
       <Image source={require('../../assets/images/splash-icon.png')} style={s.logo} contentFit="contain" accessibilityLabel="Մատակարար" />
       <Text style={s.name}>Մատակարար</Text>
       <ActivityIndicator color="#FFFFFF" style={{ marginTop: 28 }} />
