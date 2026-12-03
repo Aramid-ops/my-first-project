@@ -10,7 +10,8 @@ import { ForwardPicker } from '@/components/forward-picker';
 import { PaymentCard } from '@/components/payment-card';
 import { deliveryLabel, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
 import { IssueCard, RowCard } from '@/components/home-kit';
-import { BLUE, DHeader, FocusCards, Ring, Tiles, tint, Today, YELLOW, type Ev } from '@/components/d-home';
+import { Shortcuts, WaitCard } from '@/components/manager-home';
+import { DHeader, Ring, YELLOW } from '@/components/d-home';
 import { districts } from '@/lib/districts';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
@@ -28,6 +29,9 @@ export default function Inbox() {
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : 'home';
   const setTab = (t: Tab) => router.setParams({ tab: t });
+  // «✏️ Փոխել» (կամ քարտի սեղմում)՝ «Պատվերներ» ներդիրը, տվյալ պատվերը՝ վերևում և ընդգծված
+  const { open: openId } = useLocalSearchParams<{ open?: string }>();
+  const openOrder = (id?: string) => router.setParams({ tab: 'orders', open: id ?? '' });
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
   if (!me) return <Redirect href="/" />;
@@ -60,26 +64,12 @@ export default function Inbox() {
     .filter((i) => s.orders.some((o) => o.id === i.orderId && o.firmId === me.firmId && (!isManager || (seesAll || o.managerId === me.id))))
     .sort((a, b) => Number(!!a.resolvedAt) - Number(!!b.resolvedAt) || b.createdAt.localeCompare(a.createdAt));
   const openIssues = issues.filter((i) => !i.resolvedAt);
-  const statusText: Record<string, string> = { accepted: 'ընդունված', preparing: 'պատրաստվում է', on_the_way: 'ճանապարհին' };
   const today = toISODate(new Date());
   const mine = (o: Order) => o.firmId === me.firmId && (isManager ? (seesAll || o.managerId === me.id) : o.assigneeId === me.id || o.events.some((ev) => ev.byName === me.name));
   const todayAll = s.orders.filter((o) => mine(o) && (o.deliveryDate === today || toISODate(new Date(o.createdAt)) === today));
   const todayDelivered = todayAll.filter((o) => o.status === 'delivered');
   const todayOnWay = todayAll.filter((o) => o.status === 'on_the_way');
   const todayWaiting = todayAll.filter((o) => !['delivered', 'on_the_way'].includes(o.status));
-  const evIcon: Record<string, [string, string]> = { delivered: ['✓', colors.primary], on_the_way: ['🚚', YELLOW], accepted: ['👍', colors.dark], preparing: ['📦', BLUE] };
-  const todayEvents: Ev[] = [
-    ...openIssues.slice(0, 2).map((i) => ({ icon: '⚠', color: colors.danger, title: `${s.shops.find((x) => x.id === s.orders.find((o) => o.id === i.orderId)?.shopId)?.name ?? ''}՝ ${i.qty ? `${i.qty} ` : ''}${issueLabel[i.kind].toLowerCase()}`, sub: 'սեղմիր՝ լուծելու', onPress: () => setTab('issues') })),
-    ...todayAll
-      .filter((o) => evIcon[o.status])
-      .sort((a, b) => (b.events[b.events.length - 1]?.at ?? '').localeCompare(a.events[a.events.length - 1]?.at ?? ''))
-      .slice(0, 4)
-      .map((o) => {
-        const last = o.events[o.events.length - 1];
-        const [icon, color] = evIcon[o.status];
-        return { icon, color, title: `${s.shops.find((x) => x.id === o.shopId)?.name ?? ''} · ${statusText[o.status] ?? (o.status === 'delivered' ? 'առաքված է' : o.status)}`, sub: [last?.byName, last?.at ? formatTime(last.at) : null].filter(Boolean).join(' · ') };
-      }),
-  ];
   const total = (o: (typeof s.orders)[number]) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
   const tabTitle: Record<Tab, string> = { home: '', orders: '🧾 Պատվերներ', issues: '⚠️ Խնդիրներ', requests: '🤝 Հայտեր', shops: '🏪 Իմ խանութները', payments: '💳 Վճարումներ', pick: '➕ Ո՞ր խանութի համար' };
 
@@ -95,7 +85,7 @@ export default function Inbox() {
           <Title>{tabTitle[tab]}</Title>
         </View>
       )}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
         {tab === 'home' ? (
           <>
             <Ring
@@ -110,55 +100,50 @@ export default function Inbox() {
                 ...(openIssues.length ? [{ icon: '⚠️', text: `${openIssues.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : []),
               ]}
             />
-            <FocusCards
-              empty="✓ Բոլոր պատվերները ընդունված են"
-              items={[
-                ...textOrders.map((t) => ({
-                  key: `t-${t.id}`,
-                  label: '📝 ԳՐՎԱԾ ՊԱՏՎԵՐ',
-                  title: s.shops.find((x) => x.id === t.shopId)?.name ?? '',
-                  sub: t.text.slice(0, 80),
-                  secondary: { label: '✓ Արված է', onPress: () => s.finishTextOrder(t.id) },
-                  primary: { label: 'Ձևակերպել', onPress: () => router.push(`/manager/new-order/${t.shopId}?text=${t.id}`) },
-                })),
-                ...waiting.map((o) => ({
-                  key: o.id,
-                  label: isManager ? (o.status === 'sent' ? 'ՍՊԱՍՈՒՄ Է ՔԵԶ' : 'ԸՆԴՈՒՆՎԱԾ · ՓՈԽԱՆՑԵԼ') : 'ՊԱՏՐԱՍՏԵԼ',
-                  title: s.shops.find((x) => x.id === o.shopId)?.name ?? '',
-                  sub: `${o.items.length} ապրանք · ${formatAmd(total(o))} · առաքում՝ ${deliveryLabel(new Date(o.deliveryDate + 'T00:00:00'))}`,
-                  chips: [
-                    ...o.items.slice(0, 2).map((it) => { const p = s.products.find((x) => x.id === it.productId); return `${p?.name ?? ''} ×${it.sentQty ?? it.qty}`; }),
-                    ...(o.items.length > 2 ? [`+${o.items.length - 2}`] : []),
-                  ],
-                  secondary: { label: '👁 Դիտել', onPress: () => setTab('orders') },
-                  primary: isManager && o.status === 'sent'
-                    ? { label: '✓ Ընդունել', onPress: () => s.accept(o.id) }
-                    : { label: hasTeam ? '➜ Փոխանցել' : '🚚 Առաքել', onPress: () => setTab('orders') },
-                })),
-              ]}
-            />
-            <Tiles
-              items={isManager ? [
-                { icon: '🤝', title: 'Նոր հայտեր', sub: requests.length ? `${requests.length} խանութ սպասում է` : 'նոր հայտ չկա', badge: requests.length || undefined, tint: tint.bordo, onPress: () => setTab('requests') },
-                ...(s.perms.includes('payments_view') ? [{ icon: '💳', title: 'Վճարումներ', sub: pendingPayments.length ? `${pendingPayments.length} սպասում է` : 'հաստատված են', warn: pendingPayments.length > 0, tint: tint.orange, onPress: () => setTab('payments') }] : []),
-                { icon: '🏪', title: 'Իմ խանութները', sub: `${myLinks.length} խանութ`, tint: tint.yellow, onPress: () => setTab('shops') },
-                { icon: '🟢', title: 'Live շուկա', sub: 'թարմ պահանջներ', tint: tint.green, onPress: () => router.push('/market') },
-                { icon: '⚠️', title: 'Խնդիրներ', sub: openIssues.length ? `${openIssues.length} չլուծված` : 'խնդիր չկա', warn: openIssues.length > 0, tint: tint.orange, onPress: () => setTab('issues') },
-                { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ', tint: tint.blue, onPress: () => router.push('/firm/stock') },
-              ] : [
-                { icon: '🧾', title: 'Պատվերներ', sub: waiting.length ? `${waiting.length} պատրաստելու` : 'նոր չկա', badge: waiting.length || undefined, tint: tint.bordo, onPress: () => setTab('orders') },
-                ...(s.perms.includes('payments_view') ? [{ icon: '💳', title: 'Վճարումներ', sub: pendingPayments.length ? `${pendingPayments.length} սպասում է` : 'հաստատված են', warn: pendingPayments.length > 0, tint: tint.orange, onPress: () => setTab('payments') }] : []),
-                { icon: '⚠️', title: 'Խնդիրներ', sub: openIssues.length ? `${openIssues.length} չլուծված` : 'խնդիր չկա', warn: openIssues.length > 0, tint: tint.orange, onPress: () => setTab('issues') },
-              ]}
-            />
-            <Today items={todayEvents} onAll={() => setTab('orders')} />
-            {s.perms.includes('products') || s.perms.includes('lines') || isManager ? (
-              <View style={{ gap: 8, marginTop: 4 }}>
-                {s.perms.includes('products') ? <RowCard title="🛒 Ապրանքներ և գներ" onPress={() => router.push('/firm/products')} /> : null}
-                {isManager ? <RowCard title="🔍 Գտնել վարորդ" onPress={() => router.push('/firm/drivers')} /> : null}
-                {s.perms.includes('lines') ? <RowCard title="🚚 Գծեր և առաքման օրեր" onPress={() => router.push('/firm/lines')} /> : null}
-              </View>
+            {/* Սպասող պատվերներ՝ կոմպակտ, առավելագույնը 2 (SPEC §54) */}
+            <Text style={[styles.strong, { fontSize: 16, marginTop: 4 }]}>
+              {isManager ? 'Սպասում է քեզ' : 'Պատրաստելու'} · {textOrders.length + waiting.length}
+            </Text>
+            {textOrders.length + waiting.length === 0 ? <Text style={styles.muted}>✓ Բոլոր պատվերները ընդունված են</Text> : null}
+            {[
+              ...textOrders.map((t) => {
+                const shop = s.shops.find((x) => x.id === t.shopId);
+                return (
+                  <WaitCard key={`t-${t.id}`} name={shop?.name ?? ''} logo={shop?.logoUrl} sub={`📝 գրված պատվեր · «${t.text.slice(0, 40)}${t.text.length > 40 ? '…' : ''}»`}
+                    onOpen={() => openOrder()}
+                    secondary={{ label: '✓ Արված է', onPress: () => s.finishTextOrder(t.id) }}
+                    primary={{ label: 'Ձևակերպել', kind: 'dark', onPress: () => router.push(`/manager/new-order/${t.shopId}?text=${t.id}`) }} />
+                );
+              }),
+              ...waiting.map((o) => {
+                const shop = s.shops.find((x) => x.id === o.shopId);
+                return (
+                  <WaitCard key={o.id} name={shop?.name ?? ''} logo={shop?.logoUrl}
+                    sub={`${o.items.length} ապրանք · ${formatAmd(total(o))} · ${deliveryLabel(new Date(o.deliveryDate + 'T00:00:00'))}`}
+                    onOpen={() => openOrder(o.id)}
+                    secondary={{ label: '✏️ Փոխել', onPress: () => openOrder(o.id) }}
+                    primary={isManager && o.status === 'sent'
+                      ? { label: '✓ Ընդունել', onPress: () => s.accept(o.id) }
+                      : { label: hasTeam ? '➜ Փոխանցել' : '🚚 Առաքել', onPress: () => openOrder(o.id) }} />
+                );
+              }),
+            ].slice(0, 2)}
+            {textOrders.length + waiting.length > 2 ? (
+              <Pressable accessibilityRole="button" onPress={() => setTab('orders')} hitSlop={8}>
+                <Text style={{ color: colors.primaryText, fontWeight: '700', textAlign: 'center', paddingVertical: 6 }}>Եվս {textOrders.length + waiting.length - 2} պատվեր →</Text>
+              </Pressable>
             ) : null}
+            <Shortcuts
+              items={isManager ? [
+                { icon: '🤝', label: 'Հայտեր', badge: requests.length, onPress: () => setTab('requests') },
+                { icon: '🔎', label: 'Ով է գնում', onPress: () => router.push('/firm/shops?demand=1') },
+                { icon: '🟢', label: 'Live շուկա', onPress: () => router.push('/market') },
+              ] : [
+                ...(s.perms.includes('payments_view') ? [{ icon: '💳', label: 'Վճարումներ', badge: pendingPayments.length, onPress: () => setTab('payments') }] : []),
+                { icon: '⚠️', label: 'Խնդիրներ', badge: openIssues.length, onPress: () => setTab('issues') },
+                { icon: '📦', label: 'Պահեստ', onPress: () => router.push('/firm/stock') },
+              ]}
+            />
           </>
         ) : null}
 
@@ -190,10 +175,11 @@ export default function Inbox() {
             ))}
             <Text style={[styles.strong, { fontSize: 15 }]}>Նոր պատվերներ · {waiting.length}</Text>
             {waiting.length === 0 ? <Text style={styles.muted}>Նոր պատվեր չկա</Text> : null}
-            {waiting.map((o) => (
+            {[...waiting].sort((a, b) => Number(b.id === openId) - Number(a.id === openId)).map((o) => (
               <OrderCard
                 key={o.id}
                 order={o}
+                focus={o.id === openId}
                 withInvoice={!isManager || !hasTeam}
                 action={
                   isManager && o.status === 'sent' ? (
@@ -287,7 +273,7 @@ export default function Inbox() {
   );
 }
 
-function OrderCard({ order: o, action, withInvoice }: { order: Order; action: React.ReactNode; withInvoice: boolean }) {
+function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; action: React.ReactNode; withInvoice: boolean; focus?: boolean }) {
   const { shops, products, issues, setInvoice, perms } = useStore();
   const [inv, setInv] = useState(o.invoiceNumber ?? '');
   const [editing, setEditing] = useState(false);
@@ -295,7 +281,7 @@ function OrderCard({ order: o, action, withInvoice }: { order: Order; action: Re
   const shop = shops.find((x) => x.id === o.shopId);
   const orderIssues = issues.filter((i) => i.orderId === o.id);
   return (
-    <View style={[styles.card, { gap: 10 }]}>
+    <View style={[styles.card, { gap: 10 }, focus ? { borderColor: colors.dark, borderWidth: 2 } : null]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Text style={styles.strong}>{shop?.name}</Text>
         <Text style={styles.muted}>{formatTime(o.createdAt)}</Text>
