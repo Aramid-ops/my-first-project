@@ -1,0 +1,144 @@
+// Ներքևի սահող գոտի (SPEC §52, կետ 7–8). բոլոր ներքին էջերում, ամեն դերի՝ իր կոճակներով։
+// Սկզբում՝ 🏠 · 🧾 · [մեջտեղի գործողություն] · 💬 · 👤, աջ սահեցնելով՝ մնացած բաժինները (մեկ տեղից՝ ամեն ինչ)։
+import { router, useGlobalSearchParams, usePathname, type Href } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useChatBadge } from '@/components/home-kit';
+import { useStore } from '@/lib/store';
+import { colors } from '@/lib/theme';
+
+type Item = { key: string; icon: string; label: string; href: string; badge?: number; center?: boolean };
+
+const ITEM_W = 78;
+const CENTER_W = 64;
+/** Էջեր, որտեղ գոտի չկա (մուտք, ձևեր, չաթի զրույց՝ ներքևում գրելու դաշտ կա) */
+const hidden = (path: string) => ['/', '/signup', '/reset', '/verify', '/platform'].includes(path) || path.startsWith('/chat/');
+
+export function AppNav() {
+  const { session, shops, orders, cart } = useStore();
+  const path = usePathname();
+  const { tab } = useGlobalSearchParams<{ tab?: string }>();
+  const chat = useChatBadge();
+  const insets = useSafeAreaInsets();
+  const ref = useRef<{ scrollTo: (o: { x: number; animated?: boolean }) => void } | null>(null);
+  const [w, setW] = useState(0);
+
+  const items = navItems();
+  const here = path + (tab ? `?tab=${tab}` : '');
+  // ակտիվը՝ ամենաերկար համընկնող հասցեն (օր.՝ /manager?tab=orders, ոչ /manager)
+  const active = items
+    .filter((it) => here === it.href || (!it.href.includes('?') && it.href !== '/' && (path === it.href || path.startsWith(`${it.href}/`)) && !items.some((o) => o.href === here)))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.key;
+  const idx = items.findIndex((it) => it.key === active);
+
+  // գոտին ինքը սահում է մինչև ակտիվ կոճակը
+  useEffect(() => {
+    if (!w || idx < 0) return;
+    const x = items.slice(0, idx).reduce((s, it) => s + (it.center ? CENTER_W : ITEM_W), 0);
+    ref.current?.scrollTo({ x: Math.max(0, x - w / 2 + ITEM_W / 2), animated: false });
+  }, [idx, w, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!session || hidden(path) || !items.length) return null;
+
+  function navItems(): Item[] {
+    if (!session) return [];
+    if (session.kind === 'shop') {
+      const shop = shops.find((s) => s.id === session.shopId);
+      const live = orders.filter((o) => o.shopId === session.shopId && ['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status)).length;
+      const n = Object.keys(cart).length;
+      return [
+        { key: 'home', icon: '🏠', label: 'Գլխավոր', href: '/shop' },
+        { key: 'orders', icon: '🧾', label: 'Պատվերներ', href: '/shop/orders', badge: live },
+        { key: 'cart', icon: n ? `🛒${n}` : '🛒', label: 'Զամբյուղ', href: '/shop/cart', center: true },
+        { key: 'chat', icon: '💬', label: 'Չաթ', href: '/chats', badge: chat },
+        { key: 'me', icon: '👤', label: 'Ես', href: '/shop/profile' },
+        { key: 'sup', icon: '🏭', label: 'Մատակարարներ', href: '/shop/suppliers' },
+        { key: 'debts', icon: '💳', label: 'Հաշիվներ', href: '/shop/debts' },
+        { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
+        { key: 'ext', icon: '📲', label: 'Դրսի', href: '/shop/external' },
+        ...(shop?.businessId ? [
+          { key: 'moves', icon: '📒', label: 'Մուտքեր', href: `/place/${shop.id}` },
+        ] : []),
+        { key: 'biz', icon: '🏢', label: 'Իմ բիզնեսը', href: '/business' },
+        { key: 'healthy', icon: '❤️', label: 'Առողջ սնունդ', href: '/healthy' },
+        { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
+      ];
+    }
+    if (session.kind === 'employee') {
+      const common = [
+        { key: 'chat', icon: '💬', label: 'Չաթ', href: '/chats', badge: chat },
+        { key: 'me', icon: '👤', label: 'Ես', href: '/account' },
+      ];
+      if (session.role === 'driver')
+        return [
+          { key: 'home', icon: '🏠', label: 'Կանգառներ', href: '/driver' },
+          { key: 'hist', icon: '🕓', label: 'Պատմություն', href: '/driver/history' },
+          { key: 'route', icon: '🧭', label: 'Ճանապարհ', href: '/driver?tab=route', center: true },
+          ...common,
+          { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
+        ];
+      const waiting = orders.filter((o) => o.status === 'sent').length;
+      if (session.role === 'admin')
+        return [
+          { key: 'home', icon: '🏠', label: 'Գլխավոր', href: '/admin' },
+          { key: 'orders', icon: '🧾', label: 'Պատվերներ', href: '/manager?tab=orders', badge: waiting },
+          { key: 'invite', icon: '➕', label: 'Հրավիրել', href: '/admin?tab=people', center: true },
+          ...common,
+          { key: 'lines', icon: '🛣', label: 'Գծեր', href: '/admin?tab=lines' },
+          { key: 'shops', icon: '🏪', label: 'Խանութներ', href: '/admin?tab=shops' },
+          { key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' },
+          { key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock' },
+          { key: 'firm', icon: '🏭', label: 'Ֆիրմա', href: '/admin?tab=firm' },
+          { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
+          { key: 'healthy', icon: '❤️', label: 'Առողջ սնունդ', href: '/healthy' },
+          { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
+        ];
+      const manager = session.role === 'manager';
+      return [
+        { key: 'home', icon: '🏠', label: 'Գլխավոր', href: '/manager' },
+        { key: 'orders', icon: '🧾', label: 'Պատվերներ', href: '/manager?tab=orders', badge: waiting },
+        manager
+          ? { key: 'new', icon: '➕', label: 'Պատվեր', href: '/manager?tab=pick', center: true }
+          : { key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock', center: true },
+        ...common,
+        ...(manager ? [{ key: 'shops', icon: '🏪', label: 'Խանութներ', href: '/manager?tab=shops' }] : []),
+        { key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' },
+        { key: 'issues', icon: '⚠️', label: 'Խնդիրներ', href: '/manager?tab=issues' },
+        { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
+        { key: 'healthy', icon: '❤️', label: 'Առողջ սնունդ', href: '/healthy' },
+        { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
+      ];
+    }
+    return [];
+  }
+
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)}
+      style={{ marginHorizontal: 10, marginBottom: Math.max(insets.bottom, 10), marginTop: 4, backgroundColor: colors.navBg, borderWidth: 1, borderColor: colors.navBorder, borderRadius: 24, overflow: 'hidden',
+        shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}>
+      <ScrollView ref={ref as never} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 4, paddingVertical: 6 }}>
+        {items.map((it) =>
+          it.center ? (
+            <Pressable key={it.key} accessibilityRole="button" accessibilityLabel={it.label} onPress={() => router.navigate(it.href as Href)}
+              style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', marginHorizontal: (CENTER_W - 56) / 2 }}>
+              <Text style={{ fontSize: 22, color: '#FFFFFF' }}>{it.icon}</Text>
+            </Pressable>
+          ) : (
+            <Pressable key={it.key} accessibilityRole="tab" accessibilityLabel={it.label} accessibilityState={{ selected: it.key === active }} onPress={() => router.navigate(it.href as Href)}
+              style={{ width: ITEM_W, alignItems: 'center', justifyContent: 'center', minHeight: 52 }}>
+              <Text style={{ fontSize: 20 }}>{it.icon}</Text>
+              <Text style={{ fontSize: 10, letterSpacing: -0.2, color: it.key === active ? colors.primaryText : colors.textMuted, fontWeight: it.key === active ? '800' : '500' }} numberOfLines={1}>{it.label}</Text>
+              {it.badge ? (
+                <View style={{ position: 'absolute', top: 0, right: 12, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{it.badge}</Text>
+                </View>
+              ) : null}
+            </Pressable>
+          ),
+        )}
+      </ScrollView>
+    </View>
+  );
+}

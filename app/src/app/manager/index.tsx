@@ -2,21 +2,21 @@
 // Մենեջեր՝ Պատվերներ · Հայտեր · Իմ խանութները
 // Ներքին աշխատող՝ Պատվերներ · Վճարումներ
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ItemChange, OrderEdit } from '@/components/order-edit';
 import { ForwardPicker } from '@/components/forward-picker';
 import { PaymentCard } from '@/components/payment-card';
 import { deliveryLabel, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
-import { IssueCard, RowCard, useChatBadge } from '@/components/home-kit';
-import { BLUE, DHeader, FloatNav, FocusCards, Ring, Tiles, tint, Today, YELLOW, type Ev, type FNav } from '@/components/d-home';
+import { IssueCard, RowCard } from '@/components/home-kit';
+import { BLUE, DHeader, FocusCards, Ring, Tiles, tint, Today, YELLOW, type Ev } from '@/components/d-home';
 import { districts } from '@/lib/districts';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Order } from '@/lib/types';
-import { Button, Chips, CopyRow, Pill, Screen, styles, Title } from '@/lib/ui';
+import { Button, Chips, CopyRow, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 type Tab = 'home' | 'orders' | 'issues' | 'requests' | 'shops' | 'payments' | 'pick';
@@ -25,18 +25,19 @@ export default function Inbox() {
   const s = useStore();
   const { tab: tabParam } = useLocalSearchParams<{ tab?: Tab }>();
   const [tab, setTab] = useState<Tab>(tabParam ?? 'home');
-  const chatBadge = useChatBadge();
+  // ներքևի գոտին փոխում է ?tab=… (SPEC §52)
+  useEffect(() => {
+    setTab(tabParam ?? 'home');
+  }, [tabParam]);
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
   if (!me) return <Redirect href="/" />;
-  const firm = s.firms.find((f) => f.id === me.firmId)!;
   // ղեկավարը այստեղ տեսնում է ֆիրմայի բոլոր պատվերները (ինչպես մենեջեր՝ առանց խանութների սահմանափակման)
   const seesAll = me.role === 'admin';
   const isManager = me.role === 'manager' || seesAll;
   // Ունի՞ ֆիրման ուրիշ աշխատողներ / վարորդներ, որոնց կարելի է փոխանցել
   const hasTeam = s.employees.some((e) => e.firmId === me.firmId && e.id !== me.id && (e.role === 'staff' || e.role === 'driver'));
   if (seesAll && tab === 'home') return <Redirect href="/admin" />;
-  const roleLabel = seesAll ? 'ղեկավար' : isManager ? 'մենեջեր' : me.department ?? 'աշխատող';
 
   // Մենեջեր՝ իր խանութների նոր պատվերները; ներքին աշխատող՝ իրեն փոխանցվածները
   const open = (st: string) => st === 'sent' || st === 'accepted' || (!hasTeam && (st === 'preparing' || st === 'on_the_way'));
@@ -81,18 +82,12 @@ export default function Inbox() {
       }),
   ];
   const total = (o: (typeof s.orders)[number]) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
-  const nav: FNav[] = [
-    { key: 'home', icon: '🏠', label: 'Գլխավոր', onPress: () => setTab('home') },
-    { key: 'orders', icon: '🧾', label: 'Պատվերներ', onPress: () => setTab('orders'), badge: waiting.length + textOrders.length },
-    { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats'), badge: chatBadge },
-    { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/account') },
-  ];
   const tabTitle: Record<Tab, string> = { home: '', orders: '🧾 Պատվերներ', issues: '⚠️ Խնդիրներ', requests: '🤝 Հայտեր', shops: '🏪 Իմ խանութները', payments: '💳 Վճարումներ', pick: '➕ Ո՞ր խանութի համար' };
 
   return (
     <Screen>
       {tab === 'home' ? (
-        <DHeader sub={`${firm.name} · ${roleLabel}`} name={me.name} />
+        <DHeader />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => (seesAll ? router.replace('/admin') : setTab('home'))} hitSlop={12}>
@@ -173,7 +168,7 @@ export default function Inbox() {
             ? <Text style={styles.muted}>Դեռ խանութ չունեք</Text>
             : myLinks.map((l) => {
                 const shop = s.shops.find((x) => x.id === l.shopId);
-                return <RowCard key={l.shopId} title={shop?.name ?? ''} sub={placeLine(shop?.district, shop?.address, ' · ')} onPress={() => router.push(`/manager/new-order/${l.shopId}`)} />;
+                return <RowCard key={l.shopId} left={<ShopLogo name={shop?.name ?? ''} uri={shop?.logoUrl} />} title={shop?.name ?? ''} sub={placeLine(shop?.district, shop?.address, ' · ')} onPress={() => router.push(`/manager/new-order/${l.shopId}`)} />;
               })
           : null}
 
@@ -289,8 +284,6 @@ export default function Inbox() {
           )
         ) : null}
       </ScrollView>
-      {seesAll ? null : <FloatNav items={nav} active={tab === 'home' || tab === 'orders' || tab === 'shops' ? tab : ''}
-        center={isManager ? { icon: '➕', label: 'Պատվեր խանութի համար', onPress: () => setTab('pick') } : { icon: '📦', label: 'Պահեստ', onPress: () => router.push('/firm/stock') }} />}
     </Screen>
   );
 }

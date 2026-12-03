@@ -1,0 +1,47 @@
+<!doctype html><html lang="hy"><head><meta charset="utf-8"><title>Ներքևի սահող գոտի՝ տարբերակներ</title>
+<style>
+body{margin:0;background:#E9E4DB;font:14px/1.3 "Noto Sans Armenian",system-ui,sans-serif;color:#17201C}
+#sheet{display:flex;gap:28px;padding:28px;width:max-content}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.col b{font-size:16px}.col span{font-size:13px;color:#555;max-width:330px;text-align:center}
+.ph{width:340px;height:560px;border-radius:30px;border:6px solid #17201C;overflow:hidden;position:relative;background:#F6F3EE}
+.ph.dk{background:#161B22}
+.pg{padding:16px;display:flex;flex-direction:column;gap:12px}
+.h{font-weight:800;font-size:20px}.dk .h{color:#E6EDF3}
+.c{background:#fff;border:1px solid #E7E2D9;border-radius:18px;height:86px}
+.dk .c{background:#21262D;border-color:#30363D}
+.bo{background:#4F1C27;border-radius:20px;height:120px;border:1px solid rgba(255,255,255,.12)}
+.nav{position:absolute;left:10px;right:10px;bottom:14px;height:78px;border-radius:24px;display:flex;align-items:center;overflow:hidden;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.it{flex:none;width:70px;letter-spacing:-.2px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600}
+.it i{font-style:normal;font-size:24px;line-height:28px}
+.mid{flex:none;width:56px;height:56px;border-radius:20px;background:#4F1C27;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 2px;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.act{color:#3DBA72}
+.dot{position:absolute;top:auto;bottom:4px;left:50%;transform:translateX(-50%);display:flex;gap:4px}
+.dot u{width:5px;height:5px;border-radius:3px;background:rgba(255,255,255,.35)}.dot u:first-child{width:14px;background:rgba(255,255,255,.85)}
+.fade{position:absolute;right:0;top:0;bottom:0;width:34px}
+/* Ա՝ մուգ գրաֆիտ, մատային */
+.a{background:rgba(33,38,45,.88);box-shadow:0 8px 24px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);color:#C9D1D9}
+.a .fade{background:linear-gradient(90deg,transparent,rgba(33,38,45,.95))}
+/* Բ՝ մուգ բորդո, մատային */
+.b{background:rgba(58,20,30,.90);box-shadow:0 8px 24px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.10);color:#EBCFD6}
+.b .mid{background:#1A8456}
+.b .act{color:#F2C46B}
+.b .fade{background:linear-gradient(90deg,transparent,rgba(58,20,30,.96))}
+/* Գ՝ բաց մատային, մուգ եզրով */
+.g{background:rgba(236,231,222,.90);border:1px solid #CFC8BB;box-shadow:0 8px 22px rgba(0,0,0,.18);color:#4A4F4C}
+.g .act{color:#187A4F}.g .dot u{background:rgba(0,0,0,.2)}.g .dot u:first-child{background:rgba(0,0,0,.6)}
+.g .fade{background:linear-gradient(90deg,transparent,rgba(236,231,222,.97))}
+.dk .g{background:rgba(48,54,61,.90);border-color:#484F58;color:#C9D1D9}.dk .g .act{color:#3DBA72}
+.dk .g .fade{background:linear-gradient(90deg,transparent,rgba(48,54,61,.97))}
+.row{display:flex;padding-left:6px}
+</style></head><body><div id="sheet">
+<script>
+const items=[['🏠','Գլխավոր',1],['🧾','Պատվերներ'],['MID'],['💬','Չաթ'],['👤','Ես'],['💳','Հաշիվներ'],['📲','Դրսի']];
+const nav=v=>`<div class="nav ${v}"><div class="dot"><u></u><u></u><u></u></div><div class="row">`+items.map(x=>x[0]==='MID'?`<div class="mid">🛒</div>`:`<div class="it ${x[2]?'act':''}"><i>${x[0]}</i>${x[1]}</div>`).join('')+`</div><div class="fade"></div></div>`;
+const ph=(v,dk)=>`<div class="ph ${dk?'dk':''}"><div class="pg"><div class="h">Բարև, Սրճարան «Կետ»</div><div class="bo"></div><div class="c"></div><div class="c"></div><div class="c"></div><div class="c"></div></div>${nav(v)}</div>`;
+const cols=[['a','Ա. Մուգ գրաֆիտ, մատային','Երկու թեմայում նույնը, էջից հստակ առանձնանում է. ակտիվը՝ կանաչ'],
+['b','Բ. Մուգ բորդո, մատային','Մեր բորդոն՝ ավելի մուգ, մեջտեղի 🛒՝ կանաչ, ակտիվը՝ ոսկեգույն'],
+['g','Գ. Բաց մատային, եզրով','Ավելի թեթև, բայց ֆոնից մի քիչ մուգ՝ եզրով և ստվերով']];
+document.getElementById('sheet').innerHTML=cols.map(([v,t,s])=>`<div class="col"><b>${t}</b><span>${s}</span><div style="display:flex;gap:12px">${ph(v)}${ph(v,1)}</div></div>`).join('');
+</script></div></body></html>

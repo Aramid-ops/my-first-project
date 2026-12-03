@@ -1,6 +1,6 @@
 // Վարորդ. միայն ուր գնալ և ինչ տանել (docs/SPEC.md §7.4)։ Աշխատում է առանց ինտերնետի։
 import { PickupsCard } from '@/components/pickups';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -12,17 +12,16 @@ import { currentPoint } from '@/lib/geo';
 import { orderByNearest } from '@/lib/route';
 import { formatQty, formatTime, toISODate, placeLine } from '@/lib/rules';
 import { PlatformLink } from '@/components/chat-button';
-import { DHeader, FloatNav, Ring } from '@/components/d-home';
-import { useChatBadge } from '@/components/home-kit';
+import { DHeader, Ring } from '@/components/d-home';
 import { VerificationBanner } from '@/components/verification-banner';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Screen, styles } from '@/lib/ui';
+import type { Shop } from '@/lib/types';
+import { Button, Screen, ShopLogo, styles } from '@/lib/ui';
 
 export default function DriverStops() {
   const { session, employees, orders, shops, products, firms, reload } = useStore();
-  const chatBadge = useChatBadge();
   const [uid, setUid] = useState<string | null>(null);
   const [outbox, setOutbox] = useState<DriverAction[]>([]);
   const [online, setOnline] = useState(true);
@@ -124,7 +123,7 @@ export default function DriverStops() {
 
   return (
     <Screen>
-      <DHeader sub={`${firms.find((f) => f.id === me.firmId)?.name ?? ''} · վարորդ`} name={me.name}
+      <DHeader
         right={<PlatformLink />} />
       <PickupsCard />
       <Ring
@@ -168,6 +167,7 @@ export default function DriverStops() {
         {current && shop ? (
           <View style={{ backgroundColor: colors.dark, borderRadius: 20, padding: 16, gap: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <ShopLogo name={shop.name} uri={shop.logoUrl} size={44} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>{shop.name}</Text>
                 <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>
@@ -291,14 +291,18 @@ export default function DriverStops() {
           </View>
         ))}
       </ScrollView>
-      <FloatNav active="home"
-        items={[
-          { key: 'home', icon: '🏠', label: 'Կանգառներ', onPress: () => {} },
-          { key: 'hist', icon: '🕓', label: 'Պատմություն', onPress: () => router.push('/driver/history') },
-          { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats'), badge: chatBadge || undefined },
-          { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/account') },
-        ]}
-        center={{ icon: '🧭', label: 'Ճանապարհ', onPress: () => { if (shop) openRoute(shop); } }} />
+      <RouteOpener shop={shop} />
     </Screen>
   );
+}
+
+/** Ներքևի գոտու «🧭 Ճանապարհ» (?tab=route). բացում է ընթացիկ խանութի ճանապարհը և մաքրում պարամետրը (SPEC §52) */
+function RouteOpener({ shop }: { shop?: Shop }) {
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  useEffect(() => {
+    if (tab !== 'route') return;
+    if (shop) openRoute(shop);
+    router.setParams({ tab: undefined });
+  }, [tab, shop]);
+  return null;
 }

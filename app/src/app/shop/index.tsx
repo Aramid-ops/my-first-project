@@ -4,28 +4,21 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text } from 'react-native';
 
 import { PlatformLink } from '@/components/chat-button';
-import { DHeader, FloatNav, FocusCards, Ring, Tiles, tint, Today, YELLOW, type Ev, type FNav, type Focus } from '@/components/d-home';
-import { useChatBadge } from '@/components/home-kit';
+import { DHeader, FocusCards, Ring, Tiles, tint, Today, YELLOW, type Ev, type Focus } from '@/components/d-home';
 import type { Order } from '@/lib/types';
-import { colorFor } from '@/lib/mappers';
 import { deliveryLabel, formatAmd, formatTime, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Logo, Screen, styles } from '@/lib/ui';
 
-type Ext = { id: string; name: string; category: string | null; channel: string };
-const channelName: Record<string, string> = { whatsapp: 'WhatsApp', viber: 'Viber', sms: 'SMS' };
 
 export default function ShopHome() {
-  const { session, shops, links, firms, employees, cart, orders, debts, products, deliveryDate, cutoffOf, repeatOrder, answerPartnership } = useStore();
-  const chatBadge = useChatBadge();
-  const [ext, setExt] = useState<Ext[]>([]);
+  const { session, shops, links, firms, orders, debts, products, deliveryDate, cutoffOf, repeatOrder, answerPartnership } = useStore();
   const [liveNew, setLiveNew] = useState(0);
-  // Հավելվածից դուրս մատակարարներ և Live շուկայի թարմ առաջարկներ՝ ամեն անգամ էջ վերադառնալիս
+  // Live շուկայի թարմ առաջարկներ՝ ամեն անգամ էջ վերադառնալիս
   useFocusEffect(
     useCallback(() => {
-      supabase.from('external_suppliers').select('id, name, category, channel').order('name').then(({ data }) => setExt((data ?? []) as Ext[]));
       supabase.rpc('live_deals').then(({ data }) =>
         setLiveNew(((data ?? []) as { created_at: string }[]).filter((d) => Date.now() - new Date(d.created_at).getTime() < 86400000).length),
       );
@@ -41,7 +34,6 @@ export default function ShopHome() {
   const offers = links.filter((l) => l.shopId === shop.id && l.status === 'pending' && l.initiatedBy === 'firm');
   const today = toISODate(new Date());
   const featured = firms.filter((f) => f.featuredUntil && f.featuredUntil >= today && !myLinks.some((l) => l.firmId === f.id));
-  const cartCount = Object.keys(cart).length;
   const active = orders.filter((o) => o.shopId === shop.id && ['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status));
   const onTheWay = active.filter((o) => o.status === 'on_the_way').length;
   const debt = debts.filter((d) => d.shopId === shop.id).reduce((s, d) => s + d.debt, 0);
@@ -98,16 +90,10 @@ export default function ShopHome() {
       const [icon, color, text] = o.status === 'delivered' ? ['✓', colors.primary, 'առաքեց'] : o.status === 'on_the_way' ? ['🚚', YELLOW, 'պատվերը ճանապարհին է'] : ['🧾', colors.dark, 'ընդունեց պատվերը'];
       return { icon, color, title: `${f} ${text}`, sub: [last?.at ? formatTime(last.at) : null, formatAmd(total(o))].filter(Boolean).join(' · '), onPress: () => router.push(`/shop/order/${o.id}`) };
     });
-  const nav: FNav[] = [
-    { key: 'home', icon: '🏠', label: 'Գլխավոր', onPress: () => {} },
-    { key: 'orders', icon: '🧾', label: 'Պատվերներ', onPress: () => router.push('/shop/orders'), badge: active.length || undefined },
-    { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats'), badge: chatBadge || undefined },
-    { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/shop/profile') },
-  ];
 
   return (
     <Screen>
-      <DHeader sub={[shop.name, shop.district].filter(Boolean).join(' · ')} name={shop.contactPerson || shop.name}
+      <DHeader sub={shops.filter((x) => x.businessId && x.businessId === shop.businessId).length > 1 ? `${shop.isWarehouse ? '📦' : '🏪'} ${shop.name}` : undefined}
         right={<PlatformLink />} />
 
       <ScrollView contentContainerStyle={{ gap: 6, paddingBottom: 12 }}>
@@ -141,14 +127,8 @@ export default function ShopHome() {
 
         <Tiles items={[
           { icon: '🏭', title: 'Մատակարարներ', sub: pending.length ? `${myLinks.length} իմ · ${pending.length} հայտ սպասում է` : `${myLinks.length} իմ մատակարար`, tint: tint.bordo, onPress: () => router.push('/shop/suppliers') },
-          { icon: '💳', title: 'Հաշիվներ', sub: debt > 0 ? `${formatAmd(debt)} պարտք` : debt < 0 ? `կանխավճար՝ ${formatAmd(-debt)}` : 'Պարտք չկա', warn: debt > 0, tint: tint.orange, onPress: () => router.push('/shop/debts') },
           { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', tint: tint.green, onPress: () => router.push('/market') },
-          { icon: '📲', title: 'Դրսի մատակարարներ', sub: ext.length ? `${ext.length} · WhatsApp / Viber` : 'WhatsApp / Viber', tint: tint.blue, onPress: () => router.push('/shop/external') },
-          // «🏢 Իմ բիզնեսը» միացնելուց հետո միայն (SPEC §46)
-          ...(shop?.businessId ? [
-            { icon: '📒', title: 'Մուտքեր, թափոն', sub: 'վերադարձ, գույքագրում', tint: tint.green, onPress: () => router.push(`/place/${shop.id}`) },
-            { icon: '🏢', title: 'Իմ բիզնեսը', sub: 'խանութներ, պահեստ', tint: tint.bordo, onPress: () => router.push('/business') },
-          ] : []),
+          // մնացածը (Հաշիվներ, Դրսի, Մուտքեր, Իմ բիզնեսը)՝ ներքևի սահող գոտում (SPEC §52)
         ]} />
 
         <Today items={todayEvents} onAll={() => router.push('/shop/orders')} />
@@ -169,7 +149,6 @@ export default function ShopHome() {
         ) : null}
       </ScrollView>
 
-      <FloatNav items={nav} active="home" center={{ icon: cartCount ? `🛒${cartCount}` : '🛒', label: 'Զամբյուղ', onPress: () => router.push('/shop/cart') }} />
     </Screen>
   );
 }

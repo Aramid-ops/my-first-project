@@ -58,9 +58,10 @@ export function Section({ title, onAll, children }: { title: string; onAll?: () 
 }
 
 /** Պարզ տող-քարտ (սեղմելի) */
-export function RowCard({ title, sub, right, onPress }: { title: string; sub?: string; right?: ReactNode; onPress?: () => void }) {
+export function RowCard({ title, sub, left, right, onPress }: { title: string; sub?: string; left?: ReactNode; right?: ReactNode; onPress?: () => void }) {
   return (
     <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+      {left}
       <View style={{ flex: 1 }}>
         <Text style={styles.strong}>{title}</Text>
         {sub ? <Text style={styles.muted}>{sub}</Text> : null}

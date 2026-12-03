@@ -11,7 +11,7 @@ import { formatAmd, formatDayTime, placeLine } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { linePrice, lineQty, shopStatusLabel, type Order, type Perm } from '@/lib/types';
-import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, Field, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
 const dayShort: Record<number, string> = { 1: 'երկ', 2: 'երք', 3: 'չրք', 4: 'հնգ', 5: 'ուրբ', 6: 'շբթ', 7: 'կիր' };
 const orderTotal = (o: Order) => o.items.reduce((s, i) => s + lineQty(i) * linePrice(i), 0);
@@ -60,6 +60,7 @@ export default function FirmShopCard() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
+        <ShopLogo name={shop.name} uri={shop.logoUrl} size={44} />
         <Title sub={placeLine(shop.district, shop.address)}>{shop.name}</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>

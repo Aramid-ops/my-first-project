@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AppNav } from '@/components/app-nav';
 import { BrandSplash } from '@/components/brand-splash';
 import { StoreProvider, useStore } from '@/lib/store';
 import { applyTheme, colors, themeIsDark } from '@/lib/theme';
@@ -39,7 +40,15 @@ function App() {
     <View style={{ flex: 1 }}>
       <StatusBar style={splash || themeIsDark() ? 'light' : 'dark'} />
       {/* Էջերը՝ միայն տվյալները բեռնվելուց հետո, որ ուղիղ հղումով (կամ թարմացնելիս) չվերադառնան գլխավոր էջ */}
-      {ready && themed ? <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} /> : null}
+      {ready && themed ? (
+        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+          <View style={{ flex: 1 }}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+          </View>
+          {/* ներքևի սահող գոտի՝ բոլոր էջերում (SPEC §52) */}
+          <AppNav />
+        </View>
+      ) : null}
       <BrandSplash visible={splash} />
     </View>
   );
