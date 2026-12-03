@@ -891,5 +891,14 @@ end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- §52. Խանութի լոգո. անդամը փոխում է իր խանութինը, ուրիշինը՝ ոչ
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+update shops set logo_url = 'https://x/logo.png' where id in (select shop_id from shop_members where user_id = auth.uid());
+do $$ begin assert (select count(*) from shops where logo_url = 'https://x/logo.png') >= 1, 'խանութը պետք է կարողանար փոխել լոգոն'; end $$;
+update shops set logo_url = 'https://x/hack.png' where id not in (select shop_id from shop_members where user_id = auth.uid());
+reset role;
+do $$ begin assert not exists (select 1 from shops where logo_url = 'https://x/hack.png'), 'ուրիշի խանութի լոգոն չպետք է փոխվեր'; end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
