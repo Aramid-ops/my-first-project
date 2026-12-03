@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ShieldMark } from '@/components/score';
+import { resetLink } from '@/lib/links';
 import { formatTime } from '@/lib/rules';
 import { pct, shieldItemLabel, type ScoreCard } from '@/lib/scores';
 import { supabase } from '@/lib/supabase';
@@ -121,6 +122,13 @@ export function AdminPeople() {
   const [delta, setDelta] = useState('');
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const [mail, setMail] = useState('');
+  // 🔑 օգնություն՝ եթե մարդը չի կարողանում մտնել. վերականգնման նամակ նրա էլ. փոստին (SPEC §49)
+  const sendReset = async () => {
+    const { error } = await supabase.auth.resetPasswordForEmail(mail.trim(), { redirectTo: resetLink });
+    setMsg(error ? (error.status === 429 ? 'Շատ փորձեր. փորձեք մի քիչ ուշ' : error.message) : `✓ Հղումն ուղարկված է՝ ${mail.trim()}`);
+    if (!error) setMail('');
+  };
   const find = async (c = code) => {
     const { data, error } = await supabase.rpc('admin_find', { p_code: c });
     setF((data as Found) ?? null);
@@ -137,6 +145,10 @@ export function AdminPeople() {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Կոդ" placeholder="Կոդ՝ P-…, S-…, F-…" autoCapitalize="characters" value={code} onChangeText={setCode} onSubmitEditing={() => find()} style={[inputStyle(), { flex: 1 }]} />
         <Button label="Գտնել" onPress={() => find()} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Էլ. փոստ՝ վերականգնման համար" placeholder="Էլ. փոստ՝ գաղտնաբառը վերականգնելու" autoCapitalize="none" keyboardType="email-address" value={mail} onChangeText={setMail} style={[inputStyle(), { flex: 1 }]} />
+        <Button kind="outline" label="🔑 Ուղարկել հղում" disabled={!mail.includes('@')} onPress={sendReset} />
       </View>
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primary : colors.warnText }}>{msg}</Text> : null}
       {f ? (
