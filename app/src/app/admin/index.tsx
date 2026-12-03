@@ -71,24 +71,11 @@ export default function Admin() {
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => setTab('today')} hitSlop={12}>
             <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
           </Pressable>
-          <Title sub={`${firm.name} · ղեկավար`}>Կարգավորումներ</Title>
+          <Title sub={`${firm.name} · ղեկավար`}>{({ lines: '🛣 Գծեր', shops: '🏪 Խանութներ', people: '👥 Թիմ', firm: '🏢 Ֆիրմա', today: '' } as Record<string, string>)[tab]}</Title>
         </View>
       )}
-      <JoinRequests firmId={me.firmId} />
+      {tab === 'today' || tab === 'people' ? <JoinRequests firmId={me.firmId} /> : null}
 
-      <View style={{ marginBottom: 12, display: tab === 'today' ? 'none' : 'flex' }}>
-        <Chips
-          options={[
-            { value: 'today', label: 'Այսօր' },
-            { value: 'lines', label: 'Գծեր' },
-            { value: 'shops', label: 'Խանութներ' },
-            { value: 'people', label: 'Աշխատողներ' },
-            { value: 'firm', label: 'Ֆիրմա' },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
-      </View>
       {error ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>{error}</Text> : null}
 
       <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
@@ -129,14 +116,14 @@ export default function Admin() {
                   label: 'ՍՊԱՍՈՒՄ Է ՄԵՆԵՋԵՐԻՆ',
                   title: shops.find((x) => x.id === o.shopId)?.name ?? '',
                   sub: [employees.find((e) => e.id === o.managerId)?.name, `${o.items.length} ապրանք`].filter(Boolean).join(' · '),
-                  primary: { label: '👁 Դիտել', onPress: () => router.push('/manager') },
+                  primary: { label: '👁 Դիտել', onPress: () => router.push('/manager?tab=orders') },
                 }))} />
                 <Tiles items={[
-                  { icon: '👥', title: 'Աշխատողներ', sub: `${staff.length} մարդ`, tint: tint.bordo, onPress: () => setTab('people') },
+                  { icon: '👥', title: 'Թիմ', sub: `${staff.length} մարդ`, tint: tint.bordo, onPress: () => setTab('people') },
                   { icon: '🛣', title: 'Գծեր', sub: `${firmLines.length} գիծ`, tint: tint.yellow, onPress: () => setTab('lines') },
                   { icon: '🏪', title: 'Խանութներ', sub: 'տարածքներ, մենեջերներ', tint: tint.green, onPress: () => setTab('shops') },
-                  { icon: '💳', title: 'Պարտքեր', sub: formatAmd(totalDebt), warn: pend.length > 0, tint: tint.orange, onPress: () => router.push('/manager') },
-                  { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ', tint: tint.blue, onPress: () => router.push('/firm/stock') },
+                  { icon: '💳', title: 'Վճարումներ', sub: pend.length ? `${pend.length} սպասում է հաստատման` : totalDebt >= 0 ? `պարտք՝ ${formatAmd(totalDebt)}` : `կանխավճար՝ ${formatAmd(-totalDebt)}`, warn: pend.length > 0, tint: tint.orange, onPress: () => router.push('/manager?tab=payments') },
+                  { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', tint: tint.blue, onPress: () => router.push('/firm/stock') },
                   { icon: '🏢', title: 'Ֆիրմա', sub: 'պրոֆիլ, պահեստի տեղը', tint: tint.bordo, onPress: () => setTab('firm') },
                 ]} />
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Մենեջերներ</Text>
@@ -250,7 +237,6 @@ export default function Admin() {
         ) : null}
 
         {tab === 'shops' ? <Button kind="dark" label="🏪 Բոլոր խանութները (նոր հաճախորդներ)" onPress={() => router.push('/firm/shops')} /> : null}
-        {tab === 'shops' ? <Button kind="outline" label="🟢 Live շուկա" onPress={() => router.push('/market')} /> : null}
         {tab === 'shops' ? <Territories firmId={me.firmId} /> : null}
         {tab === 'shops'
           ? // Խանութները՝ ըստ թաղամասերի. սեղմելով՝ խանութի քարտ (ամփոփում, պայմաններ, պատվերներ)
@@ -290,11 +276,11 @@ export default function Admin() {
       <FloatNav active={tab === 'today' ? 'home' : tab}
         items={[
           { key: 'home', icon: '🏠', label: 'Գլխավոր', onPress: () => setTab('today') },
-          { key: 'people', icon: '👥', label: 'Թիմ', onPress: () => setTab('people') },
+          { key: 'orders', icon: '🧾', label: 'Պատվերներ', onPress: () => router.push('/manager?tab=orders') },
           { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats'), badge: chatBadge || undefined },
           { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/account') },
         ]}
-        center={{ icon: '🧾', label: 'Պատվերներ', onPress: () => router.push('/manager') }} />
+        center={{ icon: '➕', label: 'Հրավիրել աշխատող', onPress: () => setTab('people') }} />
     </Screen>
   );
 }

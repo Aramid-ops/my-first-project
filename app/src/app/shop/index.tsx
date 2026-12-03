@@ -1,7 +1,7 @@
 // Խանութի գլխավոր էջը. որոնում → 4 մեծ կոճակ → իմ մատակարարները → առաջարկվողները → զամբյուղ (եթե լիքն է)
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text } from 'react-native';
 
 import { PlatformLink } from '@/components/chat-button';
 import { DHeader, FloatNav, FocusCards, Ring, Tiles, tint, Today, YELLOW, type Ev, type FNav, type Focus } from '@/components/d-home';
@@ -100,7 +100,7 @@ export default function ShopHome() {
     });
   const nav: FNav[] = [
     { key: 'home', icon: '🏠', label: 'Գլխավոր', onPress: () => {} },
-    { key: 'search', icon: '🔍', label: 'Որոնում', onPress: () => router.push('/shop/search') },
+    { key: 'orders', icon: '🧾', label: 'Պատվերներ', onPress: () => router.push('/shop/orders'), badge: active.length || undefined },
     { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats'), badge: chatBadge || undefined },
     { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/shop/profile') },
   ];
@@ -129,81 +129,20 @@ export default function ShopHome() {
             { icon: '🚚', text: `${onTheWay} պատվեր ճանապարհին`, onPress: () => router.push('/shop/orders') },
             { icon: '📦', text: `${deliveredToday.length} առաքված այսօր` },
             ...(liveNew ? [{ icon: '💼', text: `${liveNew} նոր առաջարկ`, onPress: () => router.push('/market') }] : []),
-            { icon: '💳', text: debt > 0 ? `${formatAmd(debt)} պարտք` : 'Պարտք չկա', warn: debt > 0, onPress: () => router.push('/shop/debts') },
+            { icon: '💳', text: debt > 0 ? `${formatAmd(debt)} պարտք` : debt < 0 ? `կանխավճար՝ ${formatAmd(-debt)}` : 'Պարտք չկա', warn: debt > 0, onPress: () => router.push('/shop/debts') },
           ]}
         />
 
         <FocusCards items={focus} empty={myLinks.length ? undefined : 'Միացեք մատակարարների. «🏭 Մատակարարներ»'} />
 
         <Tiles items={[
-          { icon: '🏭', title: 'Իմ մատակարարները', sub: `${myLinks.length} մատակարար`, tint: tint.bordo, onPress: () => router.push('/shop/suppliers') },
-          { icon: '🧾', title: 'Պատվերներ', sub: onTheWay ? `${onTheWay} ճանապարհին` : active.length ? `${active.length} ընթացքում` : 'բոլորը', badge: active.length || undefined, tint: tint.yellow, onPress: () => router.push('/shop/orders') },
-          { icon: '💳', title: 'Հաշիվներ', sub: debt > 0 ? `${formatAmd(debt)} պարտք` : 'Պարտք չկա', warn: debt > 0, tint: tint.orange, onPress: () => router.push('/shop/debts') },
+          { icon: '🏭', title: 'Իմ մատակարարները', sub: pending.length ? `${myLinks.length} · ${pending.length} հայտ սպասում է` : `${myLinks.length} մատակարար`, tint: tint.bordo, onPress: () => router.push('/shop/suppliers') },
+          { icon: '💳', title: 'Հաշիվներ', sub: debt > 0 ? `${formatAmd(debt)} պարտք` : debt < 0 ? `կանխավճար՝ ${formatAmd(-debt)}` : 'Պարտք չկա', warn: debt > 0, tint: tint.orange, onPress: () => router.push('/shop/debts') },
           { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', tint: tint.green, onPress: () => router.push('/market') },
+          { icon: '📲', title: 'Դրսի մատակարարներ', sub: ext.length ? `${ext.length} · WhatsApp / Viber` : 'WhatsApp / Viber', tint: tint.blue, onPress: () => router.push('/shop/external') },
         ]} />
 
         <Today items={todayEvents} onAll={() => router.push('/shop/orders')} />
-
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-          <Text style={[styles.strong, { fontSize: 14, color: colors.textMuted }]}>Իմ մատակարարները</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/shop/suppliers')} hitSlop={8}>
-            <Text style={{ color: colors.primary, fontWeight: '600' }}>+ Ավելացնել</Text>
-          </Pressable>
-        </View>
-        {myLinks.length === 0 && pending.length === 0 && ext.length === 0 ? (
-          <Text style={styles.muted}>Դեռ մատակարար չունեք. սեղմեք «Բոլոր մատակարարները» և միացեք</Text>
-        ) : null}
-        {myLinks.map((l) => {
-          const f = firms.find((x) => x.id === l.firmId);
-          if (!f) return null;
-          const m = employees.find((e) => e.id === l.managerId);
-          return (
-            <Pressable
-              key={f.id}
-              accessibilityRole="button"
-              onPress={() => router.push(`/shop/supplier/${f.id}`)}
-              style={({ pressed }) => [styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.8 : 1 }]}>
-              <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={42} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.strong} numberOfLines={1}>{f.name}</Text>
-                <Text style={styles.muted} numberOfLines={1}>{[f.category, m?.name].filter(Boolean).join(' · ')}</Text>
-              </View>
-              <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primary }}>{deliveryLabel(deliveryDate(l))}</Text>
-            </Pressable>
-          );
-        })}
-        {pending.map((l) => (
-          <View key={l.firmId} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }]}>
-            <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{firms.find((f) => f.id === l.firmId)?.name}</Text>
-            <Text style={styles.muted}>Հայտը սպասում է</Text>
-          </View>
-        ))}
-        {ext.map((e) => {
-          const c = colorFor(e.id);
-          return (
-            <Pressable
-              key={e.id}
-              accessibilityRole="button"
-              onPress={() => router.push(`/shop/external?open=${e.id}`)}
-              style={({ pressed }) => [
-                styles.card,
-                { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, backgroundColor: colors.muteBg, borderStyle: 'dashed', opacity: pressed ? 0.8 : 1 },
-              ]}>
-              <Logo name={e.name} bg={c.bg} fg={c.fg} size={42} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.strong} numberOfLines={1}>
-                  {e.name}
-                  {e.category ? <Text style={{ fontWeight: '400', color: colors.textMuted }}> · {e.category}</Text> : null}
-                </Text>
-                <Text style={styles.muted}>Պատվեր {channelName[e.channel] ?? e.channel}-ով</Text>
-              </View>
-              <Text style={{ fontSize: 18, color: colors.textMuted }}>›</Text>
-            </Pressable>
-          );
-        })}
-        <Pressable accessibilityRole="button" onPress={() => router.push('/shop/external')} hitSlop={8}>
-          <Text style={{ color: colors.textMuted, textAlign: 'center', paddingVertical: 4 }}>+ Մատակարար, որը հավելվածում չէ (WhatsApp / Viber)</Text>
-        </Pressable>
 
         {featured.length ? (
           <>

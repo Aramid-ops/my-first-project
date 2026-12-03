@@ -1,7 +1,7 @@
 // Մենեջեր և ներքին աշխատողներ (օֆիս, առաքման բաժին, պահեստ, հաշվապահ)
 // Մենեջեր՝ Պատվերներ · Հայտեր · Իմ խանութները
 // Ներքին աշխատող՝ Պատվերներ · Վճարումներ
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -19,11 +19,12 @@ import { issueLabel, type Order } from '@/lib/types';
 import { Button, Chips, CopyRow, Pill, Screen, styles, Title } from '@/lib/ui';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
-type Tab = 'home' | 'orders' | 'issues' | 'requests' | 'shops' | 'payments';
+type Tab = 'home' | 'orders' | 'issues' | 'requests' | 'shops' | 'payments' | 'pick';
 
 export default function Inbox() {
   const s = useStore();
-  const [tab, setTab] = useState<Tab>('home');
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: Tab }>();
+  const [tab, setTab] = useState<Tab>(tabParam ?? 'home');
   const chatBadge = useChatBadge();
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
@@ -34,6 +35,7 @@ export default function Inbox() {
   const isManager = me.role === 'manager' || seesAll;
   // Ունի՞ ֆիրման ուրիշ աշխատողներ / վարորդներ, որոնց կարելի է փոխանցել
   const hasTeam = s.employees.some((e) => e.firmId === me.firmId && e.id !== me.id && (e.role === 'staff' || e.role === 'driver'));
+  if (seesAll && tab === 'home') return <Redirect href="/admin" />;
   const roleLabel = seesAll ? 'ղեկավար' : isManager ? 'մենեջեր' : me.department ?? 'աշխատող';
 
   // Մենեջեր՝ իր խանութների նոր պատվերները; ներքին աշխատող՝ իրեն փոխանցվածները
@@ -85,20 +87,15 @@ export default function Inbox() {
     { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats'), badge: chatBadge },
     { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/account') },
   ];
-  const tabTitle: Record<Tab, string> = { home: '', orders: '🧾 Պատվերներ', issues: '⚠️ Խնդիրներ', requests: '🤝 Հայտեր', shops: '🏪 Իմ խանութները', payments: '💳 Վճարումներ' };
+  const tabTitle: Record<Tab, string> = { home: '', orders: '🧾 Պատվերներ', issues: '⚠️ Խնդիրներ', requests: '🤝 Հայտեր', shops: '🏪 Իմ խանութները', payments: '💳 Վճարումներ', pick: '➕ Ո՞ր խանութի համար' };
 
   return (
     <Screen>
       {tab === 'home' ? (
-        <DHeader sub={`${firm.name} · ${roleLabel}`} name={me.name}
-          right={seesAll ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Ղեկավարի էջ" onPress={() => router.replace('/admin')} hitSlop={8}>
-              <Text style={{ fontSize: 20 }}>⚙️</Text>
-            </Pressable>
-          ) : undefined} />
+        <DHeader sub={`${firm.name} · ${roleLabel}`} name={me.name} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => setTab('home')} hitSlop={12}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => (seesAll ? router.replace('/admin') : setTab('home'))} hitSlop={12}>
             <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
           </Pressable>
           <Title>{tabTitle[tab]}</Title>
@@ -157,7 +154,6 @@ export default function Inbox() {
               ] : [
                 { icon: '🧾', title: 'Պատվերներ', sub: waiting.length ? `${waiting.length} պատրաստելու` : 'նոր չկա', badge: waiting.length || undefined, tint: tint.bordo, onPress: () => setTab('orders') },
                 ...(s.perms.includes('payments_view') ? [{ icon: '💳', title: 'Վճարումներ', sub: pendingPayments.length ? `${pendingPayments.length} սպասում է` : 'հաստատված են', warn: pendingPayments.length > 0, tint: tint.orange, onPress: () => setTab('payments') }] : []),
-                { icon: '📦', title: 'Պահեստ', sub: 'մուտք · դուրս գրում · գույքագրում', tint: tint.blue, onPress: () => router.push('/firm/stock') },
                 { icon: '⚠️', title: 'Խնդիրներ', sub: openIssues.length ? `${openIssues.length} չլուծված` : 'խնդիր չկա', warn: openIssues.length > 0, tint: tint.orange, onPress: () => setTab('issues') },
               ]}
             />
@@ -171,6 +167,15 @@ export default function Inbox() {
             ) : null}
           </>
         ) : null}
+
+        {tab === 'pick'
+          ? myLinks.length === 0
+            ? <Text style={styles.muted}>Դեռ խանութ չունեք</Text>
+            : myLinks.map((l) => {
+                const shop = s.shops.find((x) => x.id === l.shopId);
+                return <RowCard key={l.shopId} title={shop?.name ?? ''} sub={placeLine(shop?.district, shop?.address, ' · ')} onPress={() => router.push(`/manager/new-order/${l.shopId}`)} />;
+              })
+          : null}
 
         {tab === 'issues' ? (issues.length ? issues.map((i) => <IssueCard key={i.id} issue={i} />) : <Text style={styles.muted}>Խնդիր չկա</Text>) : null}
 
@@ -284,8 +289,8 @@ export default function Inbox() {
           )
         ) : null}
       </ScrollView>
-      <FloatNav items={nav} active={tab === 'home' || tab === 'orders' || tab === 'shops' ? tab : ''}
-        center={isManager ? { icon: '➕', label: 'Պատվեր խանութի համար', onPress: () => setTab('shops') } : { icon: '📦', label: 'Պահեստ', onPress: () => router.push('/firm/stock') }} />
+      {seesAll ? null : <FloatNav items={nav} active={tab === 'home' || tab === 'orders' || tab === 'shops' ? tab : ''}
+        center={isManager ? { icon: '➕', label: 'Պատվեր խանութի համար', onPress: () => setTab('pick') } : { icon: '📦', label: 'Պահեստ', onPress: () => router.push('/firm/stock') }} />}
     </Screen>
   );
 }

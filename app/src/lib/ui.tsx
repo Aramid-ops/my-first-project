@@ -182,9 +182,9 @@ export function Field({
   const phoneBad = phone && touched && value.replace(/\D/g, '').length > 3 && !isValidPhone(value);
   const auto = autoComplete ?? (keyboardType === 'email-address' ? 'email' : secure ? 'password' : keyboardType === 'phone-pad' ? 'tel' : 'off');
   return (
-    <View style={{ gap: 4 }}>
+    <View style={{ gap: 4, minWidth: 0 }}>
       <Text style={styles.muted}>{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, backgroundColor: colors.card }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, backgroundColor: colors.card }}>
         <TextInput
           accessibilityLabel={label}
           value={value}
@@ -200,7 +200,7 @@ export function Field({
           importantForAutofill={auto === 'off' ? 'no' : 'auto'}
           autoCapitalize={keyboardType === 'email-address' || secure ? 'none' : 'sentences'}
           autoCorrect={false}
-          style={{ flex: 1, minHeight: 48, paddingHorizontal: 14, fontSize: 16, color: colors.text }}
+          style={{ flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 14, fontSize: 16, color: colors.text }}
         />
         {secure ? (
           <Pressable

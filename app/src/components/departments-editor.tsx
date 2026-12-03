@@ -94,7 +94,7 @@ export function DepartmentsEditor({ firmId }: { firmId: string }) {
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <Field label="➕ Նոր բաժին" value={add} onChangeText={setAdd} placeholder="Օր.՝ Հաշվապահություն" autoComplete="off" />
         </View>
         <Button
