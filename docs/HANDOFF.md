@@ -5,7 +5,7 @@
 
 ## 0. Վերջին փոփոխությունը
 - **Փուլ 3** (SPEC §45) և **Փուլ 4** (SPEC §46, «🏢 Իմ բիզնեսը»՝ խանութներ, պահեստ, հաշվետար, գույքագրում) արված են։ Կոդը՝ `main`-ում։
-- ⚠️ **Մաքրել թեստային տվյալները** (Supabase connector-ի ժամկետն անցավ Փուլ 4-ի վերջում). նոր զրույցում առաջինը գործարկել `app/tests/e2e/cleanup.sql` (t-shop, t-acc, «Թեստ խանութ», «Թեստ պահեստ»)։
+- Թեստային տվյալները մաքրված են։
 
 ## 1. Աշխատանքի կանոններ (օգտատիրոջ)
 - Պատասխանները՝ **հայերեն**, կարճ ու պարզ։
@@ -45,7 +45,7 @@
 Բանկային հաշիվ (ակտիվացում, 100 ֏), Firebase (push և SMS մուտք), matakarar.com դոմեն, Apple/Google հաշիվներ, ադմինի թույլ գաղտնաբառը փոխել մինչ գործարկում։ Expo և Supabase connector-ները claude.ai-ում պահանջում են մուտք (authorize)։
 
 ## 7. Տեխնիկական նշումներ
-- **Բազա**՝ Management API `POST https://api.supabase.com/v1/projects/wtramatlfdxbxakaoyyq/database/query` `{"query": "..."}` (proxy-ն ինքն է տալիս token-ը; `Authorization: Bearer x`)։ Միգրացիա՝ ֆայլի ամբողջ պարունակությամբ։
+- **Բազա**՝ եթե Management API-ն տալիս է «Invalid access token», օգտագործել `mcp__Supabase__execute_sql` գործիքը (project_id `wtramatlfdxbxakaoyyq`)։ Կամ՝ Management API `POST https://api.supabase.com/v1/projects/wtramatlfdxbxakaoyyq/database/query` `{"query": "..."}` (proxy-ն ինքն է տալիս token-ը; `Authorization: Bearer x`)։ Միգրացիա՝ ֆայլի ամբողջ պարունակությամբ։
 - **Թեստային հաշիվներ**՝ SQL-ով `auth.users` (crypt('Test-12345x', gen_salt('bf')), email_confirmed_at) + `auth.identities`; `raw_user_meta_data`՝ ինչպես գրանցման ձևը (`kind`: shop/manager/firm/driver/accountant/employee)։ Պատվերներ՝ `place_order` (set_config role/jwt.claim.sub)։ Մաքրում՝ `app/tests/e2e/cleanup.sql` + «Թեստ …» ապրանքները։
 - **Տեղական բազայի թեստեր**՝ `service postgresql start && bash supabase/tests/run-local.sh`։
 - **Կայք**՝ `cd app && npx expo export -p web` → gh-pages ճյուղ (index.html → 404.html, .nojekyll, պահել `products-template.xlsx`)։ github.io-ն այս միջավայրից բաց չէ. ստուգել տեղական սերվերով `/my-first-project/` ճանապարհով։

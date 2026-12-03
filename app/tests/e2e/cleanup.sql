@@ -1,7 +1,7 @@
 -- Մաքրում է ՄԻԱՅՆ t-*@demo.matakarar.com հաշիվների և «Թեստ …» տվյալները
 create temp table tu as select id from auth.users where email like 't-%@demo.matakarar.com';
 create temp table ts as select shop_id id from shop_members where user_id in (select id from tu)
-  union select id from shops where name like 'Թեստ խանութ%';
+  union select id from shops where name like 'Թեստ խանութ%' or name = 'Թեստ պահեստ';
 create temp table tf as select firm_id id from employees where user_id in (select id from tu) and role = 'admin'
   and firm_id not in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003');
 create temp table te as select id from employees where firm_id in (select id from tf) or user_id in (select id from tu);
