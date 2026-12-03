@@ -69,7 +69,7 @@ export default function ResetPassword() {
           ) : null}
           {state === 'done' ? (
             <>
-              <Text style={[styles.body, { color: colors.primary }]}>✓ Գաղտնաբառը փոխված է</Text>
+              <Text style={[styles.body, { color: colors.primaryText }]}>✓ Գաղտնաբառը փոխված է</Text>
               <Button label="Շարունակել →" onPress={() => router.replace('/')} />
             </>
           ) : null}

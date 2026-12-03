@@ -70,7 +70,7 @@ export default function Business() {
         <Title sub="Խանութներ, պահեստ, հաշվետար">🏢 Իմ բիզնեսը</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
-        {msg ? <Text style={{ color: msg.ok ? colors.primary : colors.warnText }}>{msg.text}</Text> : null}
+        {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
 
         {incoming.map((r) => (
           <Card key={r.id} style={{ gap: 10, borderColor: colors.dark }}>
@@ -107,7 +107,7 @@ export default function Business() {
                     <Button kind="outline" label={p.warehouse ? '📦 Պահեստ' : '📒 Մուտքեր, թափոն'} onPress={() => router.push(`/place/${p.id}`)} style={{ flex: 1 }} />
                     {/* պահեստի համար պատվերը՝ «Մատակարարներ» էջից («Ում համար»), SPEC §49 */}
                     {p.member && p.id !== shopId && !p.warehouse ? <Button label="Բացել →" onPress={() => open(p.id)} style={{ flex: 1 }} /> : null}
-                    {p.id === shopId ? <Text style={[styles.muted, { alignSelf: 'center', color: colors.primary }]}>✓ Հիմա բաց է</Text> : null}
+                    {p.id === shopId ? <Text style={[styles.muted, { alignSelf: 'center', color: colors.primaryText }]}>✓ Հիմա բաց է</Text> : null}
                   </View>
                 </Card>
               ))}

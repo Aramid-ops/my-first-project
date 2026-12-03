@@ -54,7 +54,7 @@ export function AdminSettings() {
   const num = (v: string) => Number(v.replace(/[^\d-]/g, '')) || 0;
   return (
     <View style={{ gap: 12 }}>
-      {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primary : colors.warnText }}>{msg}</Text> : null}
+      {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
       <Card style={{ gap: 8 }}>
         <Text style={styles.strong}>Միավորներ</Text>
         {Object.keys(pointLabel).map((k) => (
@@ -150,7 +150,7 @@ export function AdminPeople() {
         <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Էլ. փոստ՝ վերականգնման համար" placeholder="Էլ. փոստ՝ գաղտնաբառը վերականգնելու" autoCapitalize="none" keyboardType="email-address" value={mail} onChangeText={setMail} style={[inputStyle(), { flex: 1 }]} />
         <Button kind="outline" label="🔑 Ուղարկել հղում" disabled={!mail.includes('@')} onPress={sendReset} />
       </View>
-      {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primary : colors.warnText }}>{msg}</Text> : null}
+      {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
       {f ? (
         <Card style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
