@@ -1,4 +1,5 @@
 // Վարորդ. միայն ուր գնալ և ինչ տանել (docs/SPEC.md §7.4)։ Աշխատում է առանց ինտերնետի։
+import { PickupsCard } from '@/components/pickups';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
@@ -125,6 +126,7 @@ export default function DriverStops() {
     <Screen>
       <DHeader sub={`${firms.find((f) => f.id === me.firmId)?.name ?? ''} · վարորդ`} name={me.name}
         right={<PlatformLink />} />
+      <PickupsCard />
       <Ring
         segments={[{ value: done.length, color: colors.primary }, { value: open.length, color: colors.borderStrong }]}
         center={`${done.length}/${done.length + open.length}`}

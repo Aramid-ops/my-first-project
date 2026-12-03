@@ -94,6 +94,8 @@ export interface ShopFirmLink {
   creditLimit?: number;
   /** Վճարման ժամկետ՝ առաքումից քանի օր հետո (դատարկ՝ չկա) */
   paymentDays?: number;
+  /** Խնդիր նշելու ժամկետ՝ առաքումից (օր, լռելյայն 10) */
+  returnDays?: number;
   /** ⛔ Սև ցուցակ. խանութը չի կարող պատվիրել (պատճառը՝ link_block_notes, տեսնում է միայն ֆիրման) */
   blocked?: boolean;
   /** Ով է սկսել կապը. խանութը (հայտ) կամ ֆիրման («🤝 Առաջարկել համագործակցություն») */
@@ -172,7 +174,16 @@ export interface Issue {
   /** «✓ Լուծված է» (մատակարարը) */
   resolvedAt?: string;
   resolvedBy?: string;
+  /** Փուլ 5 (SPEC §47). open → return → picked | rejected | replace_next → replaced | replaced | resolved */
+  status: IssueStatus;
+  rejectReason?: string;
+  driverId?: string;
+  /** Պարտքից հանված գումարը (վարորդը վերցրեց) */
+  amount?: number;
+  replaceOrderId?: string;
 }
+
+export type IssueStatus = 'open' | 'return' | 'rejected' | 'picked' | 'replace_next' | 'replaced' | 'resolved';
 
 export interface Debt {
   shopId: string;
@@ -260,6 +271,8 @@ export interface OrderItem {
   actualQty?: number;
   /** Գինը պատվերի պահին */
   price?: number;
+  /** 🔄 Փոխարինում (0 ֏)՝ այս խնդրի համար (SPEC §47) */
+  replacementOf?: string;
 }
 
 /** Տողի իրական քանակը և գինը (կշռված → ուղարկված → պատվիրված) */

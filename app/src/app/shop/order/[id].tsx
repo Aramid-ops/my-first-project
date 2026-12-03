@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ItemChange } from '@/components/order-edit';
 import { RateCard } from '@/components/score';
+import { issueStatusText } from '@/components/home-kit';
 import { pickAndUpload } from '@/lib/media';
 import { formatAmd, formatQty, formatTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -15,7 +16,7 @@ import { Button, Chips, Pill, Screen, styles, Title } from '@/lib/ui';
 
 export default function ShopOrder() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, orders, firms, products, issues, reportIssue, repeatOrder, reload } = useStore();
+  const { session, orders, firms, products, issues, links, reportIssue, repeatOrder, reload } = useStore();
   const [openItem, setOpenItem] = useState<string | null>(null);
   const [kind, setKind] = useState<IssueKind>('broken');
   const [qty, setQty] = useState('');
@@ -27,6 +28,10 @@ export default function ShopOrder() {
   if (!o) return <Redirect href="/shop/orders" />;
   const firm = firms.find((f) => f.id === o.firmId);
   const myIssues = issues.filter((x) => x.orderId === o.id);
+  // «⚠️ Խնդիր»՝ առաքումից N օր (մատակարարի պայման, լռելյայն 10) — SPEC §47
+  const returnDays = links.find((l) => l.shopId === o.shopId && l.firmId === o.firmId)?.returnDays ?? 10;
+  const issueUntil = new Date(`${o.deliveryDate}T23:59:59`).getTime() + returnDays * 86400000;
+  const canIssue = o.status === 'delivered' && Date.now() <= issueUntil;
   const total = o.items.reduce((sum, i) => sum + lineQty(i) * linePrice(i), 0);
   const answer = async (itemId: string, accept: boolean) => {
     const { error } = await supabase.rpc('answer_substitute', { p_item: itemId, p_accept: accept });
@@ -67,8 +72,9 @@ export default function ShopOrder() {
                       {p ? formatQty(p, lineQty(it)) : lineQty(it)} · {formatAmd(linePrice(it))}
                     </Text>
                     <ItemChange item={it} unit={p?.unit} />
+                    {it.replacementOf ? <Text style={{ color: colors.infoText, fontSize: 13, fontWeight: '600' }}>🔄 Փոխարինում · 0 ֏ (նախորդ խնդրի համար)</Text> : null}
                   </View>
-                  {o.status === 'delivered' ? (
+                  {canIssue && !it.replacementOf ? (
                     <Pressable
                       accessibilityRole="button"
                       onPress={() => { setOpenItem(isOpen ? null : it.productId); setMsg(null); }}
@@ -90,7 +96,7 @@ export default function ShopOrder() {
                   </View>
                 ) : null}
                 {reported.map((r) => (
-                  <Pill key={r.id} tone="warn" text={`${issueLabel[r.kind]}${r.qty ? ` · ${r.qty}` : ''} · ուղարկված է`} />
+                  <Pill key={r.id} tone={r.status === 'rejected' || r.status === 'open' ? 'warn' : 'ok'} text={`${issueLabel[r.kind]}${r.qty ? ` · ${r.qty}` : ''} · ${issueStatusText(r)}`} />
                 ))}
                 {isOpen ? (
                   <View style={{ gap: 8, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 12 }}>
@@ -126,6 +132,9 @@ export default function ShopOrder() {
         </View>
 
         <Text style={[styles.strong, { textAlign: 'right' }]}>Ընդամենը՝ {formatAmd(total)}</Text>
+        {o.status === 'delivered' ? (
+          <Text style={styles.muted}>{canIssue ? `⚠️ Խնդիր (վերադարձ, փոխարինում) կարող եք նշել մինչև ${new Date(issueUntil).toLocaleDateString('hy-AM')}` : `Խնդիր նշելու ժամկետն (${returnDays} օր) անցել է`}</Text>
+        ) : null}
         {o.status === 'delivered' ? <RateCard orderId={o.id} /> : null}
         {msg && !openItem ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
         <Button

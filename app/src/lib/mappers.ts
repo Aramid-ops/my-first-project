@@ -90,6 +90,7 @@ export const mapLink = (r: any): ShopFirmLink => ({
   discountPct: Number(r.discount_pct ?? 0),
   creditLimit: num(r.credit_limit),
   paymentDays: num(r.payment_days),
+  returnDays: num(r.return_days),
   blocked: !!r.blocked,
   initiatedBy: r.initiated_by ?? 'shop',
 });
@@ -145,6 +146,7 @@ export const mapOrder = (r: any): Order => ({
   items: (r.order_items ?? []).map((i: any) => ({
       id: i.id, productId: i.product_id, qty: Number(i.qty), actualQty: num(i.actual_qty), price: num(i.price),
       sentQty: num(i.sent_qty), finalPrice: num(i.final_price), subProductId: i.sub_product_id ?? undefined, subQty: num(i.sub_qty), subStatus: i.sub_status ?? undefined,
+      replacementOf: i.replacement_of ?? undefined,
     })),
   events: (r.order_events ?? [])
     .map((e: any) => ({ at: e.at, byName: e.actor_name, text: e.text, lat: e.lat ?? undefined, lng: e.lng ?? undefined }))
@@ -162,6 +164,11 @@ export const mapIssue = (r: any): Issue => ({
   createdAt: r.created_at,
   resolvedAt: r.resolved_at ?? undefined,
   resolvedBy: r.resolved_by ?? undefined,
+  status: r.status ?? (r.resolved_at ? 'resolved' : 'open'),
+  rejectReason: r.reject_reason ?? undefined,
+  driverId: r.driver_id ?? undefined,
+  amount: num(r.amount),
+  replaceOrderId: r.replace_order_id ?? undefined,
 });
 
 export const mapDebt = (r: any): Debt => ({

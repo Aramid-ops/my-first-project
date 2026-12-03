@@ -28,6 +28,7 @@ export default function FirmShopCard() {
   const [discount, setDiscount] = useState<string | null>(null);
   const [limit, setLimit] = useState<string | null>(null);
   const [days, setDays] = useState<string | null>(null);
+  const [rdays, setRdays] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   if (!me) return <Redirect href="/" />;
@@ -48,8 +49,9 @@ export default function FirmShopCard() {
   const d = discount ?? String(link.discountPct ?? 0);
   const lim = limit ?? (link.creditLimit != null ? String(link.creditLimit) : '');
   const pd = days ?? (link.paymentDays != null ? String(link.paymentDays) : '');
-  const changed = d !== String(link.discountPct ?? 0) || lim !== (link.creditLimit != null ? String(link.creditLimit) : '') || pd !== (link.paymentDays != null ? String(link.paymentDays) : '');
-  const summary = `Զեղչ ${link.discountPct ?? 0}% · սահմանաչափ ${link.creditLimit != null ? formatAmd(link.creditLimit) : 'չկա'} · վճարում՝ ${link.paymentDays != null ? `առաքումից ${link.paymentDays} օրում` : 'ժամկետ չկա'}`;
+  const rd = rdays ?? String(link.returnDays ?? 10);
+  const changed = rd !== String(link.returnDays ?? 10) || d !== String(link.discountPct ?? 0) || lim !== (link.creditLimit != null ? String(link.creditLimit) : '') || pd !== (link.paymentDays != null ? String(link.paymentDays) : '');
+  const summary = `Զեղչ ${link.discountPct ?? 0}% · սահմանաչափ ${link.creditLimit != null ? formatAmd(link.creditLimit) : 'չկա'} · վճարում՝ ${link.paymentDays != null ? `առաքումից ${link.paymentDays} օրում` : 'ժամկետ չկա'} · խնդիր/վերադարձ՝ ${link.returnDays ?? 10} օրում`;
   const curLine = lines.find((x) => x.id === link.lineId);
 
   return (
@@ -100,14 +102,16 @@ export default function FirmShopCard() {
             </View>
           </View>
           <Field label="Վճարման ժամկետ՝ առաքումից քանի օր հետո" value={pd} onChangeText={(v) => setDays(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="Չկա (օր.՝ 7)" />
+          <Field label="Խնդիր / վերադարձ՝ առաքումից քանի օրում" value={rd} onChangeText={(v) => setRdays(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" placeholder="10" />
           {/* «Պահել»՝ միայն երբ ինչ-որ բան փոխվել է; այլապես՝ ամփոփում */}
           {changed ? (
           <Button
             label="Պահել պայմանները"
-            disabled={Number(d) > 100 || Number(pd) > 180}
+            disabled={Number(d) > 100 || Number(pd) > 180 || Number(rd) > 60}
             onPress={async () => {
-              await run(setLinkTerms(id, me.firmId, Number(d) || 0, lim ? Number(lim) : null, pd ? Number(pd) : null));
+              await run(setLinkTerms(id, me.firmId, Number(d) || 0, lim ? Number(lim) : null, pd ? Number(pd) : null, rd === '' ? null : Number(rd)));
               setDiscount(null);
+              setRdays(null);
               setLimit(null);
               setDays(null);
             }}

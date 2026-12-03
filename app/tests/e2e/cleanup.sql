@@ -20,6 +20,7 @@ delete from business_staff where user_id in (select id from tu);
 delete from freelancers where user_id in (select id from tu);
 update employees set default_forward_to = null where default_forward_to in (select id from te);
 delete from employees where id in (select id from te);
+delete from products where firm_id in (select id from tf);
 delete from firms where id in (select id from tf);
 delete from employees where invite_code is not null and name like 'Թեստ%';
 delete from auth.users where id in (select id from tu);

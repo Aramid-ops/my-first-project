@@ -584,7 +584,8 @@ select set_config('request.jwt.claim.sub', '', false);
 
 -- 40. Խնդիր → «Լուծված է» (միայն ֆիրմայի աշխատող)
 reset role;
-insert into order_issues (order_id, kind, qty) select id, 'broken', 2 from orders where firm_id = '10000000-0000-0000-0000-000000000001' limit 1;
+update orders set status = 'delivered', delivery_date = current_date where id = (select id from orders where firm_id = '10000000-0000-0000-0000-000000000001' order by created_at limit 1);
+insert into order_issues (order_id, kind, qty) select id, 'broken', 2 from orders where firm_id = '10000000-0000-0000-0000-000000000001' order by created_at limit 1;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- Կետ (խանութ)
 do $$ begin
@@ -833,6 +834,59 @@ do $$ begin
   assert (select count(*) from place_moves where place_id = '30000000-0000-0000-0000-000000000001') = 0, 'պահեստապետը խանութը չի տեսնում';
   assert (select count(*) from place_moves) > 0, 'պահեստապետը տեսնում է պահեստը';
   assert jsonb_array_length(my_businesses()) = 1, 'տեսնում է բիզնեսը';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
+-- §47. Փուլ 5. խնդիր → վերադարձ (վարորդը վերցնում է → պարտքը նվազում է), փոխարինում հաջորդ պատվերին, մերժում, ժամկետ
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select place_order('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','2030-03-01',
+  '[{"product_id":"40000000-0000-0000-0000-000000000002","qty":12}]') as o47 \gset
+reset role;
+update orders set status = 'delivered', delivery_date = current_date, manager_id = '20000000-0000-0000-0000-000000000001', driver_id = '20000000-0000-0000-0000-000000000004' where id = :'o47';
+create temp table d0 as select debt from debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
+grant select on d0 to authenticated;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+-- խանութը չի կարող ինքը «վերցված» նշել
+insert into order_issues (order_id, product_id, kind, qty, status, amount) values (:'o47', '40000000-0000-0000-0000-000000000002', 'broken', 3, 'picked', 99999);
+insert into order_issues (order_id, product_id, kind, qty, note) values (:'o47', '40000000-0000-0000-0000-000000000002', 'expired', 2, 'փոխարինել');
+do $$ begin assert (select count(*) from order_issues where status = 'open' and amount is null and order_id = (select id from orders where delivery_date = current_date and invoice_number is null order by created_at desc limit 1)) >= 1, 'կարգավիճակը՝ open'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  begin perform decide_issue((select id from order_issues where qty = 3 and status = 'open'), 'reject'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- մերժում առանց պատճառի
+end $$;
+select decide_issue((select id from order_issues where qty = 3 and status = 'open'), 'return');
+select decide_issue((select id from order_issues where qty = 2 and kind = 'expired' and status = 'open'), 'replace_next');
+-- վարորդը տեսնում է և վերցնում
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');
+do $$ begin assert (select count(*) from my_pickups()) = 1, 'վարորդը տեսնում է վերցնելու բանը'; end $$;
+select pick_return((select issue_id from my_pickups() limit 1));
+reset role;
+do $$ begin
+  assert (select amount from order_issues where status = 'picked') = 1620, 'գումարը՝ 3 × 540';
+  assert (select debt from debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001') = (select debt from d0) - 1620, 'պարտքը նվազեց';
+end $$;
+-- հաջորդ պատվերում՝ 🔄 0 ֏
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select place_order('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','2030-03-08',
+  '[{"product_id":"40000000-0000-0000-0000-000000000002","qty":12}]') as o48 \gset
+do $$ begin
+  assert (select count(*) from order_items where replacement_of is not null and price = 0 and qty = 2) = 1, 'փոխարինման տող 0 ֏';
+  assert (select status from order_issues where kind = 'expired' and qty = 2) = 'replaced', 'խնդիրը՝ փոխարինված';
+end $$;
+-- ժամկետն անցած պատվերի վրա խնդիր՝ ոչ
+reset role;
+update orders set delivery_date = current_date - 11 where id = :'o47';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  begin insert into order_issues (order_id, product_id, kind, qty) values ((select id from orders where delivery_date = current_date - 11 limit 1), '40000000-0000-0000-0000-000000000002', 'broken', 1);
+    raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
