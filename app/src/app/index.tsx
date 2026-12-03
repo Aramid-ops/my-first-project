@@ -54,11 +54,11 @@ export default function SignIn() {
       <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
         <View style={{ gap: 6, marginBottom: 8 }}>
           <Image
-            // ամբողջական լոգոն (բորդո ֆոնով). «››»-ի սպիտակ մասը բաց ֆոնի վրա չէր երևա (SPEC §48)
-            source={require('../../assets/images/icon.png')}
-            contentFit="cover"
+            // բորդո ֆոնի վրա՝ միայն «››» (առանց բորդո քառակուսու, SPEC §51)
+            source={require('../../assets/images/splash-icon.png')}
+            contentFit="contain"
             accessibilityLabel="Մատակարար"
-            style={{ width: 96, height: 96, borderRadius: 22, alignSelf: 'center', marginBottom: 12 }}
+            style={{ width: 96, height: 96, alignSelf: 'center', marginBottom: 12 }}
           />
           <Text style={{ textAlign: 'center', color: colors.onDarkMuted, fontSize: 15 }}>Մուտք գործեք ձեր հաշվով</Text>
         </View>
