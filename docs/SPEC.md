@@ -955,3 +955,9 @@ B2B հարթակ (մարքեթփլեյս + աշխատանքային գործիք
 - Ժամկետանց պարտքն ու պարտքերը (`debts`, `overdue_debts`) հաշվում են վերցված վերադարձները։
 - Չարված (հետո). մատակարարի պահեստում վերադարձի առանձին «✓ Ընդունել» (հիմա՝ ավտոմատ մուտք վերցնելիս), Excel-ում «Տեսակ» սյուն պատվերների համար։
 - Թեստեր՝ `security.sql` §47, `app/tests/e2e/phase5.js` (մուգ և բաց), `/code-review` (դիտողություն չկա)։
+
+## 48. Դիզայն համակարգ՝ «Դ» ոճը արտեֆակտում (2026-12-03, արված)
+Կոդից (`app/src/lib/theme.ts`, `lib/ui.tsx`, `components/d-home.tsx`, `home-kit.tsx`) հանված է դիզայն համակարգ՝ առանձին **Design System արտեֆակտ** «Մատակարար — Դ ոճ»՝ https://claude.ai/artifact/AExehzLDErf5iNB5XtpBwt (մասնավոր)։ Կոդը չի փոխվել։
+- **Token-ներ**՝ 30 գույն × 2 թեմա (բաց/մուգ, անունները՝ `theme.ts`-ի բանալիներից, օր.՝ `dark` = բորդո, `primary` = կանաչ, `accent` = նարնջագույն + `gold`, `yellow`, `blue`, `focus-blue`, `purple`, `danger`, `on-color`), 16 տառաոճ (10–28px, 400–800), տարածություն 2–40px, անկյուններ `radius-sm` 10 / `md` 14 / `lg` 18 / `tile` 20 / `xl` 24 / `pill`, չափեր (`touch-min` 44, `button-height` 52), մեկ ստվեր (`shadow-float`)։
+- **Բաղադրիչներ** (ստատիկ HTML վերարտադրություն)՝ Button, Pill, Chips, Card, Section, DHeader, Ring, FocusCard, Tiles, BigTile, QuickTile, Today, FloatNav։
+- **Գտնված թերություններ (կոդում շտկելու առաջարկ, դեռ չարված)**. (1) `ORANGE`-ը (`#F59E0B`) որպես տեքստ բաց ֆոնի վրա՝ 2:1 (Ring լեգենդ, Tiles warn) → օգտագործել `warnText`; (2) սպիտակը կանաչ կոճակի վրա՝ 4.3:1, `primary` տեքստը ֆոնի վրա՝ ~3.9:1; (3) ձեռքով գրված գույներ token-ներից դուրս (`d-home.tsx` GOLD/YELLOW/BLUE, `#0E5A70`, `#8B5CF6`, `#D9534F`, `mappers.ts`, `market.tsx`) → տեղափոխել `theme.ts`; (4) լոգո չկա (`icon.png`-ը Expo-ի լռելյայն նշանն է)։
