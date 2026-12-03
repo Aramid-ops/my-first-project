@@ -73,6 +73,7 @@ export interface Shop {
   legalName?: string;
   email?: string;
   contactPerson?: string;
+  logoUrl?: string;
   /** Երևա՞լ «Բոլոր խանութները» ցուցակում (մատակարարներին) */
   listed?: boolean;
 }

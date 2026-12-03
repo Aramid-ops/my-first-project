@@ -10,6 +10,7 @@ import { VerificationBanner } from '@/components/verification-banner';
 import { InviteButton } from '@/components/invite-button';
 import { WorkLink } from '@/components/work-link';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
+import { ScoreCardView } from '@/components/score';
 import { useStore } from '@/lib/store';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { colors } from '@/lib/theme';
@@ -62,6 +63,7 @@ export default function Me() {
       <Title sub={d.verificationStatus === 'approved' ? 'Վարորդ · ✅ նույնականացված' : 'Վարորդ'}>{d.name}</Title>
       <VerificationBanner />
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
+        <ScoreCardView kind="user" />
         <Card style={{ gap: 10 }}>
           {rows.map(([k, v]) =>
             v ? (

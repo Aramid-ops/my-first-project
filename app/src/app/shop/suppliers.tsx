@@ -3,6 +3,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { BadgeLine } from '@/components/score';
 import { startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
 import { radius } from '@/lib/theme';
@@ -77,6 +78,7 @@ export default function AllSuppliers() {
               style={({ pressed }) => [styles.card, { width: '47%', flexGrow: 1, gap: 8, opacity: pressed ? 0.8 : 1 }]}>
               <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={56} />
               <Text style={styles.strong} numberOfLines={2}>{f.name}</Text>
+              <BadgeLine kind="firm" id={f.id} />
               <Text style={styles.muted} numberOfLines={2}>{f.category || ' '}</Text>
               {q.trim() && byProduct[f.id] ? <Text style={{ fontSize: 13, color: colors.text }}>🔎 {byProduct[f.id]} ապրանք՝ «{q.trim()}»</Text> : null}
               <Text style={{ fontSize: 13, fontWeight: '600', color: st === 'active' ? colors.primary : colors.infoText }}>

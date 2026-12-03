@@ -4,7 +4,9 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { BadgeLine, HeartMark } from '@/components/score';
 import { formatAmd } from '@/lib/rules';
+import { useHealthy } from '@/lib/scores';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -16,6 +18,7 @@ export default function FirmProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, firms, links, requestJoin } = useStore();
   const [items, setItems] = useState<Item[] | null>(null);
+  const healthy = useHealthy();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => {
@@ -46,6 +49,7 @@ export default function FirmProfile() {
         <View style={{ flex: 1 }}>
           <Text style={[styles.strong, { fontSize: 19 }]}>{f.name}</Text>
           {f.category ? <Text style={styles.muted}>{f.category}</Text> : null}
+          <BadgeLine kind="firm" id={f.id} />
         </View>
       </View>
 
@@ -93,7 +97,7 @@ export default function FirmProfile() {
               {p.image_url ? (
                 <Image source={{ uri: p.image_url }} style={{ width: '100%', height: 90, borderRadius: radius.sm }} contentFit="cover" accessibilityLabel={p.name} />
               ) : null}
-              <Text style={styles.body} numberOfLines={3}>{p.name}</Text>
+              <Text style={styles.body} numberOfLines={3}>{p.name}{healthy.has(p.id) ? <> <HeartMark size={13} /></> : null}</Text>
               <Text style={{ fontWeight: '700', color: colors.text }}>{formatAmd(Number(p.price))} / {p.unit}</Text>
               <Text style={styles.muted}>
                 {p.pack_note ?? ''}

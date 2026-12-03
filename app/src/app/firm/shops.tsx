@@ -1,4 +1,5 @@
 // Բոլոր խանութները (ռեստորաններ, սրճարաններ...)՝ մատակարարի համար. գտնել, զանգել, առաջարկել
+import { BadgeLine } from '@/components/score';
 import { Redirect, router } from 'expo-router';
 import { placeLine } from '@/lib/rules';
 import { useEffect, useState } from 'react';
@@ -110,7 +111,10 @@ export default function AllShops() {
         {list.map((r) => (
           <View key={r.id} style={[styles.card, { gap: 4 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-              <Text style={[styles.strong, { flex: 1 }]}>{r.name}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.strong}>{r.name}</Text>
+                <BadgeLine kind="shop" id={r.id} />
+              </View>
               {r.is_client ? <Pill text="Ձեր հաճախորդն է" /> : null}
             </View>
             <Text style={styles.muted}>

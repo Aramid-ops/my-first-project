@@ -1,0 +1,89 @@
+// Փուլ 3 (SPEC §45). լևել, 👍/👎, ✓ վահան, ❤ առողջ սնունդ
+import { useEffect, useState } from 'react';
+
+import { supabase } from './supabase';
+
+export type ScoreKind = 'shop' | 'firm' | 'user';
+export type Badge = { id: string; level: number; up: number; down: number; shield: boolean; heart: boolean };
+export type ScoreCard = {
+  points: number;
+  level: number;
+  next: number | null;
+  up: number;
+  down: number;
+  shield: boolean;
+  override: boolean | null;
+  role: string;
+  items: { item: string; done: boolean }[];
+};
+
+/** Վահանի ցանկի կետերը (ինչ լրացնել և որտեղ) */
+export const shieldItemLabel: Record<string, string> = {
+  phone: '📞 Հեռախոս',
+  logo: '🖼 Նկար / լոգո',
+  gps: '📍 Հասցե քարտեզի վրա',
+  tax_id: '🧾 ՀՎՀՀ',
+  legal_name: '🏛 Իրավաբանական անուն',
+  address: '🏢 Գրասենյակի / պահեստի հասցե',
+  activated: '🏦 Բանկային ակտիվացում',
+  verified_firm: '✓ Աշխատում է ստուգված ֆիրմայում',
+  license: '🪪 Վարորդական իրավունք (ստուգված)',
+  vehicle: '🚚 Մեքենայի համարանիշ',
+};
+
+export const pct = (b: { up: number; down: number }) => (b.up + b.down ? Math.round((100 * b.up) / (b.up + b.down)) : null);
+
+// Նշանները՝ մեկ անգամ բեռնված, հարցումները՝ միավորված (ցանկի 20 տողը՝ մեկ հարցում)
+const cache = new Map<string, Badge>();
+const queue: Record<ScoreKind, Set<string>> = { shop: new Set(), firm: new Set(), user: new Set() };
+const listeners = new Set<() => void>();
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+function flush() {
+  timer = null;
+  (Object.keys(queue) as ScoreKind[]).forEach((kind) => {
+    const ids = [...queue[kind]];
+    queue[kind].clear();
+    if (!ids.length) return;
+    supabase.rpc('public_badges', { p_kind: kind, p_ids: ids }).then(({ data }) => {
+      for (const b of (data ?? []) as Badge[]) cache.set(`${kind}:${b.id}`, b);
+      listeners.forEach((l) => l());
+    });
+  });
+}
+
+export function useBadges(kind: ScoreKind, ids: string[]) {
+  const key = ids.filter(Boolean).sort().join(',');
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const l = () => bump((n) => n + 1);
+    listeners.add(l);
+    const need = key ? key.split(',').filter((id) => !cache.has(`${kind}:${id}`)) : [];
+    if (need.length) {
+      need.forEach((id) => queue[kind].add(id));
+      if (!timer) timer = setTimeout(flush, 30);
+    }
+    return () => {
+      listeners.delete(l);
+    };
+  }, [kind, key]);
+  return (id: string | undefined) => (id ? cache.get(`${kind}:${id}`) : undefined);
+}
+
+export function forgetBadges() {
+  cache.clear();
+}
+
+let healthy: Set<string> | null = null;
+/** ❤ ապրանքների id-ները */
+export function useHealthy() {
+  const [set, setSet] = useState<Set<string>>(healthy ?? new Set());
+  useEffect(() => {
+    if (healthy) return;
+    supabase.rpc('healthy_products').then(({ data }) => {
+      healthy = new Set(((data ?? []) as { product_id: string }[]).map((r) => r.product_id));
+      setSet(healthy);
+    });
+  }, []);
+  return set;
+}

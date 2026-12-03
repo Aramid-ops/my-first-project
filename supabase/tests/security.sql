@@ -674,5 +674,113 @@ do $$ begin assert (my_employee()).department = 'Հաշվապահություն'
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- §45. Փուլ 3. միավորներ, 👍/👎, վահան, ❤, բողոքներ
+reset role;
+delete from platform_admins;
+insert into platform_admins values ('00000000-0000-0000-0000-000000000007');
+delete from scores; delete from score_events;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select place_order('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','2030-02-01',
+  '[{"product_id":"40000000-0000-0000-0000-000000000002","qty":12}]') as o45 \gset
+reset role;
+update orders set manager_id = '20000000-0000-0000-0000-000000000001', driver_id = '20000000-0000-0000-0000-000000000004' where id = :'o45';
+delete from orders where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001' and status = 'delivered' and id <> :'o45';
+update orders set status = 'delivered' where id = :'o45';
+update orders set status = 'delivered' where id = :'o45';   -- կրկնակի՝ չի կրկնապատկվում
+do $$ begin
+  assert (select points from scores where kind = 'shop' and id = '30000000-0000-0000-0000-000000000001') = 1010, 'խանութ +10';
+  assert (select points from scores where kind = 'user' and id = '00000000-0000-0000-0000-000000000002') = 1040, 'մենեջեր +10 +30 (նոր խանութ)';
+  assert (select points from scores where kind = 'firm' and id = '10000000-0000-0000-0000-000000000001') = 1040, 'ֆիրման՝ մենեջերի արդյունքը';
+end $$;
+set role authenticated;
+-- սովորական օգտատերը չի տեսնում իրադարձությունները, չի փոխում կարգավորումները
+do $$ begin
+  begin assert (select count(*) from score_events) = 0, 'score_events փակ է';
+  exception when insufficient_privilege then null; end;
+end $$;
+do $$ begin
+  begin perform admin_set_setting('levels', '[1,2]'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform score_card('firm', '10000000-0000-0000-0000-000000000001'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+-- խանութը գնահատում է մենեջերին և վարորդին
+do $$ begin assert (select count(*) from order_rating_targets((select id from orders where status = 'delivered' and shop_id = '30000000-0000-0000-0000-000000000001' limit 1))) = 2, 'խանութը տեսնում է 2 թիրախ'; end $$;
+select rate(:'o45', 'user', '00000000-0000-0000-0000-000000000002', true);
+do $$ begin
+  begin perform rate((select id from orders where status = 'delivered' limit 1), 'user', '00000000-0000-0000-0000-000000000002', true); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform rate((select id from orders where status = 'delivered' limit 1), 'user', '00000000-0000-0000-0000-000000000004', false); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- 👎 առանց պատճառի
+  begin perform rate((select id from orders where status = 'delivered' limit 1), 'shop', '30000000-0000-0000-0000-000000000001', true); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- խանութն ինքն իրեն՝ ոչ
+end $$;
+select rate(:'o45', 'user', '00000000-0000-0000-0000-000000000004', false, 'Ուշացավ');
+do $$ begin assert (select card->>'points' from (select score_card('shop', '30000000-0000-0000-0000-000000000001') card) x)::int >= 1010, 'խանութն իր քարտը տեսնում է'; end $$;
+-- մենեջերը գնահատում է խանութին, ներքին աշխատողը՝ ոչ
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+select rate(:'o45', 'shop', '30000000-0000-0000-0000-000000000001', true);
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
+do $$ begin assert (select count(*) from order_rating_targets((select id from orders where status = 'delivered' limit 1))) = 0, 'ներքին աշխատողը չի գնահատում'; end $$;
+do $$ begin assert (select score_card('user', '00000000-0000-0000-0000-000000000003')) is null, 'ներքին աշխատողը միավոր չունի'; end $$;
+reset role;
+do $$ begin
+  assert (select points from scores where kind = 'user' and id = '00000000-0000-0000-0000-000000000002') = 1045, 'մենեջեր 👍 +5';
+  assert (select points from scores where kind = 'user' and id = '00000000-0000-0000-0000-000000000004') = 980, 'վարորդ 👎 −20';
+  assert (select up from scores where kind = 'firm' and id = '10000000-0000-0000-0000-000000000001') = 1, 'ֆիրմայի 👍';
+  assert (select count(*) from scores where kind = 'shop' and up = 1) = 1, 'խանութ 👍';
+end $$;
+-- ՀՎՀՀ փոխելիս՝ զրոյից
+update shops set tax_id = '12345678' where id = '30000000-0000-0000-0000-000000000001';
+update shops set tax_id = '87654321' where id = '30000000-0000-0000-0000-000000000001';
+do $$ begin assert not exists (select 1 from scores where kind = 'shop' and id = '30000000-0000-0000-0000-000000000001'), 'ՀՎՀՀ փոխելիս՝ զրոյից'; end $$;
+-- ❤. ղեկավարը ներբեռնում է թուղթը, մենեջերը՝ ոչ, ադմինը հաստատում է
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  begin perform submit_health_cert('40000000-0000-0000-0000-000000000002', 'https://x/y.jpg'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform decide_health_cert(gen_random_uuid(), true); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+select submit_health_cert('40000000-0000-0000-0000-000000000002', 'https://x/y.jpg');
+select decide_health_cert((select id from health_certs where status = 'pending' limit 1), true);
+do $$ begin
+  assert is_healthy('40000000-0000-0000-0000-000000000002'), '❤ հաստատված';
+  assert (select valid_until from health_certs where status = 'approved') = (current_date + interval '12 months')::date, 'ժամկետ՝ 1 տարի';
+  assert (select heart from public_badges('firm', array['10000000-0000-0000-0000-000000000001'::uuid])), 'ֆիրման էլ ❤';
+end $$;
+-- բողոք արտիկուլով (ցանկացած օգտատեր), տեսնում են միայն ինքը և ադմինը
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select submit_health_complaint((select sku from products where id = '40000000-0000-0000-0000-000000000002'), 'Որակը վատ է');
+do $$ begin
+  begin perform submit_health_complaint('ZZ99999', 'x'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  assert (select count(*) from health_complaints) = 1, 'իր բողոքը տեսնում է';
+  assert admin_health_queue() is null, 'ադմինի ցանկը փակ է';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
+do $$ begin assert (select count(*) from health_complaints) = 0, 'ուրիշի բողոքը չի տեսնում'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ begin assert jsonb_array_length(admin_health_queue()->'complaints') = 1, 'ադմինը տեսնում է բողոքը'; end $$;
+select revoke_health('40000000-0000-0000-0000-000000000002', 'Բողոքներ որակից');
+do $$ begin assert not is_healthy('40000000-0000-0000-0000-000000000002'), '❤ հանված'; end $$;
+-- ադմին. կոդով գտնել, միավոր փոխել, վահան տալ
+select admin_adjust_points('shop', '30000000-0000-0000-0000-000000000001', 600, 'Վերականգնում');
+select admin_set_shield('shop', '30000000-0000-0000-0000-000000000001', true);
+do $$ begin
+  assert (select level from public_badges('shop', array['30000000-0000-0000-0000-000000000001'::uuid])) = 2, 'լևել 2 (1600)';
+  assert (select shield from public_badges('shop', array['30000000-0000-0000-0000-000000000001'::uuid])), 'վահանը տրված';
+  assert admin_find((select code from shops where id = '30000000-0000-0000-0000-000000000001'))->>'kind' = 'shop', 'գտավ կոդով';
+end $$;
+select admin_set_setting('levels', '[1100,2500,4000,6000]');
+do $$ begin assert level_of(1600) = 2 and level_of(1100) = 2 and level_of(1099) = 1, 'շեմերը փոխվեցին'; end $$;
+select admin_set_setting('levels', '[1500,2500,4000,6000]');
+reset role;
+update shops set tax_id = '00000000' where id = '30000000-0000-0000-0000-000000000001';
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

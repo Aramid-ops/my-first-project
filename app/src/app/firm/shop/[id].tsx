@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { BadgeLine, RateCard } from '@/components/score';
 import { formatAmd, formatDayTime, placeLine } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
@@ -60,6 +61,9 @@ export default function FirmShopCard() {
         <Title sub={placeLine(shop.district, shop.address)}>{shop.name}</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+        <BadgeLine kind="shop" id={shop.id} />
+        {/* 👍/👎 վերջին առաքված պատվերի համար (մենեջերը՝ խանութին) */}
+        <RateCard orderId={mine.find((o) => o.status === 'delivered')?.id} />
         {shop.phone ? (
           <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${shop.phone}`)}>
             <Text style={{ color: colors.primary, fontWeight: '600' }}>📞 {shop.phone}{shop.contactPerson ? ` · ${shop.contactPerson}` : ''}</Text>

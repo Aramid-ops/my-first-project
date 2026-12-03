@@ -1,10 +1,11 @@
-// Հարթակի ադմին («Մատակարար»-ի թիմ). վարորդների նույնականացում, ֆիրմաների հայտեր, կատեգորիաներ
+// Հարթակի ադմին («Մատակարար»-ի թիմ). վարորդների նույնականացում, ֆիրմաների հայտեր, կատեգորիաներ, միավորներ/վահան/❤ (SPEC §45)
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { AdminCategories } from '@/components/admin-categories';
+import { AdminHealth, AdminPeople, AdminSettings } from '@/components/admin-scores';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -17,7 +18,8 @@ type Activation = { firm_id: string; firm_name: string; tax_id: string; code: st
 export default function Platform() {
   const { signOut } = useStore();
   const [allowed, setAllowed] = useState<boolean | null>(null);
-  const [tab, setTab] = useState<'drivers' | 'firms' | 'categories'>('drivers');
+  const [tab, setTab] = useState<'drivers' | 'firms' | 'categories' | 'heart' | 'people' | 'settings'>('drivers');
+  const [heartN, setHeartN] = useState(0);
   const [vers, setVers] = useState<Ver[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
   const [acts, setActs] = useState<Activation[]>([]);
@@ -27,7 +29,8 @@ export default function Platform() {
     const { data: me } = await supabase.from('platform_admins').select('user_id').maybeSingle();
     setAllowed(!!me);
     if (!me) return;
-    const [{ data: v }, { data: c }, { data: a }] = await Promise.all([supabase.rpc('pending_verifications'), supabase.rpc('pending_claims'), supabase.rpc('pending_firm_activations')]);
+    const [{ data: v }, { data: c }, { data: a }, { data: h }] = await Promise.all([supabase.rpc('pending_verifications'), supabase.rpc('pending_claims'), supabase.rpc('pending_firm_activations'), supabase.rpc('admin_health_queue')]);
+    if (h) setHeartN((h.certs?.length ?? 0) + (h.complaints?.length ?? 0));
     setActs((a ?? []) as Activation[]);
     const withUrls = await Promise.all(
       ((v ?? []) as Ver[]).map(async (x) => {
@@ -52,12 +55,15 @@ export default function Platform() {
           <Text style={styles.muted}>Դուրս գալ</Text>
         </Pressable>
       </View>
-      <Title>Ստուգումներ</Title>
-      <View style={{ marginBottom: 12 }}>
+      <Title>Ադմին</Title>
+      <View style={{ marginTop: 8, marginBottom: 12 }}>
         <Chips
           options={[
             { value: 'drivers', label: 'Վարորդներ', hint: `${vers.length}` },
             { value: 'firms', label: 'Ֆիրմաներ', hint: `${claims.length + acts.length}` },
+            { value: 'heart', label: '❤️ Թղթեր, բողոքներ', hint: `${heartN}` },
+            { value: 'people', label: '👤 Մարդիկ' },
+            { value: 'settings', label: '⚙️ Միավորներ' },
             { value: 'categories', label: '🏷 Կատեգորիաներ' },
           ]}
           value={tab}
@@ -66,6 +72,9 @@ export default function Platform() {
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         {tab === 'categories' ? <AdminCategories /> : null}
+        {tab === 'heart' ? <AdminHealth onCount={setHeartN} /> : null}
+        {tab === 'people' ? <AdminPeople /> : null}
+        {tab === 'settings' ? <AdminSettings /> : null}
         {tab === 'drivers' && vers.length === 0 ? <Text style={styles.muted}>Ստուգման սպասող վարորդ չկա</Text> : null}
         {tab === 'drivers'
           ? vers.map((v) => (

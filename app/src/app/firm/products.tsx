@@ -7,6 +7,7 @@ import { Linking, Platform, Pressable, ScrollView, Switch, Text, TextInput, View
 import readXlsxFile from 'read-excel-file/universal';
 
 import { CategoryPicker } from '@/components/category-picker';
+import { HealthRow, useFirmHealth } from '@/components/health-cert';
 import { pickAndUpload } from '@/lib/media';
 import { supabase } from '@/lib/supabase';
 import { buildPreview, csvRows, type ImportPreview } from '@/lib/product-import';
@@ -48,6 +49,7 @@ export default function FirmProducts() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
+  const health = useFirmHealth(me?.firmId);
   if (!me || !perms.includes('products')) return <Redirect href="/" />;
   const list = products.filter((p) => p.firmId === me.firmId && (matches(p.name, filter) || (p.sku ?? '').toLowerCase().startsWith(filter.trim().toLowerCase())));
   // Կատեգորիաներով խմբավորված (այբբենական, «Այլ»-ը՝ վերջում)
@@ -312,6 +314,7 @@ export default function FirmProducts() {
                         <Text style={{ fontSize: 11, color: p.inStock ? colors.primary : colors.textMuted }}>{p.inStock ? 'Կա' : 'Չկա'}</Text>
                       </View>
                     </View>
+                    <HealthRow productId={p.id} firmId={me.firmId} h={health.map[p.id]} onChange={health.reload} />
                     {catFor?.id === p.id ? (
                       <CategoryPicker
                         product={p}

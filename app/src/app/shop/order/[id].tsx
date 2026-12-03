@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ItemChange } from '@/components/order-edit';
+import { RateCard } from '@/components/score';
 import { pickAndUpload } from '@/lib/media';
 import { formatAmd, formatQty, formatTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -125,6 +126,7 @@ export default function ShopOrder() {
         </View>
 
         <Text style={[styles.strong, { textAlign: 'right' }]}>Ընդամենը՝ {formatAmd(total)}</Text>
+        {o.status === 'delivered' ? <RateCard orderId={o.id} /> : null}
         {msg && !openItem ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
         <Button
           kind="dark"

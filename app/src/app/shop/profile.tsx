@@ -10,6 +10,8 @@ import { useStore } from '@/lib/store';
 import { InviteButton } from '@/components/invite-button';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
 import { ThemeSwitch } from '@/components/theme-switch';
+import { HealthyLink, ScoreCardView } from '@/components/score';
+import { pickAndUpload } from '@/lib/media';
 import { colors } from '@/lib/theme';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
 
@@ -42,7 +44,20 @@ export default function ShopProfile() {
         <Title sub="Մատակարարները տեսնում են սրանք միանալու հայտում">Իմ տվյալները</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
+        <ScoreCardView key={`${shop.taxId}${shop.phone}${shop.lat}${shop.legalName}${shop.logoUrl}`} kind="shop" id={shop.id} />
         <Card style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Text style={[styles.body, { flex: 1 }]}>{shop.logoUrl ? '🖼 Նկարը / լոգոն կա ✓' : '🖼 Խանութի նկար կամ լոգո'}</Text>
+            <Button
+              kind="outline"
+              label={shop.logoUrl ? 'Փոխել' : 'Ավելացնել'}
+              onPress={async () => {
+                const r = await pickAndUpload(`shop/${shop.id}`);
+                if (r.error) return setMsg({ ok: false, text: r.error });
+                if (r.url) { const err = await updateShop({ logo_url: r.url }); setMsg(err ? { ok: false, text: err } : { ok: true, text: 'Նկարը պահված է ✓' }); }
+              }}
+            />
+          </View>
           <Field label="Ցուցանակի անուն" value={f.name} onChangeText={set('name')} />
           <Field label="Իրավաբանական անվանում" value={f.legal_name} onChangeText={set('legal_name')} />
           <Field label="ՀՎՀՀ" value={f.tax_id} onChangeText={(v) => set('tax_id')(v.replace(/\D/g, '').slice(0, 8))} keyboardType="number-pad" />
@@ -99,6 +114,7 @@ export default function ShopProfile() {
           <Text style={styles.muted}>Եթե ֆիրման ձեզ հրավիրել է՝ գրեք նրա կոդը</Text>
         </View>
         <Card style={{ gap: 12 }}>
+          <HealthyLink />
           <MyCodeCard code={shop?.code} label="Խանութի կոդը" />
           <MyCodeCard code={myCode} label="Ձեր կոդը" />
         </Card>
