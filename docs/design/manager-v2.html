@@ -1,0 +1,97 @@
+<!doctype html><html lang="hy"><head><meta charset="utf-8"><title>Մենեջերի էջ՝ թեթև տարբերակ (առաջարկ)</title>
+<style>
+body{margin:0;background:#E9E4DB;font:14px/1.3 "Noto Sans Armenian",system-ui,sans-serif;color:#17201C}
+#sheet{display:flex;gap:36px;padding:28px;width:max-content;align-items:flex-start}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.col>b{font-size:16px}
+.notes{width:330px;font-size:13px;line-height:1.45;background:#fff;border-radius:16px;padding:16px 18px;border:1px solid #DDD6CA}
+.notes h3{margin:0 0 8px;font-size:15px}.notes ol{margin:0;padding-left:18px}.notes li{margin-bottom:6px}
+.ph{width:360px;height:760px;border-radius:34px;border:7px solid #17201C;overflow:hidden;position:relative;background:#F6F3EE;--card:#fff;--bd:#E7E2D9;--tx:#17201C;--mu:#6B716D;--gr:#187A4F;--grbg:#1A8456;--chip:#F1ECE3}
+.ph.dk{background:#161B22;--card:#21262D;--bd:#30363D;--tx:#E6EDF3;--mu:#8B949E;--gr:#3DBA72;--grbg:#1A8456;--chip:#2D333B}
+.pg{padding:14px 16px 110px;display:flex;flex-direction:column;gap:12px;color:var(--tx)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.hi{font-size:24px;font-weight:800}.hi small{display:block;font-size:12px;font-weight:500;color:var(--mu)}
+.av{width:38px;height:38px;border-radius:12px;background:#4F1C27;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+/* ամփոփում՝ փոքր օղակ + 3 թիվ */
+.sum{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:12px 14px}
+.ring{width:84px;height:84px;flex:none;position:relative}
+.ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px}
+.ring b i{font-style:normal;font-size:10px;color:var(--mu);font-weight:500}
+.stats{display:flex;flex-direction:column;gap:6px;flex:1}
+.st{display:flex;align-items:center;gap:8px;font-size:13px}.st u{width:9px;height:9px;border-radius:5px;flex:none}
+.st em{margin-left:auto;font-style:normal;font-weight:800}
+.st.warn{color:#D9731E;font-weight:700}
+/* սպասող պատվերներ՝ կոմպակտ */
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin-top:2px}
+.sec b{font-size:15px}.sec a{font-size:12px;color:var(--gr);font-weight:700}
+.list{background:var(--card);border:1px solid var(--bd);border-radius:20px;overflow:hidden}
+.o{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--bd)}
+.o:first-child{border-top:0}
+.lg{width:36px;height:36px;border-radius:11px;background:#F3E7DA;color:#7A2E3B;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.dk .lg{background:#3A2A2E;color:#E8B4BE}
+.o .t{flex:1;min-width:0}.o .t b{display:block;font-size:14px}.o .t span{font-size:12px;color:var(--mu)}
+.ok{background:var(--grbg);color:#fff;font-weight:800;font-size:12px;border-radius:12px;padding:8px 10px;white-space:nowrap}
+.txt{background:#4F1C27;color:#fff}
+/* ով է գնում */
+.srch{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;color:var(--mu)}
+.srch b{color:var(--tx);font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips span{background:var(--chip);border-radius:10px;padding:5px 9px;font-size:12px}
+/* 2 սալիկ */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tl{border-radius:18px;padding:12px;min-height:74px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.tl b{font-size:14px}.tl span{font-size:11px;opacity:.75}
+.tl i{font-style:normal;font-size:22px}
+.bdg{position:absolute;top:10px;right:10px;background:#4F1C27;color:#fff;border-radius:9px;min-width:18px;height:18px;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.t1{background:#F3E1E4;color:#4F1C27}.t2{background:#DDF1E5;color:#14583A}
+.dk .t1{background:#3A2329;color:#F0C9D1}.dk .t2{background:#1C3328;color:#A7E3C2}
+/* գոտի (Գ) */
+.nav{position:absolute;left:10px;right:10px;bottom:14px;height:72px;border-radius:24px;display:flex;align-items:center;overflow:hidden;background:rgba(236,231,222,.94);border:1px solid #CFC8BB;box-shadow:0 8px 22px rgba(0,0,0,.18);color:#4A4F4C}
+.dk .nav{background:rgba(48,54,61,.94);border-color:#484F58;color:#C9D1D9}
+.it{flex:none;width:66px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:600;position:relative}
+.it i{font-style:normal;font-size:20px}
+.it.act{color:#187A4F;font-weight:800}.dk .it.act{color:#3DBA72}
+.it u{position:absolute;top:-4px;right:12px;background:#4F1C27;color:#fff;border-radius:9px;min-width:16px;height:16px;font-size:10px;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.mid{flex:none;width:54px;height:54px;border-radius:18px;background:#4F1C27;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 4px}
+</style></head><body><div id="sheet">
+<div class="notes"><h3>Մենեջերի գլխավոր էջ՝ թեթև</h3>
+<ol>
+<li><b>Վերևում՝ «Բարև»</b> և ֆիրմայի անունը փոքրով։ Աջում՝ ձեր տառը (→ «Ես»)։</li>
+<li><b>Մեծ օղակի փոխարեն՝ փոքր ամփոփում.</b> օղակ + 3 թիվ (սպասում է, ճանապարհին, առաքված) և խնդիրը՝ նարնջագույն, եթե կա։</li>
+<li><b>«Սպասում է քեզ»</b>՝ մեծ քարտերի փոխարեն կոմպակտ ցանկ, մինչև 4 տող, լոգոյով։ Մեկ սեղմումով՝ <b>✓ Ընդունել</b>։ Գրված պատվերը՝ բորդո «Ձևակերպել»։ «Բոլորը →»՝ մնացածը։</li>
+<li><b>«🔎 Ով է գնում»</b>՝ հենց գլխավորում (գրում եք «ձու» → խանութների ցանկը)։</li>
+<li><b>Սալիկներից մնում է 2</b>՝ «Նոր հայտեր» և «Live շուկա»։ Վճարումներ, Խնդիրներ, Խանութներ, Պահեստ՝ ներքևի գոտում։</li>
+<li>Հանվում են «Այսօր» լրահոսը և ներքևի 3 տողը (Ապրանքներ, Վարորդ, Գծեր)՝ դրանք կլինեն «Ես» էջում «⚙️ Կարգավորումներ» բաժնում։</li>
+<li>Ամբողջ էջը <b>թերթվում է</b>, ներքևի գոտին ոչինչ չի փակում։</li>
+</ol></div>
+<script>
+function phone(dk){return `<div class="col"><b>${dk?'Մուգ':'Բաց'}</b><div class="ph ${dk?'dk':''}"><div class="pg">
+<div class="top"><div class="hi"><small>Կաթնամթերք ՍՊԸ</small>Բարի լույս</div><div class="av">Ա</div></div>
+<div class="sum">
+ <div class="ring"><svg viewBox="0 0 84 84" width="84" height="84">
+  <circle cx="42" cy="42" r="34" fill="none" stroke="${dk?'#30363D':'#ECE6DC'}" stroke-width="9"/>
+  <circle cx="42" cy="42" r="34" fill="none" stroke="#1A8456" stroke-width="9" stroke-dasharray="107 214" transform="rotate(-90 42 42)" stroke-linecap="round"/>
+  <circle cx="42" cy="42" r="34" fill="none" stroke="#C9A24A" stroke-width="9" stroke-dasharray="43 214" stroke-dashoffset="-111" transform="rotate(-90 42 42)" stroke-linecap="round"/>
+ </svg><b>14<i>այսօր</i></b></div>
+ <div class="stats">
+  <div class="st"><u style="background:${dk?'#8B949E':'#B9B2A6'}"></u>Սպասում է քեզ<em>4</em></div>
+  <div class="st"><u style="background:#C9A24A"></u>Ճանապարհին<em>3</em></div>
+  <div class="st"><u style="background:#1A8456"></u>Առաքված<em>7</em></div>
+  <div class="st warn"><u style="background:#D9731E"></u>⚠️ Խնդիր<em>1</em></div>
+ </div>
+</div>
+<div class="sec"><b>Սպասում է քեզ</b><a>Բոլորը (4) →</a></div>
+<div class="list">
+ <div class="o"><div class="lg">Ա</div><div class="t"><b>Արևիկ մարկետ</b><span>6 ապրանք · 48 500 ֏ · վաղը</span></div><div class="ok">✓ Ընդունել</div></div>
+ <div class="o"><div class="lg">Զ</div><div class="t"><b>Զովք սրճարան</b><span>📝 «2 արկղ կաթ, 1 թթվասեր…»</span></div><div class="ok txt">Ձևակերպել</div></div>
+ <div class="o"><div class="lg">Ն</div><div class="t"><b>Նոր Նորք 24/7</b><span>3 ապրանք · 21 000 ֏ · այսօր</span></div><div class="ok">✓ Ընդունել</div></div>
+</div>
+<div class="srch">🔎 <span><b>Ով է գնում…</b> (ձու, միս, ձեթ)</span></div>
+<div class="tiles">
+ <div class="tl t1"><span class="bdg">2</span><i>🤝</i><div><b>Նոր հայտեր</b><br><span>2 խանութ սպասում է</span></div></div>
+ <div class="tl t2"><i>🟢</i><div><b>Live շուկա</b><br><span>թարմ պահանջներ</span></div></div>
+</div>
+</div>
+<div class="nav"><div class="it act"><i>🏠</i>Գլխավոր</div><div class="it"><u>4</u><i>🧾</i>Պատվերներ</div><div class="mid">➕</div><div class="it"><i>💬</i>Չաթ</div><div class="it"><i>👤</i>Ես</div><div class="it"><i>🏪</i>Խանութներ</div></div>
+</div></div>`}
+document.getElementById('sheet').insertAdjacentHTML('beforeend',phone(false)+phone(true));
+</script></div></body></html>
