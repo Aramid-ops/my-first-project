@@ -100,6 +100,8 @@ export interface ShopFirmLink {
   blocked?: boolean;
   /** Ով է սկսել կապը. խանութը (հայտ) կամ ֆիրման («🤝 Առաջարկել համագործակցություն») */
   initiatedBy?: 'shop' | 'firm';
+  /** Խանութը հեռացել է մատակարարից (🗄 արխիվ, SPEC §55) */
+  archived?: boolean;
 }
 
 /** Թույլտվություններ (🔐), տե՛ս SPEC §29 */
@@ -242,6 +244,8 @@ export interface Product {
   /** Կշռվող ապրանք. պատվիրվում է մոտավոր քանակ, իրականը գրվում է կշռելուց հետո */
   weighed?: boolean;
   inStock: boolean;
+  /** 🗄 արխիվում է / ջնջված (SPEC §55). խանութներին չի երևում, պատմության համար մնում է */
+  archived?: boolean;
   /** «քիչ է մնացել» սահմանը (պահեստ) */
   lowStock?: number;
 }

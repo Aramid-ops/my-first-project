@@ -940,5 +940,44 @@ do $$ begin
 end $$;
 reset role;
 
+-- §55 մաս 2. Արխիվ (t-* հաշիվներ)
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000063', 't-s55@demo.matakarar.com', '{"kind":"shop","name":"Թեստ խանութ 55"}');
+insert into products (id, firm_id, name, unit, price)
+  select '00000000-0000-0000-0000-0000000000a1', firm_id, 'Թեստ ապրանք 55', 'pcs', 100 from employees where user_id = '00000000-0000-0000-0000-000000000061';
+insert into shop_firm_links (shop_id, firm_id, status)
+  select (select shop_id from shop_members where user_id = '00000000-0000-0000-0000-000000000063'), firm_id, 'active' from employees where user_id = '00000000-0000-0000-0000-000000000061';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- ուրիշ խանութ
+do $$ begin
+  begin perform archive_item('product', '00000000-0000-0000-0000-0000000000a1', (select code from user_codes where user_id = auth.uid())); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');   -- ֆիրմայի ղեկավար
+select archive_item('product', '00000000-0000-0000-0000-0000000000a1', (select code from user_codes where user_id = auth.uid()));
+do $$ begin
+  assert (select archived_at is not null and not in_stock from products where id = '00000000-0000-0000-0000-0000000000a1'), 'ապրանքը արխիվում է';
+  begin perform delete_item((select id from archive_items where ref_id = '00000000-0000-0000-0000-0000000000a1'), (select code from user_codes where user_id = auth.uid())); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- 30 օր դեռ չի անցել
+end $$;
+reset role;
+update archive_items set archived_at = now() - interval '31 days' where ref_id = '00000000-0000-0000-0000-0000000000a1';
+update firms set verified = true where id = (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000061');   -- ղեկավարի իրավունքները՝ միայն ստուգված ֆիրմայում
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');
+select delete_item((select id from archive_items where ref_id = '00000000-0000-0000-0000-0000000000a1'), (select code from user_codes where user_id = auth.uid()));
+do $$ begin assert (select deleted_at is not null from products where id = '00000000-0000-0000-0000-0000000000a1'), 'ղեկավարը ջնջեց 30 օրից հետո'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000063');   -- խանութը հեռանում է մատակարարից
+select archive_item('link', (select firm_id from shop_firm_links where shop_id = (select shop_id from shop_members where user_id = auth.uid())), (select code from user_codes where user_id = auth.uid()),
+  (select shop_id from shop_members where user_id = auth.uid()));
+do $$ begin
+  assert (select count(*) from archive_items where kind = 'link') = 1, 'խանութը տեսնում է իր արխիվը';
+  assert (select count(*) from archive_items where kind = 'product') = 0, 'ֆիրմայի արխիվը չի տեսնում';
+end $$;
+select restore_item((select id from archive_items where kind = 'link'));
+reset role;
+do $$ begin assert (select status = 'active' and archived_at is null from shop_firm_links where shop_id = (select shop_id from shop_members where user_id = '00000000-0000-0000-0000-000000000063')), 'կապը վերականգնվեց'; end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

@@ -7,6 +7,7 @@ import { districts } from '@/lib/districts';
 import { currentPoint } from '@/lib/geo';
 import { isValidPhone, normalizePhone } from '@/lib/rules';
 import { useStore } from '@/lib/store';
+import { RowCard } from '@/components/home-kit';
 import { DangerZone } from '@/components/danger-zone';
 import { InviteButton } from '@/components/invite-button';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
@@ -121,6 +122,7 @@ export default function ShopProfile() {
         <Card>
           <ThemeSwitch />
         </Card>
+        <View style={{ marginTop: 12 }}><RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
       </ScrollView>

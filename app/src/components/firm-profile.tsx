@@ -27,7 +27,7 @@ export function FirmProfile({ firm }: { firm: Firm }) {
   const [placeTab, setPlaceTab] = useState<'yvn' | 'reg'>(firm.district && regions.includes(firm.district) ? 'reg' : 'yvn');
   const [editPlace, setEditPlace] = useState(false);
   // Ապրանքներից առաջարկվող կատեգորիաները
-  const fromProducts = [...new Set(products.filter((p) => p.firmId === firm.id && p.category && p.category !== 'Այլ').map((p) => p.category!))];
+  const fromProducts = [...new Set(products.filter((p) => p.firmId === firm.id && !p.archived && p.category && p.category !== 'Այլ').map((p) => p.category!))];
   const suggest = fromProducts.filter((c) => !f.categories.includes(c));
   const set = (patch: Partial<typeof f>) => setF({ ...f, ...patch });
 
