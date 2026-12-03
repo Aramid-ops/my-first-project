@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="hy"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans Armenian",sans-serif;background:#E9E4DC;padding:28px;display:flex;gap:28px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:10px;align-items:center}
+.cap{font-weight:700;font-size:17px;color:#17201C}
+.cap small{display:block;font-weight:400;font-size:12px;color:#5B635F;text-align:center}
+.ph{width:360px;height:760px;border-radius:34px;border:8px solid #1d1d1f;overflow:hidden;position:relative;
+  --bg:#F6F3EE;--card:#fff;--bd:#E7E2D8;--tx:#17201C;--mu:#5B635F;--pt:#187A4F;--ps:#E3F1E9;--wb:#FBE7DA;--wt:#8A3A0E;--br:#4F1C27;--brt:#4F1C27;
+  background:var(--bg);color:var(--tx)}
+.ph.dark{--bg:#161B22;--card:#21262D;--bd:#30363D;--tx:#E6EDF3;--mu:#8B949E;--pt:#3DBA72;--ps:#1B3A2F;--wb:#3A2A1A;--wt:#F5B363;--brt:#E8A0B0}
+.in>*{flex-shrink:0}
+.in{padding:18px 16px 90px;display:flex;flex-direction:column;gap:10px;height:100%;overflow:hidden}
+.hd{background:linear-gradient(135deg,#6B2433,#4F1C27);color:#fff;border-radius:18px;padding:14px 16px;position:relative;overflow:hidden}
+.hd:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(243,233,216,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(243,233,216,.13) 1px,transparent 1px);background-size:18px 18px}
+.hd *{position:relative}
+.hd .s{font-size:11px;opacity:.75}.hd .n{font-size:19px;font-weight:700;margin-top:2px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px}
+.mu{color:var(--mu);font-size:12px}
+.btn{border-radius:10px;padding:9px 12px;font-weight:700;font-size:13px;text-align:center}
+.g{background:#1A8456;color:#fff}.o{border:1px solid var(--bd);color:var(--tx)}
+.nav{position:absolute;left:16px;right:16px;bottom:14px;height:58px;border-radius:20px;background:var(--card);border:1px solid var(--bd);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--mu)}
+.nav b{width:46px;height:46px;border-radius:15px;background:#4F1C27;color:#fff;display:grid;place-items:center;font-size:22px;margin-top:-18px}
+/* old */
+.ring{display:flex;gap:14px;align-items:center}
+.rg{width:96px;height:96px;border-radius:50%;background:conic-gradient(#1A8456 0 58%,#F2B33D 0 83%,#DEDCD3 0);display:grid;place-items:center}
+.rg div{width:70px;height:70px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center;font-weight:800;font-size:20px;line-height:1}
+.rg small{display:block;font-size:9px;font-weight:400;color:var(--mu)}
+.lg{font-size:12px;display:flex;flex-direction:column;gap:5px}
+.focus{background:#4F1C27;color:#fff;border-radius:18px;padding:13px}
+.focus .l{font-size:10px;letter-spacing:.06em;opacity:.8}
+.chip{display:inline-block;background:rgba(255,255,255,.14);border-radius:8px;padding:3px 7px;font-size:11px;margin:6px 4px 0 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.t{border-radius:14px;padding:10px;font-size:12px;font-weight:700}
+.t span{display:block;font-weight:400;color:var(--mu);font-size:11px;margin-top:2px}
+/* new */
+.strip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px}
+.strip .big{font-size:22px;font-weight:800;margin-right:4px}
+.pill{border-radius:20px;padding:4px 9px;background:var(--card);border:1px solid var(--bd)}
+.warn{background:var(--wb);color:var(--wt);border-color:transparent;font-weight:700}
+.sec{font-size:11px;letter-spacing:.06em;color:var(--mu);font-weight:700;margin-top:6px}
+.nt{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;font-size:13px;font-weight:700;display:flex;gap:9px;align-items:center}
+.nt i{font-style:normal;font-size:18px}
+.nt span{display:block;font-weight:400;color:var(--mu);font-size:11px}
+.nt.w{border-color:#F59E0B}
+.ev{font-size:12px;display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd)}
+.ev:last-child{border:0}
+.more{display:flex;justify-content:space-between;gap:10px;white-space:nowrap;font-size:13px;font-weight:700}
+.link{color:var(--pt);font-weight:700;font-size:12px}
+</style></head><body>
+
+<div class="col"><div class="cap">Հիմա<small>օղակ · քարտեր · 6 սալիկ · «Այսօր» · 3 հղում</small></div>
+<div class="ph"><div class="in">
+  <div class="hd"><div class="s">Թեստ Ֆիրմա · Մենեջեր</div><div class="n">Թեստ Մենեջեր</div></div>
+  <div class="card ring"><div class="rg"><div>12<small>պատվեր<br>այսօր</small></div></div>
+    <div class="lg"><div>🟢 7 առաքված</div><div>🟡 3 ճանապարհին</div><div>⚪ 2 սպասում է քեզ</div><div style="color:var(--wt);font-weight:700">⚠️ 1 խնդիր</div></div></div>
+  <div class="focus"><div class="l">ՍՊԱՍՈՒՄ Է ՔԵԶ</div><div style="font-weight:700;font-size:15px;margin-top:3px">Թեստ խանութ</div>
+    <div style="font-size:11px;opacity:.8">4 ապրանք · 38 400 ֏ · առաքում՝ վաղը</div>
+    <span class="chip">Ձու C0 ×60</span><span class="chip">Կաթ ×20</span><span class="chip">+2</span>
+    <div style="display:flex;gap:6px;margin-top:9px"><div class="btn" style="flex:1;background:rgba(255,255,255,.14)">👁 Դիտել</div><div class="btn g" style="flex:1">✓ Ընդունել</div></div></div>
+  <div class="tiles">
+    <div class="t" style="background:#F3E4E8">🤝 Նոր հայտեր<span>2 խանութ սպասում է</span></div>
+    <div class="t" style="background:#FCEBD9">💳 Վճարումներ<span>1 սպասում է</span></div>
+    <div class="t" style="background:#FBF1D6">🏪 Իմ խանութները<span>14 խանութ</span></div>
+    <div class="t" style="background:#E3F1E9">🟢 Live շուկա<span>թարմ պահանջներ</span></div>
+    <div class="t" style="background:#FCEBD9">⚠️ Խնդիրներ<span>1 չլուծված</span></div>
+    <div class="t" style="background:#DFF1F9">📦 Պահեստ<span>մնացորդ</span></div>
+  </div>
+  <div class="card"><b style="font-size:13px">Այսօր</b><div class="ev"><span>🚚 Կաթ ×20 ճանապարհին</span><span class="mu">10:42</span></div><div class="ev"><span>✓ Թեստ խանութ — առաքված</span><span class="mu">09:15</span></div></div>
+  <div class="nt">🛒 Ապրանքներ և գներ</div>
+</div>
+<div class="nav"><span>🏠</span><span>🧾</span><b>+</b><span>🏪</span><span>☰</span></div></div></div>
+
+<script>
+const NEW = `
+<div class="in">
+  <div class="hd"><div class="s">Թեստ Ֆիրմա · Մենեջեր</div><div class="n">Թեստ Մենեջեր</div></div>
+  <div class="strip"><span class="big">12</span><span class="mu" style="margin-right:4px">այսօր</span>
+    <span class="pill">✓ 7</span><span class="pill">🚚 3</span><span class="pill">⏳ 2</span><span class="pill warn">⚠️ 1</span></div>
+  <div class="sec">ՀԻՄԱ ԱՐԱ</div>
+  <div class="card"><div style="display:flex;justify-content:space-between"><b style="font-size:15px">Թեստ խանութ</b><span class="mu">վաղը</span></div>
+    <div class="mu" style="margin-top:2px">Ձու C0 ×60 · Կաթ ×20 · +2 · 38 400 ֏</div>
+    <div style="display:flex;gap:8px;margin-top:10px"><div class="btn o" style="flex:1">Դիտել</div><div class="btn g" style="flex:2">✓ Ընդունել</div></div></div>
+  <div class="link" style="text-align:right">ԵՒս 4 պատվեր →</div>
+  <div class="tiles">
+    <div class="nt"><i>🤝</i><div>Հայտեր<span>2 սպասում է</span></div></div>
+    <div class="nt"><i>🏪</i><div>Խանութներ<span>14</span></div></div>
+    <div class="nt"><i>🟢</i><div>Live շուկա<span>թարմ</span></div></div>
+    <div class="nt w"><i>⚠️</i><div>Խնդիրներ<span style="color:var(--wt)">1 չլուծված</span></div></div>
+  </div>
+  <div class="sec">ԱՅՍՕՐ</div>
+  <div class="card" style="padding:4px 12px"><div class="ev"><span>🚚 Կաթ ×20 ճանապարհին</span><span class="mu">10:42</span></div><div class="ev"><span>✓ Թեստ խանութ — առաքված</span><span class="mu">09:15</span></div><div class="ev"><span>📝 Նոր գրված պատվեր</span><span class="mu">08:50</span></div></div>
+  <div class="card more"><span>Ավելին</span><span class="mu">Վճարումներ, Պահեստ… ▾</span></div>
+</div>
+<div class="nav"><span>🏠</span><span>🧾</span><b>+</b><span>🏪</span><span>☰</span></div>`;
+for (const [t,c] of [['Նոր · բաց','Ավելին ▾-ի մեջ՝ Վճարումներ, Պահեստ, Ապրանքներ, Բոլոր խանութները, Վարորդ, Գծեր'],['Նոր · մուգ','կարևոր գույները նույնն են']]) {
+  const col=document.createElement('div');col.className='col';
+  col.innerHTML=`<div class="cap">${t}<small>${c}</small></div><div class="ph${t.includes('մուգ')?' dark':''}">${NEW}</div>`;
+  document.body.appendChild(col);
+}
+</script>
+</body></html>
