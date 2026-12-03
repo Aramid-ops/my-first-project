@@ -979,5 +979,14 @@ select restore_item((select id from archive_items where kind = 'link'));
 reset role;
 do $$ begin assert (select status = 'active' and archived_at is null from shop_firm_links where shop_id = (select shop_id from shop_members where user_id = '00000000-0000-0000-0000-000000000063')), 'կապը վերականգնվեց'; end $$;
 
+-- §56. Մատյան. ամեն մեկը տեսնում է միայն իրենը
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');
+do $$ begin assert (select count(*) from activity_log(now() - interval '60 days') where what like '%Թեստ ապրանք 55%') >= 1, 'ղեկավարը տեսնում է ֆիրմայի արխիվը'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000063');
+do $$ begin assert (select count(*) from activity_log(now() - interval '60 days') where what like '%Թեստ ապրանք 55%') = 0, 'խանութը ֆիրմայի ներքին գործերը չի տեսնում'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin assert (select count(*) from activity_log(now() - interval '60 days') where what like '%Թեստ%55%' or shop like '%55%') = 0, 'օտարը ոչինչ չի տեսնում'; end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
