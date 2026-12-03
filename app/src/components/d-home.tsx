@@ -3,7 +3,6 @@
 // → մեծ սալիկներ 2×N → «Այսօր» → լողացող ընտրացանկ՝ մեջտեղում գլխավոր գործողությամբ։
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeToggle } from '@/components/theme-switch';
 import { colors, radius } from '@/lib/theme';
@@ -18,13 +17,16 @@ export const YELLOW = colors.yellow;
 export const BLUE = colors.blue;
 
 /** 1. Վերնագիր */
-export function DHeader({ sub, name, right }: { sub: string; name: string; right?: ReactNode }) {
+/** Վերնագիր՝ միայն ողջույն (SPEC §52, կետ 10). `sub`՝ միայն եթե մի քանի տեղ կա (որը բաց է) */
+export function DHeader({ sub, right }: { sub?: string; right?: ReactNode }) {
   const d = new Date();
+  const h = d.getHours();
+  const hello = h < 12 ? 'Բարի լույս' : h < 18 ? 'Բարև' : 'Բարի երեկո';
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
       <View style={{ flex: 1 }}>
-        <Text style={styles.muted} numberOfLines={1}>{sub}</Text>
-        <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text }} numberOfLines={1}>Բարև, {name}</Text>
+        <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }} numberOfLines={1}>{hello}</Text>
+        {sub ? <Text style={styles.muted} numberOfLines={1}>{sub}</Text> : null}
       </View>
       {right}
       <ThemeToggle />
@@ -40,9 +42,9 @@ export function DHeader({ sub, name, right }: { sub: string; name: string; right
 export type Segment = { value: number; color: string };
 export type Legend = { icon?: string; color?: string; text: string; warn?: boolean; onPress?: () => void };
 
-/** 2. Կլոր դիագրամ (60 գծիկ, առանց SVG) + կողքի թվեր */
+/** 2. Կլոր դիագրամ՝ նուրբ (90 բարակ գծիկ, առանց SVG, SPEC §52 կետ 12) + կողքի թվեր */
 export function Ring({ segments, center, sub, legend, onPress }: { segments: Segment[]; center: string | number; sub: string; legend: Legend[]; onPress?: () => void }) {
-  const N = 60;
+  const N = 90;
   const size = 124;
   const total = segments.reduce((s, x) => s + Math.max(0, x.value), 0);
   // ամեն գծիկի գույնը՝ ըստ հատվածների համամասնության
@@ -51,7 +53,8 @@ export function Ring({ segments, center, sub, legend, onPress }: { segments: Seg
     let acc = 0;
     for (const sg of segments) {
       acc += (Math.max(0, sg.value) / total) * N;
-      if (i < Math.round(acc)) return sg.color;
+      // դեղինը օղակում՝ մեղմ ոսկեգույն (ոչ կոպիտ)
+      if (i < Math.round(acc)) return sg.color === colors.yellow ? colors.gold : sg.color;
     }
     return colors.border;
   };
@@ -59,8 +62,8 @@ export function Ring({ segments, center, sub, legend, onPress }: { segments: Seg
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginVertical: 8 }}>
       <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} style={{ width: size, height: size }}>
         {Array.from({ length: N }, (_, i) => (
-          <View key={i} style={{ position: 'absolute', left: size / 2 - 3, top: 0, width: 6, height: size, alignItems: 'center', transform: [{ rotate: `${(i * 360) / N}deg` }] }}>
-            <View style={{ width: 6, height: 16, borderRadius: 3, backgroundColor: tick(i) }} />
+          <View key={i} style={{ position: 'absolute', left: size / 2 - 1.5, top: 0, width: 3, height: size, alignItems: 'center', transform: [{ rotate: `${(i * 360) / N}deg` }] }}>
+            <View style={{ width: 2.5, height: 9, borderRadius: 1.5, backgroundColor: tick(i), opacity: total ? 1 : 0.7 }} />
           </View>
         ))}
         <View style={{ position: 'absolute', left: 20, top: 20, right: 20, bottom: 20, alignItems: 'center', justifyContent: 'center' }}>
@@ -236,38 +239,7 @@ export function Today({ items, title = 'Այսօր', onAll }: { items: Ev[]; tit
   );
 }
 
-export type FNav = { key: string; icon: string; label: string; onPress: () => void; badge?: number };
 
-/** 6. Լողացող ընտրացանկ, մեջտեղում՝ գլխավոր գործողություն (բորդո) */
-export function FloatNav({ items, active, center }: { items: FNav[]; active: string; center?: { icon: string; label: string; onPress: () => void } }) {
-  const insets = useSafeAreaInsets();
-  const half = Math.ceil(items.length / 2);
-  const btn = (it: FNav) => (
-    <Pressable key={it.key} accessibilityRole="tab" accessibilityLabel={it.label} accessibilityState={{ selected: active === it.key }} onPress={it.onPress}
-      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 50 }}>
-      <Text style={{ fontSize: 20 }}>{it.icon}</Text>
-      <Text style={{ fontSize: 10, color: active === it.key ? colors.primaryText : colors.textMuted, fontWeight: active === it.key ? '800' : '400' }} numberOfLines={1}>{it.label}</Text>
-      {it.badge ? (
-        <View style={{ position: 'absolute', top: 2, right: '22%', minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{it.badge}</Text>
-        </View>
-      ) : null}
-    </Pressable>
-  );
-  return (
-    <View style={{ marginHorizontal: -8, marginBottom: Math.max(insets.bottom, 10), marginTop: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 24, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 4,
-      shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 }}>
-      {items.slice(0, half).map(btn)}
-      {center ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={center.label} onPress={center.onPress}
-          style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', marginHorizontal: 4 }}>
-          <Text style={{ fontSize: 24, color: '#FFFFFF' }}>{center.icon}</Text>
-        </Pressable>
-      ) : null}
-      {items.slice(half).map(btn)}
-    </View>
-  );
-}
 
 /** Սալիկի պատկերակի ֆոնի թեթև գույներ */
 export const tint = {

@@ -1,6 +1,6 @@
 // Ղեկավար. կարգավորում է գծերը (վարորդ), խմբերը (անդամներ) և խանութները (մենեջեր, գիծ)։
 // Պարզության կանոն. սա մեկ անգամ կարգավորվող էջ է, սովորական աշխատողը այն չի տեսնում։
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -20,16 +20,19 @@ import { FirmProfile } from '@/components/firm-profile';
 import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
 import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
-import { WorkLink } from '@/components/work-link';
-import { DHeader, FloatNav, FocusCards, Ring, Tiles, tint, YELLOW } from '@/components/d-home';
-import { useChatBadge } from '@/components/home-kit';
+import { DHeader, FocusCards, Ring, Tiles, tint, YELLOW } from '@/components/d-home';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 
 export default function Admin() {
   const { session, employees, firms, shops, links, lines, orders, issues, debts, payments, setLineDriver, setLineCutoff, setLinkManager, setLinkLine, inviteEmployee, setLinkTerms, updateFirm, signOut, reload, departments } = useStore();
-  const chatBadge = useChatBadge();
-  const [tab, setTab] = useState<'today' | 'lines' | 'shops' | 'people' | 'firm'>('today');
+  type AdminTab = 'today' | 'lines' | 'shops' | 'people' | 'firm';
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: AdminTab }>();
+  const [tab, setTab] = useState<AdminTab>(tabParam ?? 'today');
+  // ներքևի գոտին փոխում է ?tab=… (SPEC §52)
+  useEffect(() => {
+    setTab(tabParam ?? 'today');
+  }, [tabParam]);
   const [inv, setInv] = useState<{ name: string; role: 'manager' | 'staff' | 'driver'; department: string; phone: string }>({ name: '', role: 'driver', department: '', phone: '' });
   const [code, setCode] = useState<{ code: string; phone: string; name: string } | null>(null);
   const [drivers, setDrivers] = useState<{ driver_id: string; name: string; checked_in: boolean; open_orders: number }[]>([]);
@@ -65,7 +68,7 @@ export default function Admin() {
   return (
     <Screen>
       {tab === 'today' ? (
-        <DHeader sub={`${firm.name} · ղեկավար`} name={me.name} right={<View style={{ flexDirection: 'row', gap: 12 }}><PlatformLink /><WorkLink /></View>} />
+        <DHeader right={<PlatformLink />} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => setTab('today')} hitSlop={12}>
@@ -273,14 +276,6 @@ export default function Admin() {
             })
           : null}
       </ScrollView>
-      <FloatNav active={tab === 'today' ? 'home' : tab}
-        items={[
-          { key: 'home', icon: '🏠', label: 'Գլխավոր', onPress: () => setTab('today') },
-          { key: 'orders', icon: '🧾', label: 'Պատվերներ', onPress: () => router.push('/manager?tab=orders') },
-          { key: 'chat', icon: '💬', label: 'Չաթ', onPress: () => router.push('/chats'), badge: chatBadge || undefined },
-          { key: 'me', icon: '👤', label: 'Ես', onPress: () => router.push('/account') },
-        ]}
-        center={{ icon: '➕', label: 'Հրավիրել աշխատող', onPress: () => setTab('people') }} />
     </Screen>
   );
 }

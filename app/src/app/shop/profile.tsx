@@ -10,10 +10,10 @@ import { useStore } from '@/lib/store';
 import { InviteButton } from '@/components/invite-button';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
 import { ThemeSwitch } from '@/components/theme-switch';
-import { HealthyLink, ScoreCardView } from '@/components/score';
+import { ScoreCardView } from '@/components/score';
 import { pickAndUpload } from '@/lib/media';
 import { colors } from '@/lib/theme';
-import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, Field, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
 export default function ShopProfile() {
   const { session, shops, updateShop, signOut } = useStore();
@@ -47,7 +47,8 @@ export default function ShopProfile() {
         <ScoreCardView key={`${shop.taxId}${shop.phone}${shop.lat}${shop.legalName}${shop.logoUrl}`} kind="shop" id={shop.id} />
         <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={[styles.body, { flex: 1 }]}>{shop.logoUrl ? '🖼 Նկարը / լոգոն կա ✓' : '🖼 Խանութի նկար կամ լոգո'}</Text>
+            <ShopLogo name={shop.name} uri={shop.logoUrl} size={56} />
+            <Text style={[styles.body, { flex: 1 }]}>{shop.logoUrl ? 'Լոգո' : 'Խանութի նկար կամ լոգո'}{'\n'}<Text style={styles.muted}>Երևում է մատակարարներին և վարորդին</Text></Text>
             <Button
               kind="outline"
               label={shop.logoUrl ? 'Փոխել' : 'Ավելացնել'}
@@ -108,18 +109,12 @@ export default function ShopProfile() {
             setMsg(err ? { ok: false, text: err } : { ok: true, text: 'Պահված է ✓' });
           }}
         />
-        <Button kind="outline" label="💼 Աշխատանք (որոնում, աշխատող)" onPress={() => router.push('/work')} />
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
           <InviteButton />
           <Text style={styles.muted}>Եթե ֆիրման ձեզ հրավիրել է՝ գրեք նրա կոդը</Text>
         </View>
         <Card style={{ gap: 12 }}>
-          <Pressable accessibilityRole="link" onPress={() => router.push('/business')} hitSlop={8}>
-            <Text style={[styles.body, { fontWeight: '700' }]}>🏢 Իմ բիզնեսը ›</Text>
-            <Text style={styles.muted}>{shop.businessId ? 'Խանութներ, պահեստ, հաշվետար, գույքագրում' : 'Մի քանի խանութ, պահեստ կամ հաշվետար ունե՞ք'}</Text>
-          </Pressable>
-          <HealthyLink />
-          <MyCodeCard code={shop?.code} label="Խանութի կոդը" />
+          <MyCodeCard code={shop?.code} label={`🏪 ${shop.name}`} />
           <MyCodeCard code={myCode} label="Ձեր կոդը" />
         </Card>
         <Card>

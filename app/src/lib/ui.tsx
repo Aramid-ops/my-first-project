@@ -40,6 +40,11 @@ export function Logo({ name, bg, fg, size = 52, uri }: { name: string; bg: strin
   );
 }
 
+/** Խանութի լոգո (կամ առաջին տառը) — մատակարարի, մենեջերի, վարորդի էջերում (SPEC §52, կետ 6) */
+export function ShopLogo({ name, uri, size = 40 }: { name: string; uri?: string; size?: number }) {
+  return <Logo name={name} uri={uri} bg={colors.warmBg} fg={colors.brandText} size={size} />;
+}
+
 export function Button({
   label,
   onPress,

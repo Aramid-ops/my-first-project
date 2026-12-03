@@ -67,15 +67,15 @@ export function AdminSettings() {
         <Button label="Պահել միավորները" onPress={() => save('points', Object.fromEntries(Object.entries(s.points).map(([k, v]) => [k, Number(v) || 0])))} />
       </Card>
       <Card style={{ gap: 8 }}>
-        <Text style={styles.strong}>Լևելներ (միավորների շեմ)</Text>
+        <Text style={styles.strong}>Դիրքեր (միավորների շեմ)</Text>
         {(s.levels as number[]).map((v, i) => (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={[styles.body, { flex: 1 }]}>Լևել {i + 2}՝ սկսած</Text>
-            <TextInput accessibilityLabel={`Լևել ${i + 2}`} value={String(v)} keyboardType="number-pad"
+            <Text style={[styles.body, { flex: 1 }]}>Դիրք {i + 2}՝ սկսած</Text>
+            <TextInput accessibilityLabel={`Դիրք ${i + 2}`} value={String(v)} keyboardType="number-pad"
               onChangeText={(t) => setS({ ...s, levels: s.levels.map((x: number, j: number) => (j === i ? num(t) : x)) })} style={[inputStyle(), { width: 90, textAlign: 'right' }]} />
           </View>
         ))}
-        <Button label="Պահել լևելները" onPress={() => save('levels', [...s.levels].sort((a: number, b: number) => a - b))} />
+        <Button label="Պահել դիրքերը" onPress={() => save('levels', [...s.levels].sort((a: number, b: number) => a - b))} />
       </Card>
       <Card style={{ gap: 10 }}>
         <Text style={styles.strong}>✓ Վահանի ցանկեր՝ ըստ դերի</Text>
@@ -160,7 +160,7 @@ export function AdminPeople() {
           {c ? (
             <>
               <Text style={styles.body}>
-                {roleLabel[c.role] ?? c.role} · Լևել {c.level} · {c.points} միավոր{pct(c) != null ? ` · 👍 ${pct(c)}% (${c.up + c.down})` : ''}
+                {roleLabel[c.role] ?? c.role} · Դիրք {c.level} · {c.points} միավոր{pct(c) != null ? ` · 👍 ${pct(c)}% (${c.up + c.down})` : ''}
               </Text>
               <Text style={styles.muted}>Ցանկ՝ {c.items.map((i) => `${i.done ? '✓' : '○'} ${shieldItemLabel[i.item] ?? i.item}`).join(' · ') || '—'}</Text>
               <Text style={styles.strong}>Միավորներ ավելացնել / հանել</Text>

@@ -5,9 +5,8 @@ import { Pressable, Text, View } from 'react-native';
 import { PlatformLink } from '@/components/chat-button';
 import { InviteButton } from '@/components/invite-button';
 import { ThemeSwitch } from '@/components/theme-switch';
-import { WorkLink } from '@/components/work-link';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
-import { HealthyLink, ScoreCardView } from '@/components/score';
+import { ScoreCardView } from '@/components/score';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
@@ -36,14 +35,12 @@ export default function Account() {
         </View>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <PlatformLink />
-          <WorkLink />
         </View>
       </Card>
       <View style={{ marginTop: 12 }}>
         {me.role === 'admin' ? <ScoreCardView kind="firm" id={me.firmId} /> : me.role === 'staff' ? null : <ScoreCardView kind="user" />}
       </View>
       <Card style={{ marginTop: 12, gap: 12 }}>
-        <HealthyLink />
         <MyCodeCard code={myCode} label="Ձեր կոդը" />
         <MyCodeCard code={firm?.code} label="Ֆիրմայի կոդը" />
       </Card>

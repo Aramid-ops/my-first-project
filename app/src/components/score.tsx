@@ -30,7 +30,7 @@ export function HeartMark({ size = 14 }: { size?: number }) {
   );
 }
 
-/** «Լևել 4 · 👍 97% ✓ ❤» */
+/** «Դիրք 4 · 👍 97% ✓ ❤» */
 export function BadgeLine({ kind, id }: { kind: ScoreKind; id: string | undefined }) {
   const get = useBadges(kind, id ? [id] : []);
   const b = get(id);
@@ -39,7 +39,7 @@ export function BadgeLine({ kind, id }: { kind: ScoreKind; id: string | undefine
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
       <Text style={[styles.muted, { fontSize: 13 }]}>
-        Լևել {b.level}
+        Դիրք {b.level}
         {p != null ? ` · 👍 ${p}%` : ''}
       </Text>
       {b.shield ? <ShieldMark size={14} /> : null}
@@ -68,9 +68,9 @@ export function ScoreCardView({ kind, id }: { kind: ScoreKind; id?: string }) {
     <Card style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.strong, { fontSize: 18 }]}>📈 Լևել {c.level}</Text>
+          <Text style={[styles.strong, { fontSize: 18 }]}>📈 Դիրք {c.level}</Text>
           <Text style={styles.muted}>
-            {c.points} միավոր{c.next ? ` · մինչև լևել ${c.level + 1}՝ ${from}` : ''}
+            {c.points} միավոր{c.next ? ` · մինչև դիրք ${c.level + 1}՝ ${from}` : ''}
             {p != null ? ` · 👍 ${p}% (${c.up + c.down})` : ''}
           </Text>
         </View>

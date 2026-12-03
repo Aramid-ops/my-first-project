@@ -22,6 +22,8 @@ const light = {
   infoBg: '#E2E8F4',
   infoText: '#2C4A8A',
   warmBg: '#FBF3EC', // տաք ֆոն (ձևեր, նշումներ)
+  navBg: 'rgba(236,231,222,0.94)', // ներքևի սահող գոտի (տարբերակ Գ՝ բաց մատային, SPEC §52)
+  navBorder: '#CFC8BB',
   muteBg: '#F2F1EC', // մոխրագույն տեղապահ
   live: '#2E9E5B',
   brandText: '#4F1C27', // բորդո տեքստ ֆոնի վրա
@@ -58,6 +60,8 @@ const dark: Palette = {
   infoBg: '#1F2A3D',
   infoText: '#A9C1F2',
   warmBg: '#262B33',
+  navBg: 'rgba(48,54,61,0.94)',
+  navBorder: '#484F58',
   muteBg: '#2A3038',
   live: '#3DBA72',
   brandText: '#E8A0B0',
