@@ -4,7 +4,7 @@ create temp table ts as select shop_id id from shop_members where user_id in (se
   union select id from shops where name like 'Թեստ խանութ%' or name = 'Թեստ պահեստ';
 create temp table tf as select firm_id id from employees where user_id in (select id from tu) and role = 'admin'
   and firm_id not in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003');
-create temp table te as select id from employees where firm_id in (select id from tf) or user_id in (select id from tu);
+create temp table te as select id from employees where firm_id in (select id from tf) or user_id in (select id from tu) or former_user_id in (select id from tu);
 delete from scores where id in (select id from ts union select id from tf union select id from tu);
 delete from score_events where subject in (select id from ts union select id from tf union select id from tu);
 delete from health_complaints where user_id in (select id from tu) or product_id in (select id from products where firm_id in (select id from tf));

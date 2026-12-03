@@ -7,6 +7,7 @@ import { districts } from '@/lib/districts';
 import { currentPoint } from '@/lib/geo';
 import { isValidPhone, normalizePhone } from '@/lib/rules';
 import { useStore } from '@/lib/store';
+import { DangerZone } from '@/components/danger-zone';
 import { InviteButton } from '@/components/invite-button';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
 import { ThemeSwitch } from '@/components/theme-switch';
@@ -120,6 +121,7 @@ export default function ShopProfile() {
         <Card>
           <ThemeSwitch />
         </Card>
+        <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
       </ScrollView>
     </Screen>

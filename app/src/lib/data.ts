@@ -85,8 +85,13 @@ export async function loadData(uid: string): Promise<Data | null> {
   // ժամկետանց պարտքեր. սխալի դեպքում՝ պարզապես դատարկ (մնացածը չի տուժում)
   const overdue = ((await supabase.rpc('overdue_debts')).data ?? []) as { shop_id: string; firm_id: string; overdue: number; days_late: number }[];
 
+  // ջնջված հաշիվ (SPEC §55)՝ միայն վերականգնելու էկրան
+  const del = (await supabase.from('account_deletions').select('purge_after').maybeSingle()).data as { purge_after: string } | null;
+
   const lines = (ln.data ?? []).map(mapLine);
-  const session: Session = shopId
+  const session: Session = del
+    ? { kind: 'deleted', until: del.purge_after }
+    : shopId
     ? { kind: 'shop', shopId }
     : me.data?.active
       ? { kind: 'employee', employeeId: me.data.id, role: me.data.role }

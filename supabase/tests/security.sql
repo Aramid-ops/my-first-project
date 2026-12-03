@@ -904,5 +904,41 @@ update shops set logo_url = 'https://x/hack.png' where id not in (select shop_id
 reset role;
 do $$ begin assert not exists (select 1 from shops where logo_url = 'https://x/hack.png'), 'ուրիշի խանութի լոգոն չպետք է փոխվեր'; end $$;
 
+-- §55. Դուրս գալ ֆիրմայից, ջնջել հաշիվը (միայն t-* հաշիվներով)
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000061', 't-f55@demo.matakarar.com', '{"kind":"firm","firm_name":"Թեստ Ֆիրմա 55","name":"Թեստ Տեր 55"}'),
+  ('00000000-0000-0000-0000-000000000062', 't-m55@demo.matakarar.com', '{}');
+insert into employees (firm_id, user_id, name, role, active)
+  select firm_id, '00000000-0000-0000-0000-000000000062', 'Թեստ Մենեջեր 55', 'manager', true from employees where user_id = '00000000-0000-0000-0000-000000000061';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000062');
+do $$ begin
+  begin perform leave_firm('P-00000'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select leave_firm((select code from user_codes where user_id = auth.uid()));
+do $$ begin assert (my_employee()).id is null, 'դուրս եկածը այլևս աշխատող չէ'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');
+do $$ begin
+  assert exists (select 1 from employees where name = 'Թեստ Մենեջեր 55' and not active and left_at is not null and user_id is null), 'ֆիրմայում մնում է որպես նախկին';
+  begin perform leave_firm((select code from user_codes where user_id = auth.uid())); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- միակ ղեկավարը չի կարող դուրս գալ
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000062');
+select delete_my_account((select code from user_codes where user_id = auth.uid()));
+do $$ begin assert (select count(*) from account_deletions) = 1, 'իր ջնջման գրառումը տեսնում է'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');
+do $$ begin assert (select count(*) from account_deletions) = 0, 'ուրիշի ջնջումը չի տեսնում'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000062');
+select restore_my_account();
+do $$ begin assert (select count(*) from account_deletions) = 0, 'վերականգնվեց'; end $$;
+reset role;
+do $$ begin
+  begin set local role authenticated; perform purge_deleted_accounts(); raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

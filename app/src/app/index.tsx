@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
 import { BrandSplash } from '@/components/brand-splash';
+import { DangerZone, RestoreAccount } from '@/components/danger-zone';
 
 import { resetLink } from '@/lib/links';
 import { useStore } from '@/lib/store';
@@ -63,7 +64,9 @@ export default function SignIn() {
           <Text style={{ textAlign: 'center', color: colors.onDarkMuted, fontSize: 15 }}>Մուտք գործեք ձեր հաշվով</Text>
         </View>
 
-        {session?.kind === 'none' ? (
+        {session?.kind === 'deleted' ? (
+          <RestoreAccount until={session.until} />
+        ) : session?.kind === 'none' ? (
           <Card style={{ gap: 12 }}>
             <Text style={styles.body}>
               {claim ? 'Ֆիրման ձեզ կփոխանցվի բանկային ստուգումից հետո։' : `${userEmail} հաշիվը դեռ կցված չէ որևէ խանութի կամ ֆիրմայի։`}
@@ -71,6 +74,7 @@ export default function SignIn() {
             {claim ? <ActivationCard code={claim.verification_code} paidAt={claim.paid_at} onPaid={() => setClaim({ ...claim, paid_at: new Date().toISOString() })} /> : null}
             <Button label="Թարմացնել" onPress={reload} />
             <Button kind="outline" label="Դուրս գալ" onPress={signOut} />
+            <DangerZone />
           </Card>
         ) : (
           <Card style={{ gap: 12 }}>

@@ -47,7 +47,8 @@ export const mapFirm = (r: any): Firm => ({
 export const mapEmployee = (r: any): Employee => ({
   id: r.id,
   firmId: r.firm_id,
-  name: r.name,
+  // ֆիրմայից դուրս եկածը՝ պատմության մեջ «(նախկին)» (SPEC §55)
+  name: r.left_at ? `${r.name} (նախկին)` : r.name,
   role: r.role,
   department: r.department ?? undefined,
   defaultForwardToId: r.default_forward_to ?? undefined,
