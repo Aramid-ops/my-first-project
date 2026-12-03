@@ -2,16 +2,22 @@
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { Platform, Pressable, Image as RNImage, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, radius, touch } from './theme';
 import { isValidPhone } from './rules';
 
+/** Մեր կրեմագույն ցանցը (լոգոյից) մեծ բորդո մակերեսների վրա (SPEC §51). դնել առաջին երեխա, ծնողին՝ overflow: 'hidden' */
+export function BordoGrid() {
+  return <RNImage source={require('../../assets/images/bordo-grid.png')} resizeMode="repeat" pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />;
+}
+
 /** `bg`՝ ֆոնի այլ գույն (օր.՝ մուտքի էջը՝ բորդո, SPEC §50) */
 export function Screen({ children, bg }: { children: ReactNode; bg?: string }) {
   return (
     <SafeAreaView style={[styles.screen, bg ? { backgroundColor: bg } : null]} edges={['top', 'left', 'right']}>
+      {bg === colors.dark ? <BordoGrid /> : null}
       <View style={styles.inner}>{children}</View>
     </SafeAreaView>
   );

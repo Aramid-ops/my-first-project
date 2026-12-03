@@ -9,7 +9,7 @@ import { ThemeSwitch } from '@/components/theme-switch';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Screen, styles, Title } from '@/lib/ui';
+import { BordoGrid, Button, Card, Screen, styles, Title } from '@/lib/ui';
 
 const roleName: Record<string, string> = { manager: 'Մենեջեր', staff: 'Աշխատող', driver: 'Վարորդ' };
 
@@ -58,7 +58,8 @@ export default function NoWork() {
         </Card>
         {offers.length ? <Text style={styles.strong}>Առաջարկներ</Text> : null}
         {offers.map((o) => (
-          <View key={o.id} style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 16, gap: 6 }}>
+          <View key={o.id} style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 16, gap: 6, overflow: 'hidden' }}>
+            <BordoGrid />
             <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '800' }}>💼 ԱՌԱՋԱՐԿ ԱՇԽԱՏԱՆՔ</Text>
             <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '800' }}>{o.firm} · {o.department ?? roleName[o.role] ?? o.role}</Text>
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
