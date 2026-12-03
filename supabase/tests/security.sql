@@ -782,5 +782,60 @@ reset role;
 update shops set tax_id = '00000000' where id = '30000000-0000-0000-0000-000000000001';
 select set_config('request.jwt.claim.sub', '', false);
 
+-- §46. Փուլ 4. բիզնես, պահեստ, ներքին պատվեր, վերադարձ, թափոն, գույքագրում, պահեստապետ
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select business_enable('30000000-0000-0000-0000-000000000001') as biz \gset
+select business_add_place(:'biz', 'Թեստ պահեստ', 'Հասցե', true) as wh \gset
+do $$ begin assert (select code from shops where name = 'Թեստ պահեստ') like 'W-%', 'պահեստի կոդը W-'; end $$;
+select add_place_move(:'wh', 'manual_in', null, 'Թեստ Կարտոֆիլ', 'կգ', 100, null, 200);
+do $$ begin
+  begin perform add_place_move((select id from shops where name = 'Թեստ պահեստ'), 'writeoff', null, 'Թեստ Կարտոֆիլ', 'կգ', 1, ''); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- դուրս գրում՝ առանց պատճառի
+end $$;
+select place_internal_order('30000000-0000-0000-0000-000000000001', '[{"key":"թեստ կարտոֆիլ","name":"Թեստ Կարտոֆիլ","unit":"կգ","qty":30}]') as io \gset
+select issue_internal_order(:'io', '{"թեստ կարտոֆիլ": 25}');
+do $$ begin
+  assert (select qty from place_balance((select id from shops where name = 'Թեստ պահեստ'))) = 75, 'պահեստ՝ 100 − 25';
+  assert (select sum(qty) from place_moves where place_id = '30000000-0000-0000-0000-000000000001' and kind = 'internal_in') = 25, 'խանութին՝ 25';
+end $$;
+select send_return('30000000-0000-0000-0000-000000000001', '[{"name":"Թեստ Կարտոֆիլ","unit":"կգ","qty":5}]', 'փչացած');
+do $$ begin assert (select qty from place_balance((select id from shops where name = 'Թեստ պահեստ'))) = 75, 'վերադարձը դեռ ընդունված չէ'; end $$;
+select accept_return((select id from place_moves where kind = 'return_in' and status = 'pending'), 4);
+do $$ begin assert (select qty from place_balance((select id from shops where name = 'Թեստ պահեստ'))) = 79, 'ընդունվեց 4'; end $$;
+select add_place_move('30000000-0000-0000-0000-000000000001', 'waste', null, 'Թեստ Կարտոֆիլ', 'կգ', 2, 'փտած');
+do $$ begin assert (select qty from waste_by_day('30000000-0000-0000-0000-000000000001')) = 2, 'թափոն ըստ օրերի'; end $$;
+-- գույքագրում պահեստում. առաջինը՝ սկզբնակետ, երկրորդը՝ տարբերություն
+select save_count(:'wh', null, '[{"key":"թեստ կարտոֆիլ","name":"Թեստ Կարտոֆիլ","unit":"կգ","actual":79}]') as c1 \gset
+select close_count(:'c1');
+select add_place_move(:'wh', 'writeoff', null, 'Թեստ Կարտոֆիլ', 'կգ', 4, 'ջարդված');
+select save_count(:'wh', null, '[{"key":"թեստ կարտոֆիլ","name":"Թեստ Կարտոֆիլ","unit":"կգ","actual":70}]') as c2 \gset
+do $$ begin
+  assert (select (l->>'base')::numeric from stock_counts c, jsonb_array_elements(c.lines) l where c.status = 'saved') = 75, 'սպասվող՝ 79 − 4';
+  assert (select (l->>'price')::numeric from stock_counts c, jsonb_array_elements(c.lines) l where c.status = 'saved') = 200, 'գինը՝ վերջին մուտքից';
+end $$;
+select close_count(:'c2');
+do $$ begin
+  begin perform save_count((select id from shops where name = 'Թեստ պահեստ'), (select id from stock_counts where status = 'closed' order by closed_at desc limit 1), '[]'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- փակվածը չի փոխվում
+end $$;
+-- պահեստապետ (հրավերի կոդով). տեսնում է պահեստը, խանութը՝ ոչ; երրորդը՝ ոչինչ
+select business_invite(:'biz', 'storekeeper') as inv \gset
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
+do $$ begin
+  assert not can_use_place((select id from shops where name = 'Թեստ պահեստ' limit 1)) and (select count(*) from place_moves) = 0, 'երրորդը չի տեսնում';
+  begin perform business_add_place((select id from businesses limit 1), 'X', ''); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000052');
+select accept_invite(:'inv');
+do $$ begin
+  assert (select count(*) from place_moves where place_id = '30000000-0000-0000-0000-000000000001') = 0, 'պահեստապետը խանութը չի տեսնում';
+  assert (select count(*) from place_moves) > 0, 'պահեստապետը տեսնում է պահեստը';
+  assert jsonb_array_length(my_businesses()) = 1, 'տեսնում է բիզնեսը';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

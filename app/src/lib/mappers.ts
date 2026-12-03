@@ -75,6 +75,8 @@ export const mapShop = (r: any): Shop => ({
   email: r.email ?? undefined,
   contactPerson: r.contact_person ?? undefined,
   logoUrl: r.logo_url ?? undefined,
+  businessId: r.business_id ?? undefined,
+  isWarehouse: !!r.is_warehouse,
   listed: r.listed ?? true,
 });
 

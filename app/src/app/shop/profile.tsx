@@ -114,6 +114,10 @@ export default function ShopProfile() {
           <Text style={styles.muted}>Եթե ֆիրման ձեզ հրավիրել է՝ գրեք նրա կոդը</Text>
         </View>
         <Card style={{ gap: 12 }}>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/business')} hitSlop={8}>
+            <Text style={[styles.body, { fontWeight: '700' }]}>🏢 Իմ բիզնեսը ›</Text>
+            <Text style={styles.muted}>{shop.businessId ? 'Խանութներ, պահեստ, հաշվետար, գույքագրում' : 'Մի քանի խանութ, պահեստ կամ հաշվետար ունե՞ք'}</Text>
+          </Pressable>
           <HealthyLink />
           <MyCodeCard code={shop?.code} label="Խանութի կոդը" />
           <MyCodeCard code={myCode} label="Ձեր կոդը" />

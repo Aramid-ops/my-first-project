@@ -9,6 +9,7 @@ export type Session =
   | { kind: 'employee'; employeeId: string; role: EmployeeRole }
   | { kind: 'driverSelf' } // անկախ վարորդ (ֆիրմայի աշխատող չէ)
   | { kind: 'free' } // ազատ հաշվետար (աշխատավայր դեռ չունի)
+  | { kind: 'biz' } // բիզնեսի հաշվետար / պահեստապետ (SPEC §46)
   | { kind: 'pending' } // մենեջեր, սպասում է ղեկավարի հաստատմանը
   | { kind: 'none' } // մուտք է գործել, բայց ոչ մի դերի կցված չէ
   | null;

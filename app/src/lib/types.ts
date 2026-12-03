@@ -74,6 +74,9 @@ export interface Shop {
   email?: string;
   contactPerson?: string;
   logoUrl?: string;
+  /** «🏢 Իմ բիզնեսը» (SPEC §46) */
+  businessId?: string;
+  isWarehouse?: boolean;
   /** Երևա՞լ «Բոլոր խանութները» ցուցակում (մատակարարներին) */
   listed?: boolean;
 }

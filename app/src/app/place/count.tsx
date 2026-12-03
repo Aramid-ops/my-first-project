@@ -1,0 +1,150 @@
+// 📋 Գույքագրում (SPEC §39, §46). փաստացի → (ծախս՝ հաշվետար) → սպասվող և տարբերություն (+/−) քանակով և գումարով → «✓ Փակել»
+// Սպասվող = նախորդ փակված գույքագրում + մուտքեր − ելքեր/վերադարձ/թափոն − ծախս; առաջինը՝ սկզբնակետ
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+
+import { exportCsv } from '@/lib/export';
+import { formatAmd, formatTime } from '@/lib/rules';
+import { useStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
+import { colors, radius } from '@/lib/theme';
+import { Button, Card, Screen, styles, Title } from '@/lib/ui';
+
+type Line = { key: string; product_id: string | null; name: string; unit: string | null; actual?: number | string; expense?: number; base?: number; price?: number | null };
+type Count = { id: string; status: 'open' | 'saved' | 'closed'; lines: Line[]; created_at: string; closed_at: string | null };
+const num = (v: unknown) => (v === '' || v == null ? NaN : Number(String(v).replace(',', '.')));
+
+export default function StockCount() {
+  const { place: placeId, id } = useLocalSearchParams<{ place: string; id?: string }>();
+  const { shops } = useStore();
+  const place = shops.find((s) => s.id === placeId);
+  const [count, setCount] = useState<Count | null>(null);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [exp, setExp] = useState<Record<string, string>>({});
+  const [role, setRole] = useState<string | null>(null);
+  const [extra, setExtra] = useState({ name: '', unit: '' });
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async (cid?: string) => {
+    if (!placeId) return;
+    if (cid) {
+      const { data } = await supabase.from('stock_counts').select('*').eq('id', cid).maybeSingle();
+      if (data) { setCount(data as Count); setLines((data as Count).lines); }
+    } else {
+      const { data } = await supabase.rpc('count_template', { p_place: placeId });
+      setLines(((data ?? []) as Line[]).map((l) => ({ ...l, actual: '' })));
+    }
+  }, [placeId]);
+  useEffect(() => {
+    load(id);
+  }, [load, id]);
+  useEffect(() => {
+    if (place?.businessId) supabase.rpc('business_role', { b: place.businessId }).then(({ data }) => setRole((data as string) ?? null));
+  }, [place?.businessId]);
+
+  if (!place) return <Screen><Text style={styles.muted}>Բեռնվում է…</Text></Screen>;
+  const closed = count?.status === 'closed';
+  const saved = !!count && count.status === 'saved';
+  const canExpense = saved && (role === 'owner' || role === 'accountant' || !place.businessId);
+  const canClose = saved && (role === 'accountant' || role === 'owner' || !place.businessId);
+  const rows = lines.map((l) => {
+    const actual = num(l.actual);
+    const expense = num(exp[l.key] ?? l.expense ?? 0) || 0;
+    const expected = l.base != null ? Number(l.base) - expense : NaN;
+    const diff = actual - expected;
+    return { ...l, actualN: actual, expense, expected, diff, amount: diff * Number(l.price ?? 0) };
+  });
+  const totalAmount = rows.reduce((s, r) => s + (Number.isFinite(r.amount) ? r.amount : 0), 0);
+  const save = async () => {
+    const { data, error } = await supabase.rpc('save_count', { p_place: placeId, p_count: count?.id ?? null, p_lines: lines.filter((l) => !Number.isNaN(num(l.actual))) });
+    if (error) return setMsg({ ok: false, text: error.message });
+    setMsg({ ok: true, text: 'Պահպանված է ✓ Հաշվետարը կստուգի և կփակի' });
+    router.setParams({ id: String(data) });
+    load(String(data));
+  };
+  const input = { minHeight: 40, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 8, backgroundColor: colors.card, color: colors.text, width: 72, textAlign: 'right' } as const;
+
+  return (
+    <Screen>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/place/${placeId}`))} hitSlop={12}>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
+        </Pressable>
+        <Title sub={count ? `${formatTime(count.created_at)} · ${closed ? '✓ փակված' : 'սպասում է հաշվետարին'}` : 'Գրեք փաստացի մնացորդը'}>📋 Գույքագրում · {place.name}</Title>
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 32 }}>
+        {msg ? <Text style={{ color: msg.ok ? colors.primary : colors.warnText }}>{msg.text}</Text> : null}
+        {!lines.length ? <Text style={styles.muted}>Ցանկը դատարկ է. ավելացրեք ապրանքները ներքևում։</Text> : null}
+        {rows.map((r, i) => (
+          <View key={r.key} style={[styles.card, { gap: 6, paddingVertical: 10 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[styles.body, { flex: 1 }]}>{r.name} <Text style={styles.muted}>{r.unit ?? ''}</Text></Text>
+              {closed ? <Text style={styles.strong}>{r.actualN}</Text> : (
+                <TextInput accessibilityLabel={`Փաստացի՝ ${r.name}`} placeholder="փաստ." placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={String(r.actual ?? '')}
+                  onChangeText={(v) => setLines(lines.map((x, j) => (j === i ? { ...x, actual: v } : x)))} style={input} />
+              )}
+            </View>
+            {Number.isFinite(r.expected) && Number.isFinite(r.actualN) ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <Text style={styles.muted}>սպասվող {Math.round(r.expected * 100) / 100}</Text>
+                {canExpense ? (
+                  <>
+                    <Text style={styles.muted}>· ծախս</Text>
+                    <TextInput accessibilityLabel={`Ծախս՝ ${r.name}`} keyboardType="decimal-pad" value={exp[r.key] ?? String(r.expense || '')} placeholder="0" placeholderTextColor={colors.textMuted}
+                      onChangeText={(v) => setExp({ ...exp, [r.key]: v })} style={[input, { width: 60, minHeight: 32 }]} />
+                  </>
+                ) : r.expense ? <Text style={styles.muted}>· ծախս {r.expense}</Text> : null}
+                <Text style={[styles.strong, { marginLeft: 'auto', color: Math.abs(r.diff) < 1e-9 ? colors.primary : r.diff < 0 ? colors.warnText : colors.infoText }]}>
+                  {Math.abs(r.diff) < 1e-9 ? '✓ 0' : `${r.diff > 0 ? '+' : ''}${Math.round(r.diff * 100) / 100}`}{r.price && Math.abs(r.diff) >= 1e-9 ? ` · ${r.diff > 0 ? '+' : '−'}${formatAmd(Math.abs(r.amount))}` : ''}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ))}
+
+        {!closed ? (
+          <Card style={{ gap: 8 }}>
+            <Text style={styles.muted}>+ Ավելացնել ապրանք</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Նոր ապրանք" placeholder="Անուն" value={extra.name} onChangeText={(v) => setExtra({ ...extra, name: v })} style={[input, { flex: 1, width: undefined, textAlign: 'left' }]} />
+              <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Միավոր" placeholder="կգ" value={extra.unit} onChangeText={(v) => setExtra({ ...extra, unit: v })} style={input} />
+              <Button kind="outline" label="+" disabled={!extra.name.trim()}
+                onPress={() => { setLines([...lines, { key: extra.name.trim().toLowerCase(), product_id: null, name: extra.name.trim(), unit: extra.unit || null, actual: '' }]); setExtra({ name: '', unit: '' }); }} />
+            </View>
+          </Card>
+        ) : null}
+
+        {saved || closed ? (
+          <Card style={{ gap: 4 }}>
+            <Text style={[styles.strong, { fontSize: 17, color: totalAmount < 0 ? colors.warnText : colors.text }]}>Տարբերություն՝ {totalAmount > 0 ? '+' : totalAmount < 0 ? '−' : ''}{formatAmd(Math.abs(Math.round(totalAmount)))}</Text>
+            <Text style={styles.muted}>Գումարը՝ վերջին գնման գնով։ Առաջին գույքագրումը սկզբնակետ է (տարբերություն չկա)։</Text>
+          </Card>
+        ) : null}
+
+        {!closed ? <Button kind="dark" label="💾 Պահպանել" disabled={!lines.some((l) => !Number.isNaN(num(l.actual)))} onPress={save} /> : null}
+        {canExpense && Object.keys(exp).length ? (
+          <Button kind="outline" label="Պահպանել ծախսը"
+            onPress={async () => {
+              const { error } = await supabase.rpc('set_count_expense', { p_count: count!.id, p_expense: Object.fromEntries(Object.entries(exp).map(([k, v]) => [k, Number(v.replace(',', '.')) || 0])) });
+              setMsg(error ? { ok: false, text: error.message } : { ok: true, text: 'Ծախսը պահված է ✓' });
+              if (!error) { setExp({}); load(count!.id); }
+            }} />
+        ) : null}
+        {canClose ? (
+          <Button label="✓ Փակել" onPress={async () => {
+            const { error } = await supabase.rpc('close_count', { p_count: count!.id });
+            setMsg(error ? { ok: false, text: error.message } : { ok: true, text: 'Փակված է ✓ Արդյունքն ուղարկվեց տնօրենին և խանութին' });
+            if (!error) load(count!.id);
+          }} />
+        ) : null}
+        {saved || closed ? (
+          <Button kind="outline" label="⬇️ Excel" onPress={() => exportCsv(`Գույքագրում-${place.name}-${(count?.created_at ?? '').slice(0, 10)}`, [
+            ['Ապրանք', 'Միավոր', 'Փաստացի', 'Սպասվող', 'Ծախս', 'Տարբերություն', 'Գին', 'Գումար'],
+            ...rows.map((r) => [r.name, r.unit, r.actualN, Math.round(r.expected * 100) / 100, r.expense, Math.round(r.diff * 100) / 100, r.price, Math.round(r.amount)]),
+          ])} />
+        ) : null}
+      </ScrollView>
+    </Screen>
+  );
+}

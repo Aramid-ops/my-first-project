@@ -144,6 +144,11 @@ export default function ShopHome() {
           { icon: '💳', title: 'Հաշիվներ', sub: debt > 0 ? `${formatAmd(debt)} պարտք` : debt < 0 ? `կանխավճար՝ ${formatAmd(-debt)}` : 'Պարտք չկա', warn: debt > 0, tint: tint.orange, onPress: () => router.push('/shop/debts') },
           { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', tint: tint.green, onPress: () => router.push('/market') },
           { icon: '📲', title: 'Դրսի մատակարարներ', sub: ext.length ? `${ext.length} · WhatsApp / Viber` : 'WhatsApp / Viber', tint: tint.blue, onPress: () => router.push('/shop/external') },
+          // «🏢 Իմ բիզնեսը» միացնելուց հետո միայն (SPEC §46)
+          ...(shop?.businessId ? [
+            { icon: '📒', title: 'Մուտքեր, թափոն', sub: 'վերադարձ, գույքագրում', tint: tint.green, onPress: () => router.push(`/place/${shop.id}`) },
+            { icon: '🏢', title: 'Իմ բիզնեսը', sub: 'խանութներ, պահեստ', tint: tint.bordo, onPress: () => router.push('/business') },
+          ] : []),
         ]} />
 
         <Today items={todayEvents} onAll={() => router.push('/shop/orders')} />

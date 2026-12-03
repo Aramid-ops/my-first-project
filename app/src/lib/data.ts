@@ -30,6 +30,8 @@ export const emptyData: Data = {
 };
 
 const cacheKey = (uid: string) => `snapshot:${uid}`;
+/** Ընտրված խանութը (մի քանի խանութ ունեցողի համար) */
+export const PLACE_KEY = 'matakarar.place';
 
 async function fromCache(uid: string): Promise<Data | null> {
   const raw = await AsyncStorage.getItem(cacheKey(uid)).catch(() => null);
@@ -63,7 +65,7 @@ export async function loadData(uid: string): Promise<Data | null> {
     supabase.from('driver_profiles').select('*').eq('user_id', uid).maybeSingle(),
     supabase.from('employees').select('id, role, active, pending').eq('user_id', uid).order('active', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('freelancers').select('user_id').eq('user_id', uid).maybeSingle(),
-    supabase.from('shop_members').select('shop_id').eq('user_id', uid).maybeSingle(),
+    supabase.from('shop_members').select('shop_id').eq('user_id', uid),
     supabase
       .from('text_orders')
       .select('*')
@@ -72,20 +74,29 @@ export async function loadData(uid: string): Promise<Data | null> {
       .limit(100),
   ]);
   if (res.some((r) => r.error)) return fromCache(uid);
-  const [f, e, s, l, p, o, tm, tmm, ln, iss, dbt, pay, pa, cats, dp, me, free, member, txt] = res;
+  // Մի քանի խանութ (տնօրեն)՝ ընտրվածը (SPEC §46). պահեստապետ/հաշվետար՝ առանց խանութի
+  const placePref = await AsyncStorage.getItem(PLACE_KEY).catch(() => null);
+  const whIds = new Set(((res[2].data ?? []) as { id: string; is_warehouse?: boolean }[]).filter((x) => x.is_warehouse).map((x) => x.id));
+  const memberIds = ((res[17].data ?? []) as { shop_id: string }[]).map((r) => r.shop_id);
+  // ընտրվածը (նաև պահեստը՝ մատակարարներից պատվիրելու համար), այլապես՝ առաջին խանութը
+  const shopId = memberIds.includes(placePref ?? '') ? placePref! : (memberIds.find((id) => !whIds.has(id)) ?? memberIds[0]);
+  const biz = shopId ? null : (await supabase.from('business_staff').select('id').eq('user_id', uid).not('user_id', 'is', null).limit(1)).data?.[0];
+  const [f, e, s, l, p, o, tm, tmm, ln, iss, dbt, pay, pa, cats, dp, me, free, , txt] = res;
   // ժամկետանց պարտքեր. սխալի դեպքում՝ պարզապես դատարկ (մնացածը չի տուժում)
   const overdue = ((await supabase.rpc('overdue_debts')).data ?? []) as { shop_id: string; firm_id: string; overdue: number; days_late: number }[];
 
   const lines = (ln.data ?? []).map(mapLine);
-  const session: Session = member.data
-    ? { kind: 'shop', shopId: member.data.shop_id }
+  const session: Session = shopId
+    ? { kind: 'shop', shopId }
     : me.data?.active
       ? { kind: 'employee', employeeId: me.data.id, role: me.data.role }
       : me.data?.pending
         ? { kind: 'pending' }
         : dp.data
           ? { kind: 'driverSelf' }
-          : free.data
+          : biz
+            ? { kind: 'biz' }
+            : free.data
             ? { kind: 'free' }
             : { kind: 'none' };
   const data: Data = {
@@ -134,6 +145,18 @@ export async function loadData(uid: string): Promise<Data | null> {
     ]);
     for (const r of pr) for (const row of (r.data ?? []) as { product_id: string; price: number }[]) data.prices[row.product_id] = Number(row.price);
     data.savedLists = (sl.data ?? []).map(mapSavedList);
+  }
+
+  // Ընտրված խանութի տվյալները միայն (ուրիշ խանութներինը չխառնել)
+  if (session.kind === 'shop' && (res[17].data ?? []).length > 1) {
+    const mine = <T extends { shopId: string }>(xs: T[]) => xs.filter((x) => x.shopId === shopId);
+    data.orders = mine(data.orders);
+    data.links = mine(data.links);
+    data.payments = mine(data.payments);
+    data.debts = mine(data.debts);
+    data.textOrders = mine(data.textOrders);
+    const ids = new Set(data.orders.map((o) => o.id));
+    data.issues = data.issues.filter((i) => ids.has(i.orderId));
   }
 
   AsyncStorage.setItem(cacheKey(uid), JSON.stringify(data)).catch(() => {});
