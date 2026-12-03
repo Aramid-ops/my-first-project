@@ -159,11 +159,11 @@ export default function FirmShopCard() {
             {canLine && pickLine ? (
               firmLines.length ? (
                 <>
-                  <Chips options={[...firmLines.map((x) => ({ value: x.id, label: x.name })), ...(curLine ? [{ value: 'none', label: 'Հանել գծից' }] : [])]} value={lineSel ?? undefined} onChange={setLineSel} />
+                  <Chips options={[...firmLines.map((x) => ({ value: x.id, label: x.name })), ...(link.lineId ? [{ value: 'none', label: 'Հանել գծից' }] : [])]} value={lineSel ?? undefined} onChange={setLineSel} />
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <Button kind="outline" label="Չեղարկել" style={{ flex: 1 }} onPress={() => setPickLine(false)} />
                     <Button label="Պահպանել" style={{ flex: 1 }} disabled={!lineSel || lineSel === (link.lineId ?? null)}
-                      onPress={async () => { await run(setLinkLine(id, me.firmId, lineSel === 'none' ? null : lineSel)); setPickLine(false); }} />
+                      onPress={async () => { const err = await setLinkLine(id, me.firmId, lineSel === 'none' ? null : lineSel); setMsg(err); if (!err) setPickLine(false); }} />
                   </View>
                 </>
               ) : (
