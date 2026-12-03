@@ -1,5 +1,6 @@
 // Խանութի կամ պահեստի շարժ (SPEC §46). մուտք / ելք / վերադարձ / թափոն / դուրս գրում՝ ըստ ամսաթվի,
-// պահեստի մնացորդ, ներքին պատվեր, թափոնի գծապատկեր, գույքագրումներ, Excel
+// պահեստի մնացորդ, ներքին պատվերի տրում, թափոնի գծապատկեր, գույքագրումներ, Excel.
+// Խանութը պահեստից պատվիրում / վերադարձնում է «📦 Մեր պահեստը» էջից (SPEC §49)
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -38,33 +39,29 @@ export default function PlacePage() {
   const [period, setPeriod] = useState<'7' | '30' | '90'>('30');
   const [moves, setMoves] = useState<Move[]>([]);
   const [bal, setBal] = useState<Bal[]>([]);
-  const [whStock, setWhStock] = useState<Bal[]>([]);
   const [ios, setIos] = useState<IO[]>([]);
   const [counts, setCounts] = useState<Count[]>([]);
   const [waste, setWaste] = useState<{ day: string; qty: number; amount: number }[]>([]);
-  const [form, setForm] = useState<null | 'manual_in' | 'waste' | 'return' | 'order'>(null);
+  const [form, setForm] = useState<null | 'manual_in' | 'waste'>(null);
   const [f, setF] = useState({ name: '', unit: 'հատ', qty: '', price: '', note: '' });
-  const [pick, setPick] = useState<Record<string, string>>({});
   const [issue, setIssue] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
     const since = new Date(Date.now() - 90 * 86400000).toISOString();
-    const [m, b, io, c, w, ws] = await Promise.all([
+    const [m, b, io, c, w] = await Promise.all([
       supabase.from('place_moves').select('*').eq('place_id', id).gte('created_at', since).order('created_at', { ascending: false }).limit(1000),
       supabase.rpc('place_balance', { p_place: id }),
       supabase.from('internal_orders').select('*').or(`shop_id.eq.${id},warehouse_id.eq.${id}`).order('created_at', { ascending: false }).limit(30),
       supabase.from('stock_counts').select('id, status, created_at, closed_at, lines').eq('place_id', id).order('created_at', { ascending: false }).limit(30),
       supabase.rpc('waste_by_day', { p_place: id, p_days: 30 }),
-      supabase.rpc('warehouse_stock_for', { p_shop: id }),
     ]);
     setMoves((m.data ?? []) as Move[]);
     setBal(((b.data ?? []) as Bal[]).filter((x) => Number(x.qty) !== 0));
     setIos((io.data ?? []) as IO[]);
     setCounts((c.data ?? []) as Count[]);
     setWaste(((w.data ?? []) as { day: string; qty: number; amount: number }[]).map((x) => ({ ...x, qty: Number(x.qty), amount: Number(x.amount) })));
-    setWhStock((ws.data ?? []) as Bal[]);
   }, [id]);
   useEffect(() => {
     load();
@@ -80,7 +77,7 @@ export default function PlacePage() {
   const run = async (p: PromiseLike<{ error: { message: string } | null }>, ok: string) => {
     const { error } = await p;
     setMsg(error ? { ok: false, text: error.message } : { ok: true, text: ok });
-    if (!error) { setForm(null); setF({ name: '', unit: 'հատ', qty: '', price: '', note: '' }); setPick({}); load(); }
+    if (!error) { setForm(null); setF({ name: '', unit: 'հատ', qty: '', price: '', note: '' }); load(); }
   };
   if (!place) return <Screen><Text style={styles.muted}>Բեռնվում է…</Text></Screen>;
 
@@ -149,7 +146,7 @@ export default function PlacePage() {
           </Card>
         ))}
         {!wh && ios.filter((o) => o.status === 'sent').map((o) => (
-          <Text key={o.id} style={styles.muted}>⏳ Պատվեր պահեստից ({o.items.length} ապրանք)՝ սպասում է պահեստին</Text>
+          <Text key={o.id} style={styles.muted} onPress={() => router.push('/shop/warehouse')}>⏳ Պատվեր պահեստից ({o.items.length} ապրանք)՝ սպասում է պահեստին</Text>
         ))}
 
         {tab === 'moves' ? (
@@ -157,12 +154,6 @@ export default function PlacePage() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               <Button kind={form === 'manual_in' ? 'dark' : 'outline'} label="➕ Մուտք դրսից" onPress={() => setForm(form === 'manual_in' ? null : 'manual_in')} style={{ flexGrow: 1 }} />
               <Button kind={form === 'waste' ? 'dark' : 'outline'} label={wh ? '🗑 Դուրս գրել' : '🗑 Թափոն'} onPress={() => setForm(form === 'waste' ? null : 'waste')} style={{ flexGrow: 1 }} />
-              {!wh && place.businessId && whStock.length ? (
-                <>
-                  <Button kind={form === 'order' ? 'dark' : 'outline'} label="📦 Պատվիրել պահեստից" onPress={() => { setForm(form === 'order' ? null : 'order'); setPick({}); }} style={{ flexGrow: 1 }} />
-                  <Button kind={form === 'return' ? 'dark' : 'outline'} label="↩️ Վերադարձ պահեստ" onPress={() => { setForm(form === 'return' ? null : 'return'); setPick({}); }} style={{ flexGrow: 1 }} />
-                </>
-              ) : null}
             </View>
 
             {form === 'manual_in' || form === 'waste' ? (
@@ -187,28 +178,6 @@ export default function PlacePage() {
                 <Button kind="dark" label={form === 'waste' ? 'Դուրս գրել' : '✓ Մուտք'} disabled={!f.name.trim() || !n(f.qty) || (form === 'waste' && !f.note.trim())}
                   onPress={() => run(supabase.rpc('add_place_move', { p_place: id, p_kind: form === 'waste' ? (wh ? 'writeoff' : 'waste') : 'manual_in', p_product: known1?.product_id ?? null,
                     p_name: f.name, p_unit: f.unit, p_qty: n(f.qty), p_note: f.note || null, p_price: f.price ? n(f.price) : null }), 'Գրանցված է ✓')} />
-              </Card>
-            ) : null}
-
-            {form === 'order' || form === 'return' ? (
-              <Card style={{ gap: 8 }}>
-                <Text style={styles.strong}>{form === 'order' ? `Պահեստում կա (${whStock[0]?.name ?? ''})` : 'Ի՞նչ եք վերադարձնում'}</Text>
-                {(form === 'order' ? whStock : known.map((k) => ({ key: k.product_id ?? k.name.toLowerCase().trim(), product_id: k.product_id, name: k.name, unit: k.unit, qty: 0 }))).map((x) => (
-                  <View key={x.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={[styles.body, { flex: 1 }]}>{x.name}{form === 'order' ? <Text style={styles.muted}> · կա {Number(x.qty)} {x.unit}</Text> : null}</Text>
-                    <TextInput accessibilityLabel={`Քանակ՝ ${x.name}`} placeholder="0" placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={pick[x.key] ?? ''}
-                      onChangeText={(v) => setPick({ ...pick, [x.key]: v })} style={[input, { width: 70, textAlign: 'right' }]} />
-                  </View>
-                ))}
-                {form === 'return' ? <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Պատճառ" placeholder="Պատճառ (ըստ ցանկության)" value={f.note} onChangeText={(v) => setF({ ...f, note: v })} style={input} /> : null}
-                <Button kind="dark" label={form === 'order' ? '📦 Ուղարկել պահեստին' : '↩️ Ուղարկել վերադարձը'} disabled={!Object.values(pick).some((v) => n(v) > 0)}
-                  onPress={() => {
-                    const src = form === 'order' ? whStock : known.map((k) => ({ key: k.product_id ?? k.name.toLowerCase().trim(), product_id: k.product_id, name: k.name, unit: k.unit, qty: 0 }));
-                    const items = src.filter((x) => n(pick[x.key] ?? '') > 0).map((x) => ({ key: x.key, product_id: x.product_id, name: x.name, unit: x.unit, qty: n(pick[x.key]) }));
-                    return form === 'order'
-                      ? run(supabase.rpc('place_internal_order', { p_shop: id, p_items: items }), 'Ուղարկված է պահեստին ✓')
-                      : run(supabase.rpc('send_return', { p_shop: id, p_items: items, p_note: f.note || null }), 'Վերադարձն ուղարկված է ✓');
-                  }} />
               </Card>
             ) : null}
 

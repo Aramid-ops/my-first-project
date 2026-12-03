@@ -105,7 +105,8 @@ export default function Business() {
                   {p.address ? <Text style={styles.muted}>{p.address}</Text> : null}
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <Button kind="outline" label={p.warehouse ? '📦 Պահեստ' : '📒 Մուտքեր, թափոն'} onPress={() => router.push(`/place/${p.id}`)} style={{ flex: 1 }} />
-                    {p.member && p.id !== shopId ? <Button label={p.warehouse ? 'Պատվիրել →' : 'Բացել →'} onPress={() => open(p.id)} style={{ flex: 1 }} /> : null}
+                    {/* պահեստի համար պատվերը՝ «Մատակարարներ» էջից («Ում համար»), SPEC §49 */}
+                    {p.member && p.id !== shopId && !p.warehouse ? <Button label="Բացել →" onPress={() => open(p.id)} style={{ flex: 1 }} /> : null}
                     {p.id === shopId ? <Text style={[styles.muted, { alignSelf: 'center', color: colors.primary }]}>✓ Հիմա բաց է</Text> : null}
                   </View>
                 </Card>
