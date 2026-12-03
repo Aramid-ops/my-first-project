@@ -988,5 +988,14 @@ do $$ begin assert (select count(*) from activity_log(now() - interval '60 days'
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 do $$ begin assert (select count(*) from activity_log(now() - interval '60 days') where what like '%Թեստ%55%' or shop like '%55%') = 0, 'օտարը ոչինչ չի տեսնում'; end $$;
 
+-- §57. խանութի չաթի հասցեատերը՝ միայն կապ ունեցողին
+reset role;
+select set_config('test.shop57', (select shop_id::text from shop_members where user_id = '00000000-0000-0000-0000-000000000063'), false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin assert shop_chat_user(current_setting('test.shop57')::uuid) is null, 'օտարը խանութի հասցեն չի ստանում'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');
+do $$ begin assert shop_chat_user(current_setting('test.shop57')::uuid) = '00000000-0000-0000-0000-000000000063', 'մատակարարը ստանում է'; end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

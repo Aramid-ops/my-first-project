@@ -11,7 +11,7 @@ import { formatAmd, formatDayTime, placeLine } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { linePrice, lineQty, shopStatusLabel, type Order, type Perm } from '@/lib/types';
-import { loadContacts, openChat } from '@/lib/chat';
+import { openChat } from '@/lib/chat';
 import { Button, Card, Chips, Field, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
 const dayShort: Record<number, string> = { 1: 'երկ', 2: 'երք', 3: 'չրք', 4: 'հնգ', 5: 'ուրբ', 6: 'շբթ', 7: 'կիր' };
@@ -71,9 +71,9 @@ export default function FirmShopCard() {
         {/* §57. արագ գործողություններ՝ գրել, նոր պատվեր */}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button kind="dark" label="💬 Գրել" style={{ flex: 1 }} onPress={async () => {
-            const c = (await loadContacts()).find((x) => x.name === shop.name && x.subtitle === 'խանութ');
-            if (!c) return setMsg('Խանութի հետ չաթ դեռ հնարավոր չէ');
-            const r = await openChat(c.userId);
+            const { data: uid } = await supabase.rpc('shop_chat_user', { p_shop: shop.id });
+            if (!uid) return setMsg('Խանութի հետ չաթ դեռ հնարավոր չէ');
+            const r = await openChat(uid as string);
             if (r.id) router.push(`/chat/${r.id}`);
             else setMsg(r.error ?? null);
           }} />
