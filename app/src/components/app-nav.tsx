@@ -125,7 +125,7 @@ export function AppNav() {
           ? { key: 'new', icon: '➕', label: 'Պատվեր', href: '/manager?tab=pick', center: true }
           : { key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock', center: true },
         ...common,
-        ...(manager ? [{ key: 'shops', icon: '🏪', label: 'Խանութներ', href: '/manager?tab=shops' }] : []),
+        ...(manager ? [{ key: 'shops', icon: '🏪', label: 'Խանութներ', href: '/manager?tab=shops' }, { key: 'line', icon: '🛣', label: 'Իմ գիծը', href: '/manager?tab=line' }] : []),
         { key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' },
         { key: 'issues', icon: '⚠️', label: 'Խնդիրներ', href: '/manager?tab=issues' },
         { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },

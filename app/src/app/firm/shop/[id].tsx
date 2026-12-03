@@ -11,6 +11,7 @@ import { formatAmd, formatDayTime, placeLine } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { linePrice, lineQty, shopStatusLabel, type Order, type Perm } from '@/lib/types';
+import { openChat } from '@/lib/chat';
 import { Button, Card, Chips, Field, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
 const dayShort: Record<number, string> = { 1: 'երկ', 2: 'երք', 3: 'չրք', 4: 'հնգ', 5: 'ուրբ', 6: 'շբթ', 7: 'կիր' };
@@ -67,6 +68,19 @@ export default function FirmShopCard() {
         <BadgeLine kind="shop" id={shop.id} />
         {/* 👍/👎 վերջին առաքված պատվերի համար (մենեջերը՝ խանութին) */}
         <RateCard orderId={mine.find((o) => o.status === 'delivered')?.id} />
+        {/* §57. արագ գործողություններ՝ գրել, նոր պատվեր */}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button kind="dark" label="💬 Գրել" style={{ flex: 1 }} onPress={async () => {
+            const { data: uid } = await supabase.rpc('shop_chat_user', { p_shop: shop.id });
+            if (!uid) return setMsg('Խանութի հետ չաթ դեռ հնարավոր չէ');
+            const r = await openChat(uid as string);
+            if (r.id) router.push(`/chat/${r.id}`);
+            else setMsg(r.error ?? null);
+          }} />
+          {me.role === 'manager' || isAdmin ? (
+            <Button kind="outline" label="➕ Նոր պատվեր" style={{ flex: 1 }} onPress={() => router.push(`/manager/new-order/${shop.id}`)} />
+          ) : null}
+        </View>
         {shop.phone ? (
           <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${shop.phone}`)}>
             <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 {shop.phone}{shop.contactPerson ? ` · ${shop.contactPerson}` : ''}</Text>
@@ -175,11 +189,12 @@ export default function FirmShopCard() {
         <Text style={[styles.strong, { color: colors.textMuted, fontSize: 14 }]}>Վերջին պատվերներ</Text>
         {mine.length === 0 ? <Text style={styles.muted}>Պատվեր դեռ չկա</Text> : null}
         {mine.slice(0, 15).map((o) => (
-          <View key={o.id} style={[styles.card, { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingVertical: 10 }]}>
+          <Pressable key={o.id} accessibilityRole="button" onPress={() => router.push(`/manager?tab=orders&open=${o.id}`)}
+            style={[styles.card, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingVertical: 10 }]}>
             <Text style={styles.body}>{formatDayTime(o.createdAt)}</Text>
             <Text style={styles.muted}>{shopStatusLabel[o.status]}</Text>
-            <Text style={styles.strong}>{formatAmd(orderTotal(o))}</Text>
-          </View>
+            <Text style={styles.strong}>{formatAmd(orderTotal(o))} ›</Text>
+          </Pressable>
         ))}
       </ScrollView>
     </Screen>
