@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024"><defs>
+<linearGradient id="bb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A3346"/><stop offset=".55" stop-color="#4F1C27"/><stop offset="1" stop-color="#2E0E16"/></linearGradient>
+<linearGradient id="w" x1="0" y1="20" x2="0" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".62"/></linearGradient>
+<linearGradient id="gr" x1="0" y1="20" x2="0" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3DBA72"/><stop offset="1" stop-color="#1A8456"/></linearGradient>
+<radialGradient id="shine" cx=".3" cy="0" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<pattern id="gp" width="12.5" height="12.5" patternUnits="userSpaceOnUse"><path d="M12.5 0H0V12.5" fill="none" stroke="#F3E9D8" stroke-opacity=".13" stroke-width=".6"/></pattern>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".3"/></filter></defs><rect width="100" height="100" fill="url(#bb)"/><rect width="100" height="100" fill="url(#gp)"/><rect width="100" height="100" fill="url(#shine)"/><g filter="url(#sh)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M25 26 L49 50 L25 74" stroke="url(#w)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g></svg>
