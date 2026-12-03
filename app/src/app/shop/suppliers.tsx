@@ -1,9 +1,12 @@
 // Բոլոր մատակարարները՝ քառակուսիներով, ըստ ոլորտի. սեղմելով՝ ֆիրմայի էջը (տվյալներ, տեսականի, «Միանալ»)
+// Բիզնես ունեցողի համար (SPEC §49). վերևում «Ում համար» (խանութ / պահեստ) և «📦 Մեր պահեստը»՝ առաջին քարտը
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { BadgeLine } from '@/components/score';
+import { PLACE_KEY } from '@/lib/data';
 import { startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
 import { radius } from '@/lib/theme';
@@ -13,7 +16,21 @@ import { colors } from '@/lib/theme';
 import { Chips, Logo, Screen, styles, Title } from '@/lib/ui';
 
 export default function AllSuppliers() {
-  const { session, firms, links } = useStore();
+  const { session, firms, links, reload } = useStore();
+  // իմ բիզնեսի տեղերը, որտեղից կարող եմ պատվիրել (անդամ եմ)
+  const [places, setPlaces] = useState<{ id: string; name: string; warehouse: boolean; member: boolean }[]>([]);
+  const curId = session?.kind === 'shop' ? session.shopId : undefined;
+  useEffect(() => {
+    if (!curId) return;
+    supabase.rpc('my_businesses').then(({ data }) => {
+      const biz = ((data ?? []) as { places: { id: string; name: string; warehouse: boolean; member: boolean }[] }[]).find((b) => b.places.some((p) => p.id === curId));
+      setPlaces(biz?.places ?? []);
+    });
+  }, [curId]);
+  const switchTo = async (id: string) => {
+    await AsyncStorage.setItem(PLACE_KEY, id);
+    await reload();
+  };
   const [cat, setCat] = useState<string>('all');
   const [q, setQ] = useState('');
   // ապրանքով որոնում. ով ունի «ձու» (firm_id → քանի ապրանք)
@@ -30,6 +47,9 @@ export default function AllSuppliers() {
     return () => clearTimeout(t);
   }, [q]);
   if (session?.kind !== 'shop') return <Redirect href="/" />;
+  const mine = places.filter((p) => p.member);
+  const wh = places.find((p) => p.warehouse);
+  const curIsWh = !!places.find((p) => p.id === session.shopId)?.warehouse;
   const statusOf = (firmId: string) => links.find((l) => l.shopId === session.shopId && l.firmId === firmId)?.status;
   // Վճարողները՝ առաջինը, հետո այբբենական կարգով
   const today = new Date().toISOString().slice(0, 10);
@@ -61,12 +81,29 @@ export default function AllSuppliers() {
         autoCorrect={false}
         style={{ minHeight: 48, borderWidth: 1.5, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, color: colors.text, marginBottom: 10 }}
       />
+      {mine.length > 1 ? (
+        <View style={{ marginBottom: 10, gap: 4 }}>
+          <Text style={styles.muted}>Ում համար եք պատվիրում</Text>
+          <Chips options={mine.map((p) => ({ value: p.id, label: `${p.warehouse ? '📦' : '🏪'} ${p.name}` }))} value={session.shopId} onChange={switchTo} />
+        </View>
+      ) : null}
       {cats.length > 1 ? (
         <View style={{ marginBottom: 10 }}>
           <Chips options={[{ value: 'all', label: 'Բոլորը' }, ...cats.map((c) => ({ value: c, label: c }))]} value={cat} onChange={setCat} />
         </View>
       ) : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 24 }}>
+        {wh && !curIsWh && !q.trim() ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/shop/warehouse')}
+            style={({ pressed }) => [styles.card, { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}>
+            <Text style={{ fontSize: 36 }}>📦</Text>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.strong}>Մեր պահեստը · {wh.name}</Text>
+              <Text style={styles.muted}>Պատվեր և վերադարձ · ներքին, պարտք չի ստեղծում</Text>
+            </View>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primary }}>Պատվիրել →</Text>
+          </Pressable>
+        ) : null}
         {list.length === 0 ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
         {list.map((f) => {
           const st = statusOf(f.id);
