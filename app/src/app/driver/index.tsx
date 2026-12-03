@@ -302,7 +302,8 @@ function RouteOpener({ shop }: { shop?: Shop }) {
   useEffect(() => {
     if (tab !== 'route') return;
     if (shop) openRoute(shop);
-    router.setParams({ tab: undefined });
+    // replace-ը հաստատ հանում է ?tab=route-ը. հաջորդ կանգառին անցնելիս քարտեզը ինքն իրեն չի բացվի, իսկ կոճակը նորից կաշխատի
+    router.replace('/driver');
   }, [tab, shop]);
   return null;
 }

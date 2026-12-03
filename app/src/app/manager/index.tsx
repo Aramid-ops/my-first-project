@@ -2,7 +2,7 @@
 // Մենեջեր՝ Պատվերներ · Հայտեր · Իմ խանութները
 // Ներքին աշխատող՝ Պատվերներ · Վճարումներ
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ItemChange, OrderEdit } from '@/components/order-edit';
@@ -19,16 +19,15 @@ import { issueLabel, type Order } from '@/lib/types';
 import { Button, Chips, CopyRow, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
-type Tab = 'home' | 'orders' | 'issues' | 'requests' | 'shops' | 'payments' | 'pick';
+const TABS = ['home', 'orders', 'issues', 'requests', 'shops', 'payments', 'pick'] as const;
+type Tab = (typeof TABS)[number];
 
 export default function Inbox() {
   const s = useStore();
-  const { tab: tabParam } = useLocalSearchParams<{ tab?: Tab }>();
-  const [tab, setTab] = useState<Tab>(tabParam ?? 'home');
-  // ներքևի գոտին փոխում է ?tab=… (SPEC §52)
-  useEffect(() => {
-    setTab(tabParam ?? 'home');
-  }, [tabParam]);
+  // ներդիրը պահվում է հասցեում (?tab=…), որ ներքևի գոտին և էջի կոճակները համաձայն լինեն (SPEC §52)
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : 'home';
+  const setTab = (t: Tab) => router.setParams({ tab: t });
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
   if (!me) return <Redirect href="/" />;

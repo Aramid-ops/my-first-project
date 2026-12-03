@@ -24,15 +24,15 @@ import { DHeader, FocusCards, Ring, Tiles, tint, YELLOW } from '@/components/d-h
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 
+const ADMIN_TABS = ['today', 'lines', 'shops', 'people', 'firm'] as const;
+type AdminTab = (typeof ADMIN_TABS)[number];
+
 export default function Admin() {
   const { session, employees, firms, shops, links, lines, orders, issues, debts, payments, setLineDriver, setLineCutoff, setLinkManager, setLinkLine, inviteEmployee, setLinkTerms, updateFirm, signOut, reload, departments } = useStore();
-  type AdminTab = 'today' | 'lines' | 'shops' | 'people' | 'firm';
-  const { tab: tabParam } = useLocalSearchParams<{ tab?: AdminTab }>();
-  const [tab, setTab] = useState<AdminTab>(tabParam ?? 'today');
-  // ներքևի գոտին փոխում է ?tab=… (SPEC §52)
-  useEffect(() => {
-    setTab(tabParam ?? 'today');
-  }, [tabParam]);
+  // ներդիրը պահվում է հասցեում (?tab=…), որ ներքևի գոտին և էջի կոճակները համաձայն լինեն (SPEC §52)
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const tab: AdminTab = ADMIN_TABS.includes(tabParam as AdminTab) ? (tabParam as AdminTab) : 'today';
+  const setTab = (t: AdminTab) => router.setParams({ tab: t });
   const [inv, setInv] = useState<{ name: string; role: 'manager' | 'staff' | 'driver'; department: string; phone: string }>({ name: '', role: 'driver', department: '', phone: '' });
   const [code, setCode] = useState<{ code: string; phone: string; name: string } | null>(null);
   const [drivers, setDrivers] = useState<{ driver_id: string; name: string; checked_in: boolean; open_orders: number }[]>([]);
