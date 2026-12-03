@@ -112,6 +112,7 @@ export default function Log() {
 
         {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
         {rows === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
+        {all.length >= 1000 ? <Text style={{ color: colors.warnText }}>Ցույց է տրված միայն վերջին 1000 գրառումը (Excel-ում էլ)</Text> : null}
         {rows && !list.length ? <Text style={styles.muted}>Այս ժամանակահատվածում գրառում չկա</Text> : null}
         {groups.map((g) => (
           <View key={g.day} style={{ gap: 6 }}>

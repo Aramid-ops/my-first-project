@@ -5,7 +5,7 @@
 create or replace function activity_log(p_from timestamptz, p_to timestamptz default now())
 returns table (at timestamptz, kind text, icon text, who text, what text, shop text, firm text, order_id uuid)
 language sql stable security definer set search_path = public as $$
-  with e as (select * from employees where user_id = (select auth.uid()) and active limit 1),
+  with e as (select * from employees where user_id = (select auth.uid()) and active),
   my_shops as (
     select shop_id as id from shop_members where user_id = (select auth.uid())
     union select s.id from shops s where s.business_id is not null and is_business_owner(s.business_id)),
