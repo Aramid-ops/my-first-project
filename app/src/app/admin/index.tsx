@@ -2,7 +2,7 @@
 // Պարզության կանոն. սա մեկ անգամ կարգավորվող էջ է, սովորական աշխատողը այն չի տեսնում։
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { formatAmd, normalizePhone, toISODate } from '@/lib/rules';
 import { PlatformLink } from '@/components/chat-button';
@@ -20,6 +20,8 @@ import { FirmProfile } from '@/components/firm-profile';
 import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
 import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
+import { InviteSend } from '@/components/invite-send';
+import { BranchSwitcher } from '@/components/branch-switcher';
 import { DHeader, FocusCards, Ring, Tiles, tint, YELLOW } from '@/components/d-home';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
@@ -55,7 +57,11 @@ export default function Admin() {
   if (firm.verified === false) {
     return (
       <Screen>
-        <Title sub={`${firm.name} · ղեկավար`}>Բարի գալուստ</Title>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flex: 1 }}><Title sub={`${firm.name} · ղեկավար`}>Բարի գալուստ</Title></View>
+          {/* ստուգված ճյուղ ունի՞ (տնօրենի կոդով, §63)՝ կարող է անցնել այնտեղ */}
+          <BranchSwitcher />
+        </View>
         <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
           <ActivationCard code={firm.verificationCode} paidAt={firm.verificationPaidAt} />
           <Button kind="outline" label="Թարմացնել" onPress={() => reload()} />
@@ -68,7 +74,7 @@ export default function Admin() {
   return (
     <Screen>
       {tab === 'today' ? (
-        <DHeader right={<PlatformLink />} />
+        <DHeader sub={firm.name} right={<><BranchSwitcher /><PlatformLink /></>} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => setTab('today')} hitSlop={12}>
@@ -277,21 +283,5 @@ export default function Admin() {
           : null}
       </ScrollView>
     </Screen>
-  );
-}
-
-/** Հրավերի կոդը՝ SMS / WhatsApp / Viber-ով, պատրաստի տեքստով (ավտոմատ SMS՝ հետո, SMS ծառայությամբ) */
-function InviteSend({ code, phone, firm }: { code: string; phone: string; firm: string }) {
-  const text = `Բարև։ ${firm}-ը հրավիրում է ձեզ «Մատակարար» հավելված։ Գրանցվեք այս հղումով (գործում է 48 ժամ)՝ ${inviteLink(code)}`;
-  const t = encodeURIComponent(text);
-  const digits = phone.replace(/\D/g, '');
-  const has = digits.length > 4;
-  const open = (url: string) => Linking.openURL(url).catch(() => {});
-  return (
-    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-      <Button label="SMS" onPress={() => open(`sms:${has ? `+${digits}` : ''}${Platform.OS === 'ios' ? '&' : '?'}body=${t}`)} style={{ flex: 1 }} />
-      <Button label="WhatsApp" onPress={() => open(has ? `https://wa.me/${digits}?text=${t}` : `https://wa.me/?text=${t}`)} style={{ flex: 1 }} />
-      <Button label="Viber" onPress={() => open(`viber://forward?text=${t}`)} style={{ flex: 1 }} />
-    </View>
   );
 }

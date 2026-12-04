@@ -1,0 +1,143 @@
+// SPEC §63. 👥 Իմ թիմը՝ ինքնուրույն մենեջերի համար (ֆիրմայում ստուգված ղեկավար չկա)։
+// 1) Ինչ է տալիս թիմը, 2) հրավիրել կոդով (պահեստ, հաշվետար, առաքման բաժին, վարորդ), 3) թիմի ցանկը,
+// 4) 👑 Տնօրենի կոդ՝ տնօրենը ուղարկում է ֆիրմայի տվյալները → մենք ստուգում ենք → «✓ Ստուգված»։
+import { Redirect, router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+
+import { InviteSend } from '@/components/invite-send';
+import { directorLink, inviteLink } from '@/lib/links';
+import { firmHasAdmin, normalizePhone } from '@/lib/rules';
+import { useStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
+import { colors } from '@/lib/theme';
+import type { EmployeeRole } from '@/lib/types';
+import { Button, Card, Chips, CopyRow, Field, Screen, styles, Title } from '@/lib/ui';
+
+type Who = 'store' | 'accountant' | 'delivery' | 'driver';
+const WHO: { value: Who; label: string; role: EmployeeRole; department: string }[] = [
+  { value: 'store', label: '📦 Պահեստ', role: 'staff', department: 'Պահեստ' },
+  { value: 'accountant', label: '🧮 Հաշվետար', role: 'staff', department: 'Հաշվապահություն' },
+  { value: 'delivery', label: '🚚 Առաքման բաժին', role: 'staff', department: 'Առաքման բաժին' },
+  { value: 'driver', label: '🚗 Վարորդ', role: 'driver', department: '' },
+];
+const BENEFITS = [
+  '📦 Պահեստը տեսնում է պատվերը և պատրաստում',
+  '🧮 Հաշվետարը ստանում է հաշիվը և վճարումները',
+  '🚚 Առաքման բաժինը և 🚗 վարորդը՝ առաքումը',
+  '➜ Ընդունած պատվերը մեկ սեղմումով փոխանցում ես նրանց, և նրանք անմիջապես ստանում են ծանուցում',
+  '🏪 Խանութները տեղեկանում են, երբ պատվերը ճանապարհին է և առաքված',
+  '🗂 Ձեր սեփական վիրտուալ կառավարման համակարգը՝ առանց թղթերի և զանգերի',
+];
+
+type Claim = { status: 'pending' | 'approved' | 'rejected'; name: string | null; created_at: string };
+
+export default function Team() {
+  const s = useStore();
+  const [inv, setInv] = useState<{ name: string; who: Who; phone: string }>({ name: '', who: 'store', phone: '' });
+  const [code, setCode] = useState<{ code: string; phone: string; name: string } | null>(null);
+  const [dcode, setDcode] = useState<string | null>(null);
+  const [claim, setClaim] = useState<Claim | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    supabase.rpc('my_firm_claim').then(({ data }) => {
+      if (live) setClaim(((data ?? []) as Claim[])[0] ?? null);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (s.session?.kind !== 'employee') return <Redirect href="/" />;
+  const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
+  const firm = s.firms.find((f) => f.id === me?.firmId);
+  // Թիմ բացում է միայն մենեջերը. ստուգված ֆիրմայում թիմը տնօրենինն է
+  if (!me || !firm || me.role !== 'manager' || firmHasAdmin(s.employees, firm)) return <Redirect href="/manager" />;
+  const team = s.employees.filter((e) => e.firmId === me.firmId && e.id !== me.id && e.active !== false && (e.role === 'staff' || e.role === 'driver'));
+  const who = WHO.find((w) => w.value === inv.who)!;
+
+  const invite = async () => {
+    const r = await s.inviteEmployee(inv.name.trim(), who.role, who.department, inv.phone);
+    setErr(r.error ?? null);
+    if (r.code) {
+      setCode({ code: r.code, phone: normalizePhone(inv.phone), name: inv.name.trim() });
+      setInv({ name: '', who: inv.who, phone: '' });
+      s.reload();
+    }
+  };
+  const getDirectorCode = async () => {
+    const { data, error } = await supabase.rpc('director_code');
+    setErr(error?.message ?? null);
+    if (data) setDcode(data as string);
+  };
+
+  return (
+    <Screen>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.replace('/manager')} hitSlop={12}>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
+        </Pressable>
+        <Title sub={firm.name}>👥 Իմ թիմը</Title>
+      </View>
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+        <Card style={{ gap: 8 }}>
+          <Text style={styles.strong}>Ինչ է տալիս թիմը</Text>
+          {BENEFITS.map((b) => <Text key={b} style={styles.body}>{b}</Text>)}
+        </Card>
+
+        <Card style={{ gap: 10 }}>
+          <Text style={styles.strong}>Հրավիրել կոդով</Text>
+          <Chips options={WHO.map((w) => ({ value: w.value, label: w.label }))} value={inv.who} onChange={(v) => setInv({ ...inv, who: v })} />
+          <Field label="Անուն" value={inv.name} onChangeText={(v) => setInv({ ...inv, name: v })} />
+          <Field label="Հեռախոս" value={inv.phone} onChangeText={(v) => setInv({ ...inv, phone: v })} keyboardType="phone-pad" />
+          <Button label="Ստանալ հրավերի կոդ" disabled={inv.name.trim().length < 2} onPress={invite} />
+          {code ? (
+            <View style={{ backgroundColor: colors.primarySoft, borderRadius: 12, padding: 12, gap: 8 }}>
+              <Text style={styles.body}>Ուղարկեք կոդը {code.name}-ին{code.phone.length > 4 ? ` (${code.phone})` : ''}՝</Text>
+              <InviteSend code={code.code} phone={code.phone} firm={firm.name} />
+              <CopyRow label="Հղում" value={inviteLink(code.code)} />
+              <CopyRow label="Կոդ" value={code.code} />
+              <Text style={styles.muted}>Մեկ անգամյա է և գործում է 48 ժամ։</Text>
+            </View>
+          ) : null}
+        </Card>
+
+        <Text style={[styles.strong, { fontSize: 15 }]}>Թիմը · {team.length}</Text>
+        {team.length === 0 ? <Text style={styles.muted}>Դեռ մարդ չկա։ Հրավիրեք վերևից</Text> : null}
+        {team.map((e) => (
+          <View key={e.id} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+            <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{e.name}</Text>
+            <Text style={styles.muted}>{e.role === 'driver' ? 'վարորդ' : e.department ?? 'աշխատող'}{e.hasAccount ? '' : ' · ⏳ դեռ չի միացել'}</Text>
+          </View>
+        ))}
+
+        <Card style={{ gap: 10 }}>
+          <Text style={styles.strong}>👑 Տնօրենի կոդ</Text>
+          <Text style={styles.body}>
+            Հրավիրեք ֆիրմայի տնօրենին կամ ձեր անմիջական ղեկավարին։ Նա լրացնում է ֆիրմայի անունը, ՀՎՀՀ-ն, հասցեն և ֆիրմային պատկանող հեռախոսը։
+            Մենք ստուգում ենք 24 ժամում → ֆիրման ստանում է «✓ Ստուգված» նշանը և որոնման մեջ հայտնվում է վերևում։
+          </Text>
+          <Text style={styles.muted}>Տնօրենից հետո գծերը, օրերը, ժամերը և ով որ գծում է՝ որոշում է տնօրենը։</Text>
+          {claim?.status === 'pending' ? (
+            <Text style={{ color: colors.primaryText, fontWeight: '700' }}>⏳ {claim.name ?? 'Տնօրենը'} ուղարկել է տվյալները. ստուգում ենք (մինչև 24 ժամ)</Text>
+          ) : null}
+          {claim?.status === 'rejected' ? <Text style={{ color: colors.warnText }}>Նախորդ հայտը չհաստատվեց. տվեք նոր կոդ</Text> : null}
+          {dcode ? (
+            <View style={{ backgroundColor: colors.primarySoft, borderRadius: 12, padding: 12, gap: 8 }}>
+              <InviteSend code={dcode} phone="" firm={firm.name}
+                text={`Բարև։ Հրավիրում եմ ձեզ որպես «${firm.name}»-ի տնօրեն «Մատակարար» հավելվածում։ Բացեք հղումը (գործում է 7 օր)՝ ${directorLink(dcode)}`} />
+              <CopyRow label="Հղում" value={directorLink(dcode)} />
+              <CopyRow label="Կոդ" value={dcode} />
+              <Text style={styles.muted}>Գործում է 7 օր։</Text>
+            </View>
+          ) : (
+            <Button kind="dark" label="👑 Ստանալ տնօրենի կոդ" onPress={getDirectorCode} />
+          )}
+        </Card>
+        {err ? <Text style={{ color: colors.danger }}>{err}</Text> : null}
+      </ScrollView>
+    </Screen>
+  );
+}

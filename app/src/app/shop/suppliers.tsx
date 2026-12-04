@@ -51,10 +51,11 @@ export default function AllSuppliers() {
   const wh = places.find((p) => p.warehouse);
   const curIsWh = !!places.find((p) => p.id === session.shopId)?.warehouse;
   const statusOf = (firmId: string) => links.find((l) => l.shopId === session.shopId && l.firmId === firmId)?.status;
-  // Վճարողները՝ առաջինը, հետո այբբենական կարգով
+  // Վճարողները՝ առաջինը, հետո ստուգվածները (տնօրենով, §63), հետո այբբենական կարգով
+  const checked = (f: (typeof firms)[number]) => f.status === 'active' && f.verified !== false;
   const today = new Date().toISOString().slice(0, 10);
   const sorted = [...firms].sort(
-    (a, b) => Number(!!b.featuredUntil && b.featuredUntil >= today) - Number(!!a.featuredUntil && a.featuredUntil >= today) || a.name.localeCompare(b.name, 'hy'),
+    (a, b) => Number(!!b.featuredUntil && b.featuredUntil >= today) - Number(!!a.featuredUntil && a.featuredUntil >= today) || Number(checked(b)) - Number(checked(a)) || a.name.localeCompare(b.name, 'hy'),
   );
   // ոլորտները՝ ֆիրմայի նշած կատեգորիաներից (կամ հին տեքստային «category»-ից)
   const catsOf = (f: (typeof firms)[number]) => (f.categories?.length ? f.categories : [f.category.trim()].filter(Boolean));
@@ -115,6 +116,7 @@ export default function AllSuppliers() {
               style={({ pressed }) => [styles.card, { width: '47%', flexGrow: 1, gap: 8, opacity: pressed ? 0.8 : 1 }]}>
               <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={56} />
               <Text style={styles.strong} numberOfLines={2}>{f.name}</Text>
+              {checked(f) ? <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primaryText }}>✓ Ստուգված</Text> : null}
               <BadgeLine kind="firm" id={f.id} />
               <Text style={styles.muted} numberOfLines={2}>{f.category || ' '}</Text>
               {q.trim() && byProduct[f.id] ? <Text style={{ fontSize: 13, color: colors.text }}>🔎 {byProduct[f.id]} ապրանք՝ «{q.trim()}»</Text> : null}
