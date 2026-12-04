@@ -1,4 +1,4 @@
-// 📒 Մատյան (SPEC §56). ով ինչ արեց և երբ՝ միայն կարդալու։
+// 📒 Մատյան (SPEC §56). ով ինչ արեց և երբ։ Ոչինչ չի ջնջվում. ղեկավարը կարող է չեղարկել վերջին 48 ժամի գործարքը (SPEC §67)։
 // Ամեն մեկը տեսնում է իրեն վերաբերողը. ղեկավար՝ ամբողջ ֆիրման, մենեջեր՝ իր խանութները, վարորդ՝ իր առաքումները,
 // խանութ՝ իրենը, բիզնեսի տնօրեն՝ բոլոր իր խանութներն ու պահեստը (ֆիլտրումը՝ բազայում, activity_log)
 import { Redirect, router, type Href } from 'expo-router';
@@ -30,7 +30,7 @@ const KINDS: { value: Kind | 'all'; label: string }[] = [
 ];
 
 export default function Log() {
-  const { session } = useStore();
+  const { session, employees } = useStore();
   const [period, setPeriod] = useState<Period>('week');
   const [kind, setKind] = useState<Kind | 'all'>('all');
   const [who, setWho] = useState('all');
@@ -58,6 +58,9 @@ export default function Log() {
   if (!session) return <Redirect href="/" />;
   const isShop = session.kind === 'shop';
   const isAdmin = session.kind === 'employee' && session.role === 'admin';
+  // չեղարկել կարող է ղեկավարը, իսկ ղեկավար չունեցող ֆիրմայում՝ մենեջերը
+  const me = session.kind === 'employee' ? employees.find((x) => x.id === session.employeeId) : undefined;
+  const canUndo = isAdmin || (session.kind === 'employee' && session.role === 'manager' && !employees.some((x) => x.firmId === me?.firmId && x.role === 'admin'));
   const isDriver = session.kind === 'employee' && session.role === 'driver';
 
   const all = rows ?? [];
@@ -94,7 +97,7 @@ export default function Log() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <View style={{ flex: 1 }}><Title sub="🔒 Միայն կարդալու">📒 Մատյան</Title></View>
+        <View style={{ flex: 1 }}><Title sub={canUndo ? '🔒 Ոչինչ չի ջնջվում · ↺ չեղարկում՝ 48 ժամում' : '🔒 Միայն կարդալու'}>📒 Մատյան</Title></View>
         <Pressable accessibilityRole="button" accessibilityLabel="Excel" onPress={download} disabled={!list.length}
           style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, opacity: list.length ? 1 : 0.5 }}>
           <Text style={{ color: colors.text, fontWeight: '700' }}>⬇️ Excel</Text>
