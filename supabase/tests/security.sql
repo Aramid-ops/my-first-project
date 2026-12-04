@@ -1740,6 +1740,19 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 select restore_item((select id from archive_items where kind = 'staff' and business_id = :'b76' and deleted_at is null order by archived_at desc limit 1));
 reset role;
 do $$ begin assert exists (select 1 from shop_members where user_id = '00000000-0000-0000-0000-000000000076'), 'աշխատողը վերադարձավ ճյուղ'; end $$;
+-- 0089. թաքցված խանութը վերականգնելիս մնում է թաքցված; հրավերից առաջ անդամը չի հեռացվում
+update shops set listed = false where id = :'br76';
+update business_staff set added_member = false where role = 'worker' and place_id = :'br76';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select archive_item('shop', :'br76', (select code from user_codes where user_id = auth.uid()));
+select restore_item((select id from archive_items where kind = 'shop' and ref_id = :'br76'));
+select archive_item('staff', (select id from business_staff where role = 'worker' and place_id = :'br76'), (select code from user_codes where user_id = auth.uid()));
+reset role;
+do $$ begin
+  assert (select not listed and archived_at is null from shops where name = 'Թեստ Ճյուղ 2'), 'թաքցվածը մնաց թաքցված';
+  assert exists (select 1 from shop_members where user_id = '00000000-0000-0000-0000-000000000076'), 'նախկին անդամը չհեռացվեց';
+end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
 reset role;
