@@ -22,7 +22,7 @@
 - Օգտատերը չի ուզում կրկնություններ. **ամեն ֆունկցիա՝ մեկ տեղում**, ամեն դեր՝ **մեկ գլխավոր էջ** (SPEC §44)։
 
 ## 2. Նախագիծ
-- Expo SDK 58 (expo-router) + Supabase։ Կոդ՝ `app/src/`, բազա՝ `supabase/migrations/` (**վերջինը՝ 0086**, կիրառված է), թեստեր՝ `supabase/tests/security.sql`, `app/tests/`։
+- Expo SDK 58 (expo-router) + Supabase։ Կոդ՝ `app/src/`, բազա՝ `supabase/migrations/` (**վերջինը՝ 0087**, կիրառված է), թեստեր՝ `supabase/tests/security.sql`, `app/tests/`։
 - Կայք՝ https://aramid-ops.github.io/my-first-project/ · ադմին՝ `/platform`։ Ռեպո՝ https://github.com/Aramid-ops/my-first-project
 - Սեղմվող նախատիպ (§38–41-ի գաղափարները)՝ `docs/design/prototype/index.html`, https://claude.ai/artifact/SD6LLihxgGGoHEt9gQ5V9M
 

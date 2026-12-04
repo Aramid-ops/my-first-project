@@ -1667,6 +1667,8 @@ do $$ declare rid uuid; cid uuid; begin
   assert (select (case when a = auth.uid() then b_name else a_name end) like '🙈 Խանութ%' from conversations where id = cid), 'չաթում՝ թաքնված';
   assert (chat_coop_state(cid) ->> 'can')::boolean, 'կարող է առաջարկել';
   begin perform * from conversation_real_names; assert false, 'իրական անունները չեն կարդացվում'; exception when insufficient_privilege then null; end;
+  insert into supply_offers (request_id, firm_id, employee_id, text) values (rid, (my_employee()).firm_id, (my_employee()).id, 'Թեստ առաջարկ թաքնվածին');
+  assert exists (select 1 from supply_offers where request_id = rid), 'թաքնված հարցմանը առաջարկ անել կարելի է';
   perform coop_propose(cid);
   begin perform coop_propose(cid); assert false, 'մեկ սպասող'; exception when raise_exception then null; end;
   perform set_config('test.c74', cid::text, false);
@@ -1682,6 +1684,12 @@ do $$ declare st jsonb := chat_coop_state(current_setting('test.c74')::uuid); be
   perform coop_answer((st -> 'last' ->> 'id')::uuid, true);
   assert (select status = 'pending' from shop_firm_links where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001'), 'միանալու հայտ';
   assert (select not hidden and a_name not like '🙈%' and b_name not like '🙈%' from conversations where id = current_setting('test.c74')::uuid), 'անունները բացվեցին';
+end $$;
+-- արխիվ → վերականգնում. սպասող (pending) կապը մնում է pending (մատակարարի ընդունումը չի շրջանցվում)
+select archive_item('link', '10000000-0000-0000-0000-000000000001', (select code from user_codes where user_id = auth.uid()), '30000000-0000-0000-0000-000000000001');
+select restore_item((select id from archive_items where kind = 'link' and shop_id = '30000000-0000-0000-0000-000000000001' and ref_id = '10000000-0000-0000-0000-000000000001'));
+do $$ begin
+  assert (select status = 'pending' and archived_at is null from shop_firm_links where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001'), 'pending-ը վերականգնվելիս active չի դառնում';
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
