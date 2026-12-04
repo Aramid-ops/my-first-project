@@ -59,9 +59,9 @@ export default function NewOrderForShop() {
                 </Text>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel="Պակասեցնել" onPress={() => setQty({ ...qty, [p.id]: decQty(p, q) })} style={step()}>
-                <Text style={{ fontSize: 18 }}>−</Text>
+                <Text style={{ fontSize: 18, color: colors.text }}>−</Text>
               </Pressable>
-              <Text style={{ minWidth: 52, textAlign: 'center', fontWeight: '600' }}>{q}</Text>
+              <Text style={{ minWidth: 52, textAlign: 'center', fontWeight: '600', color: colors.text }}>{q}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Ավելացնել" onPress={() => setQty({ ...qty, [p.id]: incQty(p, q) })} style={[step(), { backgroundColor: colors.primary }]}>
                 <Text style={{ fontSize: 18, color: '#FFFFFF' }}>+</Text>
               </Pressable>

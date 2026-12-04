@@ -2,10 +2,11 @@
 // Սկզբում՝ 🏠 · 🧾 · [մեջտեղի գործողություն] · 💬 · 👤, աջ սահեցնելով՝ մնացած բաժինները (մեկ տեղից՝ ամեն ինչ)։
 import { router, useGlobalSearchParams, usePathname, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useChatBadge } from '@/components/home-kit';
+import { staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
@@ -34,6 +35,17 @@ export function AppNav() {
   const insets = useSafeAreaInsets();
   const ref = useRef<{ scrollTo: (o: { x: number; animated?: boolean }) => void } | null>(null);
   const [w, setW] = useState(0);
+  // §74. ստեղնաշարը բաց է՝ գոտին թաքնվում է, որ գրվող դաշտին տեղ մնա
+  const [kb, setKb] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const a = Keyboard.addListener('keyboardDidShow', () => setKb(true));
+    const b = Keyboard.addListener('keyboardDidHide', () => setKb(false));
+    return () => {
+      a.remove();
+      b.remove();
+    };
+  }, []);
 
   const items = navItems();
   const here = path + (tab ? `?tab=${tab}` : '');
@@ -50,7 +62,7 @@ export function AppNav() {
     ref.current?.scrollTo({ x: Math.max(0, x - w / 2 + ITEM_W / 2), animated: false });
   }, [idx, w, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!session || hidden(rawPath) || !items.length) return null;
+  if (!session || hidden(rawPath) || !items.length || kb) return null;
 
   function navItems(): Item[] {
     if (!session) return [];
@@ -89,8 +101,7 @@ export function AppNav() {
           { key: 'hist', icon: '🕓', label: 'Պատմություն', href: '/driver/history' },
           { key: 'route', icon: '🧭', label: 'Ճանապարհ', href: '/driver?tab=route', center: true },
           ...common,
-          { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
-        { key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' },
+          // §74. վարորդ՝ միայն իր գործը (+ 💼 Աշխատանք)
           { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
         ];
       // նույն հաշվարկը, ինչ /manager-ում. մենեջեր՝ իր խանութների նորերը (+ գրված պատվերներ), ներքին աշխատող՝ իրեն փոխանցվածները
@@ -122,6 +133,7 @@ export function AppNav() {
           { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
         ];
       const manager = session.role === 'manager';
+      const kind = staffKind(me?.department);
       return [
         { key: 'home', icon: '🏠', label: 'Գլխավոր', href: '/manager' },
         { key: 'orders', icon: '🧾', label: 'Պատվերներ', href: '/manager?tab=orders', badge: waiting },
@@ -130,13 +142,13 @@ export function AppNav() {
           : { key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock', center: true },
         ...common,
         ...(manager ? [{ key: 'shops', icon: '🏪', label: 'Խանութներ', href: '/manager?tab=shops' }, { key: 'line', icon: '🛣', label: 'Իմ գիծը', href: '/manager?tab=line' }] : []),
-        { key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' },
+        // §74. ներքին աշխատողը տեսնում է միայն իր գործը. պահեստ՝ առանց 💳/📊, հաշվապահ՝ 💳 📊 📒
+        ...(manager || kind !== 'warehouse' ? [{ key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' }] : []),
         { key: 'issues', icon: '⚠️', label: 'Խնդիրներ', href: '/manager?tab=issues' },
         ...(perms.includes('products') ? [{ key: 'prod', icon: '🛒', label: 'Ապրանքներ', href: '/firm/products' }] : []),
         { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
-        { key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' },
-        { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
-        { key: 'healthy', icon: '❤️', label: 'Առողջ սնունդ', href: '/healthy' },
+        ...(manager || kind === 'accounting' ? [{ key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' }] : []),
+        ...(manager ? [{ key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' }, { key: 'healthy', icon: '❤️', label: 'Առողջ սնունդ', href: '/healthy' }] : []),
         { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
       ];
     }

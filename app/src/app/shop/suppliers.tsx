@@ -67,7 +67,9 @@ export default function AllSuppliers() {
   const lvl = (id: string) => badge(id)?.level ?? 1;
   const ad = (f: (typeof firms)[number]) => !!f.featuredUntil && f.featuredUntil >= today;
   const near = (f: (typeof firms)[number]) => serving.includes(f.id);
-  const sorted = firms.filter((f) => !f.archived).sort(
+  // 👋 հեռացածը (🗄 արխիվ)՝ չի երևում, վերականգնվում է «🗄 Արխիվ»-ից
+  const left = (id: string) => links.some((l) => l.shopId === session.shopId && l.firmId === id && l.archived);
+  const sorted = firms.filter((f) => !f.archived && !left(f.id)).sort(
     (a, b) => Number(ad(b)) - Number(ad(a)) || Number(checked(b)) - Number(checked(a)) || lvl(b.id) - lvl(a.id) || Number(near(b)) - Number(near(a)) || a.name.localeCompare(b.name, 'hy'),
   );
   // ոլորտները՝ ֆիրմայի նշած կատեգորիաներից (կամ հին տեքստային «category»-ից)

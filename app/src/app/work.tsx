@@ -72,6 +72,7 @@ export default function Work() {
         )}
         <Card>
           <MyCodeCard code={myCode} label="Ձեր կոդը (տվեք նրան, ով ուզում է ձեզ գտնել)" />
+          <Text style={[styles.muted, { marginTop: 8 }]}>💡 Ուզում եք աշխատել ֆիրմայում։ Տվեք ձեր կոդը ղեկավարին կամ մենեջերին, կամ գրեք նրա տված 6-նիշ կոդը՝ «🔑 Հրավերի կոդ»։</Text>
         </Card>
       </ScrollView>
     </Screen>

@@ -20,7 +20,7 @@ import { FirmProfile } from '@/components/firm-profile';
 import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
 import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
-import { InviteSend } from '@/components/invite-send';
+import { InviteHint, InviteSend } from '@/components/invite-send';
 import { MergedWork } from '@/components/merged-work';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { RowCard } from '@/components/home-kit';
@@ -198,6 +198,7 @@ export default function Admin() {
                   if (r.code) { setCode({ code: r.code, phone: normalizePhone(inv.phone), name: inv.name.trim() }); setInv({ name: '', role: 'driver', department: '', phone: '' }); }
                 }}
               />
+              <InviteHint />
               {code ? (
                 <View style={{ backgroundColor: colors.primarySoft, borderRadius: 12, padding: 12, gap: 8 }}>
                   <Text style={styles.body}>Ուղարկեք կոդը {code.name}-ին{code.phone.length > 4 ? ` (${code.phone})` : ''}՝</Text>

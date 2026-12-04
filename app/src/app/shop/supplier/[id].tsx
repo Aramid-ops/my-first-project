@@ -27,7 +27,7 @@ export default function SupplierCatalog() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} style={backBtn()}>
-          <Text style={{ fontSize: 20 }}>‹</Text>
+          <Text style={{ fontSize: 20, color: colors.text }}>‹</Text>
         </Pressable>
         <Logo name={firm.name} uri={firm.logoUrl} bg={firm.color.bg} fg={firm.color.fg} size={44} />
         <View style={{ flex: 1 }}>
@@ -95,9 +95,9 @@ export default function SupplierCatalog() {
                 {p.inStock ? (
                   <View style={stepper()}>
                     <Pressable accessibilityRole="button" accessibilityLabel="Պակասեցնել" onPress={() => setQty(p.id, decQty(p, qty))} style={stepBtn()}>
-                      <Text style={{ fontSize: 20 }}>−</Text>
+                      <Text style={{ fontSize: 20, color: colors.text }}>−</Text>
                     </Pressable>
-                    <Text style={{ minWidth: 64, textAlign: 'center', fontWeight: '600' }}>
+                    <Text style={{ minWidth: 64, textAlign: 'center', fontWeight: '600', color: colors.text }}>
                       {qty} {p.unit}
                     </Text>
                     <Pressable
@@ -115,6 +115,17 @@ export default function SupplierCatalog() {
             </View>
           );
         })}
+        {/* 🔁 Ավտոմատ պատվեր՝ այս մատակարարի համար (SPEC §74) */}
+        {session?.kind === 'shop' ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/shop/auto?firm=${firm.id}`)} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+            <Text style={{ fontSize: 22 }}>🔁</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.strong}>Ավտոմատ պատվեր</Text>
+              <Text style={styles.muted}>նույն ապրանքները ինքն է գնում ձեր ընտրած օրերին</Text>
+            </View>
+            <Text style={{ fontSize: 20, color: colors.textMuted }}>›</Text>
+          </Pressable>
+        ) : null}
         {/* 👋 Հեռանալ մատակարարից (SPEC §55). պատվերները՝ արխիվ, մատակարարի մոտ պատմությունը մնում է */}
         {session?.kind === 'shop' ? (
           <View style={{ alignItems: 'center', paddingVertical: 16 }}>

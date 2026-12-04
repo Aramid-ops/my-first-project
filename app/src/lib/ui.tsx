@@ -2,7 +2,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, radius, touch } from './theme';
@@ -12,7 +12,10 @@ import { isValidPhone } from './rules';
 export function Screen({ children, bg }: { children: ReactNode; bg?: string }) {
   return (
     <SafeAreaView style={[styles.screen, bg ? { backgroundColor: bg } : null]} edges={['top', 'left', 'right']}>
-      <View style={styles.inner}>{children}</View>
+      {/* SPEC §74. ստեղնաշարը բացվելիս էջը բարձրանում է, գրվող դաշտը մնում է երևացող (Android edge-to-edge՝ նույնպես) */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
+        <View style={styles.inner}>{children}</View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

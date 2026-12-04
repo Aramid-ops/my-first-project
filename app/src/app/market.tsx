@@ -20,11 +20,11 @@ import { colors, radius } from '@/lib/theme';
 import { Button, Chips, Logo, styles } from '@/lib/ui';
 
 type Req = {
-  id: string; text: string; category: string | null; price_hint: number | null; created_at: string; shop_name: string | null; district: string | null;
+  id: string; text: string; category: string | null; price_hint: number | null; created_at: string; shop_name: string | null; district: string | null; hidden?: boolean;
   phone: string | null; mine: boolean; my_offer: string | null; offers: number; qty: number | null; unit: string | null; blocked: boolean; photo_url: string | null; shop_logo: string | null;
 };
 type Deal = {
-  id: string; firm_id: string; firm_name: string; firm_logo: string | null; text: string; category: string | null; price: number | null; created_at: string;
+  id: string; firm_id: string | null; firm_name: string; firm_logo: string | null; text: string; category: string | null; price: number | null; created_at: string;
   employee_name: string | null; phone: string | null; mine: boolean; interested: boolean; interests: number | null; qty: number | null; unit: string | null; audience: 'all' | 'clients'; photo_url: string | null;
 };
 type Tab = 'wants' | 'offers';
@@ -174,7 +174,7 @@ export default function LiveMarket() {
               ? [{ label: r.offers ? `💬 Առաջարկները · ${r.offers}` : 'Դեռ առաջարկ չկա', onPress: () => router.push('/chats'), main: !!r.offers }]
               : []
         }
-        who={{ name: r.shop_name ?? 'Խանութ', sub: r.district ? `📍 ${r.district}` : '', logo: r.shop_logo, id: r.id }}
+        who={{ name: r.shop_name ?? (r.hidden ? '🙈 Խանութ' : 'Խանութ'), sub: r.district ? `📍 ${r.district}` : '', logo: r.shop_logo, id: r.id }}
         onCall={me && r.phone ? () => Linking.openURL(`tel:${r.phone}`) : undefined}
       />
     );
@@ -204,8 +204,8 @@ export default function LiveMarket() {
                 ]
               : []
         }
-        who={{ name: d.firm_name, sub: d.employee_name ?? '', logo: d.firm_logo, id: d.firm_id }}
-        onWho={isShop ? () => router.push(`/shop/firm/${d.firm_id}`) : undefined}
+        who={{ name: d.firm_name, sub: d.employee_name ?? '', logo: d.firm_logo, id: d.firm_id ?? d.id }}
+        onWho={isShop && d.firm_id ? () => router.push(`/shop/firm/${d.firm_id}`) : undefined}
         onCall={isShop && d.phone ? () => Linking.openURL(`tel:${d.phone}`) : undefined}
       />
     );
@@ -293,8 +293,8 @@ export default function LiveMarket() {
               <PostForm isShop={isShop} folder={isShop ? `shop/${shopId}` : `firm/${me?.firmId}`}
                 onSubmit={async (row) => {
                   const { error } = isShop
-                    ? await supabase.from('supply_requests').insert({ text: row.text, qty: row.qty, unit: row.unit, price_hint: row.price, photo_url: row.photo, shop_id: shopId })
-                    : await supabase.from('supplier_deals').insert({ text: row.text, qty: row.qty, unit: row.unit, price: row.price, photo_url: row.photo, audience: row.audience, firm_id: me!.firmId, employee_id: me!.id });
+                    ? await supabase.from('supply_requests').insert({ text: row.text, qty: row.qty, unit: row.unit, price_hint: row.price, photo_url: row.photo, shop_id: shopId, hidden: row.hidden })
+                    : await supabase.from('supplier_deals').insert({ text: row.text, qty: row.qty, unit: row.unit, price: row.price, photo_url: row.photo, audience: row.audience, hidden: row.hidden, firm_id: me!.firmId, employee_id: me!.id });
                   if (error) return error.message;
                   setSheet(null);
                   setQ('');
@@ -401,7 +401,7 @@ const field = () => ({ minHeight: 48, borderWidth: 1, borderColor: colors.border
 
 function PostForm({ isShop, folder, onSubmit }: {
   isShop: boolean; folder: string;
-  onSubmit: (row: { text: string; qty: number | null; unit: string | null; price: number | null; photo: string | null; audience: 'all' | 'clients' }) => Promise<string | null>;
+  onSubmit: (row: { text: string; qty: number | null; unit: string | null; price: number | null; photo: string | null; audience: 'all' | 'clients'; hidden: boolean }) => Promise<string | null>;
 }) {
   const [text, setText] = useState('');
   const [qty, setQty] = useState('');
@@ -409,6 +409,8 @@ function PostForm({ isShop, folder, onSubmit }: {
   const [price, setPrice] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [audience, setAudience] = useState<'all' | 'clients'>('all');
+  // §74. 🙈 Թաքցնել անունս. մյուսները տեսնում են միայն թաղամասը / ոլորտը
+  const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const send = async () => {
@@ -417,7 +419,7 @@ function PostForm({ isShop, folder, onSubmit }: {
     const q = qty ? Number(qty.replace(',', '.')) : null;
     if (q !== null && !(q > 0)) return setMsg('Քանակը պետք է լինի 0-ից մեծ թիվ');
     setBusy(true);
-    const err = await onSubmit({ text: t, qty: q, unit: q ? unit : null, price: price ? Number(price) : null, photo, audience });
+    const err = await onSubmit({ text: t, qty: q, unit: q ? unit : null, price: price ? Number(price) : null, photo, audience, hidden });
     setBusy(false);
     setMsg(err);
   };
@@ -436,6 +438,14 @@ function PostForm({ isShop, folder, onSubmit }: {
       {!isShop ? (
         <Chips options={[{ value: 'all', label: '🌍 Բոլոր խանութներին' }, { value: 'clients', label: '🤝 Միայն իմ հաճախորդներին' }]} value={audience} onChange={setAudience} />
       ) : null}
+      <Pressable accessibilityRole="switch" accessibilityState={{ checked: hidden }} onPress={() => setHidden(!hidden)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: hidden ? colors.primary : colors.borderStrong, backgroundColor: hidden ? colors.primarySoft : colors.card }}>
+        <Text style={{ fontSize: 18 }}>{hidden ? '🙈' : '👁'}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.strong, { fontSize: 14 }]}>{hidden ? '✓ Անունս թաքնված է' : 'Թաքցնել անունս'}</Text>
+          <Text style={styles.muted}>{isShop ? 'կերևա միայն թաղամասը' : 'կերևա միայն ոլորտը'}. չաթում էլ՝ մինչև «🤝 Համագործակցել»</Text>
+        </View>
+      </Pressable>
       <Pressable accessibilityRole="button" onPress={async () => { const r = await pickAndUpload(folder); if (r.error) setMsg(r.error); if (r.url) setPhoto(r.url); }}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: colors.card }}>
         {photo ? <Image source={{ uri: photo }} style={{ width: 40, height: 40, borderRadius: 10 }} contentFit="cover" /> : null}

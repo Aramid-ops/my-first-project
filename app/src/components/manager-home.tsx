@@ -1,6 +1,7 @@
 // Մենեջերի գլխավոր էջի թեթև մասերը (SPEC §54). սպասող պատվերի կոմպակտ քարտ և 3 փոքր կոճակ
 import { Pressable, Text, View } from 'react-native';
 
+import { Tiles } from '@/components/d-home';
 import { colors, radius } from '@/lib/theme';
 import { Button, ShopLogo, styles } from '@/lib/ui';
 
@@ -26,22 +27,7 @@ export function WaitCard({ name, logo, sub, onOpen, secondary, primary }: { name
   );
 }
 
-/** 3 փոքր կոճակ մեկ շարքով (մեծ սալիկների փոխարեն) */
-export function Shortcuts({ items }: { items: { icon: string; label: string; badge?: number; onPress: () => void }[] }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-      {items.map((it) => (
-        <Pressable key={it.label} accessibilityRole="button" accessibilityLabel={it.label} onPress={it.onPress}
-          style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
-          <Text style={{ fontSize: 22 }}>{it.icon}</Text>
-          <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text }} numberOfLines={1}>{it.label}</Text>
-          {it.badge ? (
-            <View style={{ position: 'absolute', top: 6, right: 8, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{it.badge}</Text>
-            </View>
-          ) : null}
-        </Pressable>
-      ))}
-    </View>
-  );
+/** Մեծ քառակուսիներ 2 շարքով (SPEC §74. փոքր կոճակների փոխարեն, որ էջը դատարկ չլինի) */
+export function Shortcuts({ items }: { items: { icon: string; label: string; sub?: string; badge?: number; onPress: () => void }[] }) {
+  return <Tiles items={items.map((it) => ({ icon: it.icon, title: it.label, sub: it.sub, badge: it.badge, onPress: it.onPress }))} />;
 }
