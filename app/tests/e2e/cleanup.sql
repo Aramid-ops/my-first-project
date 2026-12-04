@@ -14,7 +14,12 @@ delete from orders where shop_id in (select id from ts) or firm_id in (select id
 delete from payments where shop_id in (select id from ts) or firm_id in (select id from tf);
 delete from job_invites where invited_by in (select id from te);
 delete from shop_firm_links where shop_id in (select id from ts) or firm_id in (select id from tf);
+delete from deal_interests where shop_id in (select id from ts) or deal_id in (select id from supplier_deals where firm_id in (select id from tf));
+delete from supplier_deals where firm_id in (select id from tf);
+delete from supply_offers where firm_id in (select id from tf) or request_id in (select id from supply_requests where shop_id in (select id from ts));
 delete from supply_requests where shop_id in (select id from ts);
+delete from messages where conversation_id in (select id from conversations where a in (select id from tu) or b in (select id from tu));
+delete from conversations where a in (select id from tu) or b in (select id from tu);
 delete from shops where id in (select id from ts);
 delete from businesses where owner in (select id from tu);
 delete from business_staff where user_id in (select id from tu);

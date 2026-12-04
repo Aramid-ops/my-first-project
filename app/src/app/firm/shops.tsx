@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { districts } from '@/lib/districts';
-import { matches } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -24,6 +23,11 @@ const statusLabel = {
   mine: { text: '✓ Գնում է ձեզանից', color: '#228E5C' },
 };
 
+type Filter = 'all' | 'near' | 'many' | 'pricier' | 'cheaper' | 'none';
+/** ամսական ծավալի միջակայքի կարգը (shop_demand) */
+const bands = ['մինչև 10', '10–50', '50–100', '100–300', '300–500', '500–1000', '1000+'];
+const bandRank = (b: string | null | undefined) => (b ? bands.indexOf(b) : -1);
+
 export default function AllShops() {
   const { session, perms, offerPartnership, links, categories, shops, employees } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
@@ -32,9 +36,9 @@ export default function AllShops() {
   const myDistricts = me?.role === 'manager' ? (me.districts ?? []) : [];
   const [sent, setSent] = useState<Record<string, string>>({});
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [q, setQ] = useState('');
   const [district, setDistrict] = useState(myDistricts.length ? 'mine' : 'all');
-  const [sort, setSort] = useState<'name' | 'near'>('name');
+  // մեկ ֆիլտր (SPEC §61). մոտիկից/շատ է գնում՝ դասավորում են, մյուսները՝ ըստ ձեր գնի համեմատության
+  const [filter, setFilter] = useState<Filter>('all');
   const [showDistricts, setShowDistricts] = useState(false);
   const [product, setProduct] = useState('');
   const [demand, setDemand] = useState<Demand[] | null>(null);
@@ -50,9 +54,15 @@ export default function AllShops() {
   }, [product]);
   if (session?.kind !== 'employee') return <Redirect href="/" />;
 
+  // առանց ապրանքի՝ գնի ֆիլտրերը իմաստ չունեն
+  const f: Filter = !demand && filter !== 'near' ? 'all' : filter;
   const list = ((demand ?? rows ?? []) as (Row & Partial<Demand>)[])
-    .filter((r) => (district === 'all' || (district === 'mine' ? myDistricts.includes(r.district ?? '') : r.district === district)) && matches(`${r.name} ${r.address ?? ''} ${r.contact_person ?? ''}`, q))
-    .sort((a, b) => (sort === 'near' ? (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9) : demand ? 0 : a.name.localeCompare(b.name, 'hy')));
+    .filter((r) => (district === 'all' || (district === 'mine' ? myDistricts.includes(r.district ?? '') : r.district === district))
+      && (f === 'all' || f === 'near' || f === 'many' ? true : r.price_status === f))
+    .sort((a, b) =>
+      f === 'near' ? (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9)
+      : f === 'many' ? bandRank(b.qty_band) - bandRank(a.qty_band)
+      : demand ? 0 : a.name.localeCompare(b.name, 'hy'));
 
   return (
     <Screen>
@@ -86,17 +96,21 @@ export default function AllShops() {
           {demand.filter((d) => d.qty_band).length} կետ գնում է «{product.trim()}», {demand.filter((d) => d.price_status === 'none').length}-ը՝ ոչ (վերջին 3 ամիս, հավելվածի պատվերներով)։ Ծավալը՝ մոտավոր, ամսական։
         </Text>
       ) : null}
-      <TextInput placeholderTextColor={colors.textMuted}
-        importantForAutofill="no"
-        value={q}
-        onChangeText={setQ}
-        placeholder="Որոնել անունով կամ հասցեով"
-        accessibilityLabel="Որոնել խանութ"
-        autoCorrect={false}
-        style={{ minHeight: 46, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, color: colors.text, marginBottom: 8 }}
-      />
       <View style={{ gap: 8, marginBottom: 10 }}>
-        <Chips options={[{ value: 'name', label: 'Ըստ անվան' }, { value: 'near', label: '📍 Մոտիկից' }]} value={sort} onChange={(v) => setSort(v as 'name' | 'near')} />
+        <Chips<Filter>
+          options={[
+            { value: 'all', label: 'Բոլորը' },
+            { value: 'near', label: '📍 Մոտիկից' },
+            ...(demand ? ([
+              { value: 'many', label: '📦 Շատ է գնում' },
+              { value: 'pricier', label: '🟡 Թանկ' },
+              { value: 'cheaper', label: '🟢 Էժան' },
+              { value: 'none', label: '🔴 Չի գնում' },
+            ] as const) : []),
+          ]}
+          value={f}
+          onChange={setFilter}
+        />
         <Pressable accessibilityRole="button" onPress={() => setShowDistricts(!showDistricts)} hitSlop={8}>
           <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Թաղամաս՝ {district === 'all' ? 'բոլորը' : district === 'mine' ? `իմը (${myDistricts.join(', ')})` : district} {showDistricts ? '▴' : '▾'}</Text>
         </Pressable>
