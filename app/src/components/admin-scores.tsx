@@ -1,4 +1,4 @@
-// Հարթակի ադմին (SPEC §45). միավորների թվեր, լևելներ, վահանի ցանկեր, մարդիկ (կոդով), ❤ թղթեր և բողոքներ
+// Հարթակի ադմին (SPEC §45). միավորների թվեր, դիրքեր, վահանի ցանկեր, մարդիկ (կոդով), ❤ թղթեր և բողոքներ
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, Text, TextInput, View } from 'react-native';
@@ -23,16 +23,27 @@ const pointLabel: Record<string, string> = {
   up: '👍 Լավ գնահատական',
   down: '👎 Վատ գնահատական',
   shield_item: '✓ Վահանի ցանկի ամեն կետ (մեկ անգամ)',
+  // SPEC §71. գործողություններ թիմում (անողին և ֆիրմային)
+  accept_order: '👔 «Ընդունել» պատվերը',
+  packed: '📦 Հավաքված է',
+  invoice: '🧾 Ֆակտուրա',
+  payment_confirm: '💳 Վճարման հաստատում',
+  stock_count: '📋 Գույքագրում',
+  return_received: '↩️ Վերադարձի ընդունում պահեստում',
+  driver_delivered: '🚗 Վարորդ՝ առաքված',
+  crew_done: '🚶 Խումբ՝ «✓ Իմ մասը»',
+  shop_received: '🏪 Խանութ՝ «📥 Ստացա»',
 };
-const roleLabel: Record<string, string> = { shop: '🏪 Խանութ', firm: '🏢 Ֆիրմա', manager: '👔 Մենեջեր', driver: '🚗 Վարորդ', accountant: '🧮 Ազատ հաշվետար' };
+const roleLabel: Record<string, string> = { shop: '🏪 Խանութ', firm: '🏢 Ֆիրմա', manager: '👔 Մենեջեր', driver: '🚗 Վարորդ', accountant: '🧮 Ազատ հաշվետար', staff: '🏢 Ներքին աշխատող' };
 const catalog: Record<string, string[]> = {
   shop: ['phone', 'logo', 'gps', 'tax_id', 'legal_name'],
   firm: ['phone', 'logo', 'tax_id', 'legal_name', 'address', 'activated'],
   manager: ['phone', 'verified_firm'],
   driver: ['phone', 'license', 'vehicle'],
   accountant: ['phone'],
+  staff: ['phone'],
 };
-const reasonLabel: Record<string, string> = { ...pointLabel, shield: '✓ Ցանկի կետ', admin: '🛡 Ադմին', reset: '↺ ՀՎՀՀ փոխվեց՝ զրոյից' };
+const reasonLabel: Record<string, string> = { ...pointLabel, shield: '✓ Ցանկի կետ', admin: '🛡 Ադմին', brought: '📥 Բերած դիրք՝ ամրագրված (1 տարի)', reset: '↺ ՀՎՀՀ փոխվեց՝ զրոյից' };
 
 /** ⚙️ Թվեր և ցանկեր */
 export function AdminSettings() {
