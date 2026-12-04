@@ -67,6 +67,7 @@ export function AppNav() {
         { key: 'sup', icon: '🏭', label: 'Մատակարարներ', href: '/shop/suppliers' },
         { key: 'debts', icon: '💳', label: 'Հաշիվներ', href: '/shop/debts' },
         { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
+        { key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' },
         { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
         { key: 'ext', icon: '📲', label: 'Դրսի', href: '/shop/external' },
         ...(shop?.businessId ? [
@@ -89,6 +90,7 @@ export function AppNav() {
           { key: 'route', icon: '🧭', label: 'Ճանապարհ', href: '/driver?tab=route', center: true },
           ...common,
           { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
+        { key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' },
           { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
         ];
       // նույն հաշվարկը, ինչ /manager-ում. մենեջեր՝ իր խանութների նորերը (+ գրված պատվերներ), ներքին աշխատող՝ իրեն փոխանցվածները
@@ -111,6 +113,7 @@ export function AppNav() {
           { key: 'shops', icon: '🏪', label: 'Խանութներ', href: '/admin?tab=shops' },
           { key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' },
           { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
+        { key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' },
           { key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock' },
           { key: 'prod', icon: '🛒', label: 'Ապրանքներ', href: '/firm/products' },
           { key: 'firm', icon: '🏭', label: 'Ֆիրմա', href: '/admin?tab=firm' },
@@ -131,6 +134,7 @@ export function AppNav() {
         { key: 'issues', icon: '⚠️', label: 'Խնդիրներ', href: '/manager?tab=issues' },
         ...(perms.includes('products') ? [{ key: 'prod', icon: '🛒', label: 'Ապրանքներ', href: '/firm/products' }] : []),
         { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
+        { key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' },
         { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
         { key: 'healthy', icon: '❤️', label: 'Առողջ սնունդ', href: '/healthy' },
         { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },

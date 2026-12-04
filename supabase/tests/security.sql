@@ -1141,5 +1141,30 @@ end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 do $$ begin assert (select count(*) from merged_orders(current_setting('test.new64')::uuid)) = 0, 'ուրիշը՝ ոչ'; end $$;
 
+-- §65. Հաշվետվություն. ամեն մեկը՝ միայն իր շրջանակը; պլանը դնում է ղեկավարը; կարգավորումները՝ անձնական
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');   -- ղեկավար
+do $$ declare r jsonb := report_summary(current_date - 401, current_date); begin
+  assert r is null, 'շատ երկար ժամանակահատված';
+  r := report_summary(current_date - 30, current_date + 30);
+  assert r->>'scope' = 'firm' and jsonb_array_length(r->'groups') = 3, 'ֆիրմա՝ 3 խումբ';
+  perform set_plan(current_setting('test.new64')::uuid, current_date, 500000);
+  insert into report_settings (freq, hour) values ('day', 20);
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');   -- մենեջեր (հիմա՝ ֆիրմայում ղեկավարով)
+do $$ begin
+  perform switch_branch(current_setting('test.new64')::uuid);
+  assert (report_summary(current_date - 30, current_date + 30)->>'scope') = 'manager', 'մենեջեր';
+  assert (report_summary(current_date - 30, current_date)->'plan'->>'amount')::numeric = 500000, 'պլանը տեսնում է';
+  begin perform set_plan(current_setting('test.new64')::uuid, current_date, 1); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- ղեկավար ունի
+  assert (select count(*) from report_settings) = 0, 'ուրիշի կարգավորումները չի տեսնում';
+  begin perform _report(auth.uid(), current_date, current_date); raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ
+do $$ begin assert (report_summary(current_date - 30, current_date + 30)->>'scope') = 'shop', 'խանութ'; end $$;
+reset role;
+select send_reports();
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
