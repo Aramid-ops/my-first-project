@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import type { Product } from '@/lib/types';
 import { CategoryPicker } from '@/components/category-picker';
+import { ReturnsPanel } from '@/components/returns-panel';
 import { Button, Chips, Field, Pill, Screen, styles, Title } from '@/lib/ui';
 
 type Bal = { product_id: string; balance: number; reserved: number; last_in: string | null };
@@ -136,6 +137,7 @@ export default function Stock() {
         onChangeText={setFilter}
         style={{ minHeight: 46, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, marginVertical: 10, color: colors.text }}
       />
+      {canEdit ? <ReturnsPanel onDone={() => Promise.all([load(), reload()])} /> : null}
       {lowCount ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>⚠️ {lowCount} ապրանք քիչ է մնացել</Text> : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
         {!Object.keys(bal).length ? (

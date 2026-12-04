@@ -1,7 +1,7 @@
 // Պատվերի մանրամասներ. վիճակ, ապրանքներ, «Խնդիր» ամեն տողի կողքին, «Կրկնել պատվերը»
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ItemChange } from '@/components/order-edit';
 import { RateCard } from '@/components/score';
@@ -96,7 +96,22 @@ export default function ShopOrder() {
                   </View>
                 ) : null}
                 {reported.map((r) => (
-                  <Pill key={r.id} tone={r.status === 'rejected' || r.status === 'open' ? 'warn' : 'ok'} text={`${issueLabel[r.kind]}${r.qty ? ` · ${r.qty}` : ''} · ${issueStatusText(r)}`} />
+                  <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <Pill tone={r.status === 'rejected' || r.status === 'open' ? 'warn' : 'ok'} text={`${issueLabel[r.kind]}${r.qty ? ` · ${r.qty}` : ''} · ${issueStatusText(r)}`} />
+                    {r.status === 'open' ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Չեղարկել խնդիրը"
+                        hitSlop={8}
+                        onPress={async () => {
+                          const { error } = await supabase.rpc('cancel_issue', { p_issue: r.id });
+                          if (error) Alert.alert(error.message);
+                          reload();
+                        }}>
+                        <Text style={{ color: colors.textMuted, textDecorationLine: 'underline' }}>✕ Չեղարկել</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
                 ))}
                 {isOpen ? (
                   <View style={{ gap: 8, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 12 }}>

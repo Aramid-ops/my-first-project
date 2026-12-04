@@ -1220,5 +1220,94 @@ do $$ begin
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
 end $$;
 
+-- §67. ↩️ Վերադարձը պահեստում (մաս-մաս), խանութը չեղարկում է խնդիրը, ↺ չեղարկում 48 ժամում (միայն ղեկավարը)
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select place_order('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','2030-04-01',
+  '[{"product_id":"40000000-0000-0000-0000-000000000002","qty":12}]') as o67 \gset
+reset role;
+update orders set status = 'delivered', delivery_date = current_date, manager_id = '20000000-0000-0000-0000-000000000001', driver_id = '20000000-0000-0000-0000-000000000004' where id = :'o67';
+insert into stock_moves (firm_id, product_id, qty, kind) values ('10000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000002', 100, 'in');
+select set_config('test.o67', :'o67', false);
+create temp table s67 as select coalesce(sum(qty), 0) b from stock_moves where product_id = '40000000-0000-0000-0000-000000000002';
+create temp table d67 as select debt from debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
+grant select on s67, d67 to authenticated;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ
+insert into order_issues (order_id, product_id, kind, qty, note) values (:'o67', '40000000-0000-0000-0000-000000000002', 'broken', 4, 'Թեստ 67ա');
+insert into order_issues (order_id, product_id, kind, qty, note) values (:'o67', '40000000-0000-0000-0000-000000000002', 'expired', 1, 'Թեստ 67բ');
+do $$ begin
+  perform cancel_issue((select id from order_issues where note = 'Թեստ 67բ'));
+  assert (select status from order_issues where note = 'Թեստ 67բ') = 'cancelled', 'խանութը չեղարկեց';
+  begin perform cancel_issue((select id from order_issues where note = 'Թեստ 67բ')); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր
+do $$ begin
+  begin perform cancel_issue((select id from order_issues where note = 'Թեստ 67ա')); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- միայն խանութը
+  perform decide_issue((select id from order_issues where note = 'Թեստ 67ա'), 'return');
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- վարորդ
+select pick_return((select id from order_issues where note = 'Թեստ 67ա'));
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  assert (select count(*) from pending_returns()) = 0, 'մենեջերը (առանց պահեստի իրավունքի) չի տեսնում';
+  begin perform undo_action('pick', (select id from order_issues where note = 'Թեստ 67ա'), 'Թեստ'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- ղեկավար կա
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար (ունի պահեստի իրավունք)
+do $$
+declare iid uuid := (select id from order_issues where note = 'Թեստ 67ա');
+  bal numeric;
+begin
+  assert (select coalesce(sum(qty), 0) from stock_moves where product_id = '40000000-0000-0000-0000-000000000002') = (select b from s67), 'վերցնելիս պահեստը չի փոխվում';
+  assert (select count(*) from pending_returns() where issue_id = iid) = 1, 'պահեստը տեսնում է';
+  begin perform receive_return(iid, 3, 2); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- 3 + 2 ≠ 4
+  perform receive_return(iid, 3, 1);
+  assert (select coalesce(sum(qty), 0) from stock_moves where product_id = '40000000-0000-0000-0000-000000000002') = (select b from s67) + 3, 'լավը՝ պահեստ, խոտանը՝ ոչ';
+  assert not exists (select 1 from undoable_actions() where kind = 'pick' and ref_id = iid), 'նախ՝ պահեստի ընդունումը';
+  begin perform undo_action('receive', iid, 'x'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- պատճառ չկա
+  perform undo_action('receive', iid, 'Թեստ սխալ քանակ');
+  assert (select wh_status from order_issues where id = iid) = 'pending', 'նորից սպասում է պահեստին';
+  assert (select coalesce(sum(qty), 0) from stock_moves where product_id = '40000000-0000-0000-0000-000000000002') = (select b from s67), 'պահեստը վերադարձավ';
+  perform undo_action('pick', iid, 'Թեստ սխալմամբ');
+  assert (select debt from debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001') = (select debt from d67), 'պարտքը վերականգնվեց';
+  perform undo_action('decision', iid, 'Թեստ նորից');
+  assert (select status from order_issues where id = iid) = 'open', 'խնդիրը նորից բաց';
+  begin perform undo_action('decision', iid, 'Թեստ կրկին'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- արդեն բաց է
+  assert (select count(*) from undo_log) = 3, 'մատյանում՝ 3 չեղարկում';
+  assert (select count(*) from activity_log(now() - interval '1 hour') where icon = '↺') = 3, 'մատյանի ժապավենում';
+end $$;
+-- Վճարման հաստատման չեղարկում
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into payments (shop_id, firm_id, amount, method) values ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 777, 'transfer');
+update payments set confirmed_at = now() where amount = 777;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$
+declare d0 numeric := (select debt from debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001');
+begin
+  perform undo_action('payment', (select id from payments where amount = 777), 'Թեստ գումարը չի եկել');
+  assert (select debt from debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001') = d0 + 777, 'պարտքը վերականգնվեց';
+  assert (select confirmed_at is null and undone_at is not null from payments where amount = 777), 'չեղարկված, չջնջված';
+end $$;
+-- 48 ժամից հին՝ ոչ
+reset role;
+update stock_moves set created_at = now() - interval '49 hours' where product_id = '40000000-0000-0000-0000-000000000002' and qty = 100 and kind = 'in' and order_id is null;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ begin
+  assert not exists (select 1 from undoable_actions() x join stock_moves m on m.id = x.ref_id where m.qty = 100 and m.kind = 'in'), '48 ժամից հին';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin assert (select count(*) from undo_log) = 0 and (select count(*) from undoable_actions()) = 0, 'խանութը չի տեսնում'; end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
