@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { BadgeLine } from '@/components/score';
+import { useBadges } from '@/lib/scores';
 import { PLACE_KEY } from '@/lib/data';
 import { startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
@@ -46,6 +47,7 @@ export default function AllSuppliers() {
     }, 250);
     return () => clearTimeout(t);
   }, [q]);
+  const badge = useBadges('firm', firms.map((f) => f.id));
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   const mine = places.filter((p) => p.member);
   const wh = places.find((p) => p.warehouse);
@@ -54,8 +56,10 @@ export default function AllSuppliers() {
   // Վճարողները՝ առաջինը, հետո ստուգվածները (տնօրենով, §63), հետո այբբենական կարգով
   const checked = (f: (typeof firms)[number]) => f.status === 'active' && f.verified !== false;
   const today = new Date().toISOString().slice(0, 10);
+  // SPEC §72. ստուգված → բարձր դիրք → անուն
+  const lvl = (id: string) => badge(id)?.level ?? 1;
   const sorted = firms.filter((f) => !f.archived).sort(
-    (a, b) => Number(!!b.featuredUntil && b.featuredUntil >= today) - Number(!!a.featuredUntil && a.featuredUntil >= today) || Number(checked(b)) - Number(checked(a)) || a.name.localeCompare(b.name, 'hy'),
+    (a, b) => Number(!!b.featuredUntil && b.featuredUntil >= today) - Number(!!a.featuredUntil && a.featuredUntil >= today) || Number(checked(b)) - Number(checked(a)) || lvl(b.id) - lvl(a.id) || a.name.localeCompare(b.name, 'hy'),
   );
   // ոլորտները՝ ֆիրմայի նշած կատեգորիաներից (կամ հին տեքստային «category»-ից)
   const catsOf = (f: (typeof firms)[number]) => (f.categories?.length ? f.categories : [f.category.trim()].filter(Boolean));

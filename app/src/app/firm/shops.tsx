@@ -1,5 +1,6 @@
 // Բոլոր խանութները (ռեստորաններ, սրճարաններ...)՝ մատակարարի համար. գտնել, զանգել, առաջարկել
 import { BadgeLine } from '@/components/score';
+import { useBadges } from '@/lib/scores';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { placeLine } from '@/lib/rules';
 import { useEffect, useState } from 'react';
@@ -52,17 +53,19 @@ export default function AllShops() {
     const timer = setTimeout(() => supabase.rpc('shop_demand', { q: t }).then(({ data }) => setDemand((data ?? []) as Demand[])), 300);
     return () => clearTimeout(timer);
   }, [product]);
+  const badge = useBadges('shop', ((demand ?? rows ?? []) as { id: string }[]).map((r) => r.id));
   if (session?.kind !== 'employee') return <Redirect href="/" />;
 
   // առանց ապրանքի՝ գնի ֆիլտրերը իմաստ չունեն
   const f: Filter = !demand && filter !== 'near' ? 'all' : filter;
+  const lvl = (id: string) => badge(id)?.level ?? 1;
   const list = ((demand ?? rows ?? []) as (Row & Partial<Demand>)[])
     .filter((r) => (district === 'all' || (district === 'mine' ? myDistricts.includes(r.district ?? '') : r.district === district))
       && (f === 'all' || f === 'near' || f === 'many' ? true : r.price_status === f))
     .sort((a, b) =>
       f === 'near' ? (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9)
       : f === 'many' ? bandRank(b.qty_band) - bandRank(a.qty_band)
-      : demand ? 0 : a.name.localeCompare(b.name, 'hy'));
+      : demand ? 0 : lvl(b.id) - lvl(a.id) || a.name.localeCompare(b.name, 'hy'));   // SPEC §72. բարձր դիրքը՝ առաջինը
 
   return (
     <Screen>
