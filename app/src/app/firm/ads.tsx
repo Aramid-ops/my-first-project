@@ -6,7 +6,7 @@ import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native
 
 import { AD_DAYS, netOf, useAdSettings } from '@/lib/ads';
 import { company } from '@/lib/company';
-import { formatAmd } from '@/lib/rules';
+import { formatAmd, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -54,7 +54,7 @@ export default function Ads() {
 
   if (!me || me.role !== 'admin' || !firm) return <Redirect href="/" />;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toISODate(new Date());
   const activeTill = firm.featuredUntil && firm.featuredUntil >= today ? firm.featuredUntil : null;
   const price = Number(ads[`days_${days}` as 'days_7']) || 0;
   const pending = topups.find((t) => t.status === 'pending');

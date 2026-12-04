@@ -1578,9 +1578,22 @@ insert into platform_admins values ('00000000-0000-0000-0000-000000000004');
 do $$ begin
   update platform_settings set value = '{"activation_fee":30000,"tax_pct":10,"days_7":5000,"days_14":9000,"days_30":15000}' where key = 'ads';
   delete from ad_moves where firm_id = '10000000-0000-0000-0000-000000000001';
-  update firms set verified = false, featured_until = null where id = '10000000-0000-0000-0000-000000000001';
+  -- ձեռքով ակտիվացում (առանց «Վճարել եմ»)՝ բալանս չկա
+  update firms set verified = false, featured_until = null, verification_fee = null where id = '10000000-0000-0000-0000-000000000001';
   update firms set verified = true where id = '10000000-0000-0000-0000-000000000001';
-  assert (select sum(delta) from ad_moves where firm_id = '10000000-0000-0000-0000-000000000001') = 27000, 'ակտիվացում՝ 30 000 − 10 % հարկ';
+  assert not exists (select 1 from ad_moves where firm_id = '10000000-0000-0000-0000-000000000001'), 'անվճար ակտիվացում՝ առանց բալանսի';
+  -- վճարել է 30 000, հետո ադմինը գինը փոխել է՝ բալանսին՝ վճարածը
+  update firms set verified = false, verification_fee = 30000 where id = '10000000-0000-0000-0000-000000000001';
+  update platform_settings set value = value || '{"activation_fee":50000}' where key = 'ads';
+  update firms set verified = true where id = '10000000-0000-0000-0000-000000000001';
+  update platform_settings set value = value || '{"activation_fee":30000}' where key = 'ads';
+  assert (select sum(delta) from ad_moves where firm_id = '10000000-0000-0000-0000-000000000001') = 27000, 'ակտիվացում՝ վճարած 30 000 − 10 % հարկ';
+  -- «վերցված» ֆիրմա (unclaimed → active)՝ նույնպես
+  insert into firms (id, name, status) values ('10000000-0000-0000-0000-0000000000a7', 'Թեստ Վերցվող', 'unclaimed');
+  insert into firm_claims (firm_id, user_id, data, paid_at, fee) values ('10000000-0000-0000-0000-0000000000a7', '00000000-0000-0000-0000-000000000004', '{}', now(), 30000);
+  update firms set status = 'active', verified = true where id = '10000000-0000-0000-0000-0000000000a7';
+  assert (select sum(delta) from ad_moves where firm_id = '10000000-0000-0000-0000-0000000000a7') = 27000, 'վերցված ֆիրման՝ բալանսով';
+  delete from firms where id = '10000000-0000-0000-0000-0000000000a7';
   update firms set verified = false where id = '10000000-0000-0000-0000-000000000001';
   update firms set verified = true where id = '10000000-0000-0000-0000-000000000001';
   assert (select count(*) from ad_moves where firm_id = '10000000-0000-0000-0000-000000000001' and reason = 'activation') = 1, 'ակտիվացումը՝ մեկ անգամ';
@@ -1606,13 +1619,13 @@ do $$ declare d date; begin
   begin update firms set featured_until = current_date + 365 where id = '10000000-0000-0000-0000-000000000001'; exception when insufficient_privilege then null; end;
   begin perform admin_set_setting('ads', '{"days_7":1}'); assert false, 'գները՝ միայն հարթակի ադմինը'; exception when raise_exception then null; end;
   d := buy_ad(7);
-  assert d = current_date + 6, '7 օր՝ այսօրվանից';
+  assert d = am_today() + 6, '7 օր՝ այսօրվանից';
   d := buy_ad(14);
-  assert d = current_date + 20, 'երկարացում';
+  assert d = am_today() + 20, 'երկարացում';
   assert ad_balance('10000000-0000-0000-0000-000000000001') = 27000 - 5000 - 9000, 'հանվեց';
   begin perform buy_ad(30); assert false, 'բալանսը բավարար չէ'; exception when raise_exception then null; end;
   perform request_ad_topup(20000);
-  begin perform request_ad_topup(20000); assert false, 'մեկ սպասող հայտ'; exception when raise_exception or unique_violation then null; end;
+  begin perform request_ad_topup(20000); assert false, 'մեկ սպասող հայտ'; exception when raise_exception then null; end;
   begin perform decide_ad_topup((select id from ad_topups where status = 'pending' limit 1), true); assert false, 'ինքն իրեն չի հաստատում'; exception when raise_exception then null; end;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- հարթակի ադմին
@@ -1620,10 +1633,13 @@ do $$ begin
   assert (select count(*) from pending_ad_topups()) = 1, 'ադմինը տեսնում է հայտը';
   perform decide_ad_topup((select id from pending_ad_topups() limit 1), true);
   assert ad_balance('10000000-0000-0000-0000-000000000001') = 13000 + 18000, 'լիցքավորում՝ հարկը հանած';
+  begin perform admin_set_setting('ads', '{"tax_pct":0,"days_7":-5}'); assert false, 'բացասական գին չկա'; exception when raise_exception then null; end;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 do $$ begin
   perform * from market_search('կաթ', 'best', 40);
+  perform * from firms_serving_my_shop('30000000-0000-0000-0000-000000000001');
+  assert not exists (select 1 from firms_serving_my_shop('30000000-0000-0000-0000-000000000099')), 'օտար խանութի համար՝ ոչինչ';
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);

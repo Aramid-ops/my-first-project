@@ -8,6 +8,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { BadgeLine } from '@/components/score';
 import { useBadges } from '@/lib/scores';
 import { PLACE_KEY } from '@/lib/data';
+import { toISODate } from '@/lib/rules';
 import { startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
 import { radius } from '@/lib/theme';
@@ -17,7 +18,7 @@ import { colors } from '@/lib/theme';
 import { Chips, Logo, Screen, styles, Title } from '@/lib/ui';
 
 export default function AllSuppliers() {
-  const { session, firms, links, shops, reload } = useStore();
+  const { session, firms, links, reload } = useStore();
   // իմ բիզնեսի տեղերը, որտեղից կարող եմ պատվիրել (անդամ եմ)
   const [places, setPlaces] = useState<{ id: string; name: string; warehouse: boolean; member: boolean }[]>([]);
   const curId = session?.kind === 'shop' ? session.shopId : undefined;
@@ -47,6 +48,12 @@ export default function AllSuppliers() {
     }, 250);
     return () => clearTimeout(t);
   }, [q]);
+  // «մոտիկ»՝ նույն կանոնով, ինչ որոնման մեջ (SPEC §73)
+  const [serving, setServing] = useState<string[]>([]);
+  useEffect(() => {
+    if (!curId) return;
+    supabase.rpc('firms_serving_my_shop', { p_shop: curId }).then(({ data }) => setServing((data ?? []) as string[]));
+  }, [curId]);
   const badge = useBadges('firm', firms.map((f) => f.id));
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   const mine = places.filter((p) => p.member);
@@ -55,13 +62,11 @@ export default function AllSuppliers() {
   const statusOf = (firmId: string) => links.find((l) => l.shopId === session.shopId && l.firmId === firmId)?.status;
   // ստուգված՝ տնօրենով (§63)
   const checked = (f: (typeof firms)[number]) => f.status === 'active' && f.verified !== false;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toISODate(new Date());
   // SPEC §73. 📣 գովազդ → ✓ ստուգված → դիրք → մոտիկ (սպասարկում է իմ թաղամասը) → անուն
   const lvl = (id: string) => badge(id)?.level ?? 1;
   const ad = (f: (typeof firms)[number]) => !!f.featuredUntil && f.featuredUntil >= today;
-  const myShop = shops.find((x) => x.id === session.shopId);
-  const near = (f: (typeof firms)[number]) =>
-    !!myShop && (!!f.serviceAreas?.includes(myShop.district) || (!!f.serviceAreas?.includes('Ամբողջ Երևան') && (myShop.city || 'Երևան') === 'Երևան'));
+  const near = (f: (typeof firms)[number]) => serving.includes(f.id);
   const sorted = firms.filter((f) => !f.archived).sort(
     (a, b) => Number(ad(b)) - Number(ad(a)) || Number(checked(b)) - Number(checked(a)) || lvl(b.id) - lvl(a.id) || Number(near(b)) - Number(near(a)) || a.name.localeCompare(b.name, 'hy'),
   );

@@ -26,6 +26,8 @@ export default function Platform() {
   const [claims, setClaims] = useState<Claim[]>([]);
   const [acts, setActs] = useState<Activation[]>([]);
   const [tops, setTops] = useState<Topup[]>([]);
+  const [topBusy, setTopBusy] = useState<string | null>(null);
+  const [topErr, setTopErr] = useState<string | null>(null);
   const [note, setNote] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
@@ -48,6 +50,14 @@ export default function Platform() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const decideTop = async (id: string, approve: boolean) => {
+    setTopBusy(id);
+    const { error } = await supabase.rpc('decide_ad_topup', { p_id: id, p_approve: approve });
+    setTopErr(error?.message ?? null);
+    setTopBusy(null);
+    load();
+  };
 
   if (allowed === false) return <Redirect href="/" />;
 
@@ -107,6 +117,7 @@ export default function Platform() {
           : null}
         {tab === 'firms' && claims.length === 0 && acts.length === 0 && tops.length === 0 ? <Text style={styles.muted}>Ֆիրմայի հայտ չկա</Text> : null}
         {/* 📣 Գովազդի լիցքավորում (SPEC §73). համեմատել քաղվածքի հետ՝ ֆիրմայի կոդ + ՀՎՀՀ + գումար */}
+        {tab === 'firms' && topErr ? <Text style={{ color: colors.warnText }}>{topErr}</Text> : null}
         {tab === 'firms'
           ? tops.map((t) => (
               <View key={t.id} style={[styles.card, { gap: 6 }]}>
@@ -116,8 +127,8 @@ export default function Platform() {
                 <CopyRow label="Կոդ (նպատակ)" value={t.firm_code} />
                 <CopyRow label="ՀՎՀՀ" value={t.tax_id} />
                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Button kind="outline" label="Փոխանցում չկա" onPress={async () => { await supabase.rpc('decide_ad_topup', { p_id: t.id, p_approve: false }); load(); }} style={{ flex: 1 }} />
-                  <Button label="✓ Հաստատել" onPress={async () => { await supabase.rpc('decide_ad_topup', { p_id: t.id, p_approve: true }); load(); }} style={{ flex: 1 }} />
+                  <Button kind="outline" label="Փոխանցում չկա" disabled={!!topBusy} onPress={() => decideTop(t.id, false)} style={{ flex: 1 }} />
+                  <Button label="✓ Հաստատել" disabled={!!topBusy} onPress={() => decideTop(t.id, true)} style={{ flex: 1 }} />
                 </View>
               </View>
             ))

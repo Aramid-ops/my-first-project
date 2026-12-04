@@ -123,7 +123,7 @@ export function AdminSettings() {
           <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={[styles.body, { flex: 1 }]}>{l}</Text>
             <TextInput accessibilityLabel={l} value={String(s.ads?.[k] ?? 0)} keyboardType="number-pad"
-              onChangeText={(t) => setS({ ...s, ads: { ...s.ads, [k]: num(t) } })} style={[inputStyle(), { width: 90, textAlign: 'right' }]} />
+              onChangeText={(t) => setS({ ...s, ads: { ...s.ads, [k]: Math.abs(num(t)) } })} style={[inputStyle(), { width: 90, textAlign: 'right' }]} />
           </View>
         ))}
         <Text style={styles.muted}>Ակտիվացման ամբողջ գումարը (հարկը հանած) նստում է ֆիրմայի գովազդի բալանսին։</Text>
