@@ -2,8 +2,9 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { CoopCard } from '@/components/coop-card';
 import { JobOffers } from '@/components/job-offers';
 import { useMessages } from '@/lib/chat';
 import { pickAndUpload } from '@/lib/media';
@@ -30,9 +31,10 @@ export default function ChatThread() {
         </Pressable>
         <Text style={[styles.strong, { flex: 1, fontSize: 17 }]} numberOfLines={1}>{title}</Text>
       </View>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={{ flex: 1 }}>
         <ScrollView ref={scroll as never} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ gap: 6, paddingVertical: 8 }}>
           <JobOffers other={other} />
+          {id ? <CoopCard conversationId={id} /> : null}
           {messages.map((m) => {
             const mine = m.sender === me;
             return (
@@ -81,7 +83,7 @@ export default function ChatThread() {
             <Text style={{ color: '#FFFFFF', fontSize: 18 }}>➤</Text>
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }

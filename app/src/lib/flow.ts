@@ -20,3 +20,7 @@ export function flowLine(o: Order, employees: Employee[]): string {
   }
   return parts.join(' · ');
 }
+
+/** SPEC §74. Ներքին աշխատողի գործը՝ ըստ բաժնի. հաշվապահ / պահեստ / այլ */
+export const staffKind = (department?: string | null): 'accounting' | 'warehouse' | 'other' =>
+  /հաշվ|ֆինանս/i.test(department ?? '') ? 'accounting' : /պահեստ/i.test(department ?? '') ? 'warehouse' : 'other';

@@ -14,7 +14,7 @@ import { IssueCard, RowCard } from '@/components/home-kit';
 import { Shortcuts, WaitCard } from '@/components/manager-home';
 import { DHeader, Ring, YELLOW } from '@/components/d-home';
 import { districts } from '@/lib/districts';
-import { flowLine, hasDept } from '@/lib/flow';
+import { flowLine, hasDept, staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -145,16 +145,18 @@ export default function Inbox() {
             ) : null}
             <Shortcuts
               items={isManager ? [
-                { icon: '🤝', label: 'Հայտեր', badge: requests.length, onPress: () => setTab('requests') },
-                { icon: '🔎', label: 'Ով է գնում', onPress: () => router.push('/firm/shops?demand=1') },
-                { icon: '🟢', label: 'Live շուկա', onPress: () => router.push('/market') },
+                { icon: '🤝', label: 'Հայտեր', sub: requests.length ? `${requests.length} նոր հայտ` : 'նոր հայտ չկա', badge: requests.length, onPress: () => setTab('requests') },
+                { icon: '🔎', label: 'Ով է գնում', sub: 'խանութների պահանջարկը', onPress: () => router.push('/firm/shops?demand=1') },
+                { icon: '🟢', label: 'Live շուկա', sub: 'առաջարկ և պահանջարկ', onPress: () => router.push('/market') },
                 // 👥 Իմ թիմը՝ միայն ինքնուրույն մենեջերին (§63)
                 ...(me.role === 'manager' && !firmHasAdmin(s.employees, s.firms.find((f) => f.id === me.firmId))
-                  ? [{ icon: '👥', label: 'Իմ թիմը', onPress: () => router.push('/manager/team') }] : []),
+                  ? [{ icon: '👥', label: 'Իմ թիմը', sub: 'աշխատակիցներ, հրավեր', onPress: () => router.push('/manager/team') }] : []),
               ] : [
-                ...(s.perms.includes('payments_view') ? [{ icon: '💳', label: 'Վճարումներ', badge: pendingPayments.length, onPress: () => setTab('payments') }] : []),
-                { icon: '⚠️', label: 'Խնդիրներ', badge: openIssues.length, onPress: () => setTab('issues') },
-                { icon: '📦', label: 'Պահեստ', onPress: () => router.push('/firm/stock') },
+                // §74. պահեստի աշխատողը վճարումներ չի տեսնում
+                ...(s.perms.includes('payments_view') && staffKind(me.department) !== 'warehouse' ? [{ icon: '💳', label: 'Վճարումներ', sub: pendingPayments.length ? `${pendingPayments.length} սպասում է` : 'նոր վճարում չկա', badge: pendingPayments.length, onPress: () => setTab('payments') }] : []),
+                { icon: '⚠️', label: 'Խնդիրներ', sub: openIssues.length ? `${openIssues.length} բաց` : 'խնդիր չկա', badge: openIssues.length, onPress: () => setTab('issues') },
+                ...(staffKind(me.department) !== 'accounting' ? [{ icon: '📦', label: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', onPress: () => router.push('/firm/stock') }] : []),
+                ...(staffKind(me.department) === 'accounting' ? [{ icon: '📊', label: 'Հաշվետվություններ', sub: 'ամփոփում, Excel', onPress: () => router.push('/reports') }] : []),
               ]}
             />
           </>

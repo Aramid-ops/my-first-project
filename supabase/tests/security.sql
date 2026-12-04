@@ -974,6 +974,8 @@ select archive_item('link', (select firm_id from shop_firm_links where shop_id =
 do $$ begin
   assert (select count(*) from archive_items where kind = 'link') = 1, 'խանութը տեսնում է իր արխիվը';
   assert (select count(*) from archive_items where kind = 'product') = 0, 'ֆիրմայի արխիվը չի տեսնում';
+  -- §74.1. կապը իրոք արխիվացվեց (links_guard-ը այլևս հետ չի բերում)
+  assert (select archived_at is not null and status = 'paused' from shop_firm_links where shop_id = (select shop_id from shop_members where user_id = auth.uid())), 'կապը՝ արխիվում և կանգնեցված';
 end $$;
 select restore_item((select id from archive_items where kind = 'link'));
 reset role;
@@ -1644,6 +1646,57 @@ end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 update platform_settings set value = '{"activation_fee":30000,"tax_pct":0,"days_7":5000,"days_14":9000,"days_30":15000}' where key = 'ads';
+
+-- §74.4. 🙈 Թաքնված հայտարարություն և 🤝 Համագործակցել
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+delete from conversations where (a, b) = (least('00000000-0000-0000-0000-000000000001'::uuid, '00000000-0000-0000-0000-000000000002'::uuid), greatest('00000000-0000-0000-0000-000000000001'::uuid, '00000000-0000-0000-0000-000000000002'::uuid));
+select set_config('app.partnership', 'on', false);
+update shop_firm_links set status = 'paused' where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
+select set_config('app.partnership', 'off', false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութը՝ թաքնված հարցում
+insert into supply_requests (shop_id, text, hidden) values ('30000000-0000-0000-0000-000000000001', 'Թեստ թաքնված ձու', true);
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր Կարեն
+do $$ declare rid uuid; cid uuid; begin
+  rid := (select id from live_requests() where text = 'Թեստ թաքնված ձու');
+  assert rid is not null, 'մատակարարը տեսնում է հարցումը';
+  assert (select shop_name is null and phone is null and shop_logo is null and hidden from live_requests() where id = rid), 'անունը թաքնված է';
+  assert not exists (select 1 from supply_requests where id = rid), 'հում աղյուսակից՝ չի երևում';
+  cid := live_chat('request', rid);
+  assert (select (case when a = auth.uid() then b_name else a_name end) like '🙈 Խանութ%' from conversations where id = cid), 'չաթում՝ թաքնված';
+  assert (chat_coop_state(cid) ->> 'can')::boolean, 'կարող է առաջարկել';
+  begin perform * from conversation_real_names; assert false, 'իրական անունները չեն կարդացվում'; exception when insufficient_privilege then null; end;
+  insert into supply_offers (request_id, firm_id, employee_id, text) values (rid, (my_employee()).firm_id, (my_employee()).id, 'Թեստ առաջարկ թաքնվածին');
+  assert exists (select 1 from supply_offers where request_id = rid), 'թաքնված հարցմանը առաջարկ անել կարելի է';
+  perform coop_propose(cid);
+  begin perform coop_propose(cid); assert false, 'մեկ սպասող'; exception when raise_exception then null; end;
+  perform set_config('test.c74', cid::text, false);
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- կողմնակի՝ չի կարող պատասխանել
+do $$ begin
+  begin perform coop_answer((select id from coop_requests limit 1), true); assert false, 'կողմնակին չի տեսնում'; exception when insufficient_privilege or raise_exception then null; end;
+  assert (chat_coop_state(current_setting('test.c74')::uuid) ->> 'can') = 'false', 'կողմնակին՝ ոչինչ';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութը ընդունում է
+do $$ declare st jsonb := chat_coop_state(current_setting('test.c74')::uuid); begin
+  assert (st -> 'last' ->> 'status') = 'pending' and not (st -> 'last' ->> 'mine')::boolean, 'խանութը տեսնում է առաջարկը';
+  perform coop_answer((st -> 'last' ->> 'id')::uuid, true);
+  assert (select status = 'pending' from shop_firm_links where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001'), 'միանալու հայտ';
+  assert (select not hidden and a_name not like '🙈%' and b_name not like '🙈%' from conversations where id = current_setting('test.c74')::uuid), 'անունները բացվեցին';
+end $$;
+-- արխիվ → վերականգնում. սպասող (pending) կապը մնում է pending (մատակարարի ընդունումը չի շրջանցվում)
+select archive_item('link', '10000000-0000-0000-0000-000000000001', (select code from user_codes where user_id = auth.uid()), '30000000-0000-0000-0000-000000000001');
+select restore_item((select id from archive_items where kind = 'link' and shop_id = '30000000-0000-0000-0000-000000000001' and ref_id = '10000000-0000-0000-0000-000000000001'));
+do $$ begin
+  assert (select status = 'pending' and archived_at is null from shop_firm_links where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001'), 'pending-ը վերականգնվելիս active չի դառնում';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.partnership', 'on', false);
+update shop_firm_links set status = 'active' where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
+select set_config('app.partnership', 'off', false);
+delete from supply_requests where text = 'Թեստ թաքնված ձու';
 
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

@@ -22,7 +22,8 @@ const dm = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
 const num = (v: string) => Number(v.replace(',', '.'));
 
 export default function AutoOrders() {
-  const { order: fromOrder } = useLocalSearchParams<{ order?: string }>();
+  // ?firm=<id>՝ մատակարարի էջից (SPEC §74). միայն այդ մատակարարի ավտոմատները
+  const { order: fromOrder, firm: onlyFirm } = useLocalSearchParams<{ order?: string; firm?: string }>();
   const { session, firms, links, lines, products, orders } = useStore();
   const shopId = session?.kind === 'shop' ? session.shopId : undefined;
   const [list, setList] = useState<Auto[]>([]);
@@ -196,12 +197,12 @@ export default function AutoOrders() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Ինքն է գնում մենեջերին՝ վերջնաժամին">🔁 Ավտոմատ պատվերներ</Title>
+        <Title sub={onlyFirm ? firmName(onlyFirm) : 'Ինքն է գնում մենեջերին՝ վերջնաժամին'}>🔁 Ավտոմատ պատվերներ</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <Text style={styles.muted}>Վերջնաժամից 30 րոպե առաջ կհիշեցնենք. կարող եք փոխել կամ բաց թողնել։ Ամեն մատակարարի մոտ՝ մինչև 2։</Text>
         {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
-        {list.map((a) => {
+        {list.filter((a) => !onlyFirm || a.firm_id === onlyFirm).map((a) => {
           const n = next[a.id];
           return (
             <Card key={a.id} style={{ gap: 8, opacity: a.active ? 1 : 0.6 }}>
@@ -254,7 +255,7 @@ export default function AutoOrders() {
             label="➕ Նոր ավտոմատ պատվեր"
             onPress={() => {
               setMsg(null);
-              const firmId = myLinks[0].firmId;
+              const firmId = onlyFirm && myLinks.some((l) => l.firmId === onlyFirm) ? onlyFirm : myLinks[0].firmId;
               const last = orders.filter((o) => o.firmId === firmId).sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
               setDraft({ id: null, firmId, name: 'Ավտոմատ պատվեր', days: [], qty: Object.fromEntries((last?.items ?? []).filter((i) => !i.replacementOf).map((i) => [i.productId, String(i.qty)])) });
             }}

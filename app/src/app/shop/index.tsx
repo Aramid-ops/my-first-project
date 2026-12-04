@@ -119,14 +119,11 @@ export default function ShopHome() {
           ]}
         />
 
-        <FocusCards items={focus.length || myLinks.length ? focus : [{
-          key: 'start', label: 'ՍԿՍԵՆՔ', title: 'Գտեք մատակարարներ',
-          sub: 'Միացեք նրանց և պատվիրեք մեկ սեղմումով',
-          primary: { label: '🏭 Գտնել մատակարար', onPress: () => router.push('/shop/suppliers') },
-        }]} />
+        {/* «Գտնել մատակարար»՝ միայն սալիկով (կրկնություն չլինի) */}
+        <FocusCards items={focus} />
 
         <Tiles items={[
-          { icon: '🏭', title: 'Մատակարարներ', sub: pending.length ? `${myLinks.length} իմ · ${pending.length} հայտ սպասում է` : `${myLinks.length} իմ մատակարար`, tint: tint.bordo, onPress: () => router.push('/shop/suppliers') },
+          { icon: '🏭', title: 'Մատակարարներ', sub: pending.length ? `${myLinks.length} իմ · ${pending.length} հայտ սպասում է` : myLinks.length ? `${myLinks.length} իմ մատակարար` : 'Գտեք և միացեք →', tint: tint.bordo, onPress: () => router.push('/shop/suppliers') },
           { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', tint: tint.green, onPress: () => router.push('/market') },
           // մնացածը (Հաշիվներ, Դրսի, Մուտքեր, Իմ բիզնեսը)՝ ներքևի սահող գոտում (SPEC §52)
         ]} />

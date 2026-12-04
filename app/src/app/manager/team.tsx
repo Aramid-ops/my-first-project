@@ -5,7 +5,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { InviteSend } from '@/components/invite-send';
+import { InviteHint, InviteSend } from '@/components/invite-send';
 import { directorLink, inviteLink } from '@/lib/links';
 import { firmHasAdmin, normalizePhone } from '@/lib/rules';
 import { RowCard } from '@/components/home-kit';
@@ -97,6 +97,7 @@ export default function Team() {
           <Field label="Անուն" value={inv.name} onChangeText={(v) => setInv({ ...inv, name: v })} />
           <Field label="Հեռախոս" value={inv.phone} onChangeText={(v) => setInv({ ...inv, phone: v })} keyboardType="phone-pad" />
           <Button label="Ստանալ հրավերի կոդ" disabled={inv.name.trim().length < 2} onPress={invite} />
+          <InviteHint />
           {code ? (
             <View style={{ backgroundColor: colors.primarySoft, borderRadius: 12, padding: 12, gap: 8 }}>
               <Text style={styles.body}>Ուղարկեք կոդը {code.name}-ին{code.phone.length > 4 ? ` (${code.phone})` : ''}՝</Text>
