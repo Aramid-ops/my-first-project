@@ -44,7 +44,7 @@ do $$ begin assert (select count(*) from orders) = 0, 'ուրիշ խանութը
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
 update orders set status = 'accepted', shop_id = '30000000-0000-0000-0000-000000000002';
 do $$ begin
-  assert (select status from orders) = 'accepted', 'մենեջերը պետք է կարողանար ընդունել';
+  assert (select status from orders) in ('accepted', 'preparing'), 'մենեջերը պետք է կարողանար ընդունել';
   assert (select shop_id from orders) = '30000000-0000-0000-0000-000000000001', 'խանութը չպետք է փոխվեր';
 end $$;
 
@@ -1359,6 +1359,64 @@ begin
   assert (select count(*) from orders where auto_order_id = a.id) = 1, 'նոր պատվեր չկա';
   update shop_firm_links set blocked = false where shop_id = a.shop_id and firm_id = a.firm_id;
   perform auto_orders_tick();
+end $$;
+
+-- §69. 📥 Ընդունված պատվերի ստացողներ. լռելյայն՝ բոլոր staff; նշվածներ՝ միայն նրանք; մենեջերը՝ միայն իր պատվերների համար
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$
+declare o uuid;
+begin
+  insert into orders (shop_id, firm_id, manager_id, status, delivery_date) values
+    ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'sent', current_date + 1) returning id into o;
+  update orders set status = 'accepted' where id = o;
+  assert (select status from orders where id = o) = 'preparing', 'լռելյայն՝ գնում է staff-ին';
+  assert (select recipients @> array['20000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000009']::uuid[] from orders where id = o), 'բոլոր staff-ը';
+  perform set_config('test.o69', o::text, false);
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր Կարեն
+do $$ begin
+  perform set_order_recipient('20000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000001', true);
+  assert (select count(*) from order_recipients) = 1, 'մենեջերը տեսնում է';
+  begin perform set_order_recipient('20000000-0000-0000-0000-000000000002', null, true); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform set_order_recipient('20000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000003', true); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin insert into order_recipients (firm_id, employee_id) values ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002'); raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000060');   -- խանութ՝ չի տեսնում
+do $$ begin assert (select count(*) from order_recipients) = 0, 'խանութը չի տեսնում'; end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$
+declare a uuid; b uuid;
+begin
+  insert into orders (shop_id, firm_id, manager_id, status, delivery_date) values
+    ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'sent', current_date + 1) returning id into a;
+  insert into orders (shop_id, firm_id, manager_id, status, delivery_date) values
+    ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003', 'sent', current_date + 1) returning id into b;
+  update orders set status = 'accepted' where id in (a, b);
+  assert (select recipients from orders where id = a) = array['20000000-0000-0000-0000-000000000009']::uuid[], 'միայն նշվածը';
+  assert (select status from orders where id = b) = 'accepted', 'ուրիշ մենեջերի պատվերը մնում է';
+  perform set_config('test.b69', b::text, false);
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+do $$ begin
+  perform set_order_recipient('20000000-0000-0000-0000-000000000002', null, true);   -- բոլոր մենեջերների
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$
+declare b uuid;
+begin
+  insert into orders (shop_id, firm_id, manager_id, status, delivery_date) values
+    ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003', 'sent', current_date + 1) returning id into b;
+  update orders set status = 'accepted' where id = b;
+  assert (select recipients from orders where id = b) = array['20000000-0000-0000-0000-000000000002']::uuid[], 'ղեկավարի նշածը՝ բոլորի համար';
+  delete from order_recipients;
 end $$;
 
 reset role;
