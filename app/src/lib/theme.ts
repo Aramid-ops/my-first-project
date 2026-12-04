@@ -4,10 +4,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Appearance, DevSettings, Platform } from 'react-native';
 
 const light = {
-  bg: '#F6F3EE',
+  bg: '#F3F4F6', // բաց մոխրագույն (SPEC §75)
   card: '#FFFFFF',
-  border: '#E7E2D8',
-  borderStrong: '#DEDCD3',
+  border: '#E5E7EB',
+  borderStrong: '#DCDFE4',
   text: '#17201C',
   textMuted: '#5B635F',
   primary: '#228E5C', // լոգոյի կանաչ (SPEC §60)՝ «Ընդունել», կոճակներ
@@ -21,10 +21,10 @@ const light = {
   warnText: '#8A3A0E',
   infoBg: '#E2E8F4',
   infoText: '#2C4A8A',
-  warmBg: '#FBF3EC', // տաք ֆոն (ձևեր, նշումներ)
-  navBg: 'rgba(236,231,222,0.94)', // ներքևի սահող գոտի (տարբերակ Գ՝ բաց մատային, SPEC §52)
-  navBorder: '#CFC8BB',
-  muteBg: '#F2F1EC', // մոխրագույն տեղապահ
+  warmBg: '#F7F7F8', // տաք ֆոն (ձևեր, նշումներ)
+  navBg: 'rgba(232,234,237,0.94)', // ներքևի սահող գոտի (տարբերակ Գ՝ բաց մատային, SPEC §52)
+  navBorder: '#CDD1D6',
+  muteBg: '#EEEFF1', // մոխրագույն տեղապահ
   live: '#228E5C', // լոգոյի կանաչ
   brandText: '#4F1C27', // բորդո տեքստ ֆոնի վրա
   greenSoft: '#EEF7F1', // Live շուկա՝ առաջարկի քարտ
@@ -37,6 +37,11 @@ const light = {
   focusBlueLabel: '#A5F3FC', // վերնապիտակ focusBlue-ի վրա
   purple: '#8B5CF6', // պահեստ՝ ելք խանութին
   danger: '#D9534F', // կարմիր՝ խնդիր, «Չի գնում»
+  // Իկոններ (SPEC §75)
+  iconTruck: '#4F1C27',
+  iconBlue: '#2563EB',
+  iconOrange: '#E8590C',
+  iconGold: '#B7791F',
 };
 export type Palette = typeof light;
 
@@ -74,6 +79,10 @@ const dark: Palette = {
   focusBlueLabel: '#A5F3FC',
   purple: '#8B5CF6',
   danger: '#D9534F',
+  iconTruck: '#FFFFFF',
+  iconBlue: '#60A5FA',
+  iconOrange: '#FB923C',
+  iconGold: '#FACC15',
 };
 
 export const colors: Palette = { ...light };

@@ -4,6 +4,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { ThemeToggle } from '@/components/theme-switch';
 import { colors, radius } from '@/lib/theme';
 import { styles } from '@/lib/ui';
@@ -177,7 +178,7 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
   );
 }
 
-export type TileItem = { icon: string; title: string; sub?: string; warn?: boolean; badge?: number; tint?: string; onPress: () => void };
+export type TileItem = { icon: string; title: string; sub?: string; warn?: boolean; badge?: number; onPress: () => void };
 
 /** 4. Մեծ սալիկներ 2×N */
 export function Tiles({ items }: { items: TileItem[] }) {
@@ -187,14 +188,16 @@ export function Tiles({ items }: { items: TileItem[] }) {
         <Pressable key={t.title} accessibilityRole="button" accessibilityLabel={t.title} onPress={t.onPress}
           style={({ pressed }) => ({ width: '47%', flexGrow: 1, minHeight: 104, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 20, padding: 13, justifyContent: 'space-between', opacity: pressed ? 0.85 : 1 })}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: t.tint ?? colors.muteBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 21 }}>{t.icon}</Text>
+            <View style={{ height: 40, justifyContent: 'center' }}>
+              <AppIcon emoji={t.icon} size={32} />
             </View>
             {t.badge ? (
               <View style={{ minWidth: 24, height: 24, borderRadius: 12, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>{t.badge}</Text>
               </View>
-            ) : null}
+            ) : (
+              <Text style={{ fontSize: 20, color: colors.textMuted }}>›</Text>
+            )}
           </View>
           <View style={{ marginTop: 8 }}>
             <Text style={[styles.strong, { fontSize: 15 }]} numberOfLines={2}>{t.title}</Text>
@@ -240,12 +243,3 @@ export function Today({ items, title = 'Այսօր', onAll }: { items: Ev[]; tit
 }
 
 
-
-/** Սալիկի պատկերակի ֆոնի թեթև գույներ */
-export const tint = {
-  bordo: 'rgba(122,35,56,0.18)',
-  yellow: 'rgba(242,179,61,0.22)',
-  orange: 'rgba(245,158,11,0.2)',
-  green: 'rgba(34,142,92,0.2)',
-  blue: 'rgba(56,189,248,0.2)',
-};

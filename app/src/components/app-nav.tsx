@@ -5,12 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppIcon } from '@/components/app-icon';
 import { useChatBadge } from '@/components/home-kit';
 import { staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
-type Item = { key: string; icon: string; label: string; href: string; badge?: number; center?: boolean };
+type Item = { key: string; icon: string; label: string; href: string; badge?: number; count?: number; center?: boolean };
 
 const ITEM_W = 78;
 const CENTER_W = 64;
@@ -73,7 +74,7 @@ export function AppNav() {
       return [
         { key: 'home', icon: '🏠', label: 'Գլխավոր', href: '/shop' },
         { key: 'orders', icon: '🧾', label: 'Պատվերներ', href: '/shop/orders', badge: live },
-        { key: 'cart', icon: n ? `🛒${n}` : '🛒', label: 'Զամբյուղ', href: '/shop/cart', center: true },
+        { key: 'cart', icon: '🛒', count: n, label: 'Զամբյուղ', href: '/shop/cart', center: true },
         { key: 'chat', icon: '💬', label: 'Չաթ', href: '/chats', badge: chat },
         { key: 'me', icon: '👤', label: 'Ես', href: '/shop/profile' },
         { key: 'sup', icon: '🏭', label: 'Մատակարարներ', href: '/shop/suppliers' },
@@ -164,12 +165,15 @@ export function AppNav() {
           it.center ? (
             <Pressable key={it.key} accessibilityRole="button" accessibilityLabel={it.label} onPress={() => router.navigate(it.href as Href)}
               style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', marginHorizontal: (CENTER_W - 56) / 2 }}>
-              <Text style={{ fontSize: 22, color: '#FFFFFF' }}>{it.icon}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                <AppIcon emoji={it.icon} size={26} color="#FFFFFF" />
+                {it.count ? <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>{it.count}</Text> : null}
+              </View>
             </Pressable>
           ) : (
             <Pressable key={it.key} accessibilityRole="tab" accessibilityLabel={it.label} accessibilityState={{ selected: it.key === active }} onPress={() => router.navigate(it.href as Href)}
               style={{ width: ITEM_W, alignItems: 'center', justifyContent: 'center', minHeight: 52 }}>
-              <Text style={{ fontSize: 20 }}>{it.icon}</Text>
+              <AppIcon emoji={it.icon} size={23} active={it.key === active} color={it.key === active ? undefined : colors.textMuted} />
               <Text style={{ fontSize: 10, letterSpacing: -0.2, color: it.key === active ? colors.primaryText : colors.textMuted, fontWeight: it.key === active ? '800' : '500' }} numberOfLines={1}>{it.label}</Text>
               {it.badge ? (
                 <View style={{ position: 'absolute', top: 0, right: 12, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>

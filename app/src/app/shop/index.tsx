@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text } from 'react-native';
 
 import { PlatformLink } from '@/components/chat-button';
-import { DHeader, FocusCards, Ring, Tiles, tint, Today, YELLOW, type Ev, type Focus } from '@/components/d-home';
+import { DHeader, FocusCards, Ring, Tiles, Today, YELLOW, type Ev, type Focus } from '@/components/d-home';
 import type { Order } from '@/lib/types';
 import { deliveryLabel, formatAmd, formatTime, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -123,8 +123,8 @@ export default function ShopHome() {
         <FocusCards items={focus} />
 
         <Tiles items={[
-          { icon: '🏭', title: 'Մատակարարներ', sub: pending.length ? `${myLinks.length} իմ · ${pending.length} հայտ սպասում է` : myLinks.length ? `${myLinks.length} իմ մատակարար` : 'Գտեք և միացեք →', tint: tint.bordo, onPress: () => router.push('/shop/suppliers') },
-          { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', tint: tint.green, onPress: () => router.push('/market') },
+          { icon: '🏭', title: 'Մատակարարներ', sub: pending.length ? `${myLinks.length} իմ · ${pending.length} հայտ սպասում է` : myLinks.length ? `${myLinks.length} իմ մատակարար` : 'Գտեք և միացեք →', onPress: () => router.push('/shop/suppliers') },
+          { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', onPress: () => router.push('/market') },
           // մնացածը (Հաշիվներ, Դրսի, Մուտքեր, Իմ բիզնեսը)՝ ներքևի սահող գոտում (SPEC §52)
         ]} />
 
