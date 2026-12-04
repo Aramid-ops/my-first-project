@@ -264,6 +264,7 @@ export default function Inbox() {
               })}
             </View>
             {s.perms.includes('lines') ? <Button kind="dark" label="⚙️ Գծեր, առաքման օրեր և վերջնաժամ" onPress={() => router.push('/firm/lines')} /> : null}
+            <Button kind="outline" label="🔍 Գտնել վարորդ" onPress={() => router.push('/firm/drivers')} />
           </View>
         ) : null}
         {/* §58. գծերը՝ փակ քարտեր; սեղմելիս՝ գծի խանութները (միայն դիտելու, գիծը դնում են խանութի էջից) */}

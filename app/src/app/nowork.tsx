@@ -5,6 +5,7 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { InviteButton } from '@/components/invite-button';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
+import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
@@ -77,6 +78,7 @@ export default function NoWork() {
         <Card>
           <ThemeSwitch />
         </Card>
+        <View style={{ marginTop: 12 }}><PasswordChange /></View>
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
       </ScrollView>

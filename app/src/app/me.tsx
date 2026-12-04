@@ -13,6 +13,7 @@ import { MyCodeCard, useMyCode } from '@/components/my-code';
 import { ScoreCardView } from '@/components/score';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
+import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { colors } from '@/lib/theme';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
@@ -116,6 +117,7 @@ export default function Me() {
         <Card>
           <ThemeSwitch />
         </Card>
+        <View style={{ marginTop: 12 }}><PasswordChange /></View>
         <DangerZone />
       </ScrollView>
     </Screen>
