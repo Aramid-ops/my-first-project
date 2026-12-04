@@ -1399,7 +1399,7 @@ begin
     ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003', 'sent', current_date + 1) returning id into b;
   update orders set status = 'accepted' where id in (a, b);
   assert (select recipients from orders where id = a) = array['20000000-0000-0000-0000-000000000009']::uuid[], 'միայն նշվածը';
-  assert (select status from orders where id = b) = 'accepted', 'ուրիշ մենեջերի պատվերը մնում է';
+  assert (select recipients @> array['20000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000009']::uuid[] from orders where id = b), 'ուրիշ մենեջերի պատվերը՝ լռելյայն բոլորին';
   perform set_config('test.b69', b::text, false);
 end $$;
 set role authenticated;
