@@ -329,7 +329,7 @@ function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; act
   return (
     <View style={[styles.card, { gap: 10 }, focus ? { borderColor: colors.dark, borderWidth: 2 } : null]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={styles.strong}>{shop?.name}</Text>
+        <Text style={styles.strong}>{shop?.name}{o.autoOrderId ? ' · 🔁 ավտոմատ' : ''}</Text>
         <Text style={styles.muted}>{formatTime(o.createdAt)}</Text>
       </View>
       <Text style={styles.muted}>

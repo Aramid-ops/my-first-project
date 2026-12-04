@@ -152,6 +152,7 @@ export default function ShopOrder() {
         ) : null}
         {o.status === 'delivered' ? <RateCard orderId={o.id} /> : null}
         {msg && !openItem ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
+        <Button kind="outline" label="🔁 Դարձնել ավտոմատ" onPress={() => router.push(`/shop/auto?order=${o.id}`)} />
         <Button
           kind="dark"
           label="Կրկնել պատվերը"

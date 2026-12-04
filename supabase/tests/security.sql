@@ -1309,5 +1309,57 @@ end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 do $$ begin assert (select count(*) from undo_log) = 0 and (select count(*) from undoable_actions()) = 0, 'խանութը չի տեսնում'; end $$;
 
+-- §68. 🔁 Ավտոմատ պատվեր. միայն խանութը, մատակարարի մոտ՝ առավելագույնը 2, «բաց թողնել», ուղարկում, արգելափակում
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update shop_firm_links set blocked = false where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
+update products set in_stock = true, archived_at = null where id = '40000000-0000-0000-0000-000000000002';
+select set_config('test.days68', (auto_order_line('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001')).days::text, false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր
+do $$ begin
+  begin perform save_auto_order(null, '30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Թեստ',
+    '[{"product_id":"40000000-0000-0000-0000-000000000002","qty":12}]', current_setting('test.days68')::int[]); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- միայն խանութը
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ
+do $$
+declare its jsonb := '[{"product_id":"40000000-0000-0000-0000-000000000002","qty":12}]'; dd int[] := current_setting('test.days68')::int[];
+begin
+  perform set_config('test.a68', save_auto_order(null, '30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Թեստ 68ա', its, dd)::text, false);
+  perform save_auto_order(null, '30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Թեստ 68բ', its, dd);
+  begin perform save_auto_order(null, '30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Թեստ 68գ', its, dd); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- առավելագույնը 2
+  begin perform save_auto_order(null, '30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Թեստ', '[{"product_id":"40000000-0000-0000-0000-000000000002","qty":0}]', dd); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- քանակ 0
+  begin insert into auto_orders (shop_id, firm_id, name, items, days) values ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'x', its, dd); raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;   -- ուղղակի՝ ոչ
+  assert (select count(*) from auto_order_upcoming(current_setting('test.a68')::uuid)) = 1, 'հաջորդ առաքումը երևում է';
+  perform auto_order_this_time(current_setting('test.a68')::uuid, true);
+  assert (select status from auto_order_upcoming(current_setting('test.a68')::uuid)) = 'skipped', 'այս անգամ՝ բաց թողնված';
+  perform auto_order_this_time(current_setting('test.a68')::uuid, false);
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000060');   -- ուրիշ խանութ
+do $$ begin
+  assert (select count(*) from auto_orders) = 0, 'ուրիշը չի տեսնում';
+  begin perform set_auto_order(current_setting('test.a68')::uuid, false); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);   -- cron-ը աշխատում է առանց օգտատիրոջ
+do $$
+declare a auto_orders := (select a from auto_orders a where id = current_setting('test.a68')::uuid);
+begin
+  perform auto_order_send(a, current_date + 40);
+  assert (select status from auto_order_runs where auto_order_id = a.id and delivery = current_date + 40) = 'sent', 'ուղարկված';
+  assert (select count(*) from orders where auto_order_id = a.id and status = 'sent' and delivery_date = current_date + 40) = 1, 'պատվերը՝ մենեջերին';
+  update shop_firm_links set blocked = true where shop_id = a.shop_id and firm_id = a.firm_id;
+  perform auto_order_send(a, current_date + 41);
+  assert (select status from auto_order_runs where auto_order_id = a.id and delivery = current_date + 41) = 'failed', 'արգելափակված՝ չի ուղարկվում';
+  assert (select count(*) from orders where auto_order_id = a.id) = 1, 'նոր պատվեր չկա';
+  update shop_firm_links set blocked = false where shop_id = a.shop_id and firm_id = a.firm_id;
+  perform auto_orders_tick();
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

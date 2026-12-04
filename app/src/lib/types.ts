@@ -313,6 +313,8 @@ export interface Order {
   assigneeId: string;
   driverId?: string;
   invoiceNumber?: string;
+  /** SPEC §68. 🔁 ավտոմատ պատվերից */
+  autoOrderId?: string;
   status: OrderStatus;
   deliveryDate: string; // YYYY-MM-DD
   items: OrderItem[];
