@@ -24,7 +24,7 @@ export function orderActions(c: ActionCtx): OrderActions {
     },
     forward: async (orderId, to) => {
       const target = c.employees.find((x) => x.id === to);
-      const patch = target?.role === 'driver' ? { status: 'preparing', assignee_id: to, driver_id: to, recipients: [] } : { status: 'preparing', assignee_id: to, recipients: [] };
+      const patch = target?.role === 'driver' ? { status: 'preparing', assignee_id: to, driver_id: to, crew: [to], recipients: [] } : { status: 'preparing', assignee_id: to, recipients: [] };
       await move(orderId, patch, `Փոխանցեց → ${target?.name ?? ''}`);
     },
     placeOrderForShop: async (shopId, items) => {

@@ -14,6 +14,7 @@ import { formatQty, formatTime, toISODate, placeLine } from '@/lib/rules';
 import { PlatformLink } from '@/components/chat-button';
 import { DHeader, Ring } from '@/components/d-home';
 import { VerificationBanner } from '@/components/verification-banner';
+import { crewTitle } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -79,7 +80,8 @@ export default function DriverStops() {
   const withOutbox = useMemo(() => (me ? applyOutbox(orders, outbox, me.name) : orders), [orders, outbox, me]);
   const stops = useMemo(() => {
     if (!me) return [];
-    const mine = withOutbox.filter((o) => o.driverId === me.id && ['preparing', 'on_the_way', 'delivered'].includes(o.status));
+    // SPEC §70. իմը՝ եթե ես գլխավոր վարորդն եմ կամ գծի առաքման խմբում
+    const mine = withOutbox.filter((o) => (o.driverId === me.id || o.crew.includes(me.id)) && ['preparing', 'on_the_way', 'delivered'].includes(o.status));
     // Ավտոմատ հերթականություն. ֆիրմայի բազայից՝ ամենամոտիկից դեպի հեռու
     const firm = firms.find((f) => f.id === me.firmId);
     const base = firm?.baseLat != null && firm?.baseLng != null ? { lat: firm.baseLat, lng: firm.baseLng } : null;
@@ -104,11 +106,26 @@ export default function DriverStops() {
   const vsUsual = earlierThanUsualMin(today, days.slice(1).filter((d) => d.stops > 0));
   const checkedIn = checkedInServer || outbox.some((a) => a.kind === 'checkin' && a.day === today.day);
 
-  const open = stops.filter((o) => o.status !== 'delivered');
-  const done = stops.filter((o) => o.status === 'delivered' && o.events.some((e) => e.text === 'Առաքեց' && toISODate(new Date(e.at)) === today.day));
+  // Խմբի անդամը «✓ Իմ մասը»-ից հետո պատվերը տեսնում է իր «կատարված»-ում (մյուսների մոտ չի կորչում)
+  const myPartDone = (o: (typeof stops)[number]) => o.driverId !== me.id && o.crewDone.includes(me.id);
+  const open = stops.filter((o) => o.status !== 'delivered' && !myPartDone(o));
+  const done = stops.filter(
+    (o) => (o.status === 'delivered' && o.events.some((e) => (e.text === 'Առաքեց' || e.text === '📥 Ստացա') && toISODate(new Date(e.at)) === today.day)) || (o.status !== 'delivered' && myPartDone(o)),
+  );
   const current = open.find((o) => o.id === pickedId) ?? open[0];
   const shop = current ? shops.find((s) => s.id === current.shopId) : undefined;
   const manager = current ? employees.find((e) => e.id === current.managerId) : undefined;
+  // «Մեկնեցի» / «Առաքված»՝ միայն գլխավոր վարորդը. մյուսները նշում են «✓ Իմ մասը»
+  const isMain = !!current && current.driverId === me.id;
+  const crewNames = current
+    ? current.crew.filter((id) => id !== me.id).map((id) => { const e = employees.find((x) => x.id === id); return `${e?.name ?? '…'} (${crewTitle(e)})${current.crewDone.includes(id) ? ' ✓' : ''}`; })
+    : [];
+  const partDone = async (on: boolean) => {
+    if (!current) return;
+    await supabase.rpc('crew_mark_done', { p_order: current.id, p_on: on });
+    if (on) setPickedId(null);
+    reload();
+  };
 
   const act = async (status: 'on_the_way' | 'delivered') => {
     if (!uid || !current) return;
@@ -199,9 +216,15 @@ export default function DriverStops() {
               })}
             </View>
 
+            {current.status === 'preparing' ? (
+              <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>{current.packedAt ? '📦 Հավաքված է' : '📦 Պահեստը դեռ հավաքում է'}</Text>
+            ) : null}
+            {crewNames.length ? <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>👥 {crewNames.join(', ')}</Text> : null}
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Button kind="outline" label="Ճանապարհ" onPress={() => openRoute(shop)} style={{ flex: 1 }} />
-              {current.status === 'preparing' ? (
+              {!isMain ? (
+                <Button label="✓ Իմ մասը կատարված է" onPress={() => partDone(true)} style={{ flex: 1 }} />
+              ) : current.status === 'preparing' ? (
                 <Button label="Մեկնեցի" onPress={() => act('on_the_way')} style={{ flex: 1 }} />
               ) : (
                 <Button label="Առաքված ✓" onPress={() => act('delivered')} style={{ flex: 1 }} />
@@ -287,7 +310,13 @@ export default function DriverStops() {
         {done.map((o) => (
           <View key={o.id} style={[styles.card, { opacity: 0.6, flexDirection: 'row', justifyContent: 'space-between' }]}>
             <Text style={styles.body}>{shops.find((x) => x.id === o.shopId)?.name}</Text>
-            <Text style={styles.muted}>✓</Text>
+            {o.status !== 'delivered' ? (
+              <Pressable accessibilityRole="button" onPress={async () => { await supabase.rpc('crew_mark_done', { p_order: o.id, p_on: false }); reload(); }} hitSlop={8}>
+                <Text style={styles.muted}>✓ իմ մասը · ↺</Text>
+              </Pressable>
+            ) : (
+              <Text style={styles.muted}>✓</Text>
+            )}
           </View>
         ))}
       </ScrollView>

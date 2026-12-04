@@ -58,7 +58,7 @@ do $$ begin assert (select actor_name from order_events where text = 'թեստ')
 
 -- 7. Վարորդը տեսնում է միայն իրեն կցվածը
 select pg_temp.as_user('00000000-0000-0000-0000-000000000004');
-do $$ begin assert (select count(*) from orders) = 0, 'վարորդը չպետք է տեսներ չկցված պատվերը'; end $$;
+do $$ begin assert (select count(*) from orders where driver_id is distinct from '20000000-0000-0000-0000-000000000004' and not '20000000-0000-0000-0000-000000000004' = any(crew)) = 0, 'վարորդը չպետք է տեսներ չկցված պատվերը'; end $$;   -- §70. գծի վարորդը ստանում է ինքնաբերաբար
 select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
 update orders set status = 'preparing', assignee_id = '20000000-0000-0000-0000-000000000004', driver_id = '20000000-0000-0000-0000-000000000004';
 select pg_temp.as_user('00000000-0000-0000-0000-000000000004');
@@ -1417,6 +1417,83 @@ begin
   update orders set status = 'accepted' where id = b;
   assert (select recipients from orders where id = b) = array['20000000-0000-0000-0000-000000000002']::uuid[], 'ղեկավարի նշածը՝ բոլորի համար';
   delete from order_recipients;
+end $$;
+
+-- §70. Հոսքը թիմում. 📦 → 🧾 → 🚚 խումբ; ⏱ ինքնաբերաբար; ավարտ՝ վարորդ / մենեջեր / խանութի «📥 Ստացա»
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$
+declare ln uuid; o uuid;
+begin
+  insert into lines (firm_id, name, driver_id) values ('10000000-0000-0000-0000-000000000001', 'Թեստ գիծ 70', '20000000-0000-0000-0000-000000000004') returning id into ln;
+  perform set_config('test.old_line70', coalesce((select line_id::text from shop_firm_links where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001'), ''), false);
+  update shop_firm_links set line_id = ln where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
+  perform set_config('test.line70', ln::text, false);
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավարը՝ խումբ
+do $$ begin
+  perform set_line_crew(current_setting('test.line70')::uuid, '20000000-0000-0000-0000-000000000008', true);
+  begin perform set_line_crew(current_setting('test.line70')::uuid, '20000000-0000-0000-0000-000000000002', true); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- staff-ը խմբում չի լինում
+  begin insert into line_crew values (current_setting('test.line70')::uuid, '20000000-0000-0000-0000-000000000004'); raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$
+declare o uuid;
+begin
+  insert into orders (shop_id, firm_id, manager_id, status, delivery_date) values
+    ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'sent', current_date + 1) returning id into o;
+  update orders set status = 'accepted' where id = o;
+  assert (select driver_id from orders where id = o) = '20000000-0000-0000-0000-000000000004', 'գծի վարորդը՝ ինքնաբերաբար';
+  assert (select crew @> array['20000000-0000-0000-0000-000000000004', '20000000-0000-0000-0000-000000000008']::uuid[] from orders where id = o), 'ամբողջ խումբը';
+  perform set_config('test.o70', o::text, false);
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր՝ 📦
+do $$ begin
+  perform mark_packed(current_setting('test.o70')::uuid);
+  assert (select packed_at is not null and not packed_auto from orders where id = current_setting('test.o70')::uuid), '📦 նշված է';
+  update orders set invoice_number = 'Թ-70' where id = current_setting('test.o70')::uuid;
+  assert (select invoiced_at is not null from orders where id = current_setting('test.o70')::uuid), '🧾 ժամը';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- վարորդ՝ իր մասը
+do $$ begin
+  perform crew_mark_done(current_setting('test.o70')::uuid);
+  assert (select '20000000-0000-0000-0000-000000000004' = any(crew_done) from orders where id = current_setting('test.o70')::uuid), '✓ իմ մասը';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000060');   -- ուրիշ խանութ
+do $$ begin
+  begin perform shop_mark_received(current_setting('test.o70')::uuid); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform crew_mark_done(current_setting('test.o70')::uuid); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- իր խանութը՝ 📥 Ստացա
+do $$ begin
+  perform shop_mark_received(current_setting('test.o70')::uuid);
+  assert (select status from orders where id = current_setting('test.o70')::uuid) = 'delivered', 'խանութը ավարտեց';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$
+declare a uuid; b uuid;
+begin
+  insert into orders (shop_id, firm_id, manager_id, status, delivery_date) values
+    ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'sent', current_date - 1) returning id into a;
+  insert into orders (shop_id, firm_id, manager_id, status, delivery_date) values
+    ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'sent', current_date + 5) returning id into b;
+  update orders set status = 'accepted' where id in (a, b);
+  perform orders_auto_pack();
+  assert (select packed_auto from orders where id = a), '⏱ ժամկետն անցել է → ինքնաբերաբար';
+  assert (select packed_at is null from orders where id = b), 'դեռ ժամանակ կա';
+  update orders set status = 'on_the_way' where id = b;
+  assert (select packed_auto from orders where id = b), 'Մեկնեցի → 📦 ինքնաբերաբար';
+  update shop_firm_links set line_id = nullif(current_setting('test.old_line70'), '')::uuid
+    where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
+  delete from lines where id = current_setting('test.line70')::uuid;
 end $$;
 
 reset role;

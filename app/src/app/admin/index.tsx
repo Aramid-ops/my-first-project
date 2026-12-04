@@ -169,10 +169,14 @@ export default function Admin() {
               <Text style={styles.strong}>Նոր աշխատող (կոդով)</Text>
               <Field label="Անուն" value={inv.name} onChangeText={(v) => setInv({ ...inv, name: v })} />
               <Chips
-                options={[{ value: 'manager', label: 'Մենեջեր' }, { value: 'staff', label: 'Ներքին աշխատող' }, { value: 'driver', label: 'Վարորդ' }]}
+                options={[{ value: 'manager', label: 'Մենեջեր' }, { value: 'staff', label: 'Ներքին աշխատող' }, { value: 'driver', label: 'Առաքում' }]}
                 value={inv.role}
-                onChange={(v) => setInv({ ...inv, role: v as typeof inv.role })}
+                onChange={(v) => setInv({ ...inv, role: v as typeof inv.role, department: '' })}
               />
+              {inv.role === 'driver' ? (
+                // SPEC §70. առաքման խումբ՝ նույն կերպ, տարբերությունը՝ պաշտոնը
+                <Chips options={[{ value: '', label: '🚗 Վարորդ' }, { value: 'Առաքիչ', label: '🚶 Առաքիչ' }, { value: 'Բանվոր', label: '💪 Բանվոր' }]} value={inv.department} onChange={(v) => setInv({ ...inv, department: v })} />
+              ) : null}
               {inv.role === 'staff' ? (
                 departments.length ? (
                   <>

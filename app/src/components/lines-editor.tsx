@@ -7,6 +7,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { Line, Weekday } from '@/lib/types';
+import { crewTitle } from '@/lib/flow';
 import { Button, Card, Chips, Field, styles } from '@/lib/ui';
 
 const days: { d: Weekday; label: string }[] = [
@@ -156,6 +157,28 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
               <>
                 <Text style={styles.muted}>Վարորդ</Text>
                 <Chips options={drivers.map((d) => ({ value: d.id, label: d.name }))} value={l.driverId ?? null} onChange={(v) => setLineDriver(l.id, v)} />
+                {drivers.some((d) => d.id !== l.driverId) ? (
+                  <>
+                    {/* SPEC §70. առաքման խումբ՝ ընդունված պատվերը ինքն է գնում բոլորին */}
+                    <Text style={styles.muted}>👥 Խումբ (առաքիչ, բանվոր…)</Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                      {drivers.filter((d) => d.id !== l.driverId).map((d) => {
+                        const on = l.crew.includes(d.id);
+                        return (
+                          <Pressable key={d.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`👥 ${d.name}`}
+                            onPress={async () => {
+                              const { error } = await supabase.rpc('set_line_crew', { p_line: l.id, p_employee: d.id, p_on: !on });
+                              setMsg(error?.message ?? null);
+                              reload();
+                            }}
+                            style={{ paddingHorizontal: 12, minHeight: 36, justifyContent: 'center', borderRadius: 18, borderWidth: 1, borderColor: on ? colors.primary : colors.borderStrong, backgroundColor: on ? colors.primary : colors.card }}>
+                            <Text style={{ color: on ? '#FFFFFF' : colors.text }}>{on ? '✓ ' : ''}{d.name} · {crewTitle(d)}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </>
+                ) : null}
               </>
             ) : null}
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
