@@ -24,15 +24,14 @@ import { InviteHint, InviteSend } from '@/components/invite-send';
 import { MergedWork } from '@/components/merged-work';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { RowCard } from '@/components/home-kit';
-import { DHeader, FocusCards, Ring, Tiles, tint, YELLOW } from '@/components/d-home';
+import { DHeader, FocusCards, Ring, Tiles, YELLOW } from '@/components/d-home';
 
-const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 
 const ADMIN_TABS = ['today', 'lines', 'shops', 'people', 'firm'] as const;
 type AdminTab = (typeof ADMIN_TABS)[number];
 
 export default function Admin() {
-  const { session, employees, firms, shops, links, lines, orders, issues, debts, payments, setLineDriver, setLineCutoff, setLinkManager, setLinkLine, inviteEmployee, setLinkTerms, updateFirm, signOut, reload, departments } = useStore();
+  const { session, employees, firms, shops, links, lines, orders, issues, debts, payments, inviteEmployee, updateFirm, signOut, reload, departments } = useStore();
   // ներդիրը պահվում է հասցեում (?tab=…), որ ներքևի գոտին և էջի կոճակները համաձայն լինեն (SPEC §52)
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const tab: AdminTab = ADMIN_TABS.includes(tabParam as AdminTab) ? (tabParam as AdminTab) : 'today';
@@ -48,7 +47,6 @@ export default function Admin() {
   const me = employees.find((e) => e.id === session.employeeId)!;
   const firm = firms.find((f) => f.id === me.firmId)!;
   const staff = employees.filter((e) => e.firmId === me.firmId && e.id !== me.id && !e.pending);
-  const driverList = staff.filter((e) => e.role === 'driver');
   const managers = staff.filter((e) => e.role === 'manager');
   const firmLines = lines.filter((l) => l.firmId === me.firmId);
   const firmLinks = links.filter((l) => l.firmId === me.firmId);
@@ -130,12 +128,12 @@ export default function Admin() {
                   primary: { label: '👁 Դիտել', onPress: () => router.push('/manager?tab=orders') },
                 }))} />
                 <Tiles items={[
-                  { icon: '👥', title: 'Թիմ', sub: `${staff.length} մարդ`, tint: tint.bordo, onPress: () => setTab('people') },
-                  { icon: '🛣', title: 'Գծեր', sub: `${firmLines.length} գիծ`, tint: tint.yellow, onPress: () => setTab('lines') },
-                  { icon: '🏪', title: 'Խանութներ', sub: 'տարածքներ, մենեջերներ', tint: tint.green, onPress: () => setTab('shops') },
-                  { icon: '💳', title: 'Վճարումներ', sub: pend.length ? `${pend.length} սպասում է հաստատման` : totalDebt >= 0 ? `պարտք՝ ${formatAmd(totalDebt)}` : `կանխավճար՝ ${formatAmd(-totalDebt)}`, warn: pend.length > 0, tint: tint.orange, onPress: () => router.push('/manager?tab=payments') },
-                  { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', tint: tint.blue, onPress: () => router.push('/firm/stock') },
-                  { icon: '🏢', title: 'Ֆիրմա', sub: 'պրոֆիլ, պահեստի տեղը', tint: tint.bordo, onPress: () => setTab('firm') },
+                  { icon: '👥', title: 'Թիմ', sub: `${staff.length} մարդ`, onPress: () => setTab('people') },
+                  { icon: '🛣', title: 'Գծեր', sub: `${firmLines.length} գիծ`, onPress: () => setTab('lines') },
+                  { icon: '🏪', title: 'Խանութներ', sub: 'տարածքներ, մենեջերներ', onPress: () => setTab('shops') },
+                  { icon: '💳', title: 'Վճարումներ', sub: pend.length ? `${pend.length} սպասում է հաստատման` : totalDebt >= 0 ? `պարտք՝ ${formatAmd(totalDebt)}` : `կանխավճար՝ ${formatAmd(-totalDebt)}`, warn: pend.length > 0, onPress: () => router.push('/manager?tab=payments') },
+                  { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', onPress: () => router.push('/firm/stock') },
+                  { icon: '🏢', title: 'Ֆիրմա', sub: 'պրոֆիլ, պահեստի տեղը', onPress: () => setTab('firm') },
                 ]} />
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Մենեջերներ</Text>
                 {managers.map((m) => (
