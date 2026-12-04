@@ -1541,18 +1541,20 @@ begin
   update employees set user_id = null where id = '20000000-0000-0000-0000-000000000002';
   update scores set points = setting_int('points', 'start') + 400 where kind = 'user' and id = '00000000-0000-0000-0000-000000000003';
   update employees set user_id = '00000000-0000-0000-0000-000000000003' where id = '20000000-0000-0000-0000-000000000002';
-  assert (select brought_points from employees where id = '20000000-0000-0000-0000-000000000002') = 400, 'բերածը՝ 400';
-  assert firm_brought('10000000-0000-0000-0000-000000000001') >= 400, 'ֆիրմայի դիրքում';
+  assert (select brought_points from employees where id = '20000000-0000-0000-0000-000000000002') = 400 - 3, 'բերածը՝ 400, առանց այստեղ վաստակած 📦 +3-ի';
+  assert firm_brought('10000000-0000-0000-0000-000000000001') >= 397, 'ֆիրմայի դիրքում';
   -- 1 տարի անց՝ ամրագրվում է
   update employees set brought_at = now() - interval '13 months' where id = '20000000-0000-0000-0000-000000000002';
   perform fix_brought_points();
   assert (select brought_fixed from employees where id = '20000000-0000-0000-0000-000000000002'), 'ամրագրված';
-  assert (select points from scores where kind = 'firm' and id = '10000000-0000-0000-0000-000000000001') = f + 400, 'ֆիրմային՝ ընդմիշտ';
+  assert (select points from scores where kind = 'firm' and id = '10000000-0000-0000-0000-000000000001') = f + 397, 'ֆիրմային՝ ընդմիշտ';
   -- գնում է. ֆիրմայինը մնում է, իրենը՝ իրեն
   update employees set active = false where id = '20000000-0000-0000-0000-000000000002';
-  assert (select points from scores where kind = 'firm' and id = '10000000-0000-0000-0000-000000000001') = f + 400, 'ֆիրմայինը չի իջնում';
+  assert (select points from scores where kind = 'firm' and id = '10000000-0000-0000-0000-000000000001') = f + 397, 'ֆիրմայինը չի իջնում';
   assert (select points from scores where kind = 'user' and id = '00000000-0000-0000-0000-000000000003') = setting_int('points', 'start') + 400, 'անձնականը մնում է';
   update employees set active = true where id = '20000000-0000-0000-0000-000000000002';
+  assert (select not brought_fixed and brought_at > now() - interval '1 minute' from employees where id = '20000000-0000-0000-0000-000000000002'), 'վերադարձ՝ ժամկետը նորից';
+  assert (select brought_points from employees where id = '20000000-0000-0000-0000-000000000002') = 400 - 3, 'այստեղ վաստակածը (📦 +3) բերածի մեջ չէ';
 end $$;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար՝ ֆիրմայի քարտը բերածով
