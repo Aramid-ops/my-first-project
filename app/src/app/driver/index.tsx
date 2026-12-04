@@ -2,7 +2,7 @@
 import { PickupsCard } from '@/components/pickups';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -122,7 +122,8 @@ export default function DriverStops() {
     : [];
   const partDone = async (on: boolean) => {
     if (!current) return;
-    await supabase.rpc('crew_mark_done', { p_order: current.id, p_on: on });
+    const { error } = await supabase.rpc('crew_mark_done', { p_order: current.id, p_on: on });
+    if (error) return Alert.alert(error.message);
     if (on) setPickedId(null);
     reload();
   };
@@ -311,7 +312,7 @@ export default function DriverStops() {
           <View key={o.id} style={[styles.card, { opacity: 0.6, flexDirection: 'row', justifyContent: 'space-between' }]}>
             <Text style={styles.body}>{shops.find((x) => x.id === o.shopId)?.name}</Text>
             {o.status !== 'delivered' ? (
-              <Pressable accessibilityRole="button" onPress={async () => { await supabase.rpc('crew_mark_done', { p_order: o.id, p_on: false }); reload(); }} hitSlop={8}>
+              <Pressable accessibilityRole="button" onPress={async () => { const { error } = await supabase.rpc('crew_mark_done', { p_order: o.id, p_on: false }); if (error) Alert.alert(error.message); reload(); }} hitSlop={8}>
                 <Text style={styles.muted}>✓ իմ մասը · ↺</Text>
               </Pressable>
             ) : (

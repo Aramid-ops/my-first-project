@@ -24,7 +24,10 @@ export function orderActions(c: ActionCtx): OrderActions {
     },
     forward: async (orderId, to) => {
       const target = c.employees.find((x) => x.id === to);
-      const patch = target?.role === 'driver' ? { status: 'preparing', assignee_id: to, driver_id: to, crew: [to], recipients: [] } : { status: 'preparing', assignee_id: to, recipients: [] };
+      const order = c.orders.find((x) => x.id === orderId);
+      // Վարորդին փոխանցելիս գլխավորը փոխվում է, գծի խումբը մնում է (SPEC §70)
+      const crew = [to, ...(order?.crew ?? []).filter((x) => x !== to && x !== order?.driverId)];
+      const patch = target?.role === 'driver' ? { status: 'preparing', assignee_id: to, driver_id: to, crew, recipients: [] } : { status: 'preparing', assignee_id: to, recipients: [] };
       await move(orderId, patch, `Փոխանցեց → ${target?.name ?? ''}`);
     },
     placeOrderForShop: async (shopId, items) => {

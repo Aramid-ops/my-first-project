@@ -1491,6 +1491,12 @@ begin
   assert (select packed_at is null from orders where id = b), 'դեռ ժամանակ կա';
   update orders set status = 'on_the_way' where id = b;
   assert (select packed_auto from orders where id = b), 'Մեկնեցի → 📦 ինքնաբերաբար';
+  -- գլխավոր վարորդ չկա → խմբի առաջինը
+  update lines set driver_id = null where id = current_setting('test.line70')::uuid;
+  insert into orders (shop_id, firm_id, manager_id, status, delivery_date) values
+    ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'sent', current_date + 5) returning id into a;
+  update orders set status = 'accepted' where id = a;
+  assert (select driver_id from orders where id = a) = '20000000-0000-0000-0000-000000000008', 'գլխավորը՝ խմբից';
   update shop_firm_links set line_id = nullif(current_setting('test.old_line70'), '')::uuid
     where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
   delete from lines where id = current_setting('test.line70')::uuid;
