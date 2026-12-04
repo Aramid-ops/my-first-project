@@ -18,10 +18,10 @@ type Demand = Row & { qty_band: string | null; unit: string | null; last_band: s
 // Համեմատությունը՝ ձեր գնի հետ (ուրիշի գինը չի երևում)
 const statusLabel = {
   none: { text: '🔴 Չի գնում', color: colors.danger },
-  cheaper: { text: '🟢 Գնում է ձեր գնից էժան', color: '#2E9E5B' },
+  cheaper: { text: '🟢 Գնում է ձեր գնից էժան', color: '#228E5C' },
   pricier: { text: '🟡 Գնում է ձեր գնից թանկ. արժի առաջարկել', color: '#D99A1E' },
   same: { text: '⚪ Գնում է մոտավորապես ձեր գնով', color: '#8A918D' },
-  mine: { text: '✓ Գնում է ձեզանից', color: '#1C8A5C' },
+  mine: { text: '✓ Գնում է ձեզանից', color: '#228E5C' },
 };
 
 export default function AllShops() {
