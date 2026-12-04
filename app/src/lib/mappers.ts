@@ -142,6 +142,7 @@ export const mapOrder = (r: any): Order => ({
   firmId: r.firm_id,
   managerId: r.manager_id,
   assigneeId: r.assignee_id ?? r.manager_id,
+  recipients: r.recipients ?? [],
   driverId: r.driver_id ?? undefined,
   invoiceNumber: r.invoice_number ?? undefined,
   autoOrderId: r.auto_order_id ?? undefined,

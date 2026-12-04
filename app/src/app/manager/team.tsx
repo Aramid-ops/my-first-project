@@ -8,6 +8,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { InviteSend } from '@/components/invite-send';
 import { directorLink, inviteLink } from '@/lib/links';
 import { firmHasAdmin, normalizePhone } from '@/lib/rules';
+import { RowCard } from '@/components/home-kit';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -105,6 +106,7 @@ export default function Team() {
         </Card>
 
         <Text style={[styles.strong, { fontSize: 15 }]}>Թիմը · {team.length}</Text>
+        <RowCard title="📥 Ով է ստանում ընդունված պատվերը" sub="լռելյայն՝ բոլոր ներքին աշխատողները" onPress={() => router.push('/firm/recipients')} />
         {team.length === 0 ? <Text style={styles.muted}>Դեռ մարդ չկա։ Հրավիրեք վերևից</Text> : null}
         {team.map((e) => (
           <View key={e.id} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>

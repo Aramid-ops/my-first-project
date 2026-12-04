@@ -311,6 +311,8 @@ export interface Order {
   managerId: string;
   /** Ներսում ում մոտ է հիմա */
   assigneeId: string;
+  /** SPEC §69. 📥 ում է ինքնաբերաբար գնացել «Ընդունել»-ից հետո */
+  recipients: string[];
   driverId?: string;
   invoiceNumber?: string;
   /** SPEC §68. 🔁 ավտոմատ պատվերից */

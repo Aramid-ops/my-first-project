@@ -49,10 +49,10 @@ export default function Inbox() {
   const open = (st: string) => st === 'sent' || st === 'accepted' || (!hasTeam && (st === 'preparing' || st === 'on_the_way'));
   const waiting = isManager
     ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && open(o.status))
-    : s.orders.filter((o) => o.assigneeId === me.id && o.status === 'preparing');
+    : s.orders.filter((o) => (o.assigneeId === me.id || o.recipients.includes(me.id)) && o.status === 'preparing');
   const done = isManager
     ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && !open(o.status))
-    : s.orders.filter((o) => o.assigneeId !== me.id && o.events.some((ev) => ev.byName === me.name));
+    : s.orders.filter((o) => !(o.assigneeId === me.id || (o.recipients.includes(me.id) && o.status === 'preparing')) && o.events.some((ev) => ev.byName === me.name));
   // խանութների հայտերը (ոչ մեր ուղարկած «🤝 համագործակցության» առաջարկները)
   const requests = s.links.filter((l) => l.firmId === me.firmId && l.status === 'pending' && l.initiatedBy !== 'firm');
   const myLinks = s.links.filter((l) => l.firmId === me.firmId && (seesAll || l.managerId === me.id) && l.status === 'active');
@@ -73,7 +73,7 @@ export default function Inbox() {
     .sort((a, b) => Number(!!a.resolvedAt) - Number(!!b.resolvedAt) || b.createdAt.localeCompare(a.createdAt));
   const openIssues = issues.filter((i) => !i.resolvedAt);
   const today = toISODate(new Date());
-  const mine = (o: Order) => o.firmId === me.firmId && (isManager ? (seesAll || o.managerId === me.id) : o.assigneeId === me.id || o.events.some((ev) => ev.byName === me.name));
+  const mine = (o: Order) => o.firmId === me.firmId && (isManager ? (seesAll || o.managerId === me.id) : o.assigneeId === me.id || o.recipients.includes(me.id) || o.events.some((ev) => ev.byName === me.name));
   const todayAll = s.orders.filter((o) => mine(o) && (o.deliveryDate === today || toISODate(new Date(o.createdAt)) === today));
   const todayDelivered = todayAll.filter((o) => o.status === 'delivered');
   const todayOnWay = todayAll.filter((o) => o.status === 'on_the_way');

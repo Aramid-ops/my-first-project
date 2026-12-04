@@ -100,7 +100,7 @@ export function AppNav() {
       const open = (st: string) => st === 'sent' || st === 'accepted' || (!hasTeam && (st === 'preparing' || st === 'on_the_way'));
       const waiting = !me ? 0
         : session.role === 'staff'
-          ? orders.filter((o) => o.assigneeId === me.id && o.status === 'preparing').length
+          ? orders.filter((o) => (o.assigneeId === me.id || o.recipients.includes(me.id)) && o.status === 'preparing').length
           : orders.filter((o) => o.firmId === me.firmId && (all || o.managerId === me.id) && open(o.status)).length
             + textOrders.filter((t) => t.status === 'new' && t.firmId === me.firmId && (all || t.managerId === me.id)).length;
       if (session.role === 'admin')
