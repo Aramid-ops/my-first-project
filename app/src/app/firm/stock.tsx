@@ -40,6 +40,7 @@ export default function Stock() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [countOpen, setCountOpen] = useState(false);
 
   const load = useCallback(async () => {
     const { data } = await supabase.rpc('stock_balance');
@@ -53,6 +54,15 @@ export default function Stock() {
     load();
     if (product) loadMoves(product);
   }, [load, loadMoves, product]);
+  useEffect(() => {
+    let live = true;
+    supabase.from('inventory_counts').select('id', { count: 'exact', head: true }).eq('status', 'open').then(({ count }) => {
+      if (live) setCountOpen(!!count);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   if (!me || me.role === 'driver') return <Redirect href="/" />;
   const canEdit = perms.includes('stock');
@@ -105,7 +115,17 @@ export default function Stock() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={canEdit ? 'Մուտք, դուրսգրում, մնացորդ' : 'Միայն դիտում'}>📦 Պահեստ</Title>
+        <View style={{ flex: 1 }}>
+          <Title sub={canEdit ? 'Մուտք, դուրսգրում, մնացորդ' : 'Միայն դիտում'}>📦 Պահեստ</Title>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Գույքագրում և շարժ${countOpen ? ', կա բաց պահանջ' : ''}`}
+          onPress={() => router.push('/firm/count')}
+          hitSlop={8}
+          style={{ minHeight: 44, borderRadius: radius.md, borderWidth: 1, borderColor: countOpen ? colors.primary : colors.border, backgroundColor: colors.card, paddingHorizontal: 10, justifyContent: 'center' }}>
+          <Text style={{ color: colors.text, fontWeight: '700' }}>📋 Գույքագրում{countOpen ? ' •' : ''}</Text>
+        </Pressable>
       </View>
       <TextInput
         placeholderTextColor={colors.textMuted}

@@ -1166,5 +1166,59 @@ do $$ begin assert (report_summary(current_date - 30, current_date + 30)->>'scop
 reset role;
 select send_reports();
 
+-- §66. 📋 Գույքագրում. պահանջում է ղեկավարը, լրացնում է «📦 Պահեստ» իրավունքով աշխատողը, ուղարկելիս մնացորդը ուղղվում է; 📊 շարժ
+reset role;
+do $$
+declare f55 uuid := (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000061'); pid uuid;
+begin
+  insert into products (firm_id, name, unit, price) values (f55, 'Թեստ ապրանք 66', 'pcs', 10) returning id into pid;
+  insert into stock_moves (firm_id, product_id, qty, kind) values (f55, pid, 10, 'in');
+  perform set_config('test.prod66', pid::text, false);
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');   -- մենեջեր ղեկավարով ֆիրմայում
+do $$ begin
+  begin perform request_stock_count(null); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');   -- ղեկավար
+do $$ begin
+  perform set_config('test.count66', request_stock_count('Թեստ')::text, false);
+  begin perform request_stock_count(null); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- մեկ բաց
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');
+do $$ begin
+  begin perform save_count_item(current_setting('test.count66')::uuid, current_setting('test.prod66')::uuid, 1); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- պահեստի իրավունք չունի
+  begin insert into inventory_items (count_id, product_id, actual) values (current_setting('test.count66')::uuid, current_setting('test.prod66')::uuid, 1); raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');
+do $$ begin
+  perform save_count_item(current_setting('test.count66')::uuid, current_setting('test.prod66')::uuid, 7);
+  assert (select expected from inventory_items where count_id = current_setting('test.count66')::uuid) is null, 'մինչ ուղարկելը հաշվով մնացորդը չի երևում';
+  assert send_stock_count(current_setting('test.count66')::uuid) = 1, 'մեկ տարբերություն';
+  assert (select expected from inventory_items where count_id = current_setting('test.count66')::uuid) = 10, 'հաշվով՝ 10';
+  assert (select balance from stock_balance() where product_id = current_setting('test.prod66')::uuid) = 7, 'մնացորդը՝ 7';
+  assert (select adjust_qty from stock_movement(current_date, current_date) where product_id = current_setting('test.prod66')::uuid) = -3, 'շարժ՝ −3';
+  assert (select in_qty from stock_movement(current_date, current_date) where product_id = current_setting('test.prod66')::uuid) = 10, 'մուտք՝ 10';
+  begin perform save_count_item(current_setting('test.count66')::uuid, current_setting('test.prod66')::uuid, 1); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- փակ է
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ
+do $$ begin
+  assert (select count(*) from inventory_counts) = 0 and (select count(*) from inventory_items) = 0, 'խանութը չի տեսնում';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');   -- մենեջերը տեսնում է պահանջը, բայց ոչ արդյունքը
+do $$ begin
+  assert (select count(*) from inventory_counts) = 1 and (select count(*) from inventory_items) = 0, 'արդյունքը՝ միայն ղեկավարին';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  begin perform stock_movement(current_date, current_date); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
