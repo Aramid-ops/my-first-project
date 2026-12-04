@@ -77,7 +77,9 @@ export async function loadData(uid: string): Promise<Data | null> {
   // Մի քանի խանութ (տնօրեն)՝ ընտրվածը (SPEC §46). պահեստապետ/հաշվետար՝ առանց խանութի
   const placePref = await AsyncStorage.getItem(PLACE_KEY).catch(() => null);
   const whIds = new Set(((res[2].data ?? []) as { id: string; is_warehouse?: boolean }[]).filter((x) => x.is_warehouse).map((x) => x.id));
-  const memberIds = ((res[17].data ?? []) as { shop_id: string }[]).map((r) => r.shop_id);
+  // արխիվացված խանութը/պահեստը՝ ոչ (SPEC §76)
+  const archIds = new Set(((res[2].data ?? []) as { id: string; archived_at?: string | null }[]).filter((x) => x.archived_at).map((x) => x.id));
+  const memberIds = ((res[17].data ?? []) as { shop_id: string }[]).map((r) => r.shop_id).filter((id) => !archIds.has(id));
   // ընտրվածը (նաև պահեստը՝ մատակարարներից պատվիրելու համար), այլապես՝ առաջին խանութը
   const shopId = memberIds.includes(placePref ?? '') ? placePref! : (memberIds.find((id) => !whIds.has(id)) ?? memberIds[0]);
   const biz = shopId ? null : (await supabase.from('business_staff').select('id').eq('user_id', uid).not('user_id', 'is', null).is('archived_at', null).limit(1)).data?.[0];

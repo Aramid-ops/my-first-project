@@ -35,6 +35,9 @@ const MAP: Record<string, Spec> = {
   '🕓': { ion: 'time-outline', tone: 'muted' },
   '🧭': { ion: 'navigate-outline', tone: 'muted' },
   '➕': { ion: 'add', tone: 'muted' },
+  '📋': { ion: 'clipboard-outline', tone: 'blue' },
+  '🗑': { ion: 'trash-outline', tone: 'orange' },
+  '⬇️': { ion: 'download-outline', tone: 'green' },
 };
 
 const toneColor = (t: Tone) =>

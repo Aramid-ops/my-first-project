@@ -5,6 +5,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { AppIcon } from '@/components/app-icon';
+import { PLACE_KEY } from '@/lib/data';
 import { exportCsv } from '@/lib/export';
 import { formatAmd, formatTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -33,7 +37,13 @@ const day = (iso: string) => iso.slice(0, 10);
 
 export default function PlacePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { shops } = useStore();
+  const { shops, session, reload } = useStore();
+  // պահեստի անունից բացել «Մատակարարներ»-ը (SPEC §49 «Ում համար»)
+  const orderForWarehouse = async () => {
+    await AsyncStorage.setItem(PLACE_KEY, id);
+    await reload();
+    router.push('/shop/suppliers');
+  };
   const place = shops.find((s) => s.id === id);
   const wh = !!place?.isWarehouse;
   const [tab, setTab] = useState<'moves' | 'balance' | 'waste' | 'counts'>('moves');
@@ -107,9 +117,9 @@ export default function PlacePage() {
       <View style={{ marginBottom: 8 }}>
         <Chips
           options={[
-            { value: 'moves', label: '📒 Շարժ' },
-            ...(wh ? [{ value: 'balance' as const, label: '📦 Մնացորդ' }] : [{ value: 'waste' as const, label: '📊 Թափոն' }]),
-            { value: 'counts', label: '📋 Գույքագրում', hint: counts.some((c) => c.status === 'saved') ? '!' : undefined },
+            { value: 'moves', icon: '📒', label: 'Շարժ' },
+            ...(wh ? [{ value: 'balance' as const, icon: '📦', label: 'Մնացորդ' }] : [{ value: 'waste' as const, icon: '📊', label: 'Թափոն' }]),
+            { value: 'counts', icon: '📋', label: 'Գույքագրում', hint: counts.some((c) => c.status === 'saved') ? '!' : undefined },
           ]}
           value={tab}
           onChange={setTab}
@@ -154,9 +164,13 @@ export default function PlacePage() {
         {tab === 'moves' ? (
           <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Button kind={form === 'manual_in' ? 'dark' : 'outline'} label="➕ Մուտք դրսից" onPress={() => setForm(form === 'manual_in' ? null : 'manual_in')} style={{ flexGrow: 1 }} />
-              <Button kind={form === 'waste' ? 'dark' : 'outline'} label={wh ? '🗑 Դուրս գրել' : '🗑 Թափոն'} onPress={() => setForm(form === 'waste' ? null : 'waste')} style={{ flexGrow: 1 }} />
+              <Button kind={form === 'manual_in' ? 'dark' : 'outline'} icon="➕" label="Մուտք դրսից" onPress={() => setForm(form === 'manual_in' ? null : 'manual_in')} style={{ flexGrow: 1 }} />
+              <Button kind={form === 'waste' ? 'dark' : 'outline'} icon="🗑" label={wh ? 'Դուրս գրել' : 'Թափոն'} onPress={() => setForm(form === 'waste' ? null : 'waste')} style={{ flexGrow: 1 }} />
             </View>
+            {/* §76. պահեստը պատվիրում է մատակարարներից (մուտքը նստում է այստեղ ինքնաբերաբար) */}
+            {wh && session?.kind === 'shop' ? (
+              <Button kind="dark" icon="🏭" label="Պատվիրել մատակարարից" onPress={orderForWarehouse} />
+            ) : null}
 
             {form === 'manual_in' || form === 'waste' ? (
               <Card style={{ gap: 8 }}>
@@ -187,7 +201,7 @@ export default function PlacePage() {
               <View style={{ flex: 1 }}>
                 <Chips options={[{ value: '7', label: '7 օր' }, { value: '30', label: 'Ամիս' }, { value: '90', label: '3 ամիս' }]} value={period} onChange={setPeriod} />
               </View>
-              <Pressable accessibilityRole="button" onPress={csv} hitSlop={8}><Text style={{ color: colors.primaryText, fontWeight: '700' }}>⬇️ Excel</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Excel" onPress={csv} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><AppIcon emoji="⬇️" size={18} /><Text style={{ color: colors.primaryText, fontWeight: '700' }}>Excel</Text></Pressable>
             </View>
             {!shown.length ? <Text style={styles.muted}>Գրառում չկա։ Մատակարարներից ստացածը այստեղ կհայտնվի ինքնաբերաբար։</Text> : null}
             {Object.entries(byDay).map(([d, ms]) => (
@@ -219,7 +233,7 @@ export default function PlacePage() {
                 <Text style={[styles.strong, { color: Number(b.qty) < 0 ? colors.warnText : colors.text }]}>{Number(b.qty)} {b.unit ?? ''}</Text>
               </View>
             ))}
-            {bal.length ? <Button kind="outline" label="⬇️ Excel" onPress={() => exportCsv(`${place.name}-մնացորդ`, [['Ապրանք', 'Քանակ', 'Միավոր'], ...bal.map((b) => [b.name, b.qty, b.unit])])} /> : null}
+            {bal.length ? <Button kind="outline" icon="⬇️" label="Excel" onPress={() => exportCsv(`${place.name}-մնացորդ`, [['Ապրանք', 'Քանակ', 'Միավոր'], ...bal.map((b) => [b.name, b.qty, b.unit])])} /> : null}
           </>
         ) : null}
 

@@ -1698,5 +1698,49 @@ update shop_firm_links set status = 'active' where shop_id = '30000000-0000-0000
 select set_config('app.partnership', 'off', false);
 delete from supply_requests where text = 'Թեստ թաքնված ձու';
 
+-- §76. Ճյուղի աշխատող, խանութի արխիվ, տնօրենի ամփոփում
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000076', 't-work76@demo.matakarar.com', '{"kind":"accountant","name":"Թեստ Աշխատող"}');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select business_id as b76 from shops where id = '30000000-0000-0000-0000-000000000001' \gset
+select business_add_place(:'b76', 'Թեստ Ճյուղ 2', 'Հասցե', false) as br76 \gset
+do $$ begin
+  begin perform business_invite((select business_id from shops where id = '30000000-0000-0000-0000-000000000001'), 'worker'); assert false, 'ճյուղը պարտադիր'; exception when raise_exception then null; end;
+  assert (select count(*) from business_overview((select business_id from shops where id = '30000000-0000-0000-0000-000000000001'))) > 0, 'տնօրենը տեսնում է պատվերները';
+  assert not exists (select 1 from business_overview((select business_id from shops where id = '30000000-0000-0000-0000-000000000001')) where place is null or firm is null), 'ճյուղ և մատակարար';
+end $$;
+select business_invite(:'b76', 'worker', :'br76') as winv \gset
+select pg_temp.as_user('00000000-0000-0000-0000-000000000076');
+select accept_invite(:'winv');
+do $$ declare b jsonb := my_businesses(); begin
+  assert can_use_place((select id from shops where name = 'Թեստ Ճյուղ 2')), 'աշխատողը՝ իր ճյուղում';
+  assert not can_use_place('30000000-0000-0000-0000-000000000001'), 'այլ ճյուղը չի տեսնում';
+  assert jsonb_array_length(b -> 0 -> 'places') = 1 and jsonb_array_length(b -> 0 -> 'staff') = 0, 'միայն իր ճյուղը, անձնակազմ՝ ոչ';
+  assert (select count(*) from business_overview((b -> 0 ->> 'id')::uuid)) = 0, 'ամփոփումը՝ միայն տնօրենին';
+  begin perform archive_item('shop', '30000000-0000-0000-0000-000000000001', (select code from user_codes where user_id = auth.uid())); assert false, 'աշխատողը չի արխիվացնում'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select archive_item('shop', :'br76', (select code from user_codes where user_id = auth.uid()));
+do $$ begin
+  assert (select archived_at is not null and not listed from shops where name = 'Թեստ Ճյուղ 2'), 'ճյուղը արխիվում';
+  begin perform archive_item('shop', '30000000-0000-0000-0000-000000000001', (select code from user_codes where user_id = auth.uid())); assert false, 'միակ խանութը'; exception when raise_exception then null; end;
+end $$;
+select restore_item((select id from archive_items where kind = 'shop' and ref_id = :'br76'));
+select archive_item('staff', (select id from business_staff where role = 'worker' and place_id = :'br76'), (select code from user_codes where user_id = auth.uid()));
+reset role;
+do $$ begin
+  assert (select listed and archived_at is null from shops where name = 'Թեստ Ճյուղ 2'), 'ճյուղը վերականգնվեց';
+  assert not exists (select 1 from shop_members where user_id = '00000000-0000-0000-0000-000000000076'), 'հեռացված աշխատողը՝ ճյուղից դուրս';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select restore_item((select id from archive_items where kind = 'staff' and business_id = :'b76' and deleted_at is null order by archived_at desc limit 1));
+reset role;
+do $$ begin assert exists (select 1 from shop_members where user_id = '00000000-0000-0000-0000-000000000076'), 'աշխատողը վերադարձավ ճյուղ'; end $$;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
