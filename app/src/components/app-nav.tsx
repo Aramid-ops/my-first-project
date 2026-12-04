@@ -25,7 +25,7 @@ const PARENT: [string, string][] = [
 const hidden = (path: string) => ['/', '/signup', '/reset', '/verify', '/platform'].includes(path) || path.startsWith('/chat/');
 
 export function AppNav() {
-  const { session, shops, orders, cart, employees, textOrders } = useStore();
+  const { session, shops, orders, cart, employees, textOrders, perms } = useStore();
   const rawPath = usePathname();
   // ներքին էջերը՝ իրենց բաժնի կոճակով (օր.՝ քաղվածքը՝ «Հաշիվներ», ոչ «Գլխավոր»)
   const path = PARENT.find(([pre]) => rawPath.startsWith(pre))?.[1] ?? rawPath;
@@ -112,6 +112,7 @@ export function AppNav() {
           { key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' },
           { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
           { key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock' },
+          { key: 'prod', icon: '🛒', label: 'Ապրանքներ', href: '/firm/products' },
           { key: 'firm', icon: '🏭', label: 'Ֆիրմա', href: '/admin?tab=firm' },
           { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
           { key: 'healthy', icon: '❤️', label: 'Առողջ սնունդ', href: '/healthy' },
@@ -128,6 +129,7 @@ export function AppNav() {
         ...(manager ? [{ key: 'shops', icon: '🏪', label: 'Խանութներ', href: '/manager?tab=shops' }, { key: 'line', icon: '🛣', label: 'Իմ գիծը', href: '/manager?tab=line' }] : []),
         { key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' },
         { key: 'issues', icon: '⚠️', label: 'Խնդիրներ', href: '/manager?tab=issues' },
+        ...(perms.includes('products') ? [{ key: 'prod', icon: '🛒', label: 'Ապրանքներ', href: '/firm/products' }] : []),
         { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
         { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
         { key: 'healthy', icon: '❤️', label: 'Առողջ սնունդ', href: '/healthy' },

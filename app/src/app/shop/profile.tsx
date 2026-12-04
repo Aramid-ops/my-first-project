@@ -11,6 +11,7 @@ import { RowCard } from '@/components/home-kit';
 import { DangerZone } from '@/components/danger-zone';
 import { InviteButton } from '@/components/invite-button';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
+import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { ScoreCardView } from '@/components/score';
 import { pickAndUpload } from '@/lib/media';
@@ -122,6 +123,7 @@ export default function ShopProfile() {
         <Card>
           <ThemeSwitch />
         </Card>
+        <View style={{ marginTop: 12 }}><PasswordChange /></View>
         <View style={{ marginTop: 12 }}><RowCard title="📒 Մատյան" sub="ով ինչ արեց և երբ" onPress={() => router.push('/log')} /><View style={{ height: 8 }} /><RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
