@@ -63,7 +63,7 @@
 6. **Հերթականություն** — օգտատերը ուզում է բոլոր փուլերը հերթով. բոլոր փուլերն արված են. հաջորդը՝ օգտատիրոջ դիտողությունները և §5-ի բաց հարցերը։ Բաց հարցերում՝ առաջարկով սկսել, հետո նայել։
 
 ## 6. Սպասվում է օգտատիրոջից
-Բանկային հաշիվ (ակտիվացում, 100 ֏), Firebase (push և SMS մուտք), matakarar.com դոմեն, Apple/Google հաշիվներ, ադմինի թույլ գաղտնաբառը փոխել մինչ գործարկում։ Expo և Supabase connector-ները claude.ai-ում պահանջում են մուտք (authorize)։
+Բանկային հաշիվ (ակտիվացում 30 000 ֏, գովազդի լիցքավորում), Firebase (push և SMS մուտք), matakarar.com դոմեն, Apple/Google հաշիվներ, ադմինի թույլ գաղտնաբառը փոխել մինչ գործարկում։ Expo և Supabase connector-ները claude.ai-ում պահանջում են մուտք (authorize)։
 
 ## 7. Տեխնիկական նշումներ
 - **Բազա**՝ եթե Management API-ն տալիս է «Invalid access token», օգտագործել `mcp__Supabase__execute_sql` գործիքը (project_id `wtramatlfdxbxakaoyyq`)։ Կամ՝ Management API `POST https://api.supabase.com/v1/projects/wtramatlfdxbxakaoyyq/database/query` `{"query": "..."}` (proxy-ն ինքն է տալիս token-ը; `Authorization: Bearer x`)։ Միգրացիա՝ ֆայլի ամբողջ պարունակությամբ։
