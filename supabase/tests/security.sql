@@ -997,5 +997,24 @@ do $$ begin assert shop_chat_user(current_setting('test.shop57')::uuid) is null,
 select pg_temp.as_user('00000000-0000-0000-0000-000000000061');
 do $$ begin assert shop_chat_user(current_setting('test.shop57')::uuid) = '00000000-0000-0000-0000-000000000063', 'մատակարարը ստանում է'; end $$;
 
+-- §61. Live շուկա՝ նկար և «💬 Գրել»
+reset role;
+select set_config('test.req61', (select id::text from supply_requests where status = 'open' order by created_at limit 1), false);
+select set_config('test.deal61', (select id::text from supplier_deals where status = 'open' order by created_at limit 1), false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000063');   -- խանութ
+do $$ begin
+  begin insert into supply_requests (shop_id, text, photo_url) select shop_id, 'Թեստ ձու 61', 'https://evil.example.com/x.jpg' from shop_members where user_id = auth.uid(); raise exception 'պետք է մերժվեր';
+  exception when check_violation then null; when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  assert live_chat('deal', current_setting('test.deal61')::uuid) is not null, 'խանութը գրում է առաջարկ դրածին';
+  begin perform live_chat('request', current_setting('test.req61')::uuid); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- խանութը չի կարող որպես մատակարար
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');   -- մատակարարի ղեկավար
+do $$ begin
+  assert live_chat('request', current_setting('test.req61')::uuid) is not null, 'մատակարարը գրում է հարցում դրած խանութին';
+  assert (select count(*) from live_requests() where photo_url is null) >= 1, 'ժապավենը՝ նկարի դաշտով';
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
