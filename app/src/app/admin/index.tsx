@@ -21,6 +21,7 @@ import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from
 import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
 import { InviteSend } from '@/components/invite-send';
+import { MergedWork } from '@/components/merged-work';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { DHeader, FocusCards, Ring, Tiles, tint, YELLOW } from '@/components/d-home';
 
@@ -210,6 +211,7 @@ export default function Admin() {
                   <Text style={[styles.strong, { flex: 1 }]}>{e.name}{e.id === me.id ? ' (դուք)' : ''}</Text>
                   <Text style={styles.muted}>{roleName(e.role, e.department)}</Text>
                 </View>
+                {e.role === 'manager' ? <MergedWork employeeId={e.id} /> : null}
 
               </View>
             ))}

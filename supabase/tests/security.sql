@@ -1089,5 +1089,57 @@ do $$ begin
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- հիմա՝ տնօրենի գործն է
 end $$;
 
+-- §64. 🤝 Մենեջերը եղած ճյուղով միանում է ֆիրմային. խանութներն ու գծերը անցնում են, ապրանքները՝ արխիվ, պատվերները՝ չեն փոխվում
+reset role;
+do $$
+declare home uuid := (select firm_id from employees where parked_user_id = '00000000-0000-0000-0000-0000000006f2' and active
+                      and firm_id in (select id from firms where name = 'Թեստ ֆիրմա 62'));
+        hrow uuid := (select id from employees where firm_id = home and parked_user_id = '00000000-0000-0000-0000-0000000006f2');
+        sid uuid;
+begin
+  insert into shops (name, tax_id, city) values ('Թեստ խանութ 64', '', 'Երևան') returning id into sid;
+  insert into lines (firm_id, name) values (home, 'Թեստ գիծ 64');
+  insert into shop_firm_links (shop_id, firm_id, manager_id, status, discount_pct, line_id) values (sid, home, hrow, 'active', 5, (select id from lines where name = 'Թեստ գիծ 64'));
+  insert into products (firm_id, name, unit, price) values (home, 'Թեստ ապրանք 64', 'pcs', 10);
+  insert into orders (shop_id, firm_id, manager_id, delivery_date) values (sid, home, hrow, current_date);
+  perform set_config('test.home64', home::text, false);
+  perform set_config('test.hrow64', hrow::text, false);
+  perform set_config('test.shop64', sid::text, false);
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');
+select set_config('test.code64', invite_employee('Նոր մենեջեր', 'manager'), false);
+select set_config('test.code64b', invite_employee('Վարորդ', 'driver'), false);
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');
+do $$ begin
+  begin perform join_firm(current_setting('test.code64b'), current_setting('test.hrow64')::uuid); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- վարորդի կոդ
+  begin perform join_firm(current_setting('test.code64'), (select employee_id from my_branches() where name = 'Թեստ ՍՊԸ 63')); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- տնօրենով ճյուղ
+  perform set_config('test.new64', join_firm(current_setting('test.code64'), current_setting('test.hrow64')::uuid)::text, false);
+  assert (select count(*) from my_branches()) = 3, 'երեք էջ';
+  assert (select archived from my_branches() where employee_id = current_setting('test.hrow64')::uuid), 'հին ճյուղը՝ արխիվ';
+  begin perform join_firm(current_setting('test.code64'), null); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- կոդը օգտագործված է
+end $$;
+reset role;
+do $$
+declare f55 uuid := (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000061');
+begin
+  assert (select manager_id from shop_firm_links where shop_id = current_setting('test.shop64')::uuid and firm_id = f55) = current_setting('test.new64')::uuid, 'խանութը՝ ֆիրմային, նույն մենեջերով';
+  assert (select discount_pct from shop_firm_links where shop_id = current_setting('test.shop64')::uuid and firm_id = f55) = 5, 'զեղչը պահպանված';
+  assert (select archived_at is not null from shop_firm_links where shop_id = current_setting('test.shop64')::uuid and firm_id = current_setting('test.home64')::uuid), 'հին կապը՝ արխիվ';
+  assert (select firm_id from lines where name = 'Թեստ գիծ 64') = f55, 'գիծը՝ ֆիրմային';
+  assert (select archived_at is not null from products where name = 'Թեստ ապրանք 64'), 'ապրանքը՝ արխիվ';
+  assert (select firm_id from orders where shop_id = current_setting('test.shop64')::uuid) = current_setting('test.home64')::uuid, 'պատվերը չի փոխվել';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');
+do $$ begin
+  assert (select count(*) from merged_orders(current_setting('test.new64')::uuid)) = 1, 'տնօրենը տեսնում է նախկին պատվերները';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin assert (select count(*) from merged_orders(current_setting('test.new64')::uuid)) = 0, 'ուրիշը՝ ոչ'; end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

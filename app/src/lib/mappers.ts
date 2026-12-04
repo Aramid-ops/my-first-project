@@ -42,6 +42,7 @@ export const mapFirm = (r: any): Firm => ({
   district: r.district ?? undefined,
   verificationCode: r.verification_code ?? undefined,
   verificationPaidAt: r.verification_paid_at ?? undefined,
+  archived: !!r.archived_at,
 });
 
 export const mapEmployee = (r: any): Employee => ({

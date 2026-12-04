@@ -85,7 +85,7 @@ export default function Inbox() {
     <Screen>
       {tab === 'home' ? (
         // ինքնուրույն մենեջերը՝ իր ճյուղերի անունով և «⇄» (SPEC §62)
-        <DHeader sub={me.role === 'manager' ? s.firms.find((f) => f.id === me.firmId)?.name : undefined} right={me.role === 'manager' ? <BranchSwitcher /> : undefined} />
+        <DHeader sub={me.role === 'manager' ? (() => { const f = s.firms.find((x) => x.id === me.firmId); return f ? `${f.name}${f.archived ? ' · 🗄 արխիվ' : ''}` : undefined; })() : undefined} right={me.role === 'manager' ? <BranchSwitcher /> : undefined} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => (seesAll ? router.replace('/admin') : setTab('home'))} hitSlop={12}>
