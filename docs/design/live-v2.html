@@ -1,0 +1,61 @@
+<!doctype html><html lang="hy"><head><meta charset="utf-8"><title>Live շուկա՝ մեծ դիտում (v2)</title>
+<style>
+body{margin:0;background:#E9E4DB;font:14px/1.3 "Noto Sans Armenian",system-ui,sans-serif}
+#sheet{display:flex;gap:30px;padding:28px;width:max-content;align-items:flex-start}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px}.col>b{font-size:16px;color:#17201C}
+.ph{width:360px;height:760px;border-radius:34px;border:7px solid #0B0E13;overflow:hidden;position:relative;color:#fff;
+ background:radial-gradient(circle at 15% 8%,var(--glow) 0,transparent 42%),radial-gradient(circle at 90% 92%,var(--glow) 0,transparent 40%),#11151C}
+.g{--glow:rgba(34,142,92,.45);--acc:#32A668;--btn1:#2BAA6E;--btn2:#1D7A50}
+.r{--glow:rgba(122,35,56,.6);--acc:#E8A0B0;--btn1:#8C2F45;--btn2:#5E2230}
+.top{position:absolute;top:22px;left:16px;right:16px;display:flex;justify-content:space-between}
+.pill{white-space:nowrap;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:8px 13px;font-size:12.5px;font-weight:700;display:flex;gap:6px;align-items:center;backdrop-filter:blur(6px)}
+.x{position:absolute;top:70px;left:20px;font-size:22px;opacity:.8}
+.ring{position:absolute;top:96px;left:50%;transform:translateX(-50%);width:200px;height:200px}
+.ring .core{position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.18),rgba(255,255,255,.04));box-shadow:0 0 40px var(--glow),inset 0 0 30px rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:76px}
+.dot{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--btn2);border:2px solid #fff;font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:800}
+.head{position:absolute;top:322px;left:20px;right:20px;display:flex;gap:14px;align-items:center}
+.box{min-width:76px;padding:0 8px;box-sizing:border-box;height:76px;border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.box b{font-size:24px}.box small{font-size:10px;opacity:.75}
+.head .k{white-space:nowrap;font-size:12px;color:var(--acc);font-weight:700}.head h2{margin:2px 0 0;font-size:27px;line-height:1.1}
+.note{position:absolute;top:422px;left:20px;right:20px;display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:8px 14px 8px 8px;font-size:13.5px;font-weight:600}
+.note i{font-style:normal;width:34px;height:34px;border-radius:50%;background:var(--btn1);display:flex;align-items:center;justify-content:center;flex:none}
+.meta{position:absolute;top:478px;left:24px;right:24px;font-size:12.5px;color:#AEB6BF;text-align:center}
+.keys{position:absolute;top:516px;left:20px;right:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.key{white-space:nowrap;font-size:14px;height:62px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;background:linear-gradient(180deg,var(--btn1),var(--btn2));box-shadow:0 6px 0 rgba(0,0,0,.35),0 10px 24px var(--glow)}
+.key.o{background:linear-gradient(180deg,#2A313B,#1E242C);box-shadow:0 6px 0 rgba(0,0,0,.4)}
+.dock{position:absolute;left:24px;right:24px;bottom:64px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:10px 12px;display:flex;gap:10px;align-items:center}
+.lg{width:40px;height:40px;border-radius:12px;background:#3A2A2E;color:#E8B4BE;display:flex;align-items:center;justify-content:center;font-weight:800}
+.dock b{display:block;font-size:14px}.dock span{font-size:12px;color:#AEB6BF}
+.hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:12.5px;color:#C9D1D9}
+.hint b{display:block;font-size:20px;animation:up 1.4s infinite}
+@keyframes up{0%{transform:translateY(6px);opacity:.4}50%{transform:translateY(-4px);opacity:1}100%{transform:translateY(6px);opacity:.4}}
+.notes{width:290px;font-size:13px;line-height:1.45;background:#fff;border-radius:16px;padding:16px 18px;border:1px solid #DDD6CA;color:#17201C}
+.notes h3{margin:0 0 8px;font-size:15px}.notes ol{margin:0;padding-left:18px}.notes li{margin-bottom:6px}
+</style></head><body><div id="sheet">
+<div class="notes"><h3>Մեծ դիտում (ցանկից սեղմելիս)</h3><ol>
+<li>Մուգ ֆոն, լույս անկյուններում. <b>կանաչ</b>՝ խանութներն ուզում են, <b>բորդո</b>՝ մատակարարներն առաջարկում են։</li>
+<li>Վերևում՝ ով է/ինչ բաժին և «3 / 8»։</li>
+<li>Կենտրոնում՝ նկարը կամ կատեգորիայի նշանը լուսավոր շրջանում; եզրի գիծը՝ որքան է անցել ժապավենից։</li>
+<li>Տուփում՝ քանակը կամ գինը, կողքին՝ ապրանքը մեծ տառերով։</li>
+<li>Նշումը՝ «հաբ» տողում։ Ծավալուն կոճակներ՝ 💬 Գրել և 🙋 Հետաքրքրված եմ։</li>
+<li>Ներքևում՝ ով է (լոգո, թաղամաս, ⭐); 👆 «վեր՝ հաջորդը»։</li>
+</ol></div>
+<script>
+function ring(p){const r=88,c=2*Math.PI*r,d=c*p;return `<svg viewBox="0 0 200 200" width="200" height="200" style="position:absolute;inset:0">
+<circle cx="100" cy="100" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/>
+<circle cx="100" cy="100" r="${r}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="${d} ${c}" transform="rotate(-90 100 100)"/></svg>`}
+function phone(cls,title,tab,step,emoji,boxB,boxS,kind,name,note,meta,btn,who,whoSub,L){return `<div class="col"><b>${title}</b><div class="ph ${cls}">
+<div class="top"><div class="pill">🟢 Live · ${tab}</div><div class="pill">☰ ${step}</div></div>
+<div class="x">✕</div>
+<div class="ring">${ring(3/8)}<div class="core">${emoji}</div></div>
+<div class="head"><div class="box"><b>${boxB}</b><small>${boxS}</small></div><div><div class="k">${kind}</div><h2>${name}</h2></div></div>
+<div class="note"><i>📝</i>${note}</div>
+<div class="meta">${meta}</div>
+<div class="keys"><div class="key o">💬 Գրել</div><div class="key">${btn}</div></div>
+<div class="dock"><div class="lg">${L}</div><div><b>${who}</b><span>${whoSub}</span></div></div>
+<div class="hint"><b>👆</b>Սահեցրեք վեր՝ հաջորդը</div>
+</div></div>`}
+document.getElementById('sheet').insertAdjacentHTML('beforeend',
+ phone('g','Խանութներն ուզում են','Խանութներ','3 / 8','🥚','100','հատ','🛒 Պահանջ','Ձու C0','«Թարմ, պետք է վաղը առավոտյան»','ցանկալի՝ 50 ֏/հատ · այսօր 20:20 · 🙋 2 մատակարար','💼 Առաջարկել','Մինի-մարկետ «Արև»','📍 Աջափնյակ · ⭐ 4.8','Ա')+
+ phone('r','Մատակարարներն առաջարկում են','Մատակարարներ','1 / 1','🧈','2 900','֏ / կգ','💼 Առաջարկ','Կարագ 82%','«Առաքում ամեն օր, նվազագույնը 5 կգ»','12 ժ առաջ · 🙋 0 խանութ','🙋 Հետաքրքրված եմ','Աթենք','📍 Կենտրոն · ⭐ 4.6','Ա'));
+</script></div></body></html>
