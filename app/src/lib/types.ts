@@ -187,7 +187,7 @@ export interface Issue {
   replaceOrderId?: string;
 }
 
-export type IssueStatus = 'open' | 'return' | 'rejected' | 'picked' | 'replace_next' | 'replaced' | 'resolved';
+export type IssueStatus = 'open' | 'return' | 'rejected' | 'picked' | 'replace_next' | 'replaced' | 'resolved' | 'cancelled';
 
 export interface Debt {
   shopId: string;

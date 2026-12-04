@@ -105,6 +105,7 @@ export function issueStatusText(i: Issue): string {
     case 'replace_next': return '🔄 Կբերեն հաջորդ պատվերով (0 ֏)';
     case 'replaced': return '🔄 Փոխարինված է';
     case 'resolved': return '✓ Լուծված է';
+    case 'cancelled': return '✕ Խանութը չեղարկեց';
     default: return '⏳ Սպասում է մատակարարին';
   }
 }
