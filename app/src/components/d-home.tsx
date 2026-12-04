@@ -246,6 +246,6 @@ export const tint = {
   bordo: 'rgba(122,35,56,0.18)',
   yellow: 'rgba(242,179,61,0.22)',
   orange: 'rgba(245,158,11,0.2)',
-  green: 'rgba(28,138,92,0.2)',
+  green: 'rgba(34,142,92,0.2)',
   blue: 'rgba(56,189,248,0.2)',
 };

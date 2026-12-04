@@ -10,8 +10,8 @@ const light = {
   borderStrong: '#DEDCD3',
   text: '#17201C',
   textMuted: '#5B635F',
-  primary: '#1A8456', // կանաչ՝ «Ընդունել», կոճակներ (ֆոն; սպիտակ տեքստ՝ 4.7:1, SPEC §48)
-  primaryText: '#187A4F', // կանաչ տեքստ ֆոնի/քարտի վրա (≥4.5:1)
+  primary: '#228E5C', // լոգոյի կանաչ (SPEC §60)՝ «Ընդունել», կոճակներ
+  primaryText: '#228E5C', // լոգոյի կանաչ՝ տեքստ
   primarySoft: '#E3F1E9',
   dark: '#4F1C27', // բորդո (Dark Cherry)
   darkSoft: '#5E2230',
@@ -25,7 +25,7 @@ const light = {
   navBg: 'rgba(236,231,222,0.94)', // ներքևի սահող գոտի (տարբերակ Գ՝ բաց մատային, SPEC §52)
   navBorder: '#CFC8BB',
   muteBg: '#F2F1EC', // մոխրագույն տեղապահ
-  live: '#2E9E5B',
+  live: '#228E5C', // լոգոյի կանաչ
   brandText: '#4F1C27', // բորդո տեքստ ֆոնի վրա
   greenSoft: '#EEF7F1', // Live շուկա՝ առաջարկի քարտ
   redSoft: '#F9EEF1', // Live շուկա՝ պահանջի քարտ
@@ -48,8 +48,8 @@ const dark: Palette = {
   borderStrong: '#3D444D',
   text: '#E6EDF3',
   textMuted: '#8B949E',
-  primary: '#1A8456',
-  primaryText: '#3DBA72',
+  primary: '#228E5C',
+  primaryText: '#32A668', // լոգոյի բաց կանաչ (մուգ ֆոնի վրա)
   primarySoft: '#1B3A2F',
   dark: '#4F1C27',
   darkSoft: '#5E2230',
@@ -63,7 +63,7 @@ const dark: Palette = {
   navBg: 'rgba(48,54,61,0.94)',
   navBorder: '#484F58',
   muteBg: '#2A3038',
-  live: '#3DBA72',
+  live: '#32A668',
   brandText: '#E8A0B0',
   greenSoft: '#1B3A2F',
   redSoft: '#2E2226',

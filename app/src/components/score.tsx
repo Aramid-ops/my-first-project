@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, styles } from '@/lib/ui';
 
-const GREEN = '#1C8A5C';
+const GREEN = '#228E5C';
 
 /** ✓ կանաչ վահան (SPEC §40, տարբերակ Ա) */
 export function ShieldMark({ size = 16 }: { size?: number }) {
