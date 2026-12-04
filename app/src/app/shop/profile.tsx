@@ -124,7 +124,7 @@ export default function ShopProfile() {
           <ThemeSwitch />
         </Card>
         <View style={{ marginTop: 12 }}><PasswordChange /></View>
-        <View style={{ marginTop: 12 }}><RowCard title="📒 Մատյան" sub="ով ինչ արեց և երբ" onPress={() => router.push('/log')} /><View style={{ height: 8 }} /><RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
+        <View style={{ marginTop: 12 }}><RowCard title="🔁 Ավտոմատ պատվերներ" sub="ինքն է գնում մենեջերին՝ ձեր օրերին" onPress={() => router.push('/shop/auto')} /><View style={{ height: 8 }} /><RowCard title="📒 Մատյան" sub="ով ինչ արեց և երբ" onPress={() => router.push('/log')} /><View style={{ height: 8 }} /><RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
       </ScrollView>

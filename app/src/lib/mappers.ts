@@ -144,6 +144,7 @@ export const mapOrder = (r: any): Order => ({
   assigneeId: r.assignee_id ?? r.manager_id,
   driverId: r.driver_id ?? undefined,
   invoiceNumber: r.invoice_number ?? undefined,
+  autoOrderId: r.auto_order_id ?? undefined,
   status: r.status as OrderStatus,
   deliveryDate: r.delivery_date,
   createdAt: r.created_at,
