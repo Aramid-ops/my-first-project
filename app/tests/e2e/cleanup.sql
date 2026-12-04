@@ -2,11 +2,12 @@
 create temp table tu as select id from auth.users where email like 't-%@demo.matakarar.com';
 create temp table ts as select shop_id id from shop_members where user_id in (select id from tu)
   union select id from shops where name like 'Թեստ խանութ%' or name = 'Թեստ պահեստ';
-create temp table tf as select firm_id id from employees where user_id in (select id from tu) and role = 'admin'
-  and firm_id not in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003')
-  -- ինքնուրույն մենեջերի ֆիրմաները և ճյուղերը (SPEC §62)
+create temp table tf as select id from (
+  select firm_id id from employees where coalesce(user_id, parked_user_id) in (select id from tu) and role = 'admin'
+  -- ինքնուրույն մենեջերի ֆիրմաները և ճյուղերը (SPEC §62–63)
   union select e.firm_id from employees e join firms f on f.id = e.firm_id
-  where (e.user_id in (select id from tu) or e.parked_user_id in (select id from tu)) and f.status = 'unclaimed' and f.name like 'Թեստ%';
+  where (e.user_id in (select id from tu) or e.parked_user_id in (select id from tu)) and f.name like 'Թեստ%'
+) x where id not in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003');
 create temp table te as select id from employees where firm_id in (select id from tf) or user_id in (select id from tu) or former_user_id in (select id from tu) or parked_user_id in (select id from tu);
 delete from archive_items where firm_id in (select id from tf) or shop_id in (select id from ts);
 delete from scores where id in (select id from ts union select id from tf union select id from tu);

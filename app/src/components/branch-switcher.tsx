@@ -61,7 +61,7 @@ export function BranchSwitcher() {
     await load();
     setBusy(false);
     setOpen(false);
-    router.replace('/manager');
+    router.replace('/');
   };
 
   const create = async () => {

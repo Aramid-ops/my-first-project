@@ -1049,5 +1049,45 @@ do $$ begin
   insert into products (firm_id, name, unit, price) values ((my_employee()).firm_id, 'Թեստ ձու 62', 'pcs', 60);   -- ճյուղի ապրանքը
 end $$;
 
+-- §63. Տնօրենի կոդ. տալիս է միայն ինքնուրույն մենեջերը, կոդը գաղտնի է, հայտ → հաստատում → տնօրենը՝ նոր ճյուղով
+select pg_temp.as_user('00000000-0000-0000-0000-000000000062');   -- ստուգված ֆիրմայի մենեջեր
+do $$ begin
+  begin perform director_code(); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform 1 from director_codes; raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');   -- ինքնուրույն (հիմա՝ «Թեստ ճյուղ Ձու»-ում)
+do $$ declare c text := director_code(); begin
+  assert length(c) = 8 and c = director_code(), 'նույն կոդը 7 օր';
+  assert (select name from director_code_firm(lower(c))) = 'Թեստ ճյուղ Ձու', 'կոդով՝ ֆիրման';
+  perform set_config('test.dcode', c, false);
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');   -- տնօրեն, որն արդեն ունի իր ֆիրման
+do $$ begin
+  begin perform claim_by_director_code(current_setting('test.dcode'), '{"firm_name":"Թեստ ՍՊԸ 63","tax_id":"123","address":"Թեստ փողոց 1","firm_phone":"+37410123456","name":"Թեստ Տնօրեն"}'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- սխալ ՀՎՀՀ
+  perform claim_by_director_code(current_setting('test.dcode'), '{"firm_name":"Թեստ ՍՊԸ 63","tax_id":"12345678","address":"Թեստ փողոց 1","firm_phone":"+37410123456","name":"Թեստ Տնօրեն","x":"y"}');
+  assert not (select data ? 'x' from firm_claims where user_id = auth.uid() and status = 'pending'), 'միայն թույլատրված դաշտերը';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');
+do $$ begin assert (select status from my_firm_claim()) = 'pending', 'մենեջերը տեսնում է հայտը'; end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select decide_firm_claim((select id from firm_claims where data->>'firm_name' = 'Թեստ ՍՊԸ 63'), true);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');
+do $$ begin
+  assert (select count(*) from my_branches()) = 2, 'տնօրենը՝ նոր ճյուղով';
+  assert (my_employee()).role = 'admin', 'իր հին ֆիրմայում է մնում';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');
+do $$ begin
+  assert firm_has_admin((my_employee()).firm_id), 'ֆիրման ստուգված է';
+  assert (select tax_id from firms where id = (my_employee()).firm_id) = '12345678', 'տվյալները՝ հայտից';
+  begin perform create_branch('Թեստ ճյուղ Y'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- հիմա՝ տնօրենի գործն է
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

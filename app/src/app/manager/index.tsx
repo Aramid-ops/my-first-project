@@ -9,7 +9,7 @@ import { ItemChange, OrderEdit } from '@/components/order-edit';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { ForwardPicker } from '@/components/forward-picker';
 import { PaymentCard } from '@/components/payment-card';
-import { deliveryLabel, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
+import { deliveryLabel, firmHasAdmin, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
 import { IssueCard, RowCard } from '@/components/home-kit';
 import { Shortcuts, WaitCard } from '@/components/manager-home';
 import { DHeader, Ring, YELLOW } from '@/components/d-home';
@@ -147,6 +147,9 @@ export default function Inbox() {
                 { icon: '🤝', label: 'Հայտեր', badge: requests.length, onPress: () => setTab('requests') },
                 { icon: '🔎', label: 'Ով է գնում', onPress: () => router.push('/firm/shops?demand=1') },
                 { icon: '🟢', label: 'Live շուկա', onPress: () => router.push('/market') },
+                // 👥 Իմ թիմը՝ միայն ինքնուրույն մենեջերին (§63)
+                ...(me.role === 'manager' && !firmHasAdmin(s.employees, s.firms.find((f) => f.id === me.firmId))
+                  ? [{ icon: '👥', label: 'Իմ թիմը', onPress: () => router.push('/manager/team') }] : []),
               ] : [
                 ...(s.perms.includes('payments_view') ? [{ icon: '💳', label: 'Վճարումներ', badge: pendingPayments.length, onPress: () => setTab('payments') }] : []),
                 { icon: '⚠️', label: 'Խնդիրներ', badge: openIssues.length, onPress: () => setTab('issues') },

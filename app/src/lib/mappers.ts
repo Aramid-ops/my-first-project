@@ -57,7 +57,7 @@ export const mapEmployee = (r: any): Employee => ({
   canConfirmPayments: !!r.can_confirm_payments,
   active: r.active ?? true,
   pending: !!r.pending,
-  hasAccount: !!r.user_id,
+  hasAccount: !!(r.user_id || r.parked_user_id),   // կայանված՝ իր մյուս ճյուղում է (§62)
 });
 
 export const mapShop = (r: any): Shop => ({

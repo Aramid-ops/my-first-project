@@ -126,6 +126,9 @@ export default function Platform() {
                 <Text style={[styles.strong, { fontSize: 18 }]}>{c.firm_name}</Text>
                 <CopyRow label="Անվանում" value={c.data.legal_name} />
                 <CopyRow label="ՀՎՀՀ" value={c.data.tax_id} />
+                {c.data.address ? <CopyRow label="Հասցե" value={c.data.address} /> : null}
+                {c.data.firm_phone ? <CopyRow label="Ֆիրմայի հեռախոս" value={c.data.firm_phone} /> : null}
+                {c.data.via === 'director_code' ? <Text style={styles.muted}>👑 Մենեջերի տնօրենի կոդով</Text> : null}
                 <CopyRow label="Անուն" value={c.data.name} />
                 <CopyRow label="Հեռախոս" value={c.data.phone} />
                 <CopyRow label="Էլ. փոստ" value={c.email} />

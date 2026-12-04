@@ -33,14 +33,16 @@ const shopKinds = ['Խանութ', 'Սրճարան', 'Ռեստորան', 'Սու
 const emailOk = (e: string) => /^\S+@\S+\.\S+$/.test(e);
 
 export default function SignUp() {
-  const { code: linkCode } = useLocalSearchParams<{ code?: string }>();
-  const [kind, setKind] = useState<Kind | null>(linkCode ? 'employee' : null);
+  const { code: linkCode, dcode } = useLocalSearchParams<{ code?: string; dcode?: string }>();
+  // 👑 Տնօրենի կոդով (§63)՝ միանգամից «Ֆիրմա», մենեջերի ֆիրման ընտրված
+  const [kind, setKind] = useState<Kind | null>(linkCode ? 'employee' : dcode ? 'firm' : null);
+  const [dFirm, setDFirm] = useState<{ firm_id: string; name: string } | null | undefined>(dcode ? undefined : null);
   const [point, setPoint] = useState<Point | null>(null);
   const [locating, setLocating] = useState(false);
   const [f, setF] = useState({
     name: '', phone: '', email: '', password: '',
     shop_kind: '', shop_name: '', legal_name: '', region: '', city: '', district: '', address: '',
-    firm_id: '', firm_name: '', category: '', code: (linkCode ?? '').replace(/\D/g, '').slice(0, 6),
+    firm_id: '', firm_name: '', category: '', tax_id: '', firm_address: '', firm_phone: '', code: (linkCode ?? '').replace(/\D/g, '').slice(0, 6),
   });
   const [noName, setNoName] = useState(false);
   const [inYerevan, setInYerevan] = useState(true);
@@ -51,6 +53,15 @@ export default function SignUp() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
+
+  useEffect(() => {
+    if (!dcode) return;
+    supabase.rpc('director_code_firm', { p_code: dcode }).then(({ data }) => {
+      const x = ((data ?? []) as { firm_id: string; name: string }[])[0] ?? null;
+      setDFirm(x);
+      if (x) setF((y) => ({ ...y, firm_id: x.firm_id, firm_name: x.name }));
+    });
+  }, [dcode]);
 
   useEffect(() => {
     supabase.rpc('public_firms').then(({ data }) => setFirms((data ?? []) as PubFirm[]));
@@ -66,7 +77,9 @@ export default function SignUp() {
         ?? (inYerevan ? (!f.district ? 'Ընտրեք թաղամասը' : null) : !f.region || !f.city.trim() ? 'Ընտրեք մարզը և գրեք քաղաքը' : null)
         ?? (!f.address.trim() ? 'Գրեք փողոցը և տունը' : account)
     : kind === 'manager' ? (areas.length === 0 ? 'Ընտրեք, որտեղ եք աշխատում' : !solo && !f.firm_id && !f.firm_name.trim() ? 'Ընտրեք կամ գրեք ֆիրման, կամ նշեք «ինքնուրույն եմ»' : account)
-    : kind === 'firm' ? (!f.firm_name.trim() ? 'Լրացրեք ֆիրմայի անունը' : account)
+    : kind === 'firm' ? (!f.firm_name.trim() ? 'Լրացրեք ֆիրմայի անունը'
+      : dFirm ? (f.tax_id.replace(/\D/g, '').length !== 8 ? 'ՀՎՀՀ-ն՝ 8 թիվ' : f.firm_address.trim().length < 3 ? 'Գրեք ֆիրմայի հասցեն' : !isValidPhone(f.firm_phone) ? 'Գրեք ֆիրմային պատկանող հեռախոսը' : account)
+      : account)
     : account;
 
   const metadata = () => {
@@ -81,7 +94,10 @@ export default function SignUp() {
       case 'manager':
         return { kind, name: f.name, phone, firm_id: solo ? null : f.firm_id || null, firm_name: solo ? '' : f.firm_name, category: f.category, districts: areas };
       case 'firm':
-        return { kind, name: f.name, phone, firm_id: f.firm_id || null, firm_name: f.firm_name, legal_name: f.firm_name, category: f.category };
+        return dFirm
+          ? { kind, name: f.name, phone, firm_id: dFirm.firm_id, firm_name: f.firm_name.trim(), legal_name: f.firm_name.trim(), tax_id: f.tax_id.replace(/\D/g, ''),
+              address: f.firm_address.trim(), firm_phone: normalizePhone(f.firm_phone), via: 'director_code' }
+          : { kind, name: f.name, phone, firm_id: f.firm_id || null, firm_name: f.firm_name, legal_name: f.firm_name, category: f.category };
       case 'employee':
         return { kind, code: f.code, name: f.name, phone };
       default:
@@ -121,7 +137,7 @@ export default function SignUp() {
     <Screen>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          {!linkCode ? (
+          {!linkCode && !dcode ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => setKind(null)} hitSlop={12}>
               <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
             </Pressable>
@@ -180,7 +196,24 @@ export default function SignUp() {
           </Card>
         ) : null}
 
-        {kind === 'manager' || kind === 'firm' ? (
+        {dcode ? (
+          <Card style={{ gap: 12 }}>
+            {dFirm === undefined ? <Text style={styles.muted}>Ստուգում ենք կոդը…</Text> : null}
+            {dFirm === null ? <Text style={{ color: colors.warnText }}>Տնօրենի կոդը սխալ է կամ ժամկետն անցել է. խնդրեք մենեջերից նորը</Text> : null}
+            {dFirm ? (
+              <>
+                <Text style={styles.strong}>👑 Տնօրեն՝ «{dFirm.name}»</Text>
+                <Text style={styles.muted}>Լրացրեք ֆիրմայի տվյալները. մենք կստուգենք 24 ժամում, և ֆիրման կստանա «✓ Ստուգված» նշանը։</Text>
+                <Field label="Ֆիրմայի անունը" value={f.firm_name} onChangeText={set('firm_name')} />
+                <Field label="ՀՎՀՀ" value={f.tax_id} onChangeText={(v) => set('tax_id')(v.replace(/\D/g, '').slice(0, 8))} keyboardType="number-pad" />
+                <Field label="Ֆիրմայի հասցեն" value={f.firm_address} onChangeText={set('firm_address')} />
+                <Field label="Ֆիրմային պատկանող հեռախոս" value={f.firm_phone} onChangeText={set('firm_phone')} keyboardType="phone-pad" />
+              </>
+            ) : null}
+          </Card>
+        ) : null}
+
+        {(kind === 'manager' || kind === 'firm') && !dcode ? (
           <Card style={{ gap: 12 }}>
             {kind === 'manager' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
