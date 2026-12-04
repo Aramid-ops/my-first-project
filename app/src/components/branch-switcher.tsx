@@ -1,0 +1,155 @@
+// SPEC §62. Մենեջերի ճյուղեր՝ «⇄» կոճակ գլխավոր էջի վերնագրում։
+// Ամեն ճյուղը խանութների համար առանձին մատակարար է. մենեջերը անցնում է ճյուղից ճյուղ առանց դուրս գալու։
+import { router } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+
+import { categories } from '@/lib/categories';
+import { useStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
+import { colors, radius } from '@/lib/theme';
+import { Button, Chips, ShopLogo, styles } from '@/lib/ui';
+
+type Branch = { employee_id: string; firm_id: string; name: string; category: string | null; logo_url: string | null; current: boolean; new_orders: number; can_create: boolean };
+
+export function BranchSwitcher() {
+  const { reload } = useStore();
+  const [list, setList] = useState<Branch[]>([]);
+  const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [cat, setCat] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const load = useCallback(async () => {
+    const { data } = await supabase.rpc('my_branches');
+    setList((data as Branch[] | null) ?? []);
+  }, []);
+  useEffect(() => {
+    let live = true;
+    supabase.rpc('my_branches').then(({ data }) => {
+      if (live) setList((data as Branch[] | null) ?? []);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const canCreate = list.some((b) => b.can_create);
+  // Ճյուղ չունի և բացել չի կարող (օր.՝ ստուգված ֆիրմայի մենեջեր) → ոչինչ չենք ցույց տալիս
+  if (list.length < 2 && !canCreate) return null;
+  const others = list.filter((b) => !b.current).reduce((n, b) => n + b.new_orders, 0);
+
+  const show = () => {
+    setAdding(false);
+    setErr('');
+    setOpen(true);
+    load();
+  };
+
+  const go = async (employeeId: string) => {
+    setBusy(true);
+    setErr('');
+    const { error } = await supabase.rpc('switch_branch', { p_employee: employeeId });
+    if (error) {
+      setErr(error.message);
+      setBusy(false);
+      return;
+    }
+    await reload();
+    await load();
+    setBusy(false);
+    setOpen(false);
+    router.replace('/manager');
+  };
+
+  const create = async () => {
+    setBusy(true);
+    setErr('');
+    const { data, error } = await supabase.rpc('create_branch', { p_name: name.trim(), p_category: cat || null });
+    if (error || !data) {
+      setErr(error?.message ?? 'Չստացվեց');
+      setBusy(false);
+      return;
+    }
+    setName('');
+    setCat('');
+    await go(data as string);
+  };
+
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Ճյուղեր${others ? `, ${others} նոր պատվեր այլ ճյուղերում` : ''}`}
+        onPress={show}
+        hitSlop={8}
+        style={{ height: 52, minWidth: 48, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
+        <Text style={{ fontSize: 18, color: colors.text, fontWeight: '800' }}>⇄</Text>
+        <Text style={{ fontSize: 11, color: colors.textMuted }}>ճյուղ</Text>
+        {others ? (
+          <View style={{ position: 'absolute', top: -6, right: -6, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
+            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{others}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <Pressable accessibilityLabel="Փակել" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(23,32,28,0.35)' }} />
+        <View style={{ maxHeight: '85%', backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, gap: 12 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.strong, { fontSize: 18 }]}>⇄ Իմ ճյուղերը</Text>
+              <Text style={styles.muted}>Խանութների համար ամեն ճյուղը առանձին մատակարար է</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Փակել" onPress={() => setOpen(false)} hitSlop={12}>
+              <Text style={{ fontSize: 22, color: colors.textMuted }}>✕</Text>
+            </Pressable>
+          </View>
+
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+            {list.map((b) => (
+              <Pressable
+                key={b.employee_id}
+                accessibilityRole="button"
+                accessibilityLabel={`${b.name}${b.current ? ', ընթացիկ' : ''}${b.new_orders ? `, ${b.new_orders} նոր պատվեր` : ''}`}
+                disabled={busy || b.current}
+                onPress={() => go(b.employee_id)}
+                style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.md, borderColor: b.current ? colors.primary : colors.border }]}>
+                <ShopLogo name={b.name} uri={b.logo_url ?? undefined} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.strong} numberOfLines={1}>{b.name}</Text>
+                  <Text style={styles.muted} numberOfLines={1}>{b.category ?? 'Ապրանքներ'}{b.current ? ' · ✓ հիմա այստեղ եք' : ''}</Text>
+                </View>
+                {b.new_orders ? <Text style={{ color: colors.primaryText, fontWeight: '800' }}>🧾 {b.new_orders}</Text> : null}
+                {!b.current ? <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text> : null}
+              </Pressable>
+            ))}
+
+            {canCreate && !adding ? <Button kind="outline" label="➕ Նոր ճյուղ" onPress={() => setAdding(true)} /> : null}
+            {adding ? (
+              <View style={[styles.card, { gap: 10 }]}>
+                <Text style={styles.strong}>Նոր ճյուղ</Text>
+                <Text style={styles.muted}>Խանութները այն կտեսնեն որպես առանձին մատակարար՝ իր անունով, ապրանքներով և գներով։</Text>
+                <TextInput
+                  accessibilityLabel="Ճյուղի անունը"
+                  placeholder="Ճյուղի անունը (օր.՝ «Ձու Արարատ»)"
+                  placeholderTextColor={colors.textMuted}
+                  value={name}
+                  onChangeText={setName}
+                  maxLength={80}
+                  style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }}
+                />
+                <Text style={[styles.muted, { fontSize: 13 }]}>Ինչ է վաճառում</Text>
+                <Chips options={categories.map((c) => ({ value: c, label: c }))} value={cat} onChange={(v) => setCat(v === cat ? '' : v)} />
+                <Button label={busy ? 'Բացվում է…' : 'Բացել և անցնել'} disabled={busy || name.trim().length < 2} onPress={create} />
+              </View>
+            ) : null}
+            {err ? <Text style={{ color: colors.danger }}>{err}</Text> : null}
+          </ScrollView>
+        </View>
+      </Modal>
+    </>
+  );
+}

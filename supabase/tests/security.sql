@@ -1016,5 +1016,38 @@ do $$ begin
   assert (select count(*) from live_requests() where photo_url is null) >= 1, 'ժապավենը՝ նկարի դաշտով';
 end $$;
 
+-- §62. Ճյուղեր. ինքնուրույն մենեջերը բացում է ճյուղ և անցնում, ուրիշը՝ ոչ
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000006f2', 't-m62@demo.matakarar.com', '{"kind":"manager","name":"Թեստ մենեջեր 62","firm_name":"Թեստ ֆիրմա 62"}');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000062');   -- ստուգված ֆիրմայի մենեջեր
+do $$ begin
+  begin perform create_branch('Թեստ ճյուղ X'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');
+do $$
+declare home uuid := (my_employee()).firm_id; b uuid;
+begin
+  b := create_branch('Թեստ ճյուղ Ձու', 'Ձու');
+  assert (select count(*) from my_branches()) = 2, 'երկու ճյուղ';
+  assert (my_employee()).firm_id = home, 'դեռ նախկինում է';
+  perform set_config('test.branch62', b::text, false);
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');
+do $$ begin
+  begin perform switch_branch(current_setting('test.branch62')::uuid); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- ուրիշի ճյուղ
+  assert (select count(*) from my_branches()) = 1, 'ուրիշի ճյուղերը չի տեսնում';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');
+select switch_branch(current_setting('test.branch62')::uuid);
+do $$ begin
+  assert (select name from firms where id = (my_employee()).firm_id) = 'Թեստ ճյուղ Ձու', 'անցավ ճյուղ';
+  assert (select count(*) from my_branches() where current) = 1, 'մեկ ընթացիկ';
+  insert into products (firm_id, name, unit, price) values ((my_employee()).firm_id, 'Թեստ ձու 62', 'pcs', 60);   -- ճյուղի ապրանքը
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
