@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ItemChange, OrderEdit } from '@/components/order-edit';
+import { BranchSwitcher } from '@/components/branch-switcher';
 import { ForwardPicker } from '@/components/forward-picker';
 import { PaymentCard } from '@/components/payment-card';
 import { deliveryLabel, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
@@ -83,7 +84,8 @@ export default function Inbox() {
   return (
     <Screen>
       {tab === 'home' ? (
-        <DHeader />
+        // ինքնուրույն մենեջերը՝ իր ճյուղերի անունով և «⇄» (SPEC §62)
+        <DHeader sub={me.role === 'manager' ? s.firms.find((f) => f.id === me.firmId)?.name : undefined} right={me.role === 'manager' ? <BranchSwitcher /> : undefined} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => (seesAll ? router.replace('/admin') : setTab('home'))} hitSlop={12}>
