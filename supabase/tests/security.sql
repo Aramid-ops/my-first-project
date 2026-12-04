@@ -1562,5 +1562,13 @@ do $$ begin
   assert (score_card('firm', '10000000-0000-0000-0000-000000000001') ->> 'brought') is not null, 'քարտում՝ բերածը';
 end $$;
 
+-- §72. Որոնում ըստ դիրքի. «Լավագույն»-ը աշխատում է դիրքով
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  perform * from market_search('կաթ', 'best', 40);
+  perform * from market_search('կաթ', 'cheap', 40);
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
