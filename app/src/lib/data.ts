@@ -56,7 +56,7 @@ export async function loadData(uid: string): Promise<Data | null> {
       .limit(500),
     supabase.from('teams').select('*').order('name'),
     supabase.from('team_members').select('*'),
-    supabase.from('lines').select('*').order('name'),   // կայուն հերթականություն (փոխելիս չեն տեղաշարժվում)
+    supabase.from('lines').select('*, line_crew(employee_id)').order('name'),   // կայուն հերթականություն (փոխելիս չեն տեղաշարժվում)
     supabase.from('order_issues').select('*').order('created_at', { ascending: false }),
     supabase.rpc('debts'),
     supabase.from('payments').select('*').order('marked_paid_by_shop_at', { ascending: false }),

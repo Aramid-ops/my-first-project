@@ -107,6 +107,7 @@ export const mapLine = (r: any): Line => ({
   driverId: r.driver_id ?? undefined,
   orderCutoff: r.order_cutoff ? String(r.order_cutoff).slice(0, 5) : undefined,
   reminderMinutes: r.reminder_minutes ?? undefined,
+  crew: (r.line_crew ?? []).map((x: { employee_id: string }) => x.employee_id),
 });
 
 export const mapTeams = (teams: any[], members: any[]): Team[] =>
@@ -143,6 +144,11 @@ export const mapOrder = (r: any): Order => ({
   managerId: r.manager_id,
   assigneeId: r.assignee_id ?? r.manager_id,
   recipients: r.recipients ?? [],
+  packedAt: r.packed_at ?? undefined,
+  packedAuto: !!r.packed_auto,
+  invoicedAt: r.invoiced_at ?? undefined,
+  crew: r.crew ?? [],
+  crewDone: r.crew_done ?? [],
   driverId: r.driver_id ?? undefined,
   invoiceNumber: r.invoice_number ?? undefined,
   autoOrderId: r.auto_order_id ?? undefined,

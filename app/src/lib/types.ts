@@ -161,6 +161,8 @@ export interface Line {
   orderCutoff?: string;
   /** Հիշեցում վերջնաժամից քանի րոպե առաջ (չկա՝ անջատված) */
   reminderMinutes?: number;
+  /** SPEC §70. Առաքման խումբ (բացի գլխավոր վարորդից) */
+  crew: string[];
 }
 
 export type IssueKind = 'broken' | 'missing' | 'wrong' | 'expired';
@@ -313,6 +315,13 @@ export interface Order {
   assigneeId: string;
   /** SPEC §69. 📥 ում է ինքնաբերաբար գնացել «Ընդունել»-ից հետո */
   recipients: string[];
+  /** SPEC §70. 📦 հավաքված (auto՝ ⏱ ինքնաբերաբար) */
+  packedAt?: string;
+  packedAuto?: boolean;
+  invoicedAt?: string;
+  /** Առաքման խումբը (վարորդ, առաքիչ, բանվոր) և ով է նշել «✓ Իմ մասը» */
+  crew: string[];
+  crewDone: string[];
   driverId?: string;
   invoiceNumber?: string;
   /** SPEC §68. 🔁 ավտոմատ պատվերից */

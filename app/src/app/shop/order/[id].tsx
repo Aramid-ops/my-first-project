@@ -151,6 +151,17 @@ export default function ShopOrder() {
           <Text style={styles.muted}>{canIssue ? `⚠️ Խնդիր (վերադարձ, փոխարինում) կարող եք նշել մինչև ${new Date(issueUntil).toLocaleDateString('hy-AM')}` : `Խնդիր նշելու ժամկետն (${returnDays} օր) անցել է`}</Text>
         ) : null}
         {o.status === 'delivered' ? <RateCard orderId={o.id} /> : null}
+        {/* SPEC §70. խանութը կարող է ավարտել պատվերը */}
+        {['accepted', 'preparing', 'on_the_way'].includes(o.status) ? (
+          <Button
+            label="📥 Ստացա"
+            onPress={async () => {
+              const { error } = await supabase.rpc('shop_mark_received', { p_order: o.id });
+              if (error) Alert.alert(error.message);
+              reload();
+            }}
+          />
+        ) : null}
         {msg && !openItem ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
         <Button kind="outline" label="🔁 Դարձնել ավտոմատ" onPress={() => router.push(`/shop/auto?order=${o.id}`)} />
         <Button

@@ -14,6 +14,7 @@ import { IssueCard, RowCard } from '@/components/home-kit';
 import { Shortcuts, WaitCard } from '@/components/manager-home';
 import { DHeader, Ring, YELLOW } from '@/components/d-home';
 import { districts } from '@/lib/districts';
+import { flowLine, hasDept } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -213,6 +214,13 @@ export default function Inbox() {
               <View key={o.id} style={[styles.card, { gap: 6 }]}>
                 <Text style={styles.strong}>{s.shops.find((x) => x.id === o.shopId)?.name}</Text>
                 <Pill text={o.events[o.events.length - 1]?.text ?? ''} tone="ok" />
+                {['accepted', 'preparing', 'on_the_way'].includes(o.status) ? (
+                  <>
+                    <Text style={styles.muted}>{flowLine(o, s.employees)}</Text>
+                    {/* SPEC §70. մենեջերը կարող է ավարտել պատվերը */}
+                    {isManager ? <Button kind="outline" label="✅ Առաքված" onPress={() => s.setStatus(o.id, 'delivered')} /> : null}
+                  </>
+                ) : null}
               </View>
             ))}
           </>
@@ -320,7 +328,16 @@ export default function Inbox() {
 }
 
 function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; action: React.ReactNode; withInvoice: boolean; focus?: boolean }) {
-  const { shops, products, issues, setInvoice, perms } = useStore();
+  const { shops, products, issues, setInvoice, perms, employees, session, reload } = useStore();
+  const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
+  const flow = flowLine(o, employees);
+  // SPEC §70. 📦 նշում է «Պահեստ» բաժինը, մենեջերն ու ղեկավարը
+  const canPack = ['accepted', 'preparing'].includes(o.status) && hasDept(employees, o.firmId, 'Պահեստ')
+    && (me?.role === 'admin' || me?.role === 'manager' || me?.department === 'Պահեստ');
+  const pack = async (on: boolean) => {
+    await supabase.rpc('mark_packed', { p_order: o.id, p_on: on });
+    reload();
+  };
   const [inv, setInv] = useState(o.invoiceNumber ?? '');
   const [editing, setEditing] = useState(false);
   const canEdit = perms.includes('order_edit') && ['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status) && o.items.every((i) => i.id);
@@ -361,6 +378,16 @@ function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; act
       {orderIssues.map((i) => (
         <Pill key={i.id} tone="warn" text={`${issueLabel[i.kind]}${i.qty ? ` · ${i.qty}` : ''}`} />
       ))}
+      {flow && o.status !== 'sent' ? <Text style={styles.muted}>{flow}</Text> : null}
+      {canPack ? (
+        o.packedAt ? (
+          <Pressable accessibilityRole="button" onPress={() => pack(false)} hitSlop={8}>
+            <Text style={{ color: colors.textMuted, fontSize: 13 }}>📦 Հավաքված է{o.packedAuto ? ' · ⏱ ինքնաբերաբար' : ''} · ↺ հանել</Text>
+          </Pressable>
+        ) : (
+          <Button label="📦 ✓ Հավաքված է" onPress={() => pack(true)} />
+        )
+      ) : null}
       {withInvoice ? (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no"

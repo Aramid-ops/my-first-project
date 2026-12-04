@@ -9,18 +9,21 @@ import { InviteSend } from '@/components/invite-send';
 import { directorLink, inviteLink } from '@/lib/links';
 import { firmHasAdmin, normalizePhone } from '@/lib/rules';
 import { RowCard } from '@/components/home-kit';
+import { crewTitle } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { EmployeeRole } from '@/lib/types';
 import { Button, Card, Chips, CopyRow, Field, Screen, styles, Title } from '@/lib/ui';
 
-type Who = 'store' | 'accountant' | 'delivery' | 'driver';
+type Who = 'store' | 'accountant' | 'delivery' | 'driver' | 'courier' | 'loader';
 const WHO: { value: Who; label: string; role: EmployeeRole; department: string }[] = [
   { value: 'store', label: '📦 Պահեստ', role: 'staff', department: 'Պահեստ' },
   { value: 'accountant', label: '🧮 Հաշվետար', role: 'staff', department: 'Հաշվապահություն' },
   { value: 'delivery', label: '🚚 Առաքման բաժին', role: 'staff', department: 'Առաքման բաժին' },
   { value: 'driver', label: '🚗 Վարորդ', role: 'driver', department: '' },
+  { value: 'courier', label: '🚶 Առաքիչ', role: 'driver', department: 'Առաքիչ' },
+  { value: 'loader', label: '💪 Բանվոր', role: 'driver', department: 'Բանվոր' },
 ];
 const BENEFITS = [
   '📦 Պահեստը տեսնում է պատվերը և պատրաստում',
@@ -111,7 +114,7 @@ export default function Team() {
         {team.map((e) => (
           <View key={e.id} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
             <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{e.name}</Text>
-            <Text style={styles.muted}>{e.role === 'driver' ? 'վարորդ' : e.department ?? 'աշխատող'}{e.hasAccount ? '' : ' · ⏳ դեռ չի միացել'}</Text>
+            <Text style={styles.muted}>{e.role === 'driver' ? crewTitle(e) : e.department ?? 'աշխատող'}{e.hasAccount ? '' : ' · ⏳ դեռ չի միացել'}</Text>
           </View>
         ))}
 
