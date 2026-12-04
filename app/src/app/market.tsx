@@ -133,7 +133,8 @@ export default function LiveMarket() {
     load();
   };
   const closeDeal = async (d: Deal) => {
-    await supabase.from('supplier_deals').update({ status: 'closed' }).eq('id', d.id);
+    const { error } = await supabase.from('supplier_deals').update({ status: 'closed' }).eq('id', d.id);
+    if (error) setToast(error.message);
     load();
   };
 
