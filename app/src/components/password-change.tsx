@@ -30,6 +30,7 @@ export function PasswordChange() {
     if (f.pw.length < 8) return setMsg({ ok: false, text: 'Նոր գաղտնաբառը՝ առնվազն 8 նիշ' });
     if (f.pw !== f.pw2) return setMsg({ ok: false, text: 'Նոր գաղտնաբառերը չեն համընկնում' });
     if (f.pw === f.old) return setMsg({ ok: false, text: 'Նոր գաղտնաբառը նույնն է, ինչ հինը' });
+    if (!email) return setMsg({ ok: false, text: 'Էլ. փոստը դեռ չի բեռնվել, փորձեք նորից' });
     setBusy(true);
     const { error: bad } = await supabase.auth.signInWithPassword({ email, password: f.old });
     if (bad) { setBusy(false); return setMsg({ ok: false, text: 'Հին գաղտնաբառը սխալ է' }); }
