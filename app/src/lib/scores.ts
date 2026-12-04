@@ -1,4 +1,4 @@
-// Փուլ 3 (SPEC §45). լևել, 👍/👎, ✓ վահան, ❤ առողջ սնունդ
+// Փուլ 3 (SPEC §45, §71). դիրք, 👍/👎, ✓ վահան, ❤ առողջ սնունդ
 import { useEffect, useState } from 'react';
 
 import { supabase } from './supabase';
@@ -7,6 +7,8 @@ export type ScoreKind = 'shop' | 'firm' | 'user';
 export type Badge = { id: string; level: number; up: number; down: number; shield: boolean; heart: boolean };
 export type ScoreCard = {
   points: number;
+  /** SPEC §71. ֆիրմա՝ ներկայիս աշխատողների դեռ չամրագրված բերած դիրքը (ներառված է points-ում) */
+  brought?: number;
   level: number;
   next: number | null;
   up: number;

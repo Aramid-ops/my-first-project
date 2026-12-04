@@ -724,7 +724,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
 select rate(:'o45', 'shop', '30000000-0000-0000-0000-000000000001', true);
 select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
 do $$ begin assert (select count(*) from order_rating_targets((select id from orders where status = 'delivered' limit 1))) = 0, 'ներքին աշխատողը չի գնահատում'; end $$;
-do $$ begin assert (select score_card('user', '00000000-0000-0000-0000-000000000003')) is null, 'ներքին աշխատողը միավոր չունի'; end $$;
+do $$ begin assert (score_card('user', '00000000-0000-0000-0000-000000000003') ->> 'role') = 'staff', 'ներքին աշխատողն էլ ունի դիրք (§71)'; end $$;
 reset role;
 do $$ begin
   assert (select points from scores where kind = 'user' and id = '00000000-0000-0000-0000-000000000002') = 1045, 'մենեջեր 👍 +5';
@@ -1500,6 +1500,66 @@ begin
   update shop_firm_links set line_id = nullif(current_setting('test.old_line70'), '')::uuid
     where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
   delete from lines where id = current_setting('test.line70')::uuid;
+end $$;
+
+-- §71. Դիրք թիմում. գործողությունը՝ անողին և ֆիրմային, ⏱-ը՝ ոչ, մեկ անգամ; բերածը՝ 1 տարուց ամրագրվում է
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$
+declare o uuid;
+begin
+  insert into orders (shop_id, firm_id, manager_id, status, delivery_date) values
+    ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'sent', current_date + 1) returning id into o;
+  perform set_config('test.o71', o::text, false);
+  perform set_config('test.f71', coalesce((select points from scores where kind = 'firm' and id = '10000000-0000-0000-0000-000000000001'), 0)::text, false);
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր՝ «Ընդունել»
+update orders set status = 'accepted' where id = current_setting('test.o71')::uuid;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- Անի (staff)՝ 📦, հանել, նորից
+do $$ begin
+  perform mark_packed(current_setting('test.o71')::uuid);
+  perform mark_packed(current_setting('test.o71')::uuid, false);
+  perform mark_packed(current_setting('test.o71')::uuid);
+  assert (score_card('user', '00000000-0000-0000-0000-000000000003') ->> 'role') = 'staff', 'staff-ը ունի դիրք';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$
+declare f int;
+begin
+  assert (select count(*) from score_events where kind = 'user' and subject = '00000000-0000-0000-0000-000000000002' and reason = 'accept_order' and ref = current_setting('test.o71')) = 1, '«Ընդունել»՝ մենեջերին';
+  assert (select count(*) from score_events where kind = 'user' and subject = '00000000-0000-0000-0000-000000000003' and reason = 'packed') = 1, '📦՝ մեկ անգամ';
+  f := (select points from scores where kind = 'firm' and id = '10000000-0000-0000-0000-000000000001');
+  assert f = current_setting('test.f71')::int + 2 + 3, 'ֆիրման ստացավ երկուսն էլ';
+  -- ⏱ ինքնաբերաբար՝ միավոր չկա
+  update orders set packed_at = null where id = current_setting('test.o71')::uuid;
+  update orders set delivery_date = current_date - 1 where id = current_setting('test.o71')::uuid;
+  perform orders_auto_pack();
+  assert (select points from scores where kind = 'firm' and id = '10000000-0000-0000-0000-000000000001') = f, '⏱-ը միավոր չի տալիս';
+  -- բերած. Անին «գալիս է» +400-ով
+  update employees set user_id = null where id = '20000000-0000-0000-0000-000000000002';
+  update scores set points = setting_int('points', 'start') + 400 where kind = 'user' and id = '00000000-0000-0000-0000-000000000003';
+  update employees set user_id = '00000000-0000-0000-0000-000000000003' where id = '20000000-0000-0000-0000-000000000002';
+  assert (select brought_points from employees where id = '20000000-0000-0000-0000-000000000002') = 400 - 3, 'բերածը՝ 400, առանց այստեղ վաստակած 📦 +3-ի';
+  assert firm_brought('10000000-0000-0000-0000-000000000001') >= 397, 'ֆիրմայի դիրքում';
+  -- 1 տարի անց՝ ամրագրվում է
+  update employees set brought_at = now() - interval '13 months' where id = '20000000-0000-0000-0000-000000000002';
+  perform fix_brought_points();
+  assert (select brought_fixed from employees where id = '20000000-0000-0000-0000-000000000002'), 'ամրագրված';
+  assert (select points from scores where kind = 'firm' and id = '10000000-0000-0000-0000-000000000001') = f + 397, 'ֆիրմային՝ ընդմիշտ';
+  -- գնում է. ֆիրմայինը մնում է, իրենը՝ իրեն
+  update employees set active = false where id = '20000000-0000-0000-0000-000000000002';
+  assert (select points from scores where kind = 'firm' and id = '10000000-0000-0000-0000-000000000001') = f + 397, 'ֆիրմայինը չի իջնում';
+  assert (select points from scores where kind = 'user' and id = '00000000-0000-0000-0000-000000000003') = setting_int('points', 'start') + 400, 'անձնականը մնում է';
+  update employees set active = true where id = '20000000-0000-0000-0000-000000000002';
+  assert (select not brought_fixed and brought_at > now() - interval '1 minute' from employees where id = '20000000-0000-0000-0000-000000000002'), 'վերադարձ՝ ժամկետը նորից';
+  assert (select brought_points from employees where id = '20000000-0000-0000-0000-000000000002') = 400 - 3, 'այստեղ վաստակածը (📦 +3) բերածի մեջ չէ';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար՝ ֆիրմայի քարտը բերածով
+do $$ begin
+  assert (score_card('firm', '10000000-0000-0000-0000-000000000001') ->> 'brought') is not null, 'քարտում՝ բերածը';
 end $$;
 
 reset role;

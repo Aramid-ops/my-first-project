@@ -33,7 +33,7 @@ export function DangerZone() {
         'Այլևս մուտք չեք ունենա ֆիրմայի պատվերներին, խանութներին և չաթերին',
         'Ձեր խանութները կմնան առանց մենեջերի. ղեկավարը կնշանակի նորին',
         'Ֆիրմայի պատմության մեջ կմնաք որպես «նախկին աշխատող»',
-        'Ձեր հաշիվը, դիրքը, լևելները և գնահատականները մնում են ձեզ',
+        'Ձեր հաշիվը, դիրքը, միավորները և գնահատականները մնում են ձեզ',
         'Նորից միանալու համար՝ ֆիրմայի նոր հրավերի կոդով',
       ],
       btn: 'Դուրս գալ',
@@ -101,7 +101,7 @@ export function RestoreAccount({ until }: { until: string }) {
   return (
     <View style={[styles.card, { gap: 12 }]}>
       <Text style={styles.strong}>🗑 Ձեր հաշիվը ջնջված է</Text>
-      <Text style={styles.body}>Կարող եք վերականգնել մինչև {fmt(new Date(until))}։ Ֆիրմայի աշխատանքը չի վերադառնա, բայց ձեր դիրքը, լևելները և գնահատականները՝ այո։</Text>
+      <Text style={styles.body}>Կարող եք վերականգնել մինչև {fmt(new Date(until))}։ Ֆիրմայի աշխատանքը չի վերադառնա, բայց ձեր դիրքը, միավորները և գնահատականները՝ այո։</Text>
       {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
       <Button label="↩️ Վերականգնել հաշիվը" onPress={async () => {
         const { error } = await supabase.rpc('restore_my_account');

@@ -1,4 +1,4 @@
-// Փուլ 3 (SPEC §45). նշաններ «Լևել 4 · 👍 97% ✓ ❤», իմ քարտը (միավորներ + վահանի ցանկ), 👍/👎 պատվերից հետո
+// Փուլ 3 (SPEC §45). նշաններ «Դիրք 4 · 👍 97% ✓ ❤», իմ քարտը (միավորներ + վահանի ցանկ), 👍/👎 պատվերից հետո
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -48,7 +48,7 @@ export function BadgeLine({ kind, id }: { kind: ScoreKind; id: string | undefine
   );
 }
 
-/** Իմ միավորները, լևելը և «Ստացեք ✓ վահանը» ցանկը (👤 Ես էջերում) */
+/** Իմ միավորները, դիրքը և «Ստացեք ✓ վահանը» ցանկը (👤 Ես էջերում) */
 export function ScoreCardView({ kind, id }: { kind: ScoreKind; id?: string }) {
   const [c, setC] = useState<ScoreCard | null>(null);
   useEffect(() => {
@@ -73,6 +73,7 @@ export function ScoreCardView({ kind, id }: { kind: ScoreKind; id?: string }) {
             {c.points} միավոր{c.next ? ` · մինչև դիրք ${c.level + 1}՝ ${from}` : ''}
             {p != null ? ` · 👍 ${p}% (${c.up + c.down})` : ''}
           </Text>
+          {c.brought ? <Text style={styles.muted}>որից {c.brought}՝ աշխատողների բերած (1 տարուց հետո մնում է ֆիրմային)</Text> : null}
         </View>
         {c.shield ? <ShieldMark size={30} /> : null}
       </View>

@@ -43,7 +43,7 @@ export default function Account() {
         </View>
       </Card>
       <View style={{ marginTop: 12 }}>
-        {me.role === 'admin' ? <ScoreCardView kind="firm" id={me.firmId} /> : me.role === 'staff' ? null : <ScoreCardView kind="user" />}
+        {me.role === 'admin' ? <ScoreCardView kind="firm" id={me.firmId} /> : <ScoreCardView kind="user" />}
       </View>
       <Card style={{ marginTop: 12, gap: 12 }}>
         <MyCodeCard code={myCode} label="Ձեր կոդը" />
