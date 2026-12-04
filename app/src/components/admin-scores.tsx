@@ -46,6 +46,14 @@ const catalog: Record<string, string[]> = {
 const reasonLabel: Record<string, string> = { ...pointLabel, shield: '✓ Ցանկի կետ', admin: '🛡 Ադմին', brought: '📥 Բերած դիրք՝ ամրագրված (1 տարի)', reset: '↺ ՀՎՀՀ փոխվեց՝ զրոյից' };
 
 /** ⚙️ Թվեր և ցանկեր */
+const adFields = [
+  ['activation_fee', 'Ակտիվացում (մեկ անգամ)'],
+  ['tax_pct', 'Հարկ, % (հանվում է բալանսից)'],
+  ['days_7', 'Գովազդ՝ 7 օր'],
+  ['days_14', 'Գովազդ՝ 14 օր'],
+  ['days_30', 'Գովազդ՝ 30 օր'],
+] as const;
+
 export function AdminSettings() {
   const [s, setS] = useState<Record<string, any> | null>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [msg, setMsg] = useState<string | null>(null);
@@ -108,6 +116,18 @@ export function AdminSettings() {
           </View>
         ))}
         <Button label="Պահել ցանկերը" onPress={() => save('shield', s.shield)} />
+      </Card>
+      <Card style={{ gap: 8 }}>
+        <Text style={styles.strong}>📣 Ակտիվացում և գովազդ, ֏</Text>
+        {adFields.map(([k, l]) => (
+          <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={[styles.body, { flex: 1 }]}>{l}</Text>
+            <TextInput accessibilityLabel={l} value={String(s.ads?.[k] ?? 0)} keyboardType="number-pad"
+              onChangeText={(t) => setS({ ...s, ads: { ...s.ads, [k]: num(t) } })} style={[inputStyle(), { width: 90, textAlign: 'right' }]} />
+          </View>
+        ))}
+        <Text style={styles.muted}>Ակտիվացման ամբողջ գումարը (հարկը հանած) նստում է ֆիրմայի գովազդի բալանսին։</Text>
+        <Button label="Պահել" onPress={() => save('ads', s.ads)} />
       </Card>
       <Card style={{ gap: 8 }}>
         <Text style={styles.strong}>❤ Առողջ սնունդ</Text>

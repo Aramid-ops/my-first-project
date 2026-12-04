@@ -1570,5 +1570,64 @@ do $$ begin
   perform * from market_search('կաթ', 'cheap', 40);
 end $$;
 
+-- §73. Վճարովի գովազդ. ակտիվացումը՝ բալանսին, լիցքավորում, գնում, պաշտպանություն
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+delete from platform_admins;
+insert into platform_admins values ('00000000-0000-0000-0000-000000000004');
+do $$ begin
+  update platform_settings set value = '{"activation_fee":30000,"tax_pct":10,"days_7":5000,"days_14":9000,"days_30":15000}' where key = 'ads';
+  delete from ad_moves where firm_id = '10000000-0000-0000-0000-000000000001';
+  update firms set verified = false, featured_until = null where id = '10000000-0000-0000-0000-000000000001';
+  update firms set verified = true where id = '10000000-0000-0000-0000-000000000001';
+  assert (select sum(delta) from ad_moves where firm_id = '10000000-0000-0000-0000-000000000001') = 27000, 'ակտիվացում՝ 30 000 − 10 % հարկ';
+  update firms set verified = false where id = '10000000-0000-0000-0000-000000000001';
+  update firms set verified = true where id = '10000000-0000-0000-0000-000000000001';
+  assert (select count(*) from ad_moves where firm_id = '10000000-0000-0000-0000-000000000001' and reason = 'activation') = 1, 'ակտիվացումը՝ մեկ անգամ';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ՝ ոչինչ չի տեսնում և չի կարող
+do $$ begin
+  assert (select count(*) from ad_moves) = 0, 'խանութը շարժեր չի տեսնում';
+  assert ad_balance('10000000-0000-0000-0000-000000000001') is null, 'խանութը բալանս չի տեսնում';
+  begin perform buy_ad(7); assert false, 'խանութը գովազդ չի գնում'; exception when raise_exception then null; end;
+  begin perform request_ad_topup(5000); assert false, 'խանութը չի լիցքավորում'; exception when raise_exception then null; end;
+  begin insert into ad_moves (firm_id, delta, reason) values ('10000000-0000-0000-0000-000000000001', 999999, 'topup'); assert false, 'ուղիղ գրել չի կարելի';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր՝ ոչ
+do $$ begin
+  begin perform buy_ad(7); assert false, 'մենեջերը գովազդ չի գնում'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+do $$ declare d date; begin
+  assert ad_balance('10000000-0000-0000-0000-000000000001') = 27000, 'ղեկավարը տեսնում է բալանսը';
+  begin perform buy_ad(5); assert false, 'միայն 7/14/30'; exception when raise_exception then null; end;
+  begin update firms set featured_until = current_date + 365 where id = '10000000-0000-0000-0000-000000000001'; exception when insufficient_privilege then null; end;
+  begin perform admin_set_setting('ads', '{"days_7":1}'); assert false, 'գները՝ միայն հարթակի ադմինը'; exception when raise_exception then null; end;
+  d := buy_ad(7);
+  assert d = current_date + 6, '7 օր՝ այսօրվանից';
+  d := buy_ad(14);
+  assert d = current_date + 20, 'երկարացում';
+  assert ad_balance('10000000-0000-0000-0000-000000000001') = 27000 - 5000 - 9000, 'հանվեց';
+  begin perform buy_ad(30); assert false, 'բալանսը բավարար չէ'; exception when raise_exception then null; end;
+  perform request_ad_topup(20000);
+  begin perform request_ad_topup(20000); assert false, 'մեկ սպասող հայտ'; exception when raise_exception or unique_violation then null; end;
+  begin perform decide_ad_topup((select id from ad_topups where status = 'pending' limit 1), true); assert false, 'ինքն իրեն չի հաստատում'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- հարթակի ադմին
+do $$ begin
+  assert (select count(*) from pending_ad_topups()) = 1, 'ադմինը տեսնում է հայտը';
+  perform decide_ad_topup((select id from pending_ad_topups() limit 1), true);
+  assert ad_balance('10000000-0000-0000-0000-000000000001') = 13000 + 18000, 'լիցքավորում՝ հարկը հանած';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  perform * from market_search('կաթ', 'best', 40);
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update platform_settings set value = '{"activation_fee":30000,"tax_pct":0,"days_7":5000,"days_14":9000,"days_30":15000}' where key = 'ads';
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

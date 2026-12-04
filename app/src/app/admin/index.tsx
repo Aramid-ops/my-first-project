@@ -23,6 +23,7 @@ import { JoinRequests } from '@/components/join-requests';
 import { InviteSend } from '@/components/invite-send';
 import { MergedWork } from '@/components/merged-work';
 import { BranchSwitcher } from '@/components/branch-switcher';
+import { RowCard } from '@/components/home-kit';
 import { DHeader, FocusCards, Ring, Tiles, tint, YELLOW } from '@/components/d-home';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
@@ -222,6 +223,7 @@ export default function Admin() {
           </>
         ) : null}
 
+        {tab === 'firm' ? <RowCard title="📣 Գովազդ" sub="ձեր ֆիրման՝ առաջինը ցանկում և որոնման մեջ" onPress={() => router.push('/firm/ads')} /> : null}
         {tab === 'firm' ? (
           <Card style={{ gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

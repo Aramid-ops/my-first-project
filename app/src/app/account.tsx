@@ -54,6 +54,7 @@ export default function Account() {
       </Card>
       <View style={{ marginTop: 12 }}><PasswordChange /></View>
       {me.role === 'manager' || me.role === 'admin' ? <View style={{ marginTop: 12 }}><RowCard title="📥 Ով է ստանում ընդունված պատվերը" sub={me.role === 'admin' ? 'լռելյայն՝ բոլոր ներքին աշխատողները' : 'ձեր պատվերները՝ «Ընդունել»-ից հետո'} onPress={() => router.push('/firm/recipients')} /></View> : null}
+      {me.role === 'admin' ? <View style={{ marginTop: 12 }}><RowCard title="📣 Գովազդ" sub="բալանս, միացնել, լիցքավորել" onPress={() => router.push('/firm/ads')} /></View> : null}
       <View style={{ marginTop: 12 }}><RowCard title="📒 Մատյան" sub="ով ինչ արեց և երբ" onPress={() => router.push('/log')} /><View style={{ height: 8 }} /><RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} style={{ marginTop: 16 }} />

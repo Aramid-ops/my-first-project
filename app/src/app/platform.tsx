@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { AdminCategories } from '@/components/admin-categories';
 import { AdminHealth, AdminPeople, AdminSettings } from '@/components/admin-scores';
+import { formatAmd } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -13,6 +14,7 @@ import { Button, Chips, CopyRow, Screen, styles, Title } from '@/lib/ui';
 
 type Ver = { user_id: string; name: string; phone: string | null; license_categories: string[]; front: string; back: string; selfie: string; document_type: string; urls?: string[] };
 type Claim = { id: string; firm_name: string; data: Record<string, string>; email: string; code: string; paid_at: string | null };
+type Topup = { id: string; firm_id: string; firm_name: string; firm_code: string | null; tax_id: string | null; amount: number; created_at: string };
 type Activation = { firm_id: string; firm_name: string; tax_id: string; code: string; paid_at: string | null; email: string };
 
 export default function Platform() {
@@ -23,6 +25,7 @@ export default function Platform() {
   const [vers, setVers] = useState<Ver[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
   const [acts, setActs] = useState<Activation[]>([]);
+  const [tops, setTops] = useState<Topup[]>([]);
   const [note, setNote] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
@@ -30,6 +33,7 @@ export default function Platform() {
     setAllowed(!!me);
     if (!me) return;
     const [{ data: v }, { data: c }, { data: a }, { data: h }] = await Promise.all([supabase.rpc('pending_verifications'), supabase.rpc('pending_claims'), supabase.rpc('pending_firm_activations'), supabase.rpc('admin_health_queue')]);
+    supabase.rpc('pending_ad_topups').then(({ data: t }) => setTops((t ?? []) as Topup[]));
     if (h) setHeartN((h.certs?.length ?? 0) + (h.complaints?.length ?? 0));
     setActs((a ?? []) as Activation[]);
     const withUrls = await Promise.all(
@@ -60,10 +64,10 @@ export default function Platform() {
         <Chips
           options={[
             { value: 'drivers', label: 'Վարորդներ', hint: `${vers.length}` },
-            { value: 'firms', label: 'Ֆիրմաներ', hint: `${claims.length + acts.length}` },
+            { value: 'firms', label: 'Ֆիրմաներ', hint: `${claims.length + acts.length + tops.length}` },
             { value: 'heart', label: '❤️ Թղթեր, բողոքներ', hint: `${heartN}` },
             { value: 'people', label: '👤 Մարդիկ' },
-            { value: 'settings', label: '⚙️ Միավորներ' },
+            { value: 'settings', label: '⚙️ Կարգավորումներ' },
             { value: 'categories', label: '🏷 Կատեգորիաներ' },
           ]}
           value={tab}
@@ -101,7 +105,23 @@ export default function Platform() {
               </View>
             ))
           : null}
-        {tab === 'firms' && claims.length === 0 && acts.length === 0 ? <Text style={styles.muted}>Ֆիրմայի հայտ չկա</Text> : null}
+        {tab === 'firms' && claims.length === 0 && acts.length === 0 && tops.length === 0 ? <Text style={styles.muted}>Ֆիրմայի հայտ չկա</Text> : null}
+        {/* 📣 Գովազդի լիցքավորում (SPEC §73). համեմատել քաղվածքի հետ՝ ֆիրմայի կոդ + ՀՎՀՀ + գումար */}
+        {tab === 'firms'
+          ? tops.map((t) => (
+              <View key={t.id} style={[styles.card, { gap: 6 }]}>
+                <Text style={styles.muted}>📣 Գովազդի լիցքավորում · նշել է «Վճարել եմ»</Text>
+                <Text style={[styles.strong, { fontSize: 18 }]}>{t.firm_name}</Text>
+                <CopyRow label="Գումար" value={formatAmd(t.amount)} />
+                <CopyRow label="Կոդ (նպատակ)" value={t.firm_code} />
+                <CopyRow label="ՀՎՀՀ" value={t.tax_id} />
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button kind="outline" label="Փոխանցում չկա" onPress={async () => { await supabase.rpc('decide_ad_topup', { p_id: t.id, p_approve: false }); load(); }} style={{ flex: 1 }} />
+                  <Button label="✓ Հաստատել" onPress={async () => { await supabase.rpc('decide_ad_topup', { p_id: t.id, p_approve: true }); load(); }} style={{ flex: 1 }} />
+                </View>
+              </View>
+            ))
+          : null}
         {/* 🏦 Ակտիվացում. համեմատել մեր բանկային քաղվածքի հետ՝ կոդ + ուղարկողի ՀՎՀՀ */}
         {tab === 'firms'
           ? acts.map((a) => (

@@ -17,7 +17,7 @@ import { colors } from '@/lib/theme';
 import { Chips, Logo, Screen, styles, Title } from '@/lib/ui';
 
 export default function AllSuppliers() {
-  const { session, firms, links, reload } = useStore();
+  const { session, firms, links, shops, reload } = useStore();
   // իմ բիզնեսի տեղերը, որտեղից կարող եմ պատվիրել (անդամ եմ)
   const [places, setPlaces] = useState<{ id: string; name: string; warehouse: boolean; member: boolean }[]>([]);
   const curId = session?.kind === 'shop' ? session.shopId : undefined;
@@ -53,13 +53,17 @@ export default function AllSuppliers() {
   const wh = places.find((p) => p.warehouse);
   const curIsWh = !!places.find((p) => p.id === session.shopId)?.warehouse;
   const statusOf = (firmId: string) => links.find((l) => l.shopId === session.shopId && l.firmId === firmId)?.status;
-  // Վճարողները՝ առաջինը, հետո ստուգվածները (տնօրենով, §63), հետո այբբենական կարգով
+  // ստուգված՝ տնօրենով (§63)
   const checked = (f: (typeof firms)[number]) => f.status === 'active' && f.verified !== false;
   const today = new Date().toISOString().slice(0, 10);
-  // SPEC §72. ստուգված → բարձր դիրք → անուն
+  // SPEC §73. 📣 գովազդ → ✓ ստուգված → դիրք → մոտիկ (սպասարկում է իմ թաղամասը) → անուն
   const lvl = (id: string) => badge(id)?.level ?? 1;
+  const ad = (f: (typeof firms)[number]) => !!f.featuredUntil && f.featuredUntil >= today;
+  const myShop = shops.find((x) => x.id === session.shopId);
+  const near = (f: (typeof firms)[number]) =>
+    !!myShop && (!!f.serviceAreas?.includes(myShop.district) || (!!f.serviceAreas?.includes('Ամբողջ Երևան') && (myShop.city || 'Երևան') === 'Երևան'));
   const sorted = firms.filter((f) => !f.archived).sort(
-    (a, b) => Number(!!b.featuredUntil && b.featuredUntil >= today) - Number(!!a.featuredUntil && a.featuredUntil >= today) || Number(checked(b)) - Number(checked(a)) || lvl(b.id) - lvl(a.id) || a.name.localeCompare(b.name, 'hy'),
+    (a, b) => Number(ad(b)) - Number(ad(a)) || Number(checked(b)) - Number(checked(a)) || lvl(b.id) - lvl(a.id) || Number(near(b)) - Number(near(a)) || a.name.localeCompare(b.name, 'hy'),
   );
   // ոլորտները՝ ֆիրմայի նշած կատեգորիաներից (կամ հին տեքստային «category»-ից)
   const catsOf = (f: (typeof firms)[number]) => (f.categories?.length ? f.categories : [f.category.trim()].filter(Boolean));
