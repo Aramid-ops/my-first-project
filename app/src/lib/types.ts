@@ -28,6 +28,8 @@ export interface Firm {
   taxId?: string;
   /** Ակտիվացված է բանկային փոխանցմամբ */
   verified?: boolean;
+  /** Ճյուղը միացել է այլ ֆիրմայի (§64). խանութները այլևս չեն տեսնում */
+  archived?: boolean;
   /** Ինչ է մատակարարում (կատեգորիաներ) և որտեղ է առաքում (Ամբողջ Երևան / թաղամասեր / մարզեր) */
   categories?: string[];
   serviceAreas?: string[];

@@ -54,7 +54,7 @@ export default function AllSuppliers() {
   // Վճարողները՝ առաջինը, հետո ստուգվածները (տնօրենով, §63), հետո այբբենական կարգով
   const checked = (f: (typeof firms)[number]) => f.status === 'active' && f.verified !== false;
   const today = new Date().toISOString().slice(0, 10);
-  const sorted = [...firms].sort(
+  const sorted = firms.filter((f) => !f.archived).sort(
     (a, b) => Number(!!b.featuredUntil && b.featuredUntil >= today) - Number(!!a.featuredUntil && a.featuredUntil >= today) || Number(checked(b)) - Number(checked(a)) || a.name.localeCompare(b.name, 'hy'),
   );
   // ոլորտները՝ ֆիրմայի նշած կատեգորիաներից (կամ հին տեքստային «category»-ից)
@@ -70,7 +70,7 @@ export default function AllSuppliers() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={`${firms.length} մատակարար`}>Բոլոր մատակարարները</Title>
+        <Title sub={`${sorted.length} մատակարար`}>Բոլոր մատակարարները</Title>
       </View>
       <TextInput
         placeholderTextColor={colors.textMuted}

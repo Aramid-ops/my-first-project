@@ -29,6 +29,7 @@ delete from businesses where owner in (select id from tu);
 delete from business_staff where user_id in (select id from tu);
 delete from freelancers where user_id in (select id from tu);
 update employees set default_forward_to = null where default_forward_to in (select id from te);
+update employees set merged_into = null where merged_into in (select id from te);
 delete from employees where id in (select id from te);
 delete from lines where firm_id in (select id from tf);
 delete from products where firm_id in (select id from tf);

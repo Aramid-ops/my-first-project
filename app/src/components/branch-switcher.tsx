@@ -10,13 +10,17 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Chips, ShopLogo, styles } from '@/lib/ui';
 
-type Branch = { employee_id: string; firm_id: string; name: string; category: string | null; logo_url: string | null; current: boolean; new_orders: number; can_create: boolean };
+type Branch = { employee_id: string; firm_id: string; name: string; category: string | null; logo_url: string | null; current: boolean; new_orders: number; can_create: boolean; role: string; archived: boolean };
 
 export function BranchSwitcher() {
   const { reload } = useStore();
   const [list, setList] = useState<Branch[]>([]);
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
+  // 🤝 Միանալ ֆիրմայի (§64). joinWith՝ '' = նոր ճյուղով, այլապես՝ իմ ճյուղի employee_id
+  const [joining, setJoining] = useState(false);
+  const [joinCode, setJoinCode] = useState('');
+  const [joinWith, setJoinWith] = useState('');
   const [name, setName] = useState('');
   const [cat, setCat] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,10 +43,13 @@ export function BranchSwitcher() {
   const canCreate = list.some((b) => b.can_create);
   // Ճյուղ չունի և բացել չի կարող (օր.՝ ստուգված ֆիրմայի մենեջեր) → ոչինչ չենք ցույց տալիս
   if (list.length < 2 && !canCreate) return null;
+  // Միանալ կարող է մենեջերը. եղած ճյուղով՝ միայն իր ինքնուրույն, չարխիվացված ճյուղերով
+  const mine = list.filter((b) => b.role === 'manager' && !b.archived);
   const others = list.filter((b) => !b.current).reduce((n, b) => n + b.new_orders, 0);
 
   const show = () => {
     setAdding(false);
+    setJoining(false);
     setErr('');
     setOpen(true);
     load();
@@ -62,6 +69,20 @@ export function BranchSwitcher() {
     setBusy(false);
     setOpen(false);
     router.replace('/');
+  };
+
+  const join = async () => {
+    setBusy(true);
+    setErr('');
+    const { data, error } = await supabase.rpc('join_firm', { p_code: joinCode, p_branch: joinWith || null });
+    if (error || !data) {
+      setErr(error?.message ?? 'Չստացվեց');
+      setBusy(false);
+      return;
+    }
+    setJoinCode('');
+    setJoinWith('');
+    await go(data as string);
   };
 
   const create = async () => {
@@ -120,14 +141,49 @@ export function BranchSwitcher() {
                 <ShopLogo name={b.name} uri={b.logo_url ?? undefined} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.strong} numberOfLines={1}>{b.name}</Text>
-                  <Text style={styles.muted} numberOfLines={1}>{b.category ?? 'Ապրանքներ'}{b.current ? ' · ✓ հիմա այստեղ եք' : ''}</Text>
+                  <Text style={styles.muted} numberOfLines={1}>{b.archived ? '🗄 արխիվ · պատմություն' : b.role === 'admin' ? '👑 ղեկավար' : b.category ?? 'Ապրանքներ'}{b.current ? ' · ✓ հիմա այստեղ եք' : ''}</Text>
                 </View>
                 {b.new_orders ? <Text style={{ color: colors.primaryText, fontWeight: '800' }}>🧾 {b.new_orders}</Text> : null}
                 {!b.current ? <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text> : null}
               </Pressable>
             ))}
 
-            {canCreate && !adding ? <Button kind="outline" label="➕ Նոր ճյուղ" onPress={() => setAdding(true)} /> : null}
+            {canCreate && !adding && !joining ? <Button kind="outline" label="➕ Նոր ճյուղ" onPress={() => setAdding(true)} /> : null}
+            {mine.length > 0 && !adding && !joining ? <Button kind="outline" label="🤝 Միանալ ֆիրմայի" onPress={() => setJoining(true)} /> : null}
+            {joining ? (
+              <View style={[styles.card, { gap: 10 }]}>
+                <Text style={styles.strong}>🤝 Միանալ ֆիրմայի</Text>
+                <Text style={styles.muted}>Գրեք ֆիրմայի տնօրենի տված մենեջերի 6-նիշ կոդը</Text>
+                <TextInput
+                  accessibilityLabel="Մենեջերի կոդ"
+                  placeholder="Կոդ"
+                  placeholderTextColor={colors.textMuted}
+                  value={joinCode}
+                  onChangeText={(v) => setJoinCode(v.replace(/\D/g, '').slice(0, 6))}
+                  keyboardType="number-pad"
+                  style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }}
+                />
+                <Text style={[styles.muted, { fontSize: 13 }]}>Ինչով միանալ</Text>
+                <Chips
+                  options={[{ value: '', label: '➕ Նոր ճյուղով' }, ...mine.map((b) => ({ value: b.employee_id, label: b.name }))]}
+                  value={joinWith}
+                  onChange={setJoinWith}
+                />
+                {joinWith ? (
+                  <View style={{ backgroundColor: colors.warnBg, borderRadius: radius.md, padding: 10, gap: 4 }}>
+                    <Text style={[styles.body, { fontWeight: '700' }]}>⚠️ Ուշադրություն</Text>
+                    <Text style={styles.body}>
+                      Այս ճյուղի գծերը և խանութները (պայմաններով) կանցնեն ֆիրմային՝ ձեր վրա, իսկ պատվերները կմնան ձեր անունով։
+                      Ապրանքներն ու կատեգորիաները կարխիվացվեն. կաշխատեք ֆիրմայի պահեստով և գներով։
+                      Թիմը կմիանա տնօրենի տված կոդերով։ Եթե ուրիշ բան եք վաճառում, միացեք նոր ճյուղով։
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={styles.muted}>Ձեր եղած ճյուղերը կմնան անփոփոխ, նոր էջում կլինեք ֆիրմայի մենեջեր։</Text>
+                )}
+                <Button label={busy ? 'Միանում է…' : joinWith ? 'Միանալ այս ճյուղով' : 'Միանալ նոր ճյուղով'} disabled={busy || joinCode.length !== 6} onPress={join} />
+              </View>
+            ) : null}
             {adding ? (
               <View style={[styles.card, { gap: 10 }]}>
                 <Text style={styles.strong}>Նոր ճյուղ</Text>
