@@ -1804,5 +1804,18 @@ reset role;
 do $$ begin assert (select active from employees where user_id = '00000000-0000-0000-0000-000000000030'), 'աշխատողը վերադարձավ'; end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- §79. Առաջարկներ՝ օրական առավելագույնը 50
+reset role;
+insert into shops (id, name, tax_id, city, listed) select ('79000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, 'Թեստ Խանութ 79-' || g, '79' || lpad(g::text, 6, '0'), 'Երևան', true from generate_series(1, 51) g;
+insert into shop_firm_links (shop_id, firm_id, status, initiated_by)
+  select ('79000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000020'), 'pending', 'firm'
+  from generate_series(1, 50) g;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000020');
+do $$ begin
+  begin perform offer_partnership('79000000-0000-0000-0000-000000000051'); assert false, '51-րդը՝ ոչ'; exception when raise_exception then null; end;
+end $$;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
