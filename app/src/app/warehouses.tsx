@@ -38,7 +38,8 @@ export default function Warehouses() {
     const { since, until } = rangeBounds(range);
     const [s, io, st] = await Promise.all([
       supabase.from('shops').select('id, name, is_warehouse, archived_at, created_at').eq('business_id', b).order('created_at'),
-      supabase.from('internal_orders').select('*').eq('business_id', b).gte('created_at', since).lt('created_at', until).order('created_at', { ascending: false }).limit(500),
+      // սպասողները՝ ցանկացած օրվա, մնացածը՝ ընտրած օրերի
+      supabase.from('internal_orders').select('*').eq('business_id', b).or(`and(created_at.gte.${since},created_at.lt.${until}),status.eq.sent`).order('created_at', { ascending: false }).limit(500),
       supabase.rpc('warehouses_stock', { p_business: b }),
     ]);
     const all = (s.data ?? []) as { id: string; name: string; is_warehouse: boolean; archived_at: string | null }[];

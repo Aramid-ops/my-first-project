@@ -270,7 +270,7 @@ export default function PlacePage() {
                       {m.price != null ? <Text style={styles.muted}>{formatAmd(Math.abs(m.qty * m.price))}</Text> : null}
                       {mine(m) ? (
                         <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
-                          <Text accessibilityRole="button" style={{ color: colors.primaryText, fontWeight: '600' }} onPress={() => setEdit({ id: m.id, qty: String(Math.abs(m.qty)), note: m.note ?? '' })}>✎ Ուղղել</Text>
+                          {m.kind !== 'transfer_out' ? <Text accessibilityRole="button" style={{ color: colors.primaryText, fontWeight: '600' }} onPress={() => setEdit({ id: m.id, qty: String(Math.abs(m.qty)), note: m.note ?? '' })}>✎ Ուղղել</Text> : null}
                           <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '600' }} onPress={() => run(supabase.rpc('undo_place_move', { p_id: m.id }), '↺ Չեղարկված է')}>↺</Text>
                         </View>
                       ) : null}

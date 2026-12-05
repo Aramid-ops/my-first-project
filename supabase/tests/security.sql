@@ -1893,8 +1893,14 @@ do $$ begin
   begin perform transfer_stock((select id from shops where name = 'Թեստ Պահեստ Միս'), (select id from shops where name = 'Թեստ Պահեստ Ընդհանուր'), '[{"key":"թեստ գառ","name":"Թեստ Գառ","qty":100}]'); assert false, 'այդքան չկա'; exception when raise_exception then null; end;
   assert (select count(*) from warehouses_stock((select business_id from shops where name = 'Թեստ Պահեստ Միս')) where name = 'Թեստ Գառ') = 2, 'մնացորդ՝ բոլոր պահեստներում';
 end $$;
+do $$ begin
+  begin perform edit_place_move((select id from place_moves where name = 'Թեստ Գառ' and kind = 'transfer_out'), 50); assert false, 'տեղափոխումը չի ուղղվում'; exception when raise_exception then null; end;
+end $$;
 select undo_place_move((select id from place_moves where name = 'Թեստ Գառ' and kind = 'transfer_out'));
 do $$ begin assert not exists (select 1 from place_moves where name = 'Թեստ Գառ' and kind like 'transfer%'), 'տեղափոխումը ետ կանչվեց'; end $$;
+do $$ begin
+  begin perform move_internal_order((select id from internal_orders where items @> '[{"name":"Թեստ Աղ"}]'), (select warehouse_id from internal_orders where items @> '[{"name":"Թեստ Աղ"}]')); assert false, 'նույն պահեստ՝ ոչ'; exception when raise_exception then null; end;
+end $$;
 select move_internal_order((select id from internal_orders where items @> '[{"name":"Թեստ Աղ"}]'), :'wm');
 select set_warehouse_open(:'wm', true);
 select business_invite(:'b81', 'worker', :'wg');
@@ -1904,6 +1910,10 @@ do $$ begin
   assert exists (select 1 from internal_orders where items @> '[{"name":"Թեստ Աղ"}]'), 'փոխանցված պատվերը՝ այս պահեստում';
   begin perform transfer_stock((select id from shops where name = 'Թեստ Պահեստ Միս'), (select id from shops where name = 'Թեստ Պահեստ Ընդհանուր'), '[{"key":"թեստ գառ","name":"Թեստ Գառ","qty":1}]'); assert false, 'աշխատողը չի տեղափոխում'; exception when raise_exception then null; end;
 end $$;
+-- պահեստապետին հեռացնելիս՝ ջնջվում է միայն ավտոմատ անդամությունը
+reset role;
+update business_staff set archived_at = now() where user_id = '00000000-0000-0000-0000-000000000082' and role = 'storekeeper';
+do $$ begin assert not exists (select 1 from shop_members where user_id = '00000000-0000-0000-0000-000000000082'), 'անդամությունը հանվեց'; end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
 reset role;
