@@ -59,6 +59,7 @@ const MAP: Record<string, Spec> = {
   '🗺': { ion: 'map-outline', tone: 'blue' },
   '💰': { ion: 'cash-outline', tone: 'green' },
   '🚚': 'truck',
+  '📤': { ion: 'share-social-outline', tone: 'green' },
 };
 
 /** «📊 Ամփոփում» → ['📊', 'Ամփոփում'], եթե էմոջին ունի իկոն; այլապես՝ [null, text] */

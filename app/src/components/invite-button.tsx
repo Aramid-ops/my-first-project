@@ -1,44 +1,36 @@
-// 🔑 «Հրավերի կոդ» — բոլորի համար, վերևի անկյունում։ Կոդով դառնում ես ֆիրմայի աշխատող։
+// 🔑 Հրավերի կոդ (6 թիվ)՝ քարտ «Աշխատանք» էջում (SPEC §80). կոդով դառնում ես ֆիրմայի/բիզնեսի աշխատող
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, Text } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
 import { useStore } from '@/lib/store';
-import { colors } from '@/lib/theme';
-import { Button, Field, styles } from '@/lib/ui';
+import { colors, radius } from '@/lib/theme';
+import { Button, Card, styles } from '@/lib/ui';
 
-export function InviteButton() {
+export function InviteCodeCard() {
   const { acceptInvite } = useStore();
-  const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const join = async () => {
+    setBusy(true);
+    const r = await acceptInvite(code);
+    setBusy(false);
+    if (r.error) return setMsg({ ok: false, text: r.error });
+    setMsg({ ok: true, text: `Դուք այժմ «${r.firm}»-ի աշխատող եք ✓` });
+    setTimeout(() => router.replace('/'), 1200);
+  };
   return (
-    <>
-      <Pressable accessibilityRole="button" accessibilityLabel="Հրավերի կոդ" onPress={() => { setOpen(true); setMsg(null); }} hitSlop={12}>
-        <Text style={styles.muted}>🔑 Կոդ</Text>
-      </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable accessibilityLabel="Փակել" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(23,32,28,0.35)', justifyContent: 'center', padding: 24 }}>
-          <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderRadius: 20, padding: 20, gap: 12, maxWidth: 420, width: '100%', alignSelf: 'center' }}>
-            <Text style={[styles.strong, { fontSize: 18 }]}>Հրավերի կոդ</Text>
-            <Text style={styles.muted}>Եթե ֆիրման ձեզ աշխատանքի է հրավիրել, գրեք նրա տված 6-նիշ կոդը</Text>
-            <Field label="Կոդ" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" />
-            {msg ? <Text style={{ color: msg.ok ? colors.primary : colors.warnText }}>{msg.text}</Text> : null}
-            <Button
-              label="Ընդունել"
-              disabled={code.length !== 6}
-              onPress={async () => {
-                const r = await acceptInvite(code);
-                if (r.error) setMsg({ ok: false, text: r.error });
-                else {
-                  setMsg({ ok: true, text: `Դուք այժմ «${r.firm}»-ի աշխատող եք ✓` });
-                  setTimeout(() => { setOpen(false); router.replace('/'); }, 1200);
-                }
-              }}
-            />
-          </Pressable>
-        </Pressable>
-      </Modal>
-    </>
+    <Card style={{ gap: 10 }}>
+      <Text style={[styles.strong, { fontSize: 17 }]}>🔑 Հրավերի կոդ</Text>
+      <Text style={styles.muted}>Ղեկավարը կամ մենեջերը ձեզ տվե՞լ է 6 թվանոց կոդ։ Գրեք այստեղ և սեղմեք «Միանալ»։ Կոդը մեկանգամյա է և գործում է 48 ժամ։</Text>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <TextInput accessibilityLabel="Հրավերի կոդ" value={code} onChangeText={(v) => { setCode(v.replace(/\D/g, '').slice(0, 6)); setMsg(null); }}
+          keyboardType="number-pad" placeholder="000000" placeholderTextColor={colors.textMuted} maxLength={6}
+          style={{ flex: 1, minHeight: 52, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 24, fontWeight: '700', letterSpacing: 6, textAlign: 'center', color: colors.text, backgroundColor: colors.card }} />
+        <Button label={busy ? '…' : 'Միանալ'} disabled={code.length !== 6 || busy} onPress={join} />
+      </View>
+      {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
+    </Card>
   );
 }

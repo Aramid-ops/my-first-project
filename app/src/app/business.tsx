@@ -6,7 +6,6 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 
-import { InviteButton } from '@/components/invite-button';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { PLACE_KEY } from '@/lib/data';
@@ -199,10 +198,6 @@ export default function Business() {
         {bizSession ? (
           <>
             <Card style={{ gap: 10 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <InviteButton />
-                <Text style={[styles.muted, { flex: 1 }]}>Ուրիշ բիզնես էլ է հրավիրել՝ գրեք կոդը</Text>
-              </View>
               <ThemeSwitch />
             </Card>
             <View style={{ marginTop: 12 }}><PasswordChange /></View>

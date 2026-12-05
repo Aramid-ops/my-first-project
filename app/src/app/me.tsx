@@ -7,9 +7,9 @@ import { supabase } from '@/lib/supabase';
 
 import { ChatButton, PlatformLink } from '@/components/chat-button';
 import { VerificationBanner } from '@/components/verification-banner';
-import { InviteButton } from '@/components/invite-button';
+import { InviteCodeCard } from '@/components/invite-button';
 import { WorkLink } from '@/components/work-link';
-import { MyCodeCard, useMyCode } from '@/components/my-code';
+import { MyCodes } from '@/components/my-code';
 import { ScoreCardView } from '@/components/score';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
@@ -22,7 +22,6 @@ const vehicleLabel: Record<string, string> = { car: 'Մարդատար', van: 'Ֆ
 
 export default function Me() {
   const { session, driverProfile: d, signOut, reload } = useStore();
-  const myCode = useMyCode();
   const [invites, setInvites] = useState<{ id: string; firm: string; role: string }[]>([]);
   const [looking, setLooking] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
@@ -56,7 +55,6 @@ export default function Me() {
           <PlatformLink />
           <WorkLink />
           <ChatButton />
-          <InviteButton />
           <Pressable accessibilityRole="button" onPress={() => { signOut(); router.replace('/'); }} hitSlop={12}>
             <Text style={styles.muted}>Դուրս գալ</Text>
           </Pressable>
@@ -107,13 +105,8 @@ export default function Me() {
             }}
           />
         </Card>
-        <Card style={{ gap: 6 }}>
-          <Text style={styles.strong}>Աշխատանք ֆիրմայում</Text>
-          <Text style={styles.muted}>Եթե ֆիրման ձեզ հրավիրել է, սեղմեք վերևում «🔑 Կոդ» և գրեք նրա տված կոդը։ Դրանից հետո կտեսնեք ձեր կանգառները։</Text>
-        </Card>
-        <Card>
-          <MyCodeCard code={myCode} label="Ձեր կոդը (տվեք գործատուին՝ ձեզ գտնելու համար)" />
-        </Card>
+        <InviteCodeCard />
+        <MyCodes />
         <Card>
           <ThemeSwitch />
         </Card>

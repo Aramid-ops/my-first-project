@@ -9,8 +9,7 @@ import { isValidPhone, normalizePhone } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { RowCard } from '@/components/home-kit';
 import { DangerZone } from '@/components/danger-zone';
-import { InviteButton } from '@/components/invite-button';
-import { MyCodeCard, useMyCode } from '@/components/my-code';
+import { MyCodes } from '@/components/my-code';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { ScoreCardView } from '@/components/score';
@@ -20,7 +19,6 @@ import { Button, Card, Chips, Field, Screen, ShopLogo, styles, Title } from '@/l
 
 export default function ShopProfile() {
   const { session, shops, updateShop, signOut } = useStore();
-  const myCode = useMyCode();
   const shop = session?.kind === 'shop' ? shops.find((s) => s.id === session.shopId) : undefined;
   const [f, setF] = useState({
     name: shop?.name ?? '',
@@ -112,14 +110,7 @@ export default function ShopProfile() {
             setMsg(err ? { ok: false, text: err } : { ok: true, text: 'Պահված է ✓' });
           }}
         />
-        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-          <InviteButton />
-          <Text style={styles.muted}>Եթե ֆիրման ձեզ հրավիրել է՝ գրեք նրա կոդը</Text>
-        </View>
-        <Card style={{ gap: 12 }}>
-          <MyCodeCard code={shop?.code} label={`🏪 ${shop.name}`} />
-          <MyCodeCard code={myCode} label="Ձեր կոդը" />
-        </Card>
+        <MyCodes />
         <Card>
           <ThemeSwitch />
         </Card>

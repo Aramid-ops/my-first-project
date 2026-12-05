@@ -174,7 +174,7 @@ export function AppNav() {
             <Pressable key={it.key} accessibilityRole="tab" accessibilityLabel={it.label} accessibilityState={{ selected: it.key === active }} onPress={() => router.navigate(it.href as Href)}
               style={{ width: ITEM_W, alignItems: 'center', justifyContent: 'center', minHeight: 52 }}>
               <AppIcon emoji={it.icon} size={23} active={it.key === active} color={it.key === active ? undefined : colors.textMuted} />
-              <Text style={{ fontSize: 10, letterSpacing: -0.2, color: it.key === active ? colors.primaryText : colors.textMuted, fontWeight: it.key === active ? '800' : '500' }} numberOfLines={1}>{it.label}</Text>
+              <Text style={{ fontSize: 10, letterSpacing: -0.2, color: it.key === active ? colors.primaryText : colors.textMuted, fontWeight: it.key === active ? '800' : '500' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{it.label}</Text>
               {it.badge ? (
                 <View style={{ position: 'absolute', top: 0, right: 12, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
                   <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{it.badge}</Text>
