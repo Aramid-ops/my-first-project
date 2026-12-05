@@ -14,7 +14,7 @@ export function InviteCodeCard() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const join = async () => {
     setBusy(true);
-    const r = await acceptInvite(code);
+    const r = await acceptInvite(code).catch(() => ({ error: 'Կապ չկա. փորձեք նորից', firm: undefined }));
     setBusy(false);
     if (r.error) return setMsg({ ok: false, text: r.error });
     setMsg({ ok: true, text: `Դուք այժմ «${r.firm}»-ի աշխատող եք ✓` });
