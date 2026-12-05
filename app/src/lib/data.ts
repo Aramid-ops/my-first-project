@@ -154,12 +154,13 @@ export async function loadData(uid: string): Promise<Data | null> {
 
   // §83. կրեդիտի սահմանաչափ (սխալի դեպքում՝ դատարկ). պահեստի աշխատողը գումարները չի տեսնում
   const [cr, mo] = await Promise.all([
-    supabase.rpc('credit_status'),
+    session.kind === 'shop' || session.kind === 'employee' ? supabase.rpc('credit_status') : Promise.resolve({ data: [] }),
     session.kind === 'shop' && whIds.has(shopId!) ? supabase.rpc('wh_money_ok', { p_shop: shopId }) : Promise.resolve({ data: true }),
   ]);
   data.credit = ((cr.data ?? []) as { shop_id: string; firm_id: string; credit_limit: number; used: number; block: boolean }[])
     .map((x) => ({ shopId: x.shop_id, firmId: x.firm_id, limit: Number(x.credit_limit), used: Number(x.used), block: !!x.block }));
   data.moneyHidden = mo.data === false;
+  if (data.moneyHidden) { data.debts = []; data.payments = []; }
 
   // Ընտրված խանութի տվյալները միայն (ուրիշ խանութներինը չխառնել)
   if (session.kind === 'shop' && (res[15].data ?? []).length > 1) {

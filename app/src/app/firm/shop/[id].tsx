@@ -20,7 +20,7 @@ const orderTotal = (o: Order) => o.items.reduce((s, i) => s + lineQty(i) * lineP
 
 export default function FirmShopCard() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, employees, shops, links, lines, orders, payments, debts, perms, setLinkTerms, setLinkLine, setLinkManager, setLinkBlocked, reload } = useStore();
+  const { session, employees, shops, links, lines, orders, payments, debts, perms, setLinkTerms, setLinkLine, setLinkManager, setLinkBlocked } = useStore();
   const [reason, setReason] = useState('');
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
@@ -30,6 +30,8 @@ export default function FirmShopCard() {
   const [discount, setDiscount] = useState<string | null>(null);
   const [limit, setLimit] = useState<string | null>(null);
   const [days, setDays] = useState<string | null>(null);
+  // §83. ☐ արգելել սահմանաչափից հետո (null՝ չի փոխվել)
+  const [blk, setBlk] = useState<boolean | null>(null);
   const [rdays, setRdays] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [pickLine, setPickLine] = useState(false);
@@ -54,8 +56,9 @@ export default function FirmShopCard() {
   const lim = limit ?? (link.creditLimit != null ? String(link.creditLimit) : '');
   const pd = days ?? (link.paymentDays != null ? String(link.paymentDays) : '');
   const rd = rdays ?? String(link.returnDays ?? 10);
-  const changed = rd !== String(link.returnDays ?? 10) || d !== String(link.discountPct ?? 0) || lim !== (link.creditLimit != null ? String(link.creditLimit) : '') || pd !== (link.paymentDays != null ? String(link.paymentDays) : '');
-  const summary = `Զեղչ ${link.discountPct ?? 0}% · սահմանաչափ ${link.creditLimit != null ? formatAmd(link.creditLimit) : 'չկա'} · վճարում՝ ${link.paymentDays != null ? `առաքումից ${link.paymentDays} օրում` : 'ժամկետ չկա'} · խնդիր/վերադարձ՝ ${link.returnDays ?? 10} օրում`;
+  const block = blk ?? !!link.blockOverLimit;
+  const changed = block !== !!link.blockOverLimit || rd !== String(link.returnDays ?? 10) || d !== String(link.discountPct ?? 0) || lim !== (link.creditLimit != null ? String(link.creditLimit) : '') || pd !== (link.paymentDays != null ? String(link.paymentDays) : '');
+  const summary = `Զեղչ ${link.discountPct ?? 0}% · սահմանաչափ ${link.creditLimit != null ? `${formatAmd(link.creditLimit)}${link.blockOverLimit ? ' (արգելում է)' : ''}` : 'չկա'} · վճարում՝ ${link.paymentDays != null ? `առաքումից ${link.paymentDays} օրում` : 'ժամկետ չկա'} · խնդիր/վերադարձ՝ ${link.returnDays ?? 10} օրում`;
   const curLine = lines.find((x) => x.id === link.lineId);
   const firmLines = lines.filter((x) => x.firmId === me.firmId);
   const canLine = can('lines') || can('shop_terms') || me.role === 'manager' || isAdmin;
@@ -122,14 +125,9 @@ export default function FirmShopCard() {
               <Field label="Պարտքի սահմանաչափ, ֏" value={lim} onChangeText={(v) => setLimit(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="Չկա" />
             </View>
           </View>
-          {link.creditLimit != null ? (
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!link.blockOverLimit }} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}
-              onPress={async () => {
-                const { error } = await supabase.from('shop_firm_links').update({ block_over_limit: !link.blockOverLimit }).eq('shop_id', id).eq('firm_id', me.firmId);
-                setMsg(error?.message ?? null);
-                if (!error) await reload();
-              }}>
-              <Text style={{ fontSize: 20 }}>{link.blockOverLimit ? '☑' : '☐'}</Text>
+          {lim ? (
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: block }} onPress={() => setBlk(!block)} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <Text style={{ fontSize: 20, color: colors.text }}>{block ? '☑' : '☐'}</Text>
               <Text style={[styles.body, { flex: 1 }]}>Սահմանաչափն անցնելուց հետո չթողնել պատվիրել</Text>
             </Pressable>
           ) : null}
@@ -141,11 +139,12 @@ export default function FirmShopCard() {
             label="Պահել պայմանները"
             disabled={Number(d) > 100 || Number(pd) > 180 || Number(rd) > 60}
             onPress={async () => {
-              await run(setLinkTerms(id, me.firmId, Number(d) || 0, lim ? Number(lim) : null, pd ? Number(pd) : null, rd === '' ? null : Number(rd)));
+              await run(setLinkTerms(id, me.firmId, Number(d) || 0, lim ? Number(lim) : null, pd ? Number(pd) : null, rd === '' ? null : Number(rd), lim ? block : false));
               setDiscount(null);
               setRdays(null);
               setLimit(null);
               setDays(null);
+              setBlk(null);
             }}
           />
           ) : (

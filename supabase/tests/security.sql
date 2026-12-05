@@ -1937,7 +1937,11 @@ do $$ begin
   begin perform check_order_limits((select o.id from orders o where o.shop_id = '30000000-0000-0000-0000-000000000001' and exists (select 1 from order_items i where i.order_id = o.id and i.qty * i.price > 0) order by o.created_at limit 1)); assert false, 'արգելված է'; exception when raise_exception then null; end;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000081');
-update shops set name = 'Թեստ Փոխված' where id = :'wm';
+do $$ begin
+  begin update shops set name = 'Թեստ Փոխված' where id = (select id from shops where name = 'Թեստ Պահեստ Միս'); assert false, 'անունը՝ միայն տնօրենը'; exception when raise_exception then null; end;
+  update shops set phone = '+37400000081' where id = (select id from shops where name = 'Թեստ Պահեստ Միս');
+  assert not exists (select 1 from debts() where shop_id = (select id from shops where name = 'Թեստ Պահեստ Միս')), 'աշխատողը պարտքերը չի տեսնում';
+end $$;
 do $$ begin
   assert not wh_money_ok((select id from shops where name = 'Թեստ Պահեստ Միս')), 'աշխատողը գումարները չի տեսնում';
   assert not exists (select 1 from warehouses_debts((select business_id from shops where name = 'Թեստ Պահեստ Միս'))), 'աշխատողը՝ ոչ';

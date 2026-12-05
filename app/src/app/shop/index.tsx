@@ -14,7 +14,7 @@ import { Logo, Screen, styles } from '@/lib/ui';
 
 
 export default function ShopHome() {
-  const { session, shops, links, firms, orders, debts, products, deliveryDate, cutoffOf, repeatOrder, answerPartnership } = useStore();
+  const { session, shops, links, firms, orders, debts, products, deliveryDate, cutoffOf, repeatOrder, answerPartnership, moneyHidden } = useStore();
   const [liveNew, setLiveNew] = useState(0);
   // Live շուկայի թարմ առաջարկներ՝ ամեն անգամ էջ վերադառնալիս
   useFocusEffect(
@@ -115,7 +115,7 @@ export default function ShopHome() {
             { icon: '🚚', text: `${onTheWay} պատվեր ճանապարհին`, onPress: () => router.push('/shop/orders') },
             { icon: '📦', text: `${deliveredToday.length} առաքված այսօր` },
             ...(liveNew ? [{ icon: '💼', text: `${liveNew} նոր առաջարկ`, onPress: () => router.push('/market') }] : []),
-            { icon: '💳', text: debt > 0 ? `${formatAmd(debt)} պարտք` : debt < 0 ? `կանխավճար՝ ${formatAmd(-debt)}` : 'Պարտք չկա', warn: debt > 0, onPress: () => router.push('/shop/debts') },
+            ...(moneyHidden ? [] : [{ icon: '💳', text: debt > 0 ? `${formatAmd(debt)} պարտք` : debt < 0 ? `կանխավճար՝ ${formatAmd(-debt)}` : 'Պարտք չկա', warn: debt > 0, onPress: () => router.push('/shop/debts') }]),
           ]}
         />
 

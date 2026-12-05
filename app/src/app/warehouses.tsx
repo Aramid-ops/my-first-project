@@ -142,7 +142,7 @@ export default function Warehouses() {
               </Card>
             )}
             {byWh(debts).map((x, i, arr) => {
-              const share = x.credit_limit ? x.used / x.credit_limit : 0;
+              const share = x.credit_limit ? x.used / x.credit_limit : x.credit_limit === 0 && x.used > 0 ? 2 : 0;
               const tone = share > 1 ? colors.warnText : share >= 0.8 ? colors.accent : colors.primary;
               return (
                 <View key={`${x.warehouse_id}|${x.firm_id}`} style={{ gap: 6 }}>

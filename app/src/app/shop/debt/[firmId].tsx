@@ -21,8 +21,9 @@ const local = (ts: string) => toISODate(new Date(ts));
 
 export default function DebtStatement() {
   const { firmId } = useLocalSearchParams<{ firmId: string }>();
-  const { session, firms, debts } = useStore();
-  const shopId = session?.kind === 'shop' ? session.shopId : undefined;
+  const { session, firms, debts, moneyHidden } = useStore();
+  // §83. պահեստի աշխատողը գումարները չի տեսնում
+  const shopId = session?.kind === 'shop' && !moneyHidden ? session.shopId : undefined;
   const firm = firms.find((f) => f.id === firmId);
   const [lines, setLines] = useState<Line[] | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
