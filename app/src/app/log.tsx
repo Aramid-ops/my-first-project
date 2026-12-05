@@ -10,13 +10,12 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Chips, Screen, styles, Title } from '@/lib/ui';
+import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
 import { UndoPanel } from '@/components/undo-panel';
 
 type Kind = 'order' | 'pay' | 'issue' | 'archive' | 'staff';
 type Row = { at: string; kind: Kind; icon: string; who: string | null; what: string; shop: string | null; firm: string | null; order_id: string | null };
-type Period = 'day' | 'week' | 'month';
 
-const DAY = 86400000;
 const pad = (n: number) => String(n).padStart(2, '0');
 const dayKey = (d: Date) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
 const time = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -31,7 +30,7 @@ const KINDS: { value: Kind | 'all'; label: string }[] = [
 
 export default function Log() {
   const { session, employees } = useStore();
-  const [period, setPeriod] = useState<Period>('week');
+  const [range, setRange] = useState<Range>(presetRange('week'));
   const [kind, setKind] = useState<Kind | 'all'>('all');
   const [who, setWho] = useState('all');
   const [firm, setFirm] = useState('all');
@@ -42,10 +41,8 @@ export default function Log() {
 
   useEffect(() => {
     let off = false;
-    const from = new Date();
-    if (period === 'day') from.setHours(0, 0, 0, 0);
-    else from.setTime(from.getTime() - (period === 'week' ? 7 : 30) * DAY);
-    supabase.rpc('activity_log', { p_from: from.toISOString() }).then(({ data, error }) => {
+    const { since, until } = rangeBounds(range);
+    supabase.rpc('activity_log', { p_from: since, p_to: until }).then(({ data, error }) => {
       if (off) return;
       setErr(error ? error.message : null);
       setRows((data ?? []) as Row[]);
@@ -53,7 +50,7 @@ export default function Log() {
     return () => {
       off = true;
     };
-  }, [period, tick]);
+  }, [range, tick]);
 
   if (!session) return <Redirect href="/" />;
   const isShop = session.kind === 'shop';
@@ -105,7 +102,7 @@ export default function Log() {
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
         {session.kind === 'employee' ? <UndoPanel onDone={() => setTick((t) => t + 1)} /> : null}
-        <Chips<Period> value={period} onChange={setPeriod} options={[{ value: 'day', label: 'Այսօր' }, { value: 'week', label: 'Շաբաթ' }, { value: 'month', label: 'Ամիս' }]} />
+        <PeriodPicker value={range} onChange={setRange} />
         <Chips<Kind | 'all'> value={kind} onChange={setKind} options={isAdmin ? KINDS : KINDS.filter((k) => k.value !== 'staff')} />
         <TextInput accessibilityLabel="Որոնել մատյանում" value={q} onChangeText={setQ} placeholder="🔎 Որոնել՝ խանութ, անուն, պատվեր…" placeholderTextColor={colors.textMuted}
           style={{ borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, backgroundColor: colors.card, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 }} />

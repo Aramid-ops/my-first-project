@@ -38,7 +38,34 @@ const MAP: Record<string, Spec> = {
   '📋': { ion: 'clipboard-outline', tone: 'blue' },
   '🗑': { ion: 'trash-outline', tone: 'orange' },
   '⬇️': { ion: 'download-outline', tone: 'green' },
+  // §77. 2-րդ փուլ
+  '🗄': { ion: 'archive-outline', tone: 'orange' },
+  '📥': { ion: 'file-tray-full-outline', tone: 'blue' },
+  '📣': { ion: 'megaphone-outline', tone: 'orange' },
+  '🔑': { ion: 'key-outline', tone: 'gold' },
+  '👑': { mci: 'crown-outline', tone: 'gold' },
+  '🔗': { ion: 'link-outline', tone: 'blue' },
+  '↩️': { ion: 'return-down-back-outline', tone: 'orange' },
+  '📅': { ion: 'calendar-outline', tone: 'blue' },
+  '🔁': { ion: 'repeat-outline', tone: 'green' },
+  '🖨': { ion: 'print-outline', tone: 'muted' },
+  '⚙️': { ion: 'settings-outline', tone: 'muted' },
+  '📞': { ion: 'call-outline', tone: 'green' },
+  '📍': { ion: 'location-outline', tone: 'red' },
+  '🔔': { ion: 'notifications-outline', tone: 'gold' },
+  '🧮': { ion: 'calculator-outline', tone: 'blue' },
+  '🎁': { ion: 'gift-outline', tone: 'red' },
+  '📈': { ion: 'trending-up-outline', tone: 'green' },
+  '🗺': { ion: 'map-outline', tone: 'blue' },
+  '💰': { ion: 'cash-outline', tone: 'green' },
+  '🚚': 'truck',
 };
+
+/** «📊 Ամփոփում» → ['📊', 'Ամփոփում'], եթե էմոջին ունի իկոն; այլապես՝ [null, text] */
+export function splitIcon(text: string): [string | null, string] {
+  const k = Object.keys(MAP).find((e) => text.startsWith(e + ' '));
+  return k ? [k, text.slice(k.length + 1)] : [null, text];
+}
 
 const toneColor = (t: Tone) =>
   ({ muted: colors.textMuted, truck: colors.iconTruck, green: colors.primaryText, blue: colors.iconBlue, orange: colors.iconOrange, gold: colors.iconGold, red: colors.danger })[t];

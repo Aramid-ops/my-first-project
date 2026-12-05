@@ -2,31 +2,25 @@
 // Ղեկավարը (առանց ղեկավարի՝ մենեջերը) պահանջում է → պահեստի աշխատողը լրացնում է իրական քանակը, երբ հարմար է
 // (հաշվով մնացորդը չի տեսնում) → «📤 Ուղարկել» կամ «🖨 Տպել» դատարկ ցուցակ։ Արդյունքը՝ տարբերությամբ, ղեկավարին և հաշվապահին։
 import { Redirect, router } from 'expo-router';
+import { PeriodPicker, presetRange, type Range } from '@/components/period-picker';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 
-import { formatDayTime, toISODate } from '@/lib/rules';
+import { formatDayTime } from '@/lib/rules';
 import { matches } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import type { Product } from '@/lib/types';
-import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Field, Screen, styles, Title } from '@/lib/ui';
 
 type Count = { id: string; status: 'open' | 'sent' | 'cancelled'; note: string | null; requested_by: string | null; sent_by: string | null; sent_at: string | null; created_at: string };
 type Item = { count_id: string; product_id: string; actual: number; expected: number | null };
 type Move = { product_id: string; name: string; unit: string; start_qty: number; in_qty: number; out_qty: number; writeoff_qty: number; adjust_qty: number; end_qty: number };
-type Period = 'week' | 'month' | 'prev';
 
 const q = (v: unknown) => String(Number(v ?? 0));
 const num = (v: string) => Number(v.replace(',', '.'));
 const signed = (v: number) => (v > 0 ? `+${q(v)}` : q(v));
-function range(p: Period): [string, string] {
-  const t = new Date();
-  if (p === 'week') return [toISODate(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 6)), toISODate(t)];
-  if (p === 'month') return [toISODate(new Date(t.getFullYear(), t.getMonth(), 1)), toISODate(t)];
-  return [toISODate(new Date(t.getFullYear(), t.getMonth() - 1, 1)), toISODate(new Date(t.getFullYear(), t.getMonth(), 0))];
-}
 
 async function fetchCounts() {
   const [c, i] = await Promise.all([
@@ -67,7 +61,7 @@ export default function InventoryCount() {
   const [note, setNote] = useState('');
   const [filter, setFilter] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [period, setPeriod] = useState<Period>('month');
+  const [range, setRange] = useState<Range>(presetRange('month'));
   const [moves, setMoves] = useState<Move[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -89,14 +83,13 @@ export default function InventoryCount() {
   }, [apply]);
   useEffect(() => {
     let live = true;
-    const [from, to] = range(period);
-    supabase.rpc('stock_movement', { p_from: from, p_to: to }).then(({ data, error }) => {
+    supabase.rpc('stock_movement', { p_from: range.from, p_to: range.to }).then(({ data, error }) => {
       if (live) setMoves(error ? null : ((data ?? []) as Move[]));
     });
     return () => {
       live = false;
     };
-  }, [period]);
+  }, [range]);
 
   if (!me || me.role === 'driver') return <Redirect href="/" />;
   const firmName = firms.find((f) => f.id === me.firmId)?.name ?? '';
@@ -244,11 +237,7 @@ export default function InventoryCount() {
         {moves ? (
           <Card style={{ gap: 8 }}>
             <Text style={styles.strong}>📊 Պահեստի շարժ</Text>
-            <Chips
-              options={[{ value: 'week', label: '7 օր' }, { value: 'month', label: 'Այս ամիս' }, { value: 'prev', label: 'Անցյալ ամիս' }]}
-              value={period}
-              onChange={(v) => setPeriod(v as Period)}
-            />
+            <PeriodPicker value={range} onChange={setRange} />
             {!moves.length ? <Text style={styles.muted}>Պահեստը դեռ չի հաշվառվում</Text> : null}
             {moves.map((m) => (
               <View key={m.product_id} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, gap: 2 }}>

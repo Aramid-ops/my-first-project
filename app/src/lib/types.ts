@@ -141,19 +141,10 @@ export interface SavedList {
   items: { productId: string; qty: number }[];
 }
 
-/** Ֆիրմայի աշխատողների խումբ. մեկ աշխատող կարող է լինել մի քանիսում */
-export interface Team {
-  id: string;
-  firmId: string;
-  name: string;
-  memberIds: string[];
-}
-
 /** Գիծ. անուն + օրեր + մշտական վարորդ */
 export interface Line {
   id: string;
   firmId: string;
-  teamId?: string;
   name: string;
   deliveryDays: Weekday[];
   driverId?: string;

@@ -60,10 +60,5 @@ export function firmActions(c: ActionCtx): FirmActions {
     forwardPayment: (paymentId, to) => run(c, supabase.rpc('forward_payment', { p_payment: paymentId, p_to: to })),
     markVerificationPaid: () => run(c, supabase.rpc('mark_verification_paid')),
     finishTextOrder: (id) => run(c, supabase.rpc('finish_text_order', { p_id: id })),
-    toggleTeamMember: (teamId, employeeId) => {
-      const inTeam = c.teams.find((x) => x.id === teamId)?.memberIds.includes(employeeId);
-      const tm = supabase.from('team_members');
-      return run(c, inTeam ? tm.delete().eq('team_id', teamId).eq('employee_id', employeeId) : tm.insert({ team_id: teamId, employee_id: employeeId }));
-    },
   };
 }

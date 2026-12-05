@@ -1,7 +1,7 @@
 // 🔑 «Հրավերի կոդ» — բոլորի համար, վերևի անկյունում։ Կոդով դառնում ես ֆիրմայի աշխատող։
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, Text } from 'react-native';
 
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';

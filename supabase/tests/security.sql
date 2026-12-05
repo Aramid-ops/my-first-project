@@ -1755,5 +1755,54 @@ do $$ begin
 end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- §77. Ուղղում/չեղարկում 48 ժամում, ներքին պատվերի ↺, վերադարձի ետ կանչ, աշխատողի արխիվ, ամսաթվերով ամփոփում
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select add_place_move('30000000-0000-0000-0000-000000000001', 'manual_in', null, 'Թեստ Սոխ 77', 'կգ', 10);
+select id as mv77 from place_moves where name = 'Թեստ Սոխ 77' \gset
+select edit_place_move(:mv77, 12);
+do $$ begin assert (select qty from place_moves where name = 'Թեստ Սոխ 77') = 12, 'ուղղվեց 12'; end $$;
+select undo_place_move(:mv77);
+do $$ begin assert not exists (select 1 from place_moves where name = 'Թեստ Սոխ 77'), 'չեղարկվեց'; end $$;
+select add_place_move('30000000-0000-0000-0000-000000000001', 'waste', null, 'Թեստ Սոխ 77', 'կգ', 1, 'հին');
+reset role;
+update place_moves set created_at = now() - interval '3 days' where name = 'Թեստ Սոխ 77';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  begin perform undo_place_move((select id from place_moves where name = 'Թեստ Սոխ 77')); assert false, '48 ժամից հետո՝ ոչ'; exception when raise_exception then null; end;
+  assert (select count(*) from waste_by_day('30000000-0000-0000-0000-000000000001', current_date - 5, current_date - 2)) = 1, 'թափոն՝ ամսաթվերով';
+  assert (select count(*) from business_overview((select business_id from shops where id = '30000000-0000-0000-0000-000000000001'), current_date + 1, current_date + 2)) = 0, 'ամփոփում՝ ամսաթվերով';
+end $$;
+select place_internal_order('30000000-0000-0000-0000-000000000001', '[{"key":"թեստ կարտոֆիլ","name":"Թեստ Կարտոֆիլ","unit":"կգ","qty":3}]') as io77 \gset
+select issue_internal_order(:'io77');
+select undo_internal_order(:'io77');
+do $$ begin
+  assert (select status from internal_orders where items @> '[{"qty":3}]' order by created_at desc limit 1) = 'sent', '↺ «Տվեցի»';
+  assert not exists (select 1 from place_moves m join internal_orders o on o.id = m.order_id where o.items @> '[{"qty":3}]'), 'շարժերը հետ գնացին';
+end $$;
+select send_return('30000000-0000-0000-0000-000000000001', '[{"name":"Թեստ Վերադարձ 77","unit":"կգ","qty":2}]');
+select undo_place_move((select id from place_moves where name = 'Թեստ Վերադարձ 77' and kind = 'return_out'));
+do $$ begin assert not exists (select 1 from place_moves where name = 'Թեստ Վերադարձ 77'), 'վերադարձը ետ կանչվեց'; end $$;
+select send_return('30000000-0000-0000-0000-000000000001', '[{"name":"Թեստ Վերադարձ 77","unit":"կգ","qty":2}]');
+select accept_return((select id from place_moves where name = 'Թեստ Վերադարձ 77' and kind = 'return_in'));
+do $$ begin
+  begin perform undo_place_move((select id from place_moves where name = 'Թեստ Վերադարձ 77' and kind = 'return_out')); assert false, 'ընդունվածը՝ ոչ'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000030');
+do $$ begin
+  begin perform archive_item('employee', (select id from employees where user_id = '00000000-0000-0000-0000-000000000007' limit 1), (select code from user_codes where user_id = auth.uid())); assert false, 'վարորդը ղեկավարին՝ ոչ'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+select archive_item('employee', (select id from employees where user_id = '00000000-0000-0000-0000-000000000030'), (select code from user_codes where user_id = auth.uid()));
+reset role;
+do $$ begin assert not (select active from employees where user_id = '00000000-0000-0000-0000-000000000030'), 'աշխատողը արխիվում'; end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+select restore_item((select id from archive_items where kind = 'employee' and deleted_at is null order by archived_at desc limit 1));
+reset role;
+do $$ begin assert (select active from employees where user_id = '00000000-0000-0000-0000-000000000030'), 'աշխատողը վերադարձավ'; end $$;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

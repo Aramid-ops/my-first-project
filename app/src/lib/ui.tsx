@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppIcon } from '@/components/app-icon';
+import { AppIcon, splitIcon } from '@/components/app-icon';
 
 import { colors, radius, touch } from './theme';
 import { isValidPhone } from './rules';
@@ -23,10 +23,18 @@ export function Screen({ children, bg }: { children: ReactNode; bg?: string }) {
 }
 
 export function Title({ children, sub }: { children: ReactNode; sub?: string }) {
+  const [ic, text] = typeof children === 'string' ? splitIcon(children) : [null, children];
   return (
     <View style={{ gap: 2, marginBottom: 12, flexShrink: 1 }}>
       {sub ? <Text style={styles.sub}>{sub}</Text> : null}
-      <Text style={styles.title}>{children}</Text>
+      {ic ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <AppIcon emoji={ic} size={26} />
+          <Text style={[styles.title, { flexShrink: 1 }]}>{text}</Text>
+        </View>
+      ) : (
+        <Text style={styles.title}>{children}</Text>
+      )}
     </View>
   );
 }
@@ -68,9 +76,11 @@ export function Button({
 }) {
   const bg = kind === 'primary' ? colors.primary : kind === 'dark' ? colors.dark : colors.card;
   const fg = kind === 'outline' ? colors.text : '#FFFFFF';
+  const [ic, text] = icon ? [icon, label] : splitIcon(label);
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [
@@ -80,9 +90,9 @@ export function Button({
         style,
       ]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        {icon ? <AppIcon emoji={icon} size={19} color={fg} /> : null}
+        {ic ? <AppIcon emoji={ic} size={19} color={kind === 'outline' ? undefined : fg} /> : null}
         <Text numberOfLines={Platform.OS === 'web' ? undefined : 1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3} style={{ color: fg, fontSize: 15, fontWeight: '700', paddingHorizontal: 4, flexShrink: 1 }}>
-          {label}
+          {text}
         </Text>
       </View>
     </Pressable>

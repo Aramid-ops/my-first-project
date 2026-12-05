@@ -2,7 +2,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { PaymentMethod, Perm } from './types';
-import type { Debt, DriverProfile, Employee, EmployeeRole, Firm, Issue, IssueKind, Line, Order, Payment, Product, SavedList, Shop, ShopFirmLink, Team, TextOrder } from './types';
+import type { Debt, DriverProfile, Employee, EmployeeRole, Firm, Issue, IssueKind, Line, Order, Payment, Product, SavedList, Shop, ShopFirmLink, TextOrder } from './types';
 
 export type Session =
   | { kind: 'shop'; shopId: string }
@@ -25,7 +25,6 @@ export interface Data {
   products: Product[];
   orders: Order[];
   textOrders: TextOrder[];
-  teams: Team[];
   lines: Line[];
   issues: Issue[];
   debts: Debt[];
@@ -110,7 +109,6 @@ export interface FirmActions {
   setLineReminder: (lineId: string, minutes: number | null) => Result;
   forwardPayment: (paymentId: string, toEmployeeId: string) => Result;
   markVerificationPaid: () => Result;
-  toggleTeamMember: (teamId: string, employeeId: string) => Result;
   finishTextOrder: (id: string) => Result;
 }
 

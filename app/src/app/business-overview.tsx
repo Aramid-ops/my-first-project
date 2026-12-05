@@ -3,11 +3,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { PeriodPicker, presetRange, type Range } from '@/components/period-picker';
 import { formatAmd } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { shopStatusLabel, type OrderStatus } from '@/lib/types';
-import { Card, Chips, Screen, styles, Title } from '@/lib/ui';
+import { Card, Screen, styles, Title } from '@/lib/ui';
 
 type Row = { order_id: string; created_at: string; place_id: string; place: string; warehouse: boolean; firm: string; who: string | null; status: OrderStatus; amount: number; items: number };
 
@@ -17,7 +18,7 @@ const OPEN: OrderStatus[] = ['sent', 'accepted', 'preparing', 'on_the_way'];
 
 export default function BusinessOverview() {
   const { b } = useLocalSearchParams<{ b: string }>();
-  const [days, setDays] = useState<'7' | '30' | '90'>('30');
+  const [range, setRange] = useState<Range>(presetRange('month'));
   const [place, setPlace] = useState('all');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -25,13 +26,13 @@ export default function BusinessOverview() {
   useEffect(() => {
     if (!b) return;
     let alive = true;
-    supabase.rpc('business_overview', { p_business: b, p_days: Number(days) }).then(({ data, error }) => {
+    supabase.rpc('business_overview', { p_business: b, p_from: range.from, p_to: range.to }).then(({ data, error }) => {
       if (!alive) return;
       setErr(error?.message ?? null);
       setRows(((data ?? []) as Row[]).map((r) => ({ ...r, amount: Number(r.amount) })));
     });
     return () => { alive = false; };
-  }, [b, days]);
+  }, [b, range]);
 
   const places = useMemo(() => {
     const m = new Map<string, { id: string; name: string; warehouse: boolean; count: number; sum: number; open: number }>();
@@ -56,7 +57,7 @@ export default function BusinessOverview() {
         <Title sub="Բոլոր ճյուղերի պատվերները">📊 Ամփոփում</Title>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
-        <Chips options={[{ value: '7', label: '7 օր' }, { value: '30', label: 'Ամիս' }, { value: '90', label: '3 ամիս' }]} value={days} onChange={setDays} />
+        <PeriodPicker value={range} onChange={setRange} />
         {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
         {rows === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
         {rows && !rows.length ? <Text style={styles.muted}>Այս ժամանակահատվածում պատվեր չկա։</Text> : null}

@@ -22,6 +22,7 @@ import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
 import { InviteHint, InviteSend } from '@/components/invite-send';
 import { MergedWork } from '@/components/merged-work';
+import { ArchiveButton } from '@/components/archive-kit';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { RowCard } from '@/components/home-kit';
 import { DHeader, FocusCards, Ring, Tiles, YELLOW } from '@/components/d-home';
@@ -46,7 +47,7 @@ export default function Admin() {
   if (session?.kind !== 'employee') return <Redirect href="/" />;
   const me = employees.find((e) => e.id === session.employeeId)!;
   const firm = firms.find((f) => f.id === me.firmId)!;
-  const staff = employees.filter((e) => e.firmId === me.firmId && e.id !== me.id && !e.pending);
+  const staff = employees.filter((e) => e.firmId === me.firmId && e.id !== me.id && !e.pending && e.active !== false);
   const managers = staff.filter((e) => e.role === 'manager');
   const firmLines = lines.filter((l) => l.firmId === me.firmId);
   const firmLinks = links.filter((l) => l.firmId === me.firmId);
@@ -216,6 +217,11 @@ export default function Admin() {
                   <Text style={styles.muted}>{roleName(e.role, e.department)}</Text>
                 </View>
                 {e.role === 'manager' ? <MergedWork employeeId={e.id} /> : null}
+                {e.id !== me.id && e.role !== 'admin' ? (
+                  <ArchiveButton kind="employee" refId={e.id} title={`🗄 Հեռացնել՝ ${e.name}`}>
+                    <Text style={{ color: colors.warnText }}>🗄 Հեռացնել թիմից</Text>
+                  </ArchiveButton>
+                ) : null}
 
               </View>
             ))}

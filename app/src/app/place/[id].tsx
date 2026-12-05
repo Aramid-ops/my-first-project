@@ -8,6 +8,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppIcon } from '@/components/app-icon';
+import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
 import { PLACE_KEY } from '@/lib/data';
 import { exportCsv } from '@/lib/export';
 import { formatAmd, formatTime } from '@/lib/rules';
@@ -16,9 +17,9 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Screen, styles, Title } from '@/lib/ui';
 
-type Move = { id: number; product_id: string | null; name: string; unit: string | null; qty: number; kind: string; price: number | null; status: string; note: string | null; created_at: string; order_id: string | null };
+type Move = { id: number; product_id: string | null; name: string; unit: string | null; qty: number; kind: string; price: number | null; status: string; note: string | null; created_at: string; order_id: string | null; by_user: string | null };
 type Bal = { key: string; product_id: string | null; name: string; unit: string | null; qty: number; price?: number | null };
-type IO = { id: string; shop_id: string; warehouse_id: string; status: string; items: { key: string; name: string; unit: string; qty: number; issued?: number }[]; created_at: string };
+type IO = { id: string; shop_id: string; warehouse_id: string; status: string; items: { key: string; name: string; unit: string; qty: number; issued?: number }[]; created_at: string; issued_at: string | null };
 type Count = { id: string; status: string; created_at: string; closed_at: string | null; lines: unknown[] };
 
 // գույները՝ թեմայից (կանչվում է էջի ներսում, որ մուգ/բաց թեման կիրառվի, SPEC §48)
@@ -47,7 +48,7 @@ export default function PlacePage() {
   const place = shops.find((s) => s.id === id);
   const wh = !!place?.isWarehouse;
   const [tab, setTab] = useState<'moves' | 'balance' | 'waste' | 'counts'>('moves');
-  const [period, setPeriod] = useState<'7' | '30' | '90'>('30');
+  const [range, setRange] = useState<Range>(presetRange('month'));
   const [moves, setMoves] = useState<Move[]>([]);
   const [bal, setBal] = useState<Bal[]>([]);
   const [ios, setIos] = useState<IO[]>([]);
@@ -57,24 +58,28 @@ export default function PlacePage() {
   const [f, setF] = useState({ name: '', unit: 'հատ', qty: '', price: '', note: '' });
   const [issue, setIssue] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [uid, setUid] = useState<string | null>(null);
+  const [edit, setEdit] = useState<{ id: number; qty: string; note: string } | null>(null);
   const kinds = kindLabel();
 
   const load = useCallback(async () => {
     if (!id) return;
-    const since = new Date(Date.now() - 90 * 86400000).toISOString();
+    const { since, until } = rangeBounds(range);
     const [m, b, io, c, w] = await Promise.all([
-      supabase.from('place_moves').select('*').eq('place_id', id).gte('created_at', since).order('created_at', { ascending: false }).limit(1000),
+      // ընտրած օրերը + չընդունված վերադարձները (ցանկացած օրվա)
+      supabase.from('place_moves').select('*').eq('place_id', id).or(`and(created_at.gte.${since},created_at.lt.${until}),status.eq.pending`).order('created_at', { ascending: false }).limit(2000),
       supabase.rpc('place_balance', { p_place: id }),
       supabase.from('internal_orders').select('*').or(`shop_id.eq.${id},warehouse_id.eq.${id}`).order('created_at', { ascending: false }).limit(30),
       supabase.from('stock_counts').select('id, status, created_at, closed_at, lines').eq('place_id', id).order('created_at', { ascending: false }).limit(30),
-      supabase.rpc('waste_by_day', { p_place: id, p_days: 30 }),
+      supabase.rpc('waste_by_day', { p_place: id, p_from: range.from, p_to: range.to }),
     ]);
+    setUid((await supabase.auth.getSession()).data.session?.user.id ?? null);
     setMoves((m.data ?? []) as Move[]);
     setBal(((b.data ?? []) as Bal[]).filter((x) => Number(x.qty) !== 0));
     setIos((io.data ?? []) as IO[]);
     setCounts((c.data ?? []) as Count[]);
     setWaste(((w.data ?? []) as { day: string; qty: number; amount: number }[]).map((x) => ({ ...x, qty: Number(x.qty), amount: Number(x.amount) })));
-  }, [id]);
+  }, [id, range]);
   useEffect(() => {
     load();
   }, [load]);
@@ -89,14 +94,18 @@ export default function PlacePage() {
   const run = async (p: PromiseLike<{ error: { message: string } | null }>, ok: string) => {
     const { error } = await p;
     setMsg(error ? { ok: false, text: error.message } : { ok: true, text: ok });
-    if (!error) { setForm(null); setF({ name: '', unit: 'հատ', qty: '', price: '', note: '' }); load(); }
+    if (!error) { setForm(null); setEdit(null); setF({ name: '', unit: 'հատ', qty: '', price: '', note: '' }); load(); }
   };
   if (!place) return <Screen><Text style={styles.muted}>Բեռնվում է…</Text></Screen>;
 
-  const shown = moves.filter((m) => Date.now() - new Date(m.created_at).getTime() <= Number(period) * 86400000);
+  const { since, until } = rangeBounds(range);
+  const shown = moves.filter((m) => new Date(m.created_at) >= new Date(since) && new Date(m.created_at) < new Date(until));
   const byDay = shown.reduce<Record<string, Move[]>>((acc, m) => ((acc[day(m.created_at)] ??= []).push(m), acc), {});
   const pendingReturns = moves.filter((m) => m.kind === 'return_in' && m.status === 'pending');
   const sentIO = ios.filter((o) => o.status === 'sent');
+  const fresh = (iso: string | null, h = 48) => !!iso && Date.now() - new Date(iso).getTime() < h * 3600000;
+  const issuedIO = ios.filter((o) => o.status === 'issued' && fresh(o.issued_at));
+  const mine = (m: Move) => ['manual_in', 'waste', 'writeoff'].includes(m.kind) && m.by_user === uid && fresh(m.created_at);
   const maxWaste = Math.max(1, ...waste.map((w) => w.amount || w.qty));
   const known1 = known.find((k) => k.name === f.name);
   const input = { minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text } as const;
@@ -145,6 +154,13 @@ export default function PlacePage() {
                 onPress={() => run(supabase.rpc('issue_internal_order', { p_id: o.id, p_qty: Object.fromEntries(o.items.map((it) => [it.key, n(issue[`${o.id}:${it.key}`] ?? String(it.qty))])) }), 'Տրված է ✓')} />
             </View>
           </Card>
+        ))}
+        {wh && issuedIO.map((o) => (
+          <View key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={[styles.muted, { flex: 1 }]}>✓ Տրված՝ {shops.find((s) => s.id === o.shop_id)?.name} · {formatTime(o.issued_at!)}</Text>
+            <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '600' }}
+              onPress={() => run(supabase.rpc('undo_internal_order', { p_id: o.id }), '↺ «Տվեցի»-ն չեղարկված է. պատվերը նորից սպասում է')}>↺ Չեղարկել</Text>
+          </View>
         ))}
         {wh && pendingReturns.map((m) => (
           <Card key={m.id} style={{ gap: 8, borderColor: colors.blue }}>
@@ -197,10 +213,8 @@ export default function PlacePage() {
               </Card>
             ) : null}
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Chips options={[{ value: '7', label: '7 օր' }, { value: '30', label: 'Ամիս' }, { value: '90', label: '3 ամիս' }]} value={period} onChange={setPeriod} />
-              </View>
+            <PeriodPicker value={range} onChange={setRange} />
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
               <Pressable accessibilityRole="button" accessibilityLabel="Excel" onPress={csv} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><AppIcon emoji="⬇️" size={18} /><Text style={{ color: colors.primaryText, fontWeight: '700' }}>Excel</Text></Pressable>
             </View>
             {!shown.length ? <Text style={styles.muted}>Գրառում չկա։ Մատակարարներից ստացածը այստեղ կհայտնվի ինքնաբերաբար։</Text> : null}
@@ -208,7 +222,8 @@ export default function PlacePage() {
               <View key={d} style={{ gap: 6 }}>
                 <Text style={[styles.strong, { color: colors.textMuted, fontSize: 14 }]}>{d.split('-').reverse().join('.')}</Text>
                 {ms.map((m) => (
-                  <View key={m.id} style={[styles.card, { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 10, borderLeftWidth: 4, borderLeftColor: kinds[m.kind]?.c ?? colors.border }]}>
+                  <View key={m.id} style={{ gap: 6 }}>
+                  <View style={[styles.card, { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 10, borderLeftWidth: 4, borderLeftColor: kinds[m.kind]?.c ?? colors.border }]}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.body}>{m.name}</Text>
                       <Text style={styles.muted}>{kinds[m.kind]?.t ?? m.kind}{m.status === 'pending' ? ' · ⏳ չի ընդունվել' : ''}{m.note ? ` · ${m.note}` : ''}</Text>
@@ -216,7 +231,24 @@ export default function PlacePage() {
                     <View style={{ alignItems: 'flex-end' }}>
                       <Text style={[styles.strong, { color: m.qty > 0 ? colors.primaryText : colors.text }]}>{m.qty > 0 ? '+' : ''}{Number(m.qty)} {m.unit ?? ''}</Text>
                       {m.price != null ? <Text style={styles.muted}>{formatAmd(Math.abs(m.qty * m.price))}</Text> : null}
+                      {mine(m) ? (
+                        <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
+                          <Text accessibilityRole="button" style={{ color: colors.primaryText, fontWeight: '600' }} onPress={() => setEdit({ id: m.id, qty: String(Math.abs(m.qty)), note: m.note ?? '' })}>✎ Ուղղել</Text>
+                          <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '600' }} onPress={() => run(supabase.rpc('undo_place_move', { p_id: m.id }), '↺ Չեղարկված է')}>↺</Text>
+                        </View>
+                      ) : null}
+                      {m.kind === 'return_out' && fresh(m.created_at, 24 * 7) ? (
+                        <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '600', marginTop: 4 }} onPress={() => run(supabase.rpc('undo_place_move', { p_id: m.id }), '↺ Վերադարձը ետ կանչված է')}>↺ Ետ կանչել</Text>
+                      ) : null}
                     </View>
+                  </View>
+                  {edit?.id === m.id ? (
+                    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                      <TextInput accessibilityLabel="Քանակ" keyboardType="decimal-pad" value={edit.qty} onChangeText={(v) => setEdit({ ...edit, qty: v })} style={[input, { width: 80 }]} />
+                      <TextInput accessibilityLabel="Նշում" placeholder="Պատճառ / նշում" placeholderTextColor={colors.textMuted} value={edit.note} onChangeText={(v) => setEdit({ ...edit, note: v })} style={[input, { flex: 1 }]} />
+                      <Button label="✓" onPress={() => run(supabase.rpc('edit_place_move', { p_id: m.id, p_qty: n(edit.qty), p_note: edit.note }), '✓ Ուղղված է')} />
+                    </View>
+                  ) : null}
                   </View>
                 ))}
               </View>
@@ -239,7 +271,8 @@ export default function PlacePage() {
 
         {tab === 'waste' ? (
           <Card style={{ gap: 8 }}>
-            <Text style={styles.strong}>📊 Թափոն՝ վերջին 30 օր{waste.length ? ` · ${formatAmd(waste.reduce((s, w) => s + w.amount, 0))}` : ''}</Text>
+            <PeriodPicker value={range} onChange={setRange} />
+            <Text style={styles.strong}>📊 Թափոն{waste.length ? ` · ${formatAmd(waste.reduce((s, w) => s + w.amount, 0))}` : ''}</Text>
             {!waste.length ? <Text style={styles.muted}>Թափոն չկա 👍</Text> : null}
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 120 }}>
               {waste.map((w) => (

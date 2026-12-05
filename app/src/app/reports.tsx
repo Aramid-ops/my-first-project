@@ -5,7 +5,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 
-import { formatAmd, toISODate } from '@/lib/rules';
+import { PeriodPicker, presetRange, type Range } from '@/components/period-picker';
+import { formatAmd } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -22,17 +23,8 @@ type Report = {
   can_plan?: boolean;
   employee_id?: string;
 };
-type Period = 'today' | 'week' | 'month' | 'prev';
 type Freq = 'day' | 'week' | 'month' | 'off';
 
-const iso = (d: Date) => toISODate(d);
-function range(p: Period): [string, string] {
-  const t = new Date();
-  if (p === 'today') return [iso(t), iso(t)];
-  if (p === 'week') return [iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 6)), iso(t)];
-  if (p === 'month') return [iso(new Date(t.getFullYear(), t.getMonth(), 1)), iso(t)];
-  return [iso(new Date(t.getFullYear(), t.getMonth() - 1, 1)), iso(new Date(t.getFullYear(), t.getMonth(), 0))];
-}
 const n = (v: unknown) => Number(v ?? 0);
 const WD = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 
@@ -53,8 +45,8 @@ function toCsv(r: Report, from: string, to: string): string {
 export default function Reports() {
   const s = useStore();
   const params = useLocalSearchParams<{ from?: string; to?: string }>();
-  const [period, setPeriod] = useState<Period | null>(params.from ? null : 'month');
-  const [[from, to], setRange] = useState<[string, string]>(params.from && params.to ? [params.from, params.to] : range('month'));
+  const [range, setRange] = useState<Range>(params.from && params.to ? { from: params.from, to: params.to } : presetRange('month'));
+  const { from, to } = range;
   const [rep, setRep] = useState<Report | null | undefined>(undefined);
   const [planInput, setPlanInput] = useState('');
   const [plans, setPlans] = useState<Record<string, string>>({});
@@ -100,10 +92,6 @@ export default function Reports() {
     };
   }, [isAdmin, month]);
 
-  const pick = (p: Period) => {
-    setPeriod(p);
-    setRange(range(p));
-  };
   const savePlan = async (employeeId: string, value: string) => {
     const { error } = await supabase.rpc('set_plan', { p_employee: employeeId, p_month: month, p_amount: Number(value.replace(/\D/g, '')) || 0 });
     setMsg(error ? error.message : '✓ Պլանը պահպանված է');
@@ -138,12 +126,7 @@ export default function Reports() {
         <Title sub={rep?.title}>📊 Հաշվետվություն</Title>
       </View>
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
-        <Chips
-          options={[{ value: 'today', label: 'Այսօր' }, { value: 'week', label: '7 օր' }, { value: 'month', label: 'Այս ամիս' }, { value: 'prev', label: 'Նախորդ ամիս' }]}
-          value={period}
-          onChange={(v) => pick(v as Period)}
-        />
-        <Text style={styles.muted}>{from} — {to}</Text>
+        <PeriodPicker value={range} onChange={setRange} />
         {rep === undefined ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
         {rep === null ? <Text style={styles.muted}>Հաշվետվություն չկա</Text> : null}
 
