@@ -794,7 +794,8 @@ do $$ begin
   begin perform add_place_move((select id from shops where name = 'Թեստ պահեստ'), 'writeoff', null, 'Թեստ Կարտոֆիլ', 'կգ', 1, ''); raise exception 'պետք է մերժվեր';
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- դուրս գրում՝ առանց պատճառի
 end $$;
-select place_internal_order('30000000-0000-0000-0000-000000000001', '[{"key":"թեստ կարտոֆիլ","name":"Թեստ Կարտոֆիլ","unit":"կգ","qty":30}]') as io \gset
+select place_internal_order('30000000-0000-0000-0000-000000000001', '[{"key":"թեստ կարտոֆիլ","name":"Թեստ Կարտոֆիլ","unit":"կգ","qty":30}]');
+select id as io from internal_orders order by created_at desc limit 1 \gset
 select issue_internal_order(:'io', '{"թեստ կարտոֆիլ": 25}');
 do $$ begin
   assert (select qty from place_balance((select id from shops where name = 'Թեստ պահեստ'))) = 75, 'պահեստ՝ 100 − 25';
@@ -1697,6 +1698,260 @@ select set_config('app.partnership', 'on', false);
 update shop_firm_links set status = 'active' where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
 select set_config('app.partnership', 'off', false);
 delete from supply_requests where text = 'Թեստ թաքնված ձու';
+
+-- §76. Ճյուղի աշխատող, խանութի արխիվ, տնօրենի ամփոփում
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000076', 't-work76@demo.matakarar.com', '{"kind":"accountant","name":"Թեստ Աշխատող"}');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select business_id as b76 from shops where id = '30000000-0000-0000-0000-000000000001' \gset
+select business_add_place(:'b76', 'Թեստ Ճյուղ 2', 'Հասցե', false) as br76 \gset
+do $$ begin
+  begin perform business_invite((select business_id from shops where id = '30000000-0000-0000-0000-000000000001'), 'worker'); assert false, 'ճյուղը պարտադիր'; exception when raise_exception then null; end;
+  assert (select count(*) from business_overview((select business_id from shops where id = '30000000-0000-0000-0000-000000000001'))) > 0, 'տնօրենը տեսնում է պատվերները';
+  assert not exists (select 1 from business_overview((select business_id from shops where id = '30000000-0000-0000-0000-000000000001')) where place is null or firm is null), 'ճյուղ և մատակարար';
+end $$;
+select business_invite(:'b76', 'worker', :'br76') as winv \gset
+select pg_temp.as_user('00000000-0000-0000-0000-000000000076');
+select accept_invite(:'winv');
+do $$ declare b jsonb := my_businesses(); begin
+  assert can_use_place((select id from shops where name = 'Թեստ Ճյուղ 2')), 'աշխատողը՝ իր ճյուղում';
+  assert not can_use_place('30000000-0000-0000-0000-000000000001'), 'այլ ճյուղը չի տեսնում';
+  assert jsonb_array_length(b -> 0 -> 'places') = 1 and jsonb_array_length(b -> 0 -> 'staff') = 0, 'միայն իր ճյուղը, անձնակազմ՝ ոչ';
+  assert (select count(*) from business_overview((b -> 0 ->> 'id')::uuid)) = 0, 'ամփոփումը՝ միայն տնօրենին';
+  begin perform archive_item('shop', '30000000-0000-0000-0000-000000000001', (select code from user_codes where user_id = auth.uid())); assert false, 'աշխատողը չի արխիվացնում'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select archive_item('shop', :'br76', (select code from user_codes where user_id = auth.uid()));
+do $$ begin
+  assert (select archived_at is not null and not listed from shops where name = 'Թեստ Ճյուղ 2'), 'ճյուղը արխիվում';
+  begin perform archive_item('shop', '30000000-0000-0000-0000-000000000001', (select code from user_codes where user_id = auth.uid())); assert false, 'միակ խանութը'; exception when raise_exception then null; end;
+end $$;
+select restore_item((select id from archive_items where kind = 'shop' and ref_id = :'br76'));
+select archive_item('staff', (select id from business_staff where role = 'worker' and place_id = :'br76'), (select code from user_codes where user_id = auth.uid()));
+reset role;
+do $$ begin
+  assert (select listed and archived_at is null from shops where name = 'Թեստ Ճյուղ 2'), 'ճյուղը վերականգնվեց';
+  assert not exists (select 1 from shop_members where user_id = '00000000-0000-0000-0000-000000000076'), 'հեռացված աշխատողը՝ ճյուղից դուրս';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select restore_item((select id from archive_items where kind = 'staff' and business_id = :'b76' and deleted_at is null order by archived_at desc limit 1));
+reset role;
+do $$ begin assert exists (select 1 from shop_members where user_id = '00000000-0000-0000-0000-000000000076'), 'աշխատողը վերադարձավ ճյուղ'; end $$;
+-- 0089. թաքցված խանութը վերականգնելիս մնում է թաքցված; հրավերից առաջ անդամը չի հեռացվում
+update shops set listed = false where id = :'br76';
+update business_staff set added_member = false where role = 'worker' and place_id = :'br76';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select archive_item('shop', :'br76', (select code from user_codes where user_id = auth.uid()));
+select restore_item((select id from archive_items where kind = 'shop' and ref_id = :'br76'));
+select archive_item('staff', (select id from business_staff where role = 'worker' and place_id = :'br76'), (select code from user_codes where user_id = auth.uid()));
+reset role;
+do $$ begin
+  assert (select not listed and archived_at is null from shops where name = 'Թեստ Ճյուղ 2'), 'թաքցվածը մնաց թաքցված';
+  assert exists (select 1 from shop_members where user_id = '00000000-0000-0000-0000-000000000076'), 'նախկին անդամը չհեռացվեց';
+end $$;
+select set_config('request.jwt.claim.sub', '', false);
+
+-- §77. Ուղղում/չեղարկում 48 ժամում, ներքին պատվերի ↺, վերադարձի ետ կանչ, աշխատողի արխիվ, ամսաթվերով ամփոփում
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select add_place_move('30000000-0000-0000-0000-000000000001', 'manual_in', null, 'Թեստ Սոխ 77', 'կգ', 10);
+select id as mv77 from place_moves where name = 'Թեստ Սոխ 77' \gset
+select edit_place_move(:mv77, 12);
+do $$ begin assert (select qty from place_moves where name = 'Թեստ Սոխ 77') = 12, 'ուղղվեց 12'; end $$;
+select undo_place_move(:mv77);
+do $$ begin assert not exists (select 1 from place_moves where name = 'Թեստ Սոխ 77'), 'չեղարկվեց'; end $$;
+select add_place_move('30000000-0000-0000-0000-000000000001', 'waste', null, 'Թեստ Սոխ 77', 'կգ', 1, 'հին');
+reset role;
+update place_moves set created_at = now() - interval '3 days' where name = 'Թեստ Սոխ 77';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  begin perform undo_place_move((select id from place_moves where name = 'Թեստ Սոխ 77')); assert false, '48 ժամից հետո՝ ոչ'; exception when raise_exception then null; end;
+  assert (select count(*) from waste_by_day('30000000-0000-0000-0000-000000000001', current_date - 5, current_date - 2)) = 1, 'թափոն՝ ամսաթվերով';
+  assert (select count(*) from business_overview((select business_id from shops where id = '30000000-0000-0000-0000-000000000001'), current_date + 1, current_date + 2)) = 0, 'ամփոփում՝ ամսաթվերով';
+end $$;
+select place_internal_order('30000000-0000-0000-0000-000000000001', '[{"key":"թեստ կարտոֆիլ","name":"Թեստ Կարտոֆիլ","unit":"կգ","qty":3}]');
+select id as io77 from internal_orders order by created_at desc limit 1 \gset
+select issue_internal_order(:'io77');
+select undo_internal_order(:'io77');
+do $$ begin
+  assert (select status from internal_orders where items @> '[{"qty":3}]' order by created_at desc limit 1) = 'sent', '↺ «Տվեցի»';
+  assert not exists (select 1 from place_moves m join internal_orders o on o.id = m.order_id where o.items @> '[{"qty":3}]'), 'շարժերը հետ գնացին';
+end $$;
+select send_return('30000000-0000-0000-0000-000000000001', '[{"name":"Թեստ Վերադարձ 77","unit":"կգ","qty":2}]');
+select undo_place_move((select id from place_moves where name = 'Թեստ Վերադարձ 77' and kind = 'return_out'));
+do $$ begin assert not exists (select 1 from place_moves where name = 'Թեստ Վերադարձ 77'), 'վերադարձը ետ կանչվեց'; end $$;
+select send_return('30000000-0000-0000-0000-000000000001', '[{"name":"Թեստ Վերադարձ 77","unit":"կգ","qty":2}]');
+select accept_return((select id from place_moves where name = 'Թեստ Վերադարձ 77' and kind = 'return_in'));
+do $$ begin
+  begin perform undo_place_move((select id from place_moves where name = 'Թեստ Վերադարձ 77' and kind = 'return_out')); assert false, 'ընդունվածը՝ ոչ'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000030');
+do $$ begin
+  begin perform archive_item('employee', (select id from employees where user_id = '00000000-0000-0000-0000-000000000007' limit 1), (select code from user_codes where user_id = auth.uid())); assert false, 'վարորդը ղեկավարին՝ ոչ'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+select archive_item('employee', (select id from employees where user_id = '00000000-0000-0000-0000-000000000030'), (select code from user_codes where user_id = auth.uid()));
+reset role;
+do $$ begin assert not (select active from employees where user_id = '00000000-0000-0000-0000-000000000030'), 'աշխատողը արխիվում'; end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+select restore_item((select id from archive_items where kind = 'employee' and deleted_at is null order by archived_at desc limit 1));
+reset role;
+do $$ begin assert (select active from employees where user_id = '00000000-0000-0000-0000-000000000030'), 'աշխատողը վերադարձավ'; end $$;
+select set_config('request.jwt.claim.sub', '', false);
+
+-- §79. Առաջարկներ՝ օրական առավելագույնը 8
+reset role;
+insert into shops (id, name, tax_id, city, listed) select ('79000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, 'Թեստ Խանութ 79-' || g, '79' || lpad(g::text, 6, '0'), 'Երևան', true from generate_series(1, 9) g;
+insert into shop_firm_links (shop_id, firm_id, status, initiated_by)
+  select ('79000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000020'), 'pending', 'firm'
+  from generate_series(1, 8) g;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000020');
+do $$ begin
+  begin perform offer_partnership('79000000-0000-0000-0000-000000000009'); assert false, '9-րդը՝ ոչ'; exception when raise_exception then null; end;
+end $$;
+select set_config('request.jwt.claim.sub', '', false);
+
+-- §81. Մի քանի պահեստ. պատվերը՝ ըստ պահեստի, վերադարձը՝ որտեղից եկել է, աշխատողը՝ միայն իրենը
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000081', 't-wh81@demo.matakarar.com', '{"kind":"accountant","name":"Թեստ Պահեստի Աշխատող"}'),
+  ('00000000-0000-0000-0000-000000000082', 't-chief82@demo.matakarar.com', '{"kind":"accountant","name":"Թեստ Պահեստապետ"}');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select business_id as b81 from shops where id = '30000000-0000-0000-0000-000000000001' \gset
+do $$ begin
+  begin perform business_add_place((select business_id from shops where id = '30000000-0000-0000-0000-000000000001'), 'Թեստ X', '', true, '{Կոշիկ}'); assert false, 'սխալ կատեգորիա'; exception when raise_exception then null; end;
+end $$;
+-- առանց կատեգորիայի պահեստը համարվում է ընդհանուր. տալիս ենք կատեգորիա, որ ստուգենք «Ընդհանուր»-ը
+select set_warehouse_categories((select id from shops where name = 'Թեստ պահեստ'), '{Չոր ապրանք}');
+select business_add_place(:'b81', 'Թեստ Պահեստ Միս', '', true, '{Մսամթերք}') as wm \gset
+select business_add_place(:'b81', 'Թեստ Պահեստ Ընդհանուր', '', true, '{Ընդհանուր}') as wg \gset
+select place_internal_order('30000000-0000-0000-0000-000000000001',
+  jsonb_build_array(jsonb_build_object('warehouse_id', :'wm', 'key', 'թեստ տավար', 'name', 'Թեստ Տավար', 'unit', 'կգ', 'qty', 2),
+                    jsonb_build_object('key', 'թեստ աղ', 'name', 'Թեստ Աղ', 'unit', 'կգ', 'qty', 1)));
+do $$ begin
+  assert (select count(*) from internal_orders where items @> '[{"name":"Թեստ Տավար"}]' and warehouse_id = (select id from shops where name = 'Թեստ Պահեստ Միս')) = 1, 'միսը՝ մսի պահեստ';
+  assert (select count(*) from internal_orders where items @> '[{"name":"Թեստ Աղ"}]' and warehouse_id = (select id from shops where name = 'Թեստ Պահեստ Ընդհանուր')) = 1, 'առանց պահեստի՝ ընդհանուր';
+end $$;
+select issue_internal_order((select id from internal_orders where items @> '[{"name":"Թեստ Տավար"}]'));
+select send_return('30000000-0000-0000-0000-000000000001', '[{"name":"Թեստ Տավար","unit":"կգ","qty":1}]');
+select send_return('30000000-0000-0000-0000-000000000001', '[{"name":"Թեստ Տավար","unit":"կգ","qty":1}]', null, :'wg');
+do $$ begin
+  assert (select count(*) from place_moves where name = 'Թեստ Տավար' and kind = 'return_in' and place_id = (select id from shops where name = 'Թեստ Պահեստ Միս')) = 1, 'վերադարձը՝ որտեղից եկել է';
+  assert (select count(*) from place_moves where name = 'Թեստ Տավար' and kind = 'return_in' and place_id = (select id from shops where name = 'Թեստ Պահեստ Ընդհանուր')) = 1, 'ընտրած պահեստ';
+end $$;
+select business_invite(:'b81', 'worker', :'wm') as inv81 \gset
+select business_invite(:'b81', 'storekeeper') as inv82 \gset
+select pg_temp.as_user('00000000-0000-0000-0000-000000000081');
+select accept_invite(:'inv81');
+do $$ declare b jsonb := my_businesses(); begin
+  assert can_use_place((select id from shops where name = 'Թեստ Պահեստ Միս')), 'աշխատողը՝ իր պահեստում';
+  assert not can_use_place((select id from shops where name = 'Թեստ Պահեստ Ընդհանուր')), 'այլ պահեստը՝ ոչ';
+  assert jsonb_array_length(b->0->'places') = 1, 'տեսնում է միայն իր պահեստը';
+  assert (select count(*) from internal_orders) = 1, 'միայն իր պատվերը';
+  assert not exists (select 1 from business_warehouses('30000000-0000-0000-0000-000000000001')), 'այլ խանութի պահեստները՝ ոչ';
+  begin perform set_warehouse_categories((select id from shops where name = 'Թեստ Պահեստ Միս'), '{Ըմպելիք}'); assert false, 'միայն տնօրենը'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000082');
+select accept_invite(:'inv82');
+do $$ declare b jsonb := my_businesses(); begin
+  assert can_use_place((select id from shops where name = 'Թեստ Պահեստ Միս')) and can_use_place((select id from shops where name = 'Թեստ Պահեստ Ընդհանուր')), 'պահեստապետը՝ բոլորը';
+  assert not exists (select 1 from jsonb_array_elements(b->0->'places') p where not (p->>'warehouse')::boolean), 'խանութները՝ ոչ';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select set_warehouse_categories(:'wm', '{Մսամթերք,Սառեցված}');
+select set_config('request.jwt.claim.sub', '', false);
+
+-- §82. Գլխավոր պահեստապետ. փակ/բաց պահեստ, տեղափոխում, պատվերի փոխանցում, մնացորդ, հրավեր
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000081');
+do $$ begin
+  begin perform add_place_move((select id from shops where name = 'Թեստ Պահեստ Միս'), 'manual_in', null, 'Թեստ Գառ', 'կգ', 1); assert false, 'փակ պահեստ՝ աշխատողը չի կարող'; exception when raise_exception then null; end;
+  begin perform set_warehouse_open((select id from shops where name = 'Թեստ Պահեստ Միս'), true); assert false, 'աշխատողը չի բացում'; exception when raise_exception then null; end;
+  assert not exists (select 1 from warehouses_stock((select business_id from shops where name = 'Թեստ Պահեստ Միս'))), 'աշխատողը ընդհանուր մնացորդ չի տեսնում';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000082');
+do $$ begin
+  assert exists (select 1 from shop_members m join shops s on s.id = m.shop_id where s.name = 'Թեստ Պահեստ Ընդհանուր' and m.user_id = auth.uid()), 'պահեստապետը՝ պահեստների անդամ';
+  assert not exists (select 1 from shop_members where shop_id = '30000000-0000-0000-0000-000000000001' and user_id = auth.uid()), 'խանութի անդամ՝ ոչ';
+  begin perform business_invite((select business_id from shops where name = 'Թեստ Պահեստ Միս'), 'worker', '30000000-0000-0000-0000-000000000001'); assert false, 'խանութի աշխատող՝ ոչ'; exception when raise_exception then null; end;
+end $$;
+select add_place_move(:'wm', 'manual_in', null, 'Թեստ Գառ', 'կգ', 10);
+select transfer_stock(:'wm', :'wg', '[{"key":"թեստ գառ","name":"Թեստ Գառ","unit":"կգ","qty":4}]');
+do $$ begin
+  assert (select qty from place_balance((select id from shops where name = 'Թեստ Պահեստ Ընդհանուր')) where name = 'Թեստ Գառ') = 4, 'տեղափոխվեց';
+  assert (select qty from place_balance((select id from shops where name = 'Թեստ Պահեստ Միս')) where name = 'Թեստ Գառ') = 6, 'պակասեց';
+  begin perform transfer_stock((select id from shops where name = 'Թեստ Պահեստ Միս'), (select id from shops where name = 'Թեստ Պահեստ Ընդհանուր'), '[{"key":"թեստ գառ","name":"Թեստ Գառ","qty":100}]'); assert false, 'այդքան չկա'; exception when raise_exception then null; end;
+  assert (select count(*) from warehouses_stock((select business_id from shops where name = 'Թեստ Պահեստ Միս')) where name = 'Թեստ Գառ') = 2, 'մնացորդ՝ բոլոր պահեստներում';
+end $$;
+do $$ begin
+  begin perform edit_place_move((select id from place_moves where name = 'Թեստ Գառ' and kind = 'transfer_out'), 50); assert false, 'տեղափոխումը չի ուղղվում'; exception when raise_exception then null; end;
+end $$;
+select undo_place_move((select id from place_moves where name = 'Թեստ Գառ' and kind = 'transfer_out'));
+do $$ begin assert not exists (select 1 from place_moves where name = 'Թեստ Գառ' and kind like 'transfer%'), 'տեղափոխումը ետ կանչվեց'; end $$;
+do $$ begin
+  begin perform move_internal_order((select id from internal_orders where items @> '[{"name":"Թեստ Աղ"}]'), (select warehouse_id from internal_orders where items @> '[{"name":"Թեստ Աղ"}]')); assert false, 'նույն պահեստ՝ ոչ'; exception when raise_exception then null; end;
+end $$;
+select move_internal_order((select id from internal_orders where items @> '[{"name":"Թեստ Աղ"}]'), :'wm');
+select set_warehouse_open(:'wm', true);
+select business_invite(:'b81', 'worker', :'wg');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000081');
+select add_place_move(:'wm', 'waste', null, 'Թեստ Գառ', 'կգ', 1, 'փչացել');
+do $$ begin
+  assert exists (select 1 from internal_orders where items @> '[{"name":"Թեստ Աղ"}]'), 'փոխանցված պատվերը՝ այս պահեստում';
+  begin perform transfer_stock((select id from shops where name = 'Թեստ Պահեստ Միս'), (select id from shops where name = 'Թեստ Պահեստ Ընդհանուր'), '[{"key":"թեստ գառ","name":"Թեստ Գառ","qty":1}]'); assert false, 'աշխատողը չի տեղափոխում'; exception when raise_exception then null; end;
+end $$;
+-- պահեստապետին հեռացնելիս՝ ջնջվում է միայն ավտոմատ անդամությունը
+reset role;
+update business_staff set archived_at = now() where user_id = '00000000-0000-0000-0000-000000000082' and role = 'storekeeper';
+do $$ begin assert not exists (select 1 from shop_members where user_id = '00000000-0000-0000-0000-000000000082'), 'անդամությունը հանվեց'; end $$;
+select set_config('request.jwt.claim.sub', '', false);
+
+-- §83. Սահմանաչափ՝ արգելում է միայն մատակարարի ընտրությամբ. պահեստի գումարներ և անուն
+reset role;
+update shop_firm_links set credit_limit = 1, block_over_limit = false
+  where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = (select firm_id from orders where id = (select o.id from orders o where o.shop_id = '30000000-0000-0000-0000-000000000001' and exists (select 1 from order_items i where i.order_id = o.id and i.qty * i.price > 0) order by o.created_at limit 1));
+select (select o.id from orders o where o.shop_id = '30000000-0000-0000-0000-000000000001' and exists (select 1 from order_items i where i.order_id = o.id and i.qty * i.price > 0) order by o.created_at limit 1) as o83 \gset
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select check_order_limits(:'o83');
+do $$ begin
+  assert exists (select 1 from credit_status() where shop_id = '30000000-0000-0000-0000-000000000001'), 'խանութը տեսնում է սահմանաչափը';
+  assert wh_money_ok((select id from shops where name = 'Թեստ Պահեստ Միս')), 'տնօրենը՝ պահեստի գումարները';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update shop_firm_links set block_over_limit = true where shop_id = '30000000-0000-0000-0000-000000000001' and credit_limit = 1;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  begin perform check_order_limits((select o.id from orders o where o.shop_id = '30000000-0000-0000-0000-000000000001' and exists (select 1 from order_items i where i.order_id = o.id and i.qty * i.price > 0) order by o.created_at limit 1)); assert false, 'արգելված է'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000081');
+do $$ begin
+  begin update shops set name = 'Թեստ Փոխված' where id = (select id from shops where name = 'Թեստ Պահեստ Միս'); assert false, 'անունը՝ միայն տնօրենը'; exception when raise_exception then null; end;
+  update shops set phone = '+37400000081' where id = (select id from shops where name = 'Թեստ Պահեստ Միս');
+  assert not exists (select 1 from debts() where shop_id = (select id from shops where name = 'Թեստ Պահեստ Միս')), 'աշխատողը պարտքերը չի տեսնում';
+end $$;
+do $$ begin
+  assert not wh_money_ok((select id from shops where name = 'Թեստ Պահեստ Միս')), 'աշխատողը գումարները չի տեսնում';
+  assert not exists (select 1 from warehouses_debts((select business_id from shops where name = 'Թեստ Պահեստ Միս'))), 'աշխատողը՝ ոչ';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin assert exists (select 1 from shops where name = 'Թեստ Պահեստ Միս'), 'անունը փոխում է միայն տնօրենը'; end $$;
+update shop_firm_links set credit_limit = null, block_over_limit = false where shop_id = '30000000-0000-0000-0000-000000000001' and credit_limit = 1;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '', false);
 
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

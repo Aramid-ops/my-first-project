@@ -1,9 +1,11 @@
 // 💼 Աշխատանք — որոնում խանութի/ֆիրմայի անունով կամ կոդով, մարդ՝ միայն ճշգրիտ P- կոդով → չաթ (SPEC §39)
+// + 🔑 Հրավերի կոդ և «Իմ կոդերը»՝ բացատրությամբ (SPEC §80)
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { MyCodeCard, useMyCode } from '@/components/my-code';
+import { InviteCodeCard } from '@/components/invite-button';
+import { MyCodes } from '@/components/my-code';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Card, Field, Screen, styles, Title } from '@/lib/ui';
@@ -12,7 +14,6 @@ type Row = { kind: 'shop' | 'firm' | 'person'; id: string; name: string; subtitl
 const icon = { shop: '🏪', firm: '🏭', person: '👤' };
 
 export default function Work() {
-  const myCode = useMyCode();
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
@@ -46,10 +47,11 @@ export default function Work() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Որոնեք խանութի/ֆիրմայի անունով կամ կոդով">💼 Աշխատանք</Title>
+        <Title sub="Գտնել խանութ, ֆիրմա կամ մարդ">💼 Աշխատանք</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         <Field label="Անուն կամ կոդ" value={q} onChangeText={setQ} placeholder="օր.՝ Կետ, F-30566, P-48213" />
+        <Text style={[styles.muted, { fontSize: 13 }]}>Կոդերը՝ <Text style={styles.strong}>S-</Text> խանութ · <Text style={styles.strong}>F-</Text> ֆիրմա · <Text style={styles.strong}>W-</Text> պահեստ · <Text style={styles.strong}>P-</Text> մարդ</Text>
         {error ? <Text style={{ color: colors.warnText }}>{error}</Text> : null}
         {q.trim().length >= 2 && rows.length ? (
           <Card style={{ padding: 0 }}>
@@ -70,10 +72,8 @@ export default function Work() {
             {q.trim().length >= 2 ? 'Ոչինչ չգտնվեց։ ' : ''}Մարդուն կարելի է գտնել միայն իր ճշգրիտ կոդով (P-…), որ անձնական տվյալները պաշտպանված լինեն։
           </Text>
         )}
-        <Card>
-          <MyCodeCard code={myCode} label="Ձեր կոդը (տվեք նրան, ով ուզում է ձեզ գտնել)" />
-          <Text style={[styles.muted, { marginTop: 8 }]}>💡 Ուզում եք աշխատել ֆիրմայում։ Տվեք ձեր կոդը ղեկավարին կամ մենեջերին, կամ գրեք նրա տված 6-նիշ կոդը՝ «🔑 Հրավերի կոդ»։</Text>
-        </Card>
+        <InviteCodeCard />
+        <MyCodes />
       </ScrollView>
     </Screen>
   );

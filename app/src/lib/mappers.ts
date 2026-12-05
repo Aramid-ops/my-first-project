@@ -1,6 +1,6 @@
 // Բազայի տողերից → հավելվածի տիպեր (snake_case → camelCase)։
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { Debt, DriverProfile, Employee, Firm, Issue, Line, Order, OrderStatus, Payment, Product, SavedList, Shop, ShopFirmLink, Team, TextOrder, Unit, Weekday } from './types';
+import type { Debt, DriverProfile, Employee, Firm, Issue, Line, Order, OrderStatus, Payment, Product, SavedList, Shop, ShopFirmLink, TextOrder, Unit, Weekday } from './types';
 
 const palette = [
   { bg: '#E2E8F4', fg: '#2C4A8A' },
@@ -92,6 +92,7 @@ export const mapLink = (r: any): ShopFirmLink => ({
   lineId: r.line_id ?? undefined,
   discountPct: Number(r.discount_pct ?? 0),
   creditLimit: num(r.credit_limit),
+  blockOverLimit: !!r.block_over_limit,
   paymentDays: num(r.payment_days),
   returnDays: num(r.return_days),
   blocked: !!r.blocked,
@@ -101,7 +102,6 @@ export const mapLink = (r: any): ShopFirmLink => ({
 export const mapLine = (r: any): Line => ({
   id: r.id,
   firmId: r.firm_id,
-  teamId: r.team_id ?? undefined,
   name: r.name,
   deliveryDays: (r.delivery_days ?? []) as Weekday[],
   driverId: r.driver_id ?? undefined,
@@ -109,14 +109,6 @@ export const mapLine = (r: any): Line => ({
   reminderMinutes: r.reminder_minutes ?? undefined,
   crew: (r.line_crew ?? []).map((x: { employee_id: string }) => x.employee_id),
 });
-
-export const mapTeams = (teams: any[], members: any[]): Team[] =>
-  teams.map((t) => ({
-    id: t.id,
-    firmId: t.firm_id,
-    name: t.name,
-    memberIds: members.filter((m) => m.team_id === t.id).map((m) => m.employee_id),
-  }));
 
 export const mapProduct = (r: any): Product => ({
   archived: !!(r.archived_at || r.deleted_at),

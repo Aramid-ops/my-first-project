@@ -29,13 +29,19 @@ type Filter = 'all' | 'near' | 'many' | 'pricier' | 'cheaper' | 'none';
 const bands = ['մինչև 10', '10–50', '50–100', '100–300', '300–500', '500–1000', '1000+'];
 const bandRank = (b: string | null | undefined) => (b ? bands.indexOf(b) : -1);
 
+/** մեկ անգամում՝ առավելագույնը (որ սպամ չլինի) */
+const MAX_OFFER = 8;
+
 export default function AllShops() {
-  const { session, perms, offerPartnership, links, categories, shops, employees } = useStore();
+  const { session, perms, offerPartnership, links, categories, shops, employees, reload } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
   // մենեջերը սկզբից տեսնում է իր թաղամասերը (SPEC §54), «Բոլորը»՝ ամբողջ քաղաքը; ղեկավարը՝ բոլորին
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const myDistricts = me?.role === 'manager' ? (me.districts ?? []) : [];
   const [sent, setSent] = useState<Record<string, string>>({});
+  // «Առաջարկել ընտրվածներին» (SPEC §79)
+  const [pick, setPick] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [district, setDistrict] = useState(myDistricts.length ? 'mine' : 'all');
   // մեկ ֆիլտր (SPEC §61). մոտիկից/շատ է գնում՝ դասավորում են, մյուսները՝ ըստ ձեր գնի համեմատության
@@ -66,6 +72,24 @@ export default function AllShops() {
       f === 'near' ? (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9)
       : f === 'many' ? bandRank(b.qty_band) - bandRank(a.qty_band)
       : demand ? 0 : lvl(b.id) - lvl(a.id) || a.name.localeCompare(b.name, 'hy'));   // SPEC §72. բարձր դիրքը՝ առաջինը
+
+  const canOffer = (r: Row) => !r.is_client && perms.includes('shops_new') && !links.some((l) => l.shopId === r.id) && !sent[r.id];
+  const offerable = list.filter(canOffer);
+  const picked = pick.filter((id) => offerable.some((r) => r.id === id));
+  const toggle = (id: string) => setPick(pick.includes(id) ? pick.filter((x) => x !== id) : [...pick, id]);
+  const allOn = offerable.length > 0 && offerable.slice(0, MAX_OFFER).every((r) => pick.includes(r.id));
+  const sendMany = async () => {
+    setBusy(true);
+    const res: Record<string, string> = {};
+    for (const id of picked.slice(0, MAX_OFFER)) {
+      const { error } = await supabase.rpc('offer_partnership', { p_shop: id });
+      res[id] = error ? error.message : '✓ Առաջարկը ուղարկված է';
+    }
+    setSent({ ...sent, ...res });
+    setPick([]);
+    setBusy(false);
+    await reload();
+  };
 
   return (
     <Screen>
@@ -130,9 +154,21 @@ export default function AllShops() {
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {rows && list.length === 0 ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
+        {offerable.length > 1 ? (
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: allOn }} onPress={() => setPick(allOn ? [] : offerable.slice(0, MAX_OFFER).map((r) => r.id))}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={{ fontSize: 20, color: colors.primaryText }}>{allOn ? '☑' : '☐'}</Text>
+            <Text style={styles.body}>Ընտրել բոլորը ցանկում ({Math.min(offerable.length, MAX_OFFER)}{offerable.length > MAX_OFFER ? `, առավելագույնը ${MAX_OFFER}` : ''})</Text>
+          </Pressable>
+        ) : null}
         {list.map((r) => (
           <View key={r.id} style={[styles.card, { gap: 4 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              {canOffer(r) ? (
+                <Pressable accessibilityRole="checkbox" accessibilityLabel={`Ընտրել՝ ${r.name}`} accessibilityState={{ checked: pick.includes(r.id) }} onPress={() => toggle(r.id)} hitSlop={8} style={{ justifyContent: 'center' }}>
+                  <Text style={{ fontSize: 22, color: colors.primaryText }}>{pick.includes(r.id) ? '☑' : '☐'}</Text>
+                </Pressable>
+              ) : null}
               <ShopLogo name={r.name} uri={r.logo_url ?? shops.find((x) => x.id === r.id)?.logoUrl} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.strong}>{r.name}</Text>
@@ -172,6 +208,9 @@ export default function AllShops() {
           </View>
         ))}
       </ScrollView>
+      {picked.length ? (
+        <Button label={busy ? 'Ուղարկվում է…' : `🤝 Առաջարկել ընտրվածներին (${Math.min(picked.length, MAX_OFFER)})`} disabled={busy} onPress={sendMany} style={{ marginTop: 8 }} />
+      ) : null}
     </Screen>
   );
 }

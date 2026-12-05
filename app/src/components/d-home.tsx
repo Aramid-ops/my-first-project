@@ -12,10 +12,7 @@ import { styles } from '@/lib/ui';
 const wd = ['կիր', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ'];
 const mo = ['հուն', 'փետ', 'մար', 'ապր', 'մայ', 'հուն', 'հուլ', 'օգս', 'սեպ', 'հոկ', 'նոյ', 'դեկ'];
 // Գույները՝ theme.ts-ից (նույնն են երկու թեմայում)
-export const GOLD = colors.gold;
-export const ORANGE = colors.accent;
 export const YELLOW = colors.yellow;
-export const BLUE = colors.blue;
 
 /** 1. Վերնագիր */
 /** Վերնագիր՝ միայն ողջույն (SPEC §52, կետ 10). `sub`՝ միայն եթե մի քանի տեղ կա (որը բաց է) */

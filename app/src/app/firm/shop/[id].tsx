@@ -8,6 +8,7 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { BadgeLine, RateCard } from '@/components/score';
 import { formatAmd, formatDayTime, placeLine } from '@/lib/rules';
+import { CreditBar } from '@/components/credit-bar';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { linePrice, lineQty, shopStatusLabel, type Order, type Perm } from '@/lib/types';
@@ -29,6 +30,8 @@ export default function FirmShopCard() {
   const [discount, setDiscount] = useState<string | null>(null);
   const [limit, setLimit] = useState<string | null>(null);
   const [days, setDays] = useState<string | null>(null);
+  // §83. ☐ արգելել սահմանաչափից հետո (null՝ չի փոխվել)
+  const [blk, setBlk] = useState<boolean | null>(null);
   const [rdays, setRdays] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [pickLine, setPickLine] = useState(false);
@@ -53,8 +56,9 @@ export default function FirmShopCard() {
   const lim = limit ?? (link.creditLimit != null ? String(link.creditLimit) : '');
   const pd = days ?? (link.paymentDays != null ? String(link.paymentDays) : '');
   const rd = rdays ?? String(link.returnDays ?? 10);
-  const changed = rd !== String(link.returnDays ?? 10) || d !== String(link.discountPct ?? 0) || lim !== (link.creditLimit != null ? String(link.creditLimit) : '') || pd !== (link.paymentDays != null ? String(link.paymentDays) : '');
-  const summary = `Զեղչ ${link.discountPct ?? 0}% · սահմանաչափ ${link.creditLimit != null ? formatAmd(link.creditLimit) : 'չկա'} · վճարում՝ ${link.paymentDays != null ? `առաքումից ${link.paymentDays} օրում` : 'ժամկետ չկա'} · խնդիր/վերադարձ՝ ${link.returnDays ?? 10} օրում`;
+  const block = blk ?? !!link.blockOverLimit;
+  const changed = block !== !!link.blockOverLimit || rd !== String(link.returnDays ?? 10) || d !== String(link.discountPct ?? 0) || lim !== (link.creditLimit != null ? String(link.creditLimit) : '') || pd !== (link.paymentDays != null ? String(link.paymentDays) : '');
+  const summary = `Զեղչ ${link.discountPct ?? 0}% · սահմանաչափ ${link.creditLimit != null ? `${formatAmd(link.creditLimit)}${link.blockOverLimit ? ' (արգելում է)' : ''}` : 'չկա'} · վճարում՝ ${link.paymentDays != null ? `առաքումից ${link.paymentDays} օրում` : 'ժամկետ չկա'} · խնդիր/վերադարձ՝ ${link.returnDays ?? 10} օրում`;
   const curLine = lines.find((x) => x.id === link.lineId);
   const firmLines = lines.filter((x) => x.firmId === me.firmId);
   const canLine = can('lines') || can('shop_terms') || me.role === 'manager' || isAdmin;
@@ -105,6 +109,7 @@ export default function FirmShopCard() {
           ))}
         </View>
 
+        <CreditBar shopId={id} firmId={me.firmId} />
         {dRow?.overdue ? (
           <Text style={{ color: colors.warnText, fontWeight: '600' }}>⏰ Ժամկետանց՝ {formatAmd(dRow.overdue)} · {dRow.daysLate} օր ուշացում</Text>
         ) : null}
@@ -120,6 +125,12 @@ export default function FirmShopCard() {
               <Field label="Պարտքի սահմանաչափ, ֏" value={lim} onChangeText={(v) => setLimit(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="Չկա" />
             </View>
           </View>
+          {lim ? (
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: block }} onPress={() => setBlk(!block)} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <Text style={{ fontSize: 20, color: colors.text }}>{block ? '☑' : '☐'}</Text>
+              <Text style={[styles.body, { flex: 1 }]}>Սահմանաչափն անցնելուց հետո չթողնել պատվիրել</Text>
+            </Pressable>
+          ) : null}
           <Field label="Վճարման ժամկետ՝ առաքումից քանի օր հետո" value={pd} onChangeText={(v) => setDays(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="Չկա (օր.՝ 7)" />
           <Field label="Խնդիր / վերադարձ՝ առաքումից քանի օրում" value={rd} onChangeText={(v) => setRdays(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" placeholder="10" />
           {/* «Պահել»՝ միայն երբ ինչ-որ բան փոխվել է; այլապես՝ ամփոփում */}
@@ -128,11 +139,12 @@ export default function FirmShopCard() {
             label="Պահել պայմանները"
             disabled={Number(d) > 100 || Number(pd) > 180 || Number(rd) > 60}
             onPress={async () => {
-              await run(setLinkTerms(id, me.firmId, Number(d) || 0, lim ? Number(lim) : null, pd ? Number(pd) : null, rd === '' ? null : Number(rd)));
+              await run(setLinkTerms(id, me.firmId, Number(d) || 0, lim ? Number(lim) : null, pd ? Number(pd) : null, rd === '' ? null : Number(rd), lim ? block : false));
               setDiscount(null);
               setRdays(null);
               setLimit(null);
               setDays(null);
+              setBlk(null);
             }}
           />
           ) : (

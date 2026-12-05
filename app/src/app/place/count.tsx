@@ -4,6 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { ExcelImport } from '@/components/excel-import';
+import { xnum, type Col } from '@/lib/excel';
 import { exportCsv } from '@/lib/export';
 import { formatAmd, formatTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -11,6 +13,11 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
 
+const COUNT_COLS: Col[] = [
+  { key: 'name', label: 'Ապրանք', alias: ['անվանում', 'name'], required: true },
+  { key: 'unit', label: 'Միավոր', alias: ['unit'] },
+  { key: 'actual', label: 'Փաստացի', alias: ['actual', 'քանակ'], num: true, fill: true },
+];
 type Line = { key: string; product_id: string | null; name: string; unit: string | null; actual?: number | string; expense?: number; base?: number; price?: number | null };
 type Count = { id: string; status: 'open' | 'saved' | 'closed'; lines: Line[]; created_at: string; closed_at: string | null };
 const num = (v: unknown) => (v === '' || v == null ? NaN : Number(String(v).replace(',', '.')));
@@ -105,6 +112,18 @@ export default function StockCount() {
 
         {!closed ? (
           <Card style={{ gap: 8 }}>
+            <ExcelImport name={`Գույքագրում-${place.name}`} cols={COUNT_COLS} hint="Ներբեռնեք ցանկը, գրեք «Փաստացի» սյունում և բեռնեք։ Հետո՝ «💾 Պահպանել»"
+              template={lines.map((l) => [l.name, l.unit, ''])}
+              onImport={async (rows) => {
+                const next = [...lines];
+                for (const r of rows) {
+                  const i = next.findIndex((l) => l.name.toLowerCase() === r.name.toLowerCase());
+                  if (i >= 0) next[i] = { ...next[i], actual: String(xnum(r.actual)) };
+                  else next.push({ key: r.name.toLowerCase(), product_id: null, name: r.name, unit: r.unit || null, actual: String(xnum(r.actual)) });
+                }
+                setLines(next);
+                return null;
+              }} />
             <Text style={styles.muted}>+ Ավելացնել ապրանք</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Նոր ապրանք" placeholder="Անուն" value={extra.name} onChangeText={(v) => setExtra({ ...extra, name: v })} style={[input, { flex: 1, width: undefined, textAlign: 'left' }]} />

@@ -2,31 +2,34 @@
 // Ղեկավարը (առանց ղեկավարի՝ մենեջերը) պահանջում է → պահեստի աշխատողը լրացնում է իրական քանակը, երբ հարմար է
 // (հաշվով մնացորդը չի տեսնում) → «📤 Ուղարկել» կամ «🖨 Տպել» դատարկ ցուցակ։ Արդյունքը՝ տարբերությամբ, ղեկավարին և հաշվապահին։
 import { Redirect, router } from 'expo-router';
+import { ExcelImport } from '@/components/excel-import';
+import { PeriodPicker, presetRange, type Range } from '@/components/period-picker';
+import { xnum, type Col, type XRow } from '@/lib/excel';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { formatDayTime, toISODate } from '@/lib/rules';
+import { formatDayTime } from '@/lib/rules';
 import { matches } from '@/lib/search';
+import { esc, printPages } from '@/lib/print';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import type { Product } from '@/lib/types';
-import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Field, Screen, styles, Title } from '@/lib/ui';
 
 type Count = { id: string; status: 'open' | 'sent' | 'cancelled'; note: string | null; requested_by: string | null; sent_by: string | null; sent_at: string | null; created_at: string };
+const COUNT_COLS: Col[] = [
+  { key: 'sku', label: 'Կոդ', alias: ['sku', 'արտիկուլ'] },
+  { key: 'name', label: 'Ապրանք', alias: ['անվանում', 'name'], required: true },
+  { key: 'unit', label: 'Միավոր', alias: ['unit'] },
+  { key: 'actual', label: 'Փաստացի', alias: ['actual', 'քանակ'], num: true, fill: true },
+];
 type Item = { count_id: string; product_id: string; actual: number; expected: number | null };
 type Move = { product_id: string; name: string; unit: string; start_qty: number; in_qty: number; out_qty: number; writeoff_qty: number; adjust_qty: number; end_qty: number };
-type Period = 'week' | 'month' | 'prev';
 
 const q = (v: unknown) => String(Number(v ?? 0));
 const num = (v: string) => Number(v.replace(',', '.'));
 const signed = (v: number) => (v > 0 ? `+${q(v)}` : q(v));
-function range(p: Period): [string, string] {
-  const t = new Date();
-  if (p === 'week') return [toISODate(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 6)), toISODate(t)];
-  if (p === 'month') return [toISODate(new Date(t.getFullYear(), t.getMonth(), 1)), toISODate(t)];
-  return [toISODate(new Date(t.getFullYear(), t.getMonth() - 1, 1)), toISODate(new Date(t.getFullYear(), t.getMonth(), 0))];
-}
 
 async function fetchCounts() {
   const [c, i] = await Promise.all([
@@ -41,21 +44,11 @@ async function fetchCounts() {
 }
 
 /** Դատարկ ցուցակ՝ ձեռքով լրացնելու (կայքում՝ տպել, հեռախոսում՝ կիսվել) */
-async function printBlank(list: Product[], firm: string) {
-  if (Platform.OS === 'web') {
-    const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] as string);
-    const rows = list.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc(p.unit)}</td><td></td></tr>`).join('');
-    const w = window.open('', '_blank');
-    if (!w) return;
-    w.document.write(`<!doctype html><meta charset="utf-8"><title>Գույքագրում</title>
-<style>body{font-family:sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #333;padding:6px;text-align:left}td:last-child{width:30%}</style>
-<h2>📋 Գույքագրում · ${esc(firm)}</h2><p>Ամսաթիվ՝ ____________ · Հաշվեց՝ ____________</p>
-<table><tr><th>#</th><th>Ապրանք</th><th>Միավոր</th><th>Իրական քանակ</th></tr>${rows}</table>`);
-    w.document.close();
-    w.print();
-    return;
-  }
-  await Share.share({ message: `📋 Գույքագրում · ${firm}\n\n` + list.map((p, i) => `${i + 1}. ${p.name} (${p.unit}) — ______`).join('\n') });
+function printBlank(list: Product[], firm: string) {
+  const rows = list.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc(p.unit)}</td><td style="width:30%"></td></tr>`).join('');
+  return printPages('Գույքագրում', [`<h2>📋 Գույքագրում · ${esc(firm)}</h2><p>Ամսաթիվ՝ ____________ · Հաշվեց՝ ____________</p>
+<table><tr><th>#</th><th>Ապրանք</th><th>Միավոր</th><th>Իրական քանակ</th></tr>${rows}</table>`],
+    `📋 Գույքագրում · ${firm}\n\n` + list.map((p, i) => `${i + 1}. ${p.name} (${p.unit}) — ______`).join('\n'));
 }
 
 export default function InventoryCount() {
@@ -67,7 +60,7 @@ export default function InventoryCount() {
   const [note, setNote] = useState('');
   const [filter, setFilter] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [period, setPeriod] = useState<Period>('month');
+  const [range, setRange] = useState<Range>(presetRange('month'));
   const [moves, setMoves] = useState<Move[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -89,14 +82,13 @@ export default function InventoryCount() {
   }, [apply]);
   useEffect(() => {
     let live = true;
-    const [from, to] = range(period);
-    supabase.rpc('stock_movement', { p_from: from, p_to: to }).then(({ data, error }) => {
+    supabase.rpc('stock_movement', { p_from: range.from, p_to: range.to }).then(({ data, error }) => {
       if (live) setMoves(error ? null : ((data ?? []) as Move[]));
     });
     return () => {
       live = false;
     };
-  }, [period]);
+  }, [range]);
 
   if (!me || me.role === 'driver') return <Redirect href="/" />;
   const firmName = firms.find((f) => f.id === me.firmId)?.name ?? '';
@@ -109,6 +101,7 @@ export default function InventoryCount() {
   const mine = products.filter((p) => p.firmId === me.firmId && !p.archived).sort((a, b) => a.name.localeCompare(b.name, 'hy'));
   const shown = mine.filter((p) => matches(p.name, filter));
   const filled = open ? items.filter((i) => i.count_id === open.id).length : 0;
+  const find = (r: XRow) => mine.find((p) => (r.sku && p.sku === r.sku) || p.name.toLowerCase() === r.name.toLowerCase());
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, ok: string) => {
     setBusy(true);
@@ -164,6 +157,11 @@ export default function InventoryCount() {
             {canFill ? (
               <>
                 <Text style={styles.muted}>Հաշվեք և գրեք, թե իրականում քանի կա։ Կարող եք լրացնել մաս-մաս, ամեն ինչ պահվում է։</Text>
+                <ExcelImport name="Գույքագրում" cols={COUNT_COLS} hint="Կամ՝ ներբեռնեք ցանկը, լրացրեք «Փաստացի» սյունը և բեռնեք"
+                  template={mine.map((p) => [p.sku ?? '', p.name, p.unit, ''])}
+                  check={(r) => (find(r) ? null : `«${r.name}» ապրանքը չի գտնվել`)}
+                  onRow={async (r) => (await supabase.rpc('save_count_item', { p_count: open.id, p_product: find(r)!.id, p_actual: xnum(r.actual) })).error?.message ?? null}
+                  onDone={() => load()} />
                 <TextInput
                   placeholderTextColor={colors.textMuted}
                   accessibilityLabel="Որոնել ապրանք"
@@ -244,11 +242,7 @@ export default function InventoryCount() {
         {moves ? (
           <Card style={{ gap: 8 }}>
             <Text style={styles.strong}>📊 Պահեստի շարժ</Text>
-            <Chips
-              options={[{ value: 'week', label: '7 օր' }, { value: 'month', label: 'Այս ամիս' }, { value: 'prev', label: 'Անցյալ ամիս' }]}
-              value={period}
-              onChange={(v) => setPeriod(v as Period)}
-            />
+            <PeriodPicker value={range} onChange={setRange} />
             {!moves.length ? <Text style={styles.muted}>Պահեստը դեռ չի հաշվառվում</Text> : null}
             {moves.map((m) => (
               <View key={m.product_id} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, gap: 2 }}>

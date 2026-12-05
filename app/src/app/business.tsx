@@ -1,12 +1,11 @@
-// 🏢 Իմ բիզնեսը (SPEC §46). տնօրեն + խանութներ + պահեստ, հաշվետար/պահեստապետ, հայտեր
-// Լռելյայն թաքնված է. խանութը միացնում է «Ես» էջից։ Հաշվետարի/պահեստապետի համար՝ գլխավոր էջ։
+// 🏢 Իմ բիզնեսը (SPEC §46, §76). տնօրեն + խանութներ + պահեստ, ճյուղի աշխատողներ, հաշվետար/պահեստապետ, հայտեր, ամփոփում
+// Խանութի տերը դառնում է տնօրեն «👑 Դառնալ տնօրեն»-ով։ Հաշվետարի/պահեստապետի համար՝ գլխավոր էջ։
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 
-import { InviteButton } from '@/components/invite-button';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { PLACE_KEY } from '@/lib/data';
@@ -15,14 +14,16 @@ import { RowCard } from '@/components/home-kit';
 import { ArchiveButton } from '@/components/archive-kit';
 import { DangerZone } from '@/components/danger-zone';
 import { supabase } from '@/lib/supabase';
+import { WH_CATS, whCatsLabel } from '@/lib/warehouse';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
 
-type Place = { id: string; name: string; code: string | null; address: string | null; warehouse: boolean; member: boolean };
-type Staff = { id: string; role: 'accountant' | 'storekeeper'; name: string | null; user_id: string | null; code: string | null; expires: string | null; person_code: string | null };
+type Place = { id: string; name: string; code: string | null; address: string | null; warehouse: boolean; member: boolean; categories: string[]; open: boolean };
+type Staff = { id: string; role: 'accountant' | 'storekeeper' | 'worker'; place_id: string | null; name: string | null; user_id: string | null; code: string | null; expires: string | null; person_code: string | null };
 type Biz = { id: string; name: string; role: 'owner' | 'accountant' | 'storekeeper' | 'member'; places: Place[]; staff: Staff[]; requests: { id: string; shop: string; code: string }[] };
 
-const roleName = { owner: '👑 Տնօրեն', accountant: '🧮 Հաշվետար', storekeeper: '📦 Պահեստապետ', member: '🏪 Խանութ' };
+const roleName = { owner: '👑 Տնօրեն', accountant: '🧮 Հաշվետար', storekeeper: '🗝 Գլխավոր պահեստապետ', member: '🏪 Ճյուղ' };
+const inviteRole = { accountant: 'հաշվետար', storekeeper: 'գլխավոր պահեստապետ', worker: 'աշխատող' };
 
 export default function Business() {
   const { session, shops, reload, signOut } = useStore();
@@ -30,6 +31,9 @@ export default function Business() {
   const [incoming, setIncoming] = useState<{ id: string; business: string; shop: string }[]>([]);
   const [add, setAdd] = useState<null | 'new' | 'code' | 'wh'>(null);
   const [form, setForm] = useState({ name: '', address: '', code: '' });
+  const [cats, setCats] = useState<string[]>([]);
+  // պահեստի կատեգորիաների խմբագրում (տնօրեն)
+  const [editCats, setEditCats] = useState<{ id: string; cats: string[] } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const load = useCallback(async () => {
     const [{ data }, { data: r }] = await Promise.all([supabase.rpc('my_businesses'), supabase.rpc('my_business_requests')]);
@@ -42,7 +46,7 @@ export default function Business() {
   const run = async (p: PromiseLike<{ error: { message: string } | null; data?: unknown }>, ok?: string) => {
     const { error } = await p;
     setMsg(error ? { ok: false, text: error.message } : ok ? { ok: true, text: ok } : null);
-    if (!error) { setAdd(null); setForm({ name: '', address: '', code: '' }); load(); reload(); }
+    if (!error) { setAdd(null); setForm({ name: '', address: '', code: '' }); setCats([]); setEditCats(null); load(); reload(); }
     return !error;
   };
   const shopId = session?.kind === 'shop' ? session.shopId : undefined;
@@ -51,14 +55,14 @@ export default function Business() {
     await reload();
     router.replace('/');
   };
-  const invite = async (b: Biz, role: Staff['role']) => {
-    const { data, error } = await supabase.rpc('business_invite', { p_business: b.id, p_role: role });
+  const invite = async (b: Biz, role: Staff['role'], place?: string) => {
+    const { data, error } = await supabase.rpc('business_invite', { p_business: b.id, p_role: role, p_place: place ?? null });
     if (error) return setMsg({ ok: false, text: error.message });
     await share(String(data), role);
     load();
   };
   const share = async (code: string, role: Staff['role']) => {
-    const text = `Հրավեր «Մատակարար»-ում՝ ${role === 'accountant' ? 'հաշվետար' : 'պահեստապետ'}։ Մտեք հավելված → «🔑 Կոդ» → ${code} (48 ժամ)`;
+    const text = `Հրավեր «Մատակարար»-ում՝ ${inviteRole[role]}։ Մտեք հավելված → «🔑 Կոդ» → ${code} (48 ժամ)`;
     try { await Share.share({ message: text }); } catch { await Clipboard.setStringAsync(code); setMsg({ ok: true, text: `Կոդը պատճենվեց՝ ${code}` }); }
   };
   const bizSession = session?.kind === 'biz';
@@ -89,31 +93,61 @@ export default function Business() {
 
         {list && !list.length && shopId ? (
           <Card style={{ gap: 10 }}>
-            <Text style={[styles.strong, { fontSize: 17 }]}>Մի քանի խանութ, պահեստ կամ հաշվետար ունե՞ք</Text>
-            <Text style={styles.body}>Միացրեք «Իմ բիզնեսը».{'\n'}• ավելացրեք խանութներ և պահեստ{'\n'}• մուտքեր, թափոն, վերադարձ, գույքագրում{'\n'}• հրավիրեք հաշվետար կամ պահեստապետ</Text>
-            <Text style={styles.muted}>Եթե մենակ եք աշխատում, սա պետք չէ. ամեն ինչ մնում է ինչպես կա։</Text>
-            <Button kind="dark" label="🏢 Միացնել" onPress={() => run(supabase.rpc('business_enable', { p_shop: shopId }), 'Միացված է ✓')} />
+            <Text style={[styles.strong, { fontSize: 17 }]}>👑 Դարձեք տնօրեն</Text>
+            <Text style={styles.body}>• բացեք մի քանի խանութ (ճյուղ) և պահեստ{'\n'}• ամեն ճյուղին նշանակեք աշխատող կամ ամեն ինչ արեք ինքներդ{'\n'}• մեկ էջում տեսեք՝ ով, ինչ և որտեղից է պատվիրում{'\n'}• մուտքեր, թափոն, վերադարձ, գույքագրում, հաշվետար</Text>
+            <Button kind="dark" label="👑 Դառնալ տնօրեն" onPress={() => run(supabase.rpc('business_enable', { p_shop: shopId }), 'Դուք տնօրեն եք ✓')} />
           </Card>
         ) : null}
         {list && !list.length && !shopId ? <Text style={styles.muted}>Դեռ բիզնես չկա։ Եթե ձեզ հրավիրել են, գրեք կոդը «Ես» էջի «🔑 Կոդ»-ում։</Text> : null}
 
         {(list ?? []).map((b) => {
           const owner = b.role === 'owner';
-          const wh = b.places.find((p) => p.warehouse);
+          // §82. գլխավոր պահեստապետը պահեստներում՝ ինչպես տնօրենը
+          const whBoss = owner || b.role === 'storekeeper';
+          const whs = b.places.filter((p) => p.warehouse);
+          const shopCount = b.places.filter((p) => !p.warehouse).length;
           return (
             <View key={b.id} style={{ gap: 12 }}>
               <Text style={[styles.strong, { fontSize: 18 }]}>{b.name} <Text style={styles.muted}>· {roleName[b.role]}</Text></Text>
+              {b.role !== 'member' && whs.length ? (
+                <Button kind="dark" label="🗝 Բոլոր պահեստները՝ պատվերներ, մնացորդ, տեղափոխում" onPress={() => router.push({ pathname: '/warehouses', params: { b: b.id } })} />
+              ) : null}
+              {b.role !== 'member' ? (
+                <Button kind="outline" label="📊 Ամփոփում՝ ով, ինչ, որտեղից" onPress={() => router.push({ pathname: '/business-overview', params: { b: b.id } })} />
+              ) : null}
               {b.places.map((p) => (
                 <Card key={p.id} style={{ gap: 8, borderColor: p.id === shopId ? colors.primary : colors.border }}>
                   <Text style={styles.strong}>{p.warehouse ? '📦' : '🏪'} {p.name} <Text style={styles.muted}>· {p.code}</Text></Text>
                   {p.address ? <Text style={styles.muted}>{p.address}</Text> : null}
+                  {p.warehouse ? (
+                    editCats?.id === p.id ? (
+                      <>
+                        <CatPicker value={editCats.cats} onChange={(c) => setEditCats({ id: p.id, cats: c })} />
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <Button kind="outline" label="Չեղարկել" onPress={() => setEditCats(null)} style={{ flex: 1 }} />
+                          <Button label="✓ Պահել" onPress={() => run(supabase.rpc('set_warehouse_categories', { p_place: p.id, p_categories: editCats.cats }), 'Պահված է ✓')} style={{ flex: 1 }} />
+                        </View>
+                      </>
+                    ) : (
+                      <Pressable accessibilityRole="button" disabled={!whBoss} onPress={() => setEditCats({ id: p.id, cats: p.categories ?? [] })}>
+                        <Text style={styles.body}>{whCatsLabel(p.categories) || '📦 Ընդհանուր'}{whBoss ? <Text style={{ color: colors.primaryText }}>  ✎</Text> : null}</Text>
+                      </Pressable>
+                    )
+                  ) : null}
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <Button kind="outline" label={p.warehouse ? '📦 Պահեստ' : '📒 Մուտքեր, թափոն'} onPress={() => router.push(`/place/${p.id}`)} style={{ flex: 1 }} />
                     {/* պահեստի համար պատվերը՝ «Մատակարարներ» էջից («Ում համար»), SPEC §49 */}
                     {p.member && p.id !== shopId && !p.warehouse ? <Button label="Բացել →" onPress={() => open(p.id)} style={{ flex: 1 }} /> : null}
                     {p.id === shopId ? <Text style={[styles.muted, { alignSelf: 'center', color: colors.primaryText }]}>✓ Հիմա բաց է</Text> : null}
                   </View>
-                  {owner && p.warehouse ? <ArchiveButton kind="warehouse" refId={p.id} title={`🗄 Արխիվացնել՝ ${p.name}`} /> : null}
+                  {p.warehouse && whBoss ? (
+                    <Chips options={[{ value: 'closed', label: '🔒 Մուտքը՝ պահեստապետը' }, { value: 'open', label: '🔓 Մուտքը՝ աշխատողները' }]} value={p.open ? 'open' : 'closed'}
+                      onChange={(v) => run(supabase.rpc('set_warehouse_open', { p_place: p.id, p_open: v === 'open' }), v === 'open' ? '🔓 Պահեստի աշխատողներն իրենք են անում մուտք, թափոն, շարժ' : '🔒 Մուտքը, թափոնը, շարժը՝ գլխավոր պահեստապետը')} />
+                  ) : null}
+                  {owner || (p.warehouse && whBoss) ? (
+                    <Workers staff={b.staff.filter((x) => x.role === 'worker' && x.place_id === p.id)} onInvite={() => invite(b, 'worker', p.id)} onShare={(c) => share(c, 'worker')} />
+                  ) : null}
+                  {owner && (p.warehouse || shopCount > 1) ? <ArchiveButton kind={p.warehouse ? 'warehouse' : 'shop'} refId={p.id} title={`🗄 Արխիվացնել՝ ${p.name}`} /> : null}
                 </Card>
               ))}
               {b.requests.map((r) => (
@@ -124,17 +158,23 @@ export default function Business() {
                 <Card style={{ gap: 10 }}>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <Button kind={add === 'new' || add === 'code' ? 'dark' : 'outline'} label="+ Ավելացնել խանութ" onPress={() => { setAdd(add === 'new' || add === 'code' ? null : 'new'); setMsg(null); }} style={{ flex: 1 }} />
-                    {!wh ? <Button kind={add === 'wh' ? 'dark' : 'outline'} label="+ Պահեստ" onPress={() => { setAdd(add === 'wh' ? null : 'wh'); setMsg(null); }} style={{ flex: 1 }} /> : null}
+                    <Button kind={add === 'wh' ? 'dark' : 'outline'} label="+ Պահեստ" onPress={() => { setAdd(add === 'wh' ? null : 'wh'); setMsg(null); }} style={{ flex: 1 }} />
                   </View>
                   {add === 'new' || add === 'code' ? (
                     <Chips options={[{ value: 'new', label: 'Նոր խանութ' }, { value: 'code', label: 'Միացնել եղածը (կոդով)' }]} value={add} onChange={(v) => setAdd(v)} />
                   ) : null}
                   {add === 'new' || add === 'wh' ? (
                     <>
-                      <Field label={add === 'wh' ? 'Պահեստի անուն' : 'Խանութի անուն'} value={form.name} onChangeText={(v) => setForm({ ...form, name: v })} />
+                      <Field label={add === 'wh' ? 'Պահեստի անուն' : 'Խանութի անուն'} placeholder={add === 'wh' ? `Պահեստ ${whs.length + 1}` : undefined} value={form.name} onChangeText={(v) => setForm({ ...form, name: v })} />
+                      {add === 'wh' ? (
+                        <>
+                          <Text style={styles.muted}>Ինչ է պահվում այստեղ (մի քանիսը կարելի է). մատակարարի պատվերը կառաջարկվի ճիշտ պահեստին</Text>
+                          <CatPicker value={cats} onChange={setCats} />
+                        </>
+                      ) : null}
                       <Field label="Հասցե" value={form.address} onChangeText={(v) => setForm({ ...form, address: v })} autoComplete="off" />
                       <Button label="Ավելացնել" disabled={!form.name.trim()}
-                        onPress={() => run(supabase.rpc('business_add_place', { p_business: b.id, p_name: form.name, p_address: form.address, p_warehouse: add === 'wh' }), 'Ավելացվեց ✓')} />
+                        onPress={() => run(supabase.rpc('business_add_place', { p_business: b.id, p_name: form.name, p_address: form.address, p_warehouse: add === 'wh', p_categories: add === 'wh' ? cats : [] }), 'Ավելացվեց ✓')} />
                     </>
                   ) : null}
                   {add === 'code' ? (
@@ -152,12 +192,13 @@ export default function Business() {
                 </Card>
               ) : null}
 
-              {(['accountant', 'storekeeper'] as const).filter((r) => r === 'accountant' || wh).map((role) => {
+              {(['accountant', 'storekeeper'] as const).filter((r) => (owner || b.role === 'accountant') && (r === 'accountant' || whs.length)).map((role) => {
                 const assigned = b.staff.filter((x) => x.role === role && x.user_id);
                 const pending = b.staff.find((x) => x.role === role && !x.user_id);
                 return (
                   <Card key={role} style={{ gap: 8 }}>
-                    <Text style={styles.strong}>{role === 'accountant' ? '🧮 Հաշվետար' : '📦 Պահեստապետ'}</Text>
+                    <Text style={styles.strong}>{role === 'accountant' ? '🧮 Հաշվետար' : '🗝 Գլխավոր պահեստապետ'}</Text>
+                    {role === 'storekeeper' ? <Text style={styles.muted}>Տեսնում է բոլոր պահեստների պատվերները. ամեն պահեստ ունի իր աշխատողը (պահեստի քարտում)</Text> : null}
                     {assigned.map((x) => (
                       <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Text style={[styles.body, { flex: 1 }]}>👤 {x.name ?? x.person_code}{x.person_code ? <Text style={styles.muted}> · {x.person_code}</Text> : null}</Text>
@@ -192,10 +233,6 @@ export default function Business() {
         {bizSession ? (
           <>
             <Card style={{ gap: 10 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <InviteButton />
-                <Text style={[styles.muted, { flex: 1 }]}>Ուրիշ բիզնես էլ է հրավիրել՝ գրեք կոդը</Text>
-              </View>
               <ThemeSwitch />
             </Card>
             <View style={{ marginTop: 12 }}><PasswordChange /></View>
@@ -207,5 +244,47 @@ export default function Business() {
         {shops.length === 0 && !list ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
       </ScrollView>
     </Screen>
+  );
+}
+
+/** 👥 Ճյուղի աշխատողներ (SPEC §76). աշխատում են միայն այս ճյուղում */
+function Workers({ staff, onInvite, onShare }: { staff: Staff[]; onInvite: () => void; onShare: (code: string) => void }) {
+  const assigned = staff.filter((x) => x.user_id);
+  const pending = staff.find((x) => !x.user_id && x.code);
+  return (
+    <View style={{ gap: 6, paddingTop: 4, borderTopWidth: 1, borderColor: colors.border }}>
+      <Text style={styles.muted}>👥 Աշխատողներ{assigned.length ? '' : '՝ ինքս եմ անում'}</Text>
+      {assigned.map((x) => (
+        <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={[styles.body, { flex: 1 }]}>👤 {x.name ?? x.person_code}{x.person_code ? <Text style={styles.muted}> · {x.person_code}</Text> : null}</Text>
+          <ArchiveButton kind="staff" refId={x.id} title={`🗄 Հեռացնել՝ ${x.name ?? x.person_code ?? ''}`}>
+            <Text style={{ color: colors.warnText }}>🗄 Հեռացնել</Text>
+          </ArchiveButton>
+        </View>
+      ))}
+      {pending ? (
+        <Pressable accessibilityRole="button" onPress={() => onShare(pending.code!)} style={{ padding: 10, borderRadius: radius.md, backgroundColor: colors.warmBg }}>
+          <Text style={styles.body}>🔗 Հրավերի կոդ՝ <Text style={styles.strong}>{pending.code}</Text> · 📤 Ուղարկել</Text>
+          <Text style={styles.muted}>Գործում է 48 ժամ, մեկ անգամ. մարդը գրում է «🔑 Կոդ»-ում</Text>
+        </Pressable>
+      ) : null}
+      <Button kind="outline" label="🔗 Հրավիրել աշխատող" onPress={onInvite} />
+    </View>
+  );
+}
+
+function CatPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      {WH_CATS.map((c) => {
+        const on = value.includes(c.key);
+        return (
+          <Pressable key={c.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => onChange(on ? value.filter((x) => x !== c.key) : [...value, c.key])}
+            style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.md, borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.warmBg : colors.card }}>
+            <Text style={{ color: colors.text, fontWeight: on ? '700' : '400' }}>{c.emoji} {c.key}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }

@@ -72,10 +72,6 @@ export function useBadges(kind: ScoreKind, ids: string[]) {
   return (id: string | undefined) => (id ? cache.get(`${kind}:${id}`) : undefined);
 }
 
-export function forgetBadges() {
-  cache.clear();
-}
-
 let healthy: Set<string> | null = null;
 /** ❤ ապրանքների id-ները */
 export function useHealthy() {
