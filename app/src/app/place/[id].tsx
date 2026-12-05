@@ -203,16 +203,9 @@ export default function PlacePage() {
                   <ExcelImport name={`${place.name}-մուտք`} cols={MOVE_COLS}
                     hint="Շատ ապրանք կա՞ (օր.՝ սկզբնական մնացորդ)։ Ներբեռնեք նմուշը, լրացրեք քանակները և բեռնեք։ Դատարկ քանակով տողերը բաց են թողնվում"
                     template={known.length ? known.map((k) => [k.name, k.unit, '', '', '']) : [['Կարտոֆիլ', 'կգ', 50, 200, 'Շուկա']]}
-                    onImport={async (rows) => {
-                      for (const r of rows) {
-                        const { error } = await supabase.rpc('add_place_move', { p_place: id, p_kind: 'manual_in', p_product: known.find((k) => k.name.toLowerCase() === r.name.toLowerCase())?.product_id ?? null,
-                          p_name: r.name, p_unit: r.unit || 'հատ', p_qty: xnum(r.qty), p_note: r.note || null, p_price: r.price ? xnum(r.price) : null });
-                        if (error) return `${r.name}՝ ${error.message}`;
-                      }
-                      setForm(null);
-                      load();
-                      return null;
-                    }} />
+                    onRow={async (r) => (await supabase.rpc('add_place_move', { p_place: id, p_kind: 'manual_in', p_product: known.find((k) => k.name.toLowerCase() === r.name.toLowerCase())?.product_id ?? null,
+                      p_name: r.name, p_unit: r.unit || 'հատ', p_qty: xnum(r.qty), p_note: r.note || null, p_price: r.price ? xnum(r.price) : null })).error?.message ?? null}
+                    onDone={(saved) => { if (saved.length) load(); }} />
                 ) : null}
                 <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Ապրանք" placeholder="Ապրանք" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} style={input} />
                 {f.name && !known1 ? (

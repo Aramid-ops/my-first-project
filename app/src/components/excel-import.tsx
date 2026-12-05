@@ -26,14 +26,18 @@ export async function pickTable(): Promise<unknown[][] | null> {
 }
 
 /** «⬇️ Excel նմուշ» + «📊 Բեռնել Excel-ից» → նախադիտում → հաստատում */
-export function ExcelImport({ name, cols, template, check, onImport, hint }: {
+export function ExcelImport({ name, cols, template, check, onImport, onRow, onDone, hint }: {
   name: string;
   cols: Col[];
   /** նմուշի տողերը՝ օրինակ կամ արդեն լրացված ցանկ (օր.՝ ապրանքները՝ դատարկ քանակով) */
   template: Cell[][];
   check?: (r: XRow) => string | null;
-  /** վերադարձնում է սխալը կամ null */
-  onImport: (rows: XRow[]) => Promise<string | null>;
+  /** բոլորը միանգամից (օր.՝ ձևի մեջ լցնել). վերադարձնում է սխալը կամ null */
+  onImport?: (rows: XRow[]) => Promise<string | null>;
+  /** տող առ տող պահել բազայում. սխալի դեպքում պահվածները հանվում են ցանկից, կրկնելիս՝ միայն մնացածը */
+  onRow?: (r: XRow) => Promise<string | null>;
+  /** onRow-ից հետո (նաև սխալի դեպքում)՝ պահված տողերով */
+  onDone?: (saved: XRow[]) => Promise<void> | void;
   hint?: string;
 }) {
   const [prev, setPrev] = useState<{ rows: XRow[]; errors: string[] } | null>(null);
@@ -52,10 +56,30 @@ export function ExcelImport({ name, cols, template, check, onImport, hint }: {
   const confirm = async () => {
     if (!prev) return;
     setBusy(true);
-    const err = await onImport(prev.rows);
-    setBusy(false);
-    setMsg(err ? { ok: false, text: err } : { ok: true, text: `✓ Բեռնված է՝ ${prev.rows.length} տող` });
-    if (!err) setPrev(null);
+    const saved: XRow[] = [];
+    let err: string | null = null;
+    try {
+      if (onImport) err = await onImport(prev.rows);
+      else if (onRow) {
+        for (const r of prev.rows) {
+          const e = await onRow(r);
+          if (e) { err = `Տող ${r._line}՝ ${e}`; break; }
+          saved.push(r);
+        }
+      }
+    } catch (e) {
+      err = e instanceof Error ? e.message : 'Չհաջողվեց';
+    } finally {
+      if (onRow) await onDone?.(saved);
+      setBusy(false);
+    }
+    if (err) {
+      setPrev({ ...prev, rows: prev.rows.filter((r) => !saved.includes(r)) });
+      setMsg({ ok: false, text: saved.length ? `Պահված է՝ ${saved.length}։ ${err}. ուղղեք և կրկին հաստատեք (մնացածը)` : err });
+    } else {
+      setMsg({ ok: true, text: `✓ Բեռնված է՝ ${prev.rows.length} տող` });
+      setPrev(null);
+    }
   };
   const link = (emoji: string, label: string, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

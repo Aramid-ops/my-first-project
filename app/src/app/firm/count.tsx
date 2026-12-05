@@ -169,14 +169,8 @@ export default function InventoryCount() {
                 <ExcelImport name="Գույքագրում" cols={COUNT_COLS} hint="Կամ՝ ներբեռնեք ցանկը, լրացրեք «Փաստացի» սյունը և բեռնեք"
                   template={mine.map((p) => [p.sku ?? '', p.name, p.unit, ''])}
                   check={(r) => (find(r) ? null : `«${r.name}» ապրանքը չի գտնվել`)}
-                  onImport={async (rows) => {
-                    for (const r of rows) {
-                      const { error } = await supabase.rpc('save_count_item', { p_count: open.id, p_product: find(r)!.id, p_actual: xnum(r.actual) });
-                      if (error) return `${r.name}՝ ${error.message}`;
-                    }
-                    await load();
-                    return null;
-                  }} />
+                  onRow={async (r) => (await supabase.rpc('save_count_item', { p_count: open.id, p_product: find(r)!.id, p_actual: xnum(r.actual) })).error?.message ?? null}
+                  onDone={() => load()} />
                 <TextInput
                   placeholderTextColor={colors.textMuted}
                   accessibilityLabel="Որոնել ապրանք"

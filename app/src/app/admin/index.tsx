@@ -1,7 +1,7 @@
 // Ղեկավար. կարգավորում է գծերը (վարորդ), խմբերը (անդամներ) և խանութները (մենեջեր, գիծ)։
 // Պարզության կանոն. սա մեկ անգամ կարգավորվող էջ է, սովորական աշխատողը այն չի տեսնում։
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { formatAmd, normalizePhone, toISODate } from '@/lib/rules';
@@ -46,6 +46,7 @@ const ROLE_OF: Record<string, ['manager' | 'staff' | 'driver', string]> = {
 };
 
 export default function Admin() {
+  const codes = useRef<string[][]>([]);
   const { session, employees, firms, shops, links, lines, orders, issues, debts, payments, inviteEmployee, updateFirm, signOut, reload, departments } = useStore();
   // ներդիրը պահվում է հասցեում (?tab=…), որ ներքևի գոտին և էջի կոճակները համաձայն լինեն (SPEC §52)
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
@@ -215,16 +216,16 @@ export default function Admin() {
               <ExcelImport name="Աշխատողներ" cols={STAFF_COLS} hint="Շատ աշխատող՝ ցանկով. ամեն մեկի կոդը կներբեռնվի Excel-ով (ուղարկեք նրանց)"
                 template={[['Արամ Պետրոսյան', 'վարորդ', '', '+37491000000'], ['Անի Սարգսյան', 'աշխատող', 'Պահեստ', ''], ['Գոռ Հակոբյան', 'մենեջեր', '', '']]}
                 check={(r) => (ROLE_OF[r.role.toLowerCase()] ? null : `«${r.role}»՝ պաշտոնը գրեք՝ մենեջեր, աշխատող, վարորդ, առաքիչ կամ բանվոր`)}
-                onImport={async (rows) => {
-                  const out: (string | undefined)[][] = [['Անուն', 'Հեռախոս', 'Կոդ', 'Հղում']];
-                  for (const r of rows) {
-                    const [role, dep] = ROLE_OF[r.role.toLowerCase()];
-                    const res = await inviteEmployee(r.name, role, dep || r.department, r.phone);
-                    if (res.error) return `${r.name}՝ ${res.error}`;
-                    out.push([r.name, r.phone, res.code, res.code ? inviteLink(res.code) : '']);
-                  }
-                  await exportCsv('Հրավերներ', out);
-                  return null;
+                onRow={async (r) => {
+                  const [role, dep] = ROLE_OF[r.role.toLowerCase()];
+                  const res = await inviteEmployee(r.name, role, dep || r.department, r.phone);
+                  if (res.code) codes.current.push([r.name, r.phone, res.code, inviteLink(res.code)]);
+                  return res.error ?? null;
+                }}
+                onDone={async () => {
+                  // կոդերը՝ նաև սխալի դեպքում (արդեն հրավիրվածները չկորչեն)
+                  if (codes.current.length) await exportCsv('Հրավերներ', [['Անուն', 'Հեռախոս', 'Կոդ', 'Հղում'], ...codes.current]);
+                  codes.current = [];
                 }} />
               {code ? (
                 <View style={{ backgroundColor: colors.primarySoft, borderRadius: 12, padding: 12, gap: 8 }}>
