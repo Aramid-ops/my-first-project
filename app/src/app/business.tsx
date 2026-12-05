@@ -118,7 +118,10 @@ export default function Business() {
                     editCats?.id === p.id ? (
                       <>
                         <CatPicker value={editCats.cats} onChange={(c) => setEditCats({ id: p.id, cats: c })} />
-                        <Button label="✓ Պահել" onPress={() => run(supabase.rpc('set_warehouse_categories', { p_place: p.id, p_categories: editCats.cats }), 'Պահված է ✓')} />
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <Button kind="outline" label="Չեղարկել" onPress={() => setEditCats(null)} style={{ flex: 1 }} />
+                          <Button label="✓ Պահել" onPress={() => run(supabase.rpc('set_warehouse_categories', { p_place: p.id, p_categories: editCats.cats }), 'Պահված է ✓')} style={{ flex: 1 }} />
+                        </View>
                       </>
                     ) : (
                       <Pressable accessibilityRole="button" disabled={!owner} onPress={() => setEditCats({ id: p.id, cats: p.categories ?? [] })}>

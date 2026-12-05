@@ -794,7 +794,8 @@ do $$ begin
   begin perform add_place_move((select id from shops where name = 'Թեստ պահեստ'), 'writeoff', null, 'Թեստ Կարտոֆիլ', 'կգ', 1, ''); raise exception 'պետք է մերժվեր';
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- դուրս գրում՝ առանց պատճառի
 end $$;
-select place_internal_order('30000000-0000-0000-0000-000000000001', '[{"key":"թեստ կարտոֆիլ","name":"Թեստ Կարտոֆիլ","unit":"կգ","qty":30}]') as io \gset
+select place_internal_order('30000000-0000-0000-0000-000000000001', '[{"key":"թեստ կարտոֆիլ","name":"Թեստ Կարտոֆիլ","unit":"կգ","qty":30}]');
+select id as io from internal_orders order by created_at desc limit 1 \gset
 select issue_internal_order(:'io', '{"թեստ կարտոֆիլ": 25}');
 do $$ begin
   assert (select qty from place_balance((select id from shops where name = 'Թեստ պահեստ'))) = 75, 'պահեստ՝ 100 − 25';
@@ -1774,7 +1775,8 @@ do $$ begin
   assert (select count(*) from waste_by_day('30000000-0000-0000-0000-000000000001', current_date - 5, current_date - 2)) = 1, 'թափոն՝ ամսաթվերով';
   assert (select count(*) from business_overview((select business_id from shops where id = '30000000-0000-0000-0000-000000000001'), current_date + 1, current_date + 2)) = 0, 'ամփոփում՝ ամսաթվերով';
 end $$;
-select place_internal_order('30000000-0000-0000-0000-000000000001', '[{"key":"թեստ կարտոֆիլ","name":"Թեստ Կարտոֆիլ","unit":"կգ","qty":3}]') as io77 \gset
+select place_internal_order('30000000-0000-0000-0000-000000000001', '[{"key":"թեստ կարտոֆիլ","name":"Թեստ Կարտոֆիլ","unit":"կգ","qty":3}]');
+select id as io77 from internal_orders order by created_at desc limit 1 \gset
 select issue_internal_order(:'io77');
 select undo_internal_order(:'io77');
 do $$ begin
@@ -1829,6 +1831,8 @@ select business_id as b81 from shops where id = '30000000-0000-0000-0000-0000000
 do $$ begin
   begin perform business_add_place((select business_id from shops where id = '30000000-0000-0000-0000-000000000001'), 'Թեստ X', '', true, '{Կոշիկ}'); assert false, 'սխալ կատեգորիա'; exception when raise_exception then null; end;
 end $$;
+-- առանց կատեգորիայի պահեստը համարվում է ընդհանուր. տալիս ենք կատեգորիա, որ ստուգենք «Ընդհանուր»-ը
+select set_warehouse_categories((select id from shops where name = 'Թեստ պահեստ'), '{Չոր ապրանք}');
 select business_add_place(:'b81', 'Թեստ Պահեստ Միս', '', true, '{Մսամթերք}') as wm \gset
 select business_add_place(:'b81', 'Թեստ Պահեստ Ընդհանուր', '', true, '{Ընդհանուր}') as wg \gset
 select place_internal_order('30000000-0000-0000-0000-000000000001',
@@ -1854,6 +1858,7 @@ do $$ declare b jsonb := my_businesses(); begin
   assert not can_use_place((select id from shops where name = 'Թեստ Պահեստ Ընդհանուր')), 'այլ պահեստը՝ ոչ';
   assert jsonb_array_length(b->0->'places') = 1, 'տեսնում է միայն իր պահեստը';
   assert (select count(*) from internal_orders) = 1, 'միայն իր պատվերը';
+  assert not exists (select 1 from business_warehouses('30000000-0000-0000-0000-000000000001')), 'այլ խանութի պահեստները՝ ոչ';
   begin perform set_warehouse_categories((select id from shops where name = 'Թեստ Պահեստ Միս'), '{Ըմպելիք}'); assert false, 'միայն տնօրենը'; exception when raise_exception then null; end;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000082');

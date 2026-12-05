@@ -18,10 +18,17 @@ export function whCatsLabel(cats: string[] | undefined): string {
   return (cats ?? []).map((c) => `${WH_CATS.find((w) => w.key === c)?.emoji ?? '📦'} ${c}`).join(' · ');
 }
 
-/** Մատակարարի ապրանքների կատեգորիաներով՝ ամենահարմար պահեստը. չկա՝ «Ընդհանուր», ապա առաջինը */
+/** քանի ապրանքի կատեգորիա է համապատասխանում պահեստին */
+export function whScore(w: WhPlace, productCats: string[]): number {
+  return (w.categories ?? []).reduce((n, c) => n + productCats.filter((p) => WH_CATS.find((x) => x.key === c)?.products.includes(p)).length, 0);
+}
+
+const general = (w: WhPlace) => !w.categories?.length || w.categories.includes('Ընդհանուր');
+
+/** Մատակարարի ապրանքների կատեգորիաներով՝ ամենահարմար պահեստը. չկա՝ «Ընդհանուր» (կամ առանց կատեգորիայի), ապա առաջինը */
 export function suggestWarehouse<T extends WhPlace>(warehouses: T[], productCats: string[]): T | undefined {
-  const score = (w: T) => (w.categories ?? []).reduce((n, c) => n + productCats.filter((p) => WH_CATS.find((x) => x.key === c)?.products.includes(p)).length, 0);
+  const score = (w: T) => whScore(w, productCats);
   const best = [...warehouses].sort((a, b) => score(b) - score(a))[0];
   if (best && score(best) > 0) return best;
-  return warehouses.find((w) => w.categories?.includes('Ընդհանուր')) ?? warehouses[0];
+  return warehouses.find(general) ?? warehouses[0];
 }

@@ -28,9 +28,7 @@ export default function SupplierCatalog() {
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   const firm = firms.find((f) => f.id === id);
   const link = links.find((l) => l.shopId === session.shopId && l.firmId === id);
-  if (!firm) return null;
-  // այլ պահեստի/խանութի անունից՝ դեռ միացած չէ այս մատակարարին
-  if (!link) return <Redirect href={`/shop/firm/${firm.id}`} />;
+  if (!firm || !link) return null;
   // մենեջեր կարող է դեռ չլինել (ֆիրման աշխատում է առանց մենեջերի)
   const manager = employees.find((e) => e.id === link.managerId);
   const list = products.filter((p) => p.firmId === firm.id && !p.archived && (matches(`${p.name} ${p.packNote ?? ''}`, filter) || (p.sku ?? '').toLowerCase().startsWith(filter.trim().toLowerCase())));
@@ -63,7 +61,7 @@ export default function SupplierCatalog() {
         ) : null}
       </View>
 
-      <WarehouseHint productCats={[...new Set([...(firm.categories ?? []), ...all.map((p) => p.category ?? '')].filter(Boolean))]} />
+      <WarehouseHint firmId={firm.id} productCats={[...new Set([...(firm.categories ?? []), ...all.map((p) => p.category ?? '')].filter(Boolean))]} />
       {link.blocked ? (
         <View style={{ backgroundColor: colors.warmBg, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 12, marginBottom: 10 }}>
           <Text style={{ color: colors.warnText }}>Այս մատակարարից պատվերը ժամանակավորապես անհասանելի է. կապվեք մենեջերի հետ։</Text>

@@ -68,7 +68,7 @@ export default function OurWarehouse() {
     load();
   }, [load]);
 
-  const list: Item[] = useMemo(() => (tab === 'order' ? (stock ?? []).map((s) => ({ ...s, id: `${s.warehouse_id}|${s.key}`, qty: Number(s.qty) })).sort((a, b) => a.warehouse.localeCompare(b.warehouse, 'hy') || a.name.localeCompare(b.name, 'hy')) : mine), [tab, stock, mine]);
+  const list: Item[] = useMemo(() => (tab === 'order' ? (stock ?? []).map((s) => ({ ...s, id: `${s.warehouse_id}|${s.key}`, qty: Number(s.qty) })).sort((a, b) => a.warehouse.localeCompare(b.warehouse, 'hy') || a.warehouse_id.localeCompare(b.warehouse_id) || a.name.localeCompare(b.name, 'hy')) : mine), [tab, stock, mine]);
   if (!shopId || shop?.isWarehouse) return <Redirect href="/shop/suppliers" />;
 
   const chosen = list.filter((x) => n(pick[x.id] ?? '') > 0).map((x) => ({ warehouse_id: x.warehouse_id, key: x.key, product_id: x.product_id, name: x.name, unit: x.unit, qty: n(pick[x.id]) }));
@@ -76,7 +76,8 @@ export default function OurWarehouse() {
   // Excel տող → ցանկի տող (անունով, պահեստ նշված լինելու դեպքում՝ նաև պահեստով)
   const find = (r: XRow) => {
     const same = list.filter((x) => x.name.toLowerCase() === r.name.toLowerCase());
-    return same.find((x) => r.wh && x.warehouse?.toLowerCase() === r.wh.toLowerCase()) ?? same[0];
+    const wh = r.wh?.trim().toLowerCase();
+    return wh ? same.find((x) => x.warehouse?.toLowerCase() === wh) : same[0];
   };
   const send = async () => {
     setBusy(true);
@@ -118,7 +119,7 @@ export default function OurWarehouse() {
             <Text style={styles.strong}>{tab === 'order' ? 'Պահեստում կա' : 'Ի՞նչ եք վերադարձնում'}</Text>
             <ExcelImport key={tab} name={tab === 'order' ? 'Պատվեր-պահեստից' : 'Վերադարձ'} cols={IO_COLS} hint="Շատ ապրանք՝ Excel-ով. ներբեռնեք ցանկը, գրեք քանակները, բեռնեք և ստուգեք ներքևում"
               template={list.map((x) => [x.name, x.unit, '', x.warehouse ?? ''])}
-              check={(r) => (find(r) ? null : `«${r.name}»՝ ցանկում չկա`)}
+              check={(r) => (find(r) ? null : `«${r.name}»${r.wh ? ` (${r.wh})` : ''}՝ ցանկում չկա`)}
               onImport={async (rows) => {
                 const next = { ...pick };
                 for (const r of rows) next[find(r)!.id] = String(xnum(r.qty));

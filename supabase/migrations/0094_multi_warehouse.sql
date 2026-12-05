@@ -36,11 +36,11 @@ begin
   if not found then raise exception 'Միայն տնօրենը'; end if;
 end $$;
 
--- Լռելյայն պահեստը՝ «Ընդհանուր» կատեգորիայով, այլապես՝ առաջինը
+-- Լռելյայն պահեստը՝ «Ընդհանուր» (կամ առանց կատեգորիայի), այլապես՝ առաջինը
 create or replace function _default_warehouse(p_business uuid) returns uuid
 language sql stable security definer set search_path = public as $$
   select id from shops where business_id = p_business and is_warehouse and archived_at is null
-  order by ('Ընդհանուր' = any(categories)) desc, created_at limit 1
+  order by ('Ընդհանուր' = any(categories) or categories = '{}') desc, created_at limit 1
 $$;
 
 -- պահեստը (եթե այս բիզնեսինն է և ակտիվ), այլապես՝ լռելյայնը
@@ -49,17 +49,19 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select id from shops where id = p_wh and business_id = p_business and is_warehouse and archived_at is null), _default_warehouse(p_business))
 $$;
 
-create or replace function _notify_warehouse(p_business uuid, p_wh uuid, p_title text, p_body text) returns void
+-- p_chief՝ նաև գլխավոր պահեստապետին (մի քանի պահեստի դեպքում՝ մեկ անգամ)
+create or replace function _notify_warehouse(p_business uuid, p_wh uuid, p_title text, p_body text, p_chief boolean) returns void
 language sql security definer set search_path = public as $$
   select push_to_users(array(select user_id from shop_members where shop_id = p_wh
-      union select user_id from business_staff where business_id = p_business and role = 'storekeeper' and user_id is not null and archived_at is null),
+      union select user_id from business_staff where p_chief and business_id = p_business and role = 'storekeeper' and user_id is not null and archived_at is null),
     p_title, p_body, jsonb_build_object('shopId', p_wh))
 $$;
 
 -- Ներքին պատվեր. ապրանքները՝ {warehouse_id, key, ...}. ամեն պահեստին՝ իր մասը
-create or replace function place_internal_order(p_shop uuid, p_items jsonb) returns uuid
+drop function if exists place_internal_order(uuid, jsonb);
+create or replace function place_internal_order(p_shop uuid, p_items jsonb) returns void
 language plpgsql security definer set search_path = public as $$
-declare s shops; g record; v_id uuid; first_id uuid;
+declare s shops; g record; chief boolean := true;
 begin
   select * into s from shops where id = p_shop;
   if s.business_id is null or not can_use_place(p_shop) or s.is_warehouse then raise exception 'Չեք կարող'; end if;
@@ -70,11 +72,10 @@ begin
       jsonb_agg(jsonb_build_object('key', e->>'key', 'product_id', e->'product_id', 'name', e->>'name', 'unit', e->>'unit', 'qty', (e->>'qty')::numeric)) items
     from jsonb_array_elements(p_items) e where (e->>'qty')::numeric > 0 group by 1
   loop
-    insert into internal_orders (business_id, warehouse_id, shop_id, items) values (s.business_id, g.w, p_shop, g.items) returning id into v_id;
-    first_id := coalesce(first_id, v_id);
-    perform _notify_warehouse(s.business_id, g.w, '📦 ' || s.name, 'Ներքին պատվեր պահեստից');
+    insert into internal_orders (business_id, warehouse_id, shop_id, items) values (s.business_id, g.w, p_shop, g.items);
+    perform _notify_warehouse(s.business_id, g.w, '📦 ' || s.name, 'Ներքին պատվեր պահեստից', chief);
+    chief := false;
   end loop;
-  return first_id;
 end $$;
 
 -- Վերադարձ. պահեստը՝ ընտրվածը (p_warehouse), կամ որտեղից վերջին անգամ եկել է ապրանքը, կամ լռելյայնը
@@ -98,7 +99,7 @@ begin
       values (p_shop, nullif(e->>'product_id', '')::uuid, e->>'name', e->>'unit', -(e->>'qty')::numeric, 'return_out', nullif(trim(p_note), ''), mid);
     if not w = any(sent) then
       sent := sent || w;
-      perform _notify_warehouse(s.business_id, w, '↩️ Վերադարձ՝ ' || s.name, 'Ընդունեք պահեստում');
+      perform _notify_warehouse(s.business_id, w, '↩️ Վերադարձ՝ ' || s.name, 'Ընդունեք պահեստում', cardinality(sent) = 1);
     end if;
   end loop;
 end $$;
@@ -140,7 +141,7 @@ $$;
 do $$
 declare f text;
 begin
-  foreach f in array array['_wh_categories_ok(text[])', '_default_warehouse(uuid)', '_pick_warehouse(uuid, uuid)', '_notify_warehouse(uuid, uuid, text, text)', '_staff_label(business_staff)'] loop
+  foreach f in array array['_wh_categories_ok(text[])', '_default_warehouse(uuid)', '_pick_warehouse(uuid, uuid)', '_notify_warehouse(uuid, uuid, text, text, boolean)', '_staff_label(business_staff)'] loop
     execute format('revoke execute on function %s from public, anon, authenticated', f);
   end loop;
   foreach f in array array['business_add_place(uuid, text, text, boolean, text[])', 'set_warehouse_categories(uuid, text[])', 'place_internal_order(uuid, jsonb)',
