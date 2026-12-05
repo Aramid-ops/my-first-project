@@ -1916,5 +1916,38 @@ update business_staff set archived_at = now() where user_id = '00000000-0000-000
 do $$ begin assert not exists (select 1 from shop_members where user_id = '00000000-0000-0000-0000-000000000082'), 'անդամությունը հանվեց'; end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- §83. Սահմանաչափ՝ արգելում է միայն մատակարարի ընտրությամբ. պահեստի գումարներ և անուն
+reset role;
+update shop_firm_links set credit_limit = 1, block_over_limit = false
+  where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = (select firm_id from orders where id = (select o.id from orders o where o.shop_id = '30000000-0000-0000-0000-000000000001' and exists (select 1 from order_items i where i.order_id = o.id and i.qty * i.price > 0) order by o.created_at limit 1));
+select (select o.id from orders o where o.shop_id = '30000000-0000-0000-0000-000000000001' and exists (select 1 from order_items i where i.order_id = o.id and i.qty * i.price > 0) order by o.created_at limit 1) as o83 \gset
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select check_order_limits(:'o83');
+do $$ begin
+  assert exists (select 1 from credit_status() where shop_id = '30000000-0000-0000-0000-000000000001'), 'խանութը տեսնում է սահմանաչափը';
+  assert wh_money_ok((select id from shops where name = 'Թեստ Պահեստ Միս')), 'տնօրենը՝ պահեստի գումարները';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update shop_firm_links set block_over_limit = true where shop_id = '30000000-0000-0000-0000-000000000001' and credit_limit = 1;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  begin perform check_order_limits((select o.id from orders o where o.shop_id = '30000000-0000-0000-0000-000000000001' and exists (select 1 from order_items i where i.order_id = o.id and i.qty * i.price > 0) order by o.created_at limit 1)); assert false, 'արգելված է'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000081');
+update shops set name = 'Թեստ Փոխված' where id = :'wm';
+do $$ begin
+  assert not wh_money_ok((select id from shops where name = 'Թեստ Պահեստ Միս')), 'աշխատողը գումարները չի տեսնում';
+  assert not exists (select 1 from warehouses_debts((select business_id from shops where name = 'Թեստ Պահեստ Միս'))), 'աշխատողը՝ ոչ';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin assert exists (select 1 from shops where name = 'Թեստ Պահեստ Միս'), 'անունը փոխում է միայն տնօրենը'; end $$;
+update shop_firm_links set credit_limit = null, block_over_limit = false where shop_id = '30000000-0000-0000-0000-000000000001' and credit_limit = 1;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

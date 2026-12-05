@@ -40,6 +40,10 @@ export interface Data {
   departments: string[];
   /** Խանութի անհատական գները՝ ըստ ապրանքի */
   prices: Record<string, number>;
+  /** Կրեդիտի սահմանաչափ և օգտագործված մասը (SPEC §83) */
+  credit: { shopId: string; firmId: string; limit: number; used: number; block: boolean }[];
+  /** Պահեստի աշխատող՝ գումարները չի տեսնում (միայն պահեստապետ/տնօրեն) */
+  moneyHidden?: boolean;
 }
 
 export type Cart = Record<string, number>;

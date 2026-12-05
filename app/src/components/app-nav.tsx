@@ -27,7 +27,7 @@ const PARENT: [string, string][] = [
 const hidden = (path: string) => ['/', '/signup', '/reset', '/verify', '/platform'].includes(path) || path.startsWith('/chat/');
 
 export function AppNav() {
-  const { session, shops, orders, cart, employees, textOrders, perms } = useStore();
+  const { session, shops, orders, cart, employees, textOrders, perms, moneyHidden } = useStore();
   const rawPath = usePathname();
   // ներքին էջերը՝ իրենց բաժնի կոճակով (օր.՝ քաղվածքը՝ «Հաշիվներ», ոչ «Գլխավոր»)
   const path = PARENT.find(([pre]) => rawPath.startsWith(pre))?.[1] ?? rawPath;
@@ -78,7 +78,7 @@ export function AppNav() {
         { key: 'chat', icon: '💬', label: 'Չաթ', href: '/chats', badge: chat },
         { key: 'me', icon: '👤', label: 'Ես', href: '/shop/profile' },
         { key: 'sup', icon: '🏭', label: 'Մատակարարներ', href: '/shop/suppliers' },
-        { key: 'debts', icon: '💳', label: 'Հաշիվներ', href: '/shop/debts' },
+        ...(moneyHidden ? [] : [{ key: 'debts', icon: '💳', label: 'Հաշիվներ', href: '/shop/debts' }]),
         { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
         { key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' },
         { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },

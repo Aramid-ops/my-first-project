@@ -94,6 +94,8 @@ export interface ShopFirmLink {
   lineId?: string;
   discountPct?: number;
   creditLimit?: number;
+  /** Սահմանաչափն անցնելուց հետո չթողնել պատվիրել (որոշում է մատակարարը, SPEC §83) */
+  blockOverLimit?: boolean;
   /** Վճարման ժամկետ՝ առաքումից քանի օր հետո (դատարկ՝ չկա) */
   paymentDays?: number;
   /** Խնդիր նշելու ժամկետ՝ առաքումից (օր, լռելյայն 10) */

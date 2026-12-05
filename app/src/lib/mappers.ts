@@ -92,6 +92,7 @@ export const mapLink = (r: any): ShopFirmLink => ({
   lineId: r.line_id ?? undefined,
   discountPct: Number(r.discount_pct ?? 0),
   creditLimit: num(r.credit_limit),
+  blockOverLimit: !!r.block_over_limit,
   paymentDays: num(r.payment_days),
   returnDays: num(r.return_days),
   blocked: !!r.blocked,

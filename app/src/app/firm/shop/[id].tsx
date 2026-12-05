@@ -8,6 +8,7 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { BadgeLine, RateCard } from '@/components/score';
 import { formatAmd, formatDayTime, placeLine } from '@/lib/rules';
+import { CreditBar } from '@/components/credit-bar';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { linePrice, lineQty, shopStatusLabel, type Order, type Perm } from '@/lib/types';
@@ -19,7 +20,7 @@ const orderTotal = (o: Order) => o.items.reduce((s, i) => s + lineQty(i) * lineP
 
 export default function FirmShopCard() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, employees, shops, links, lines, orders, payments, debts, perms, setLinkTerms, setLinkLine, setLinkManager, setLinkBlocked } = useStore();
+  const { session, employees, shops, links, lines, orders, payments, debts, perms, setLinkTerms, setLinkLine, setLinkManager, setLinkBlocked, reload } = useStore();
   const [reason, setReason] = useState('');
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
@@ -105,6 +106,7 @@ export default function FirmShopCard() {
           ))}
         </View>
 
+        <CreditBar shopId={id} firmId={me.firmId} />
         {dRow?.overdue ? (
           <Text style={{ color: colors.warnText, fontWeight: '600' }}>⏰ Ժամկետանց՝ {formatAmd(dRow.overdue)} · {dRow.daysLate} օր ուշացում</Text>
         ) : null}
@@ -120,6 +122,17 @@ export default function FirmShopCard() {
               <Field label="Պարտքի սահմանաչափ, ֏" value={lim} onChangeText={(v) => setLimit(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="Չկա" />
             </View>
           </View>
+          {link.creditLimit != null ? (
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!link.blockOverLimit }} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}
+              onPress={async () => {
+                const { error } = await supabase.from('shop_firm_links').update({ block_over_limit: !link.blockOverLimit }).eq('shop_id', id).eq('firm_id', me.firmId);
+                setMsg(error?.message ?? null);
+                if (!error) await reload();
+              }}>
+              <Text style={{ fontSize: 20 }}>{link.blockOverLimit ? '☑' : '☐'}</Text>
+              <Text style={[styles.body, { flex: 1 }]}>Սահմանաչափն անցնելուց հետո չթողնել պատվիրել</Text>
+            </Pressable>
+          ) : null}
           <Field label="Վճարման ժամկետ՝ առաքումից քանի օր հետո" value={pd} onChangeText={(v) => setDays(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="Չկա (օր.՝ 7)" />
           <Field label="Խնդիր / վերադարձ՝ առաքումից քանի օրում" value={rd} onChangeText={(v) => setRdays(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" placeholder="10" />
           {/* «Պահել»՝ միայն երբ ինչ-որ բան փոխվել է; այլապես՝ ամփոփում */}

@@ -1,5 +1,6 @@
 // 🗝 Բոլոր պահեստները (SPEC §82). գլխավոր պահեստապետ, տնօրեն, հաշվետար.
 // 📦 խանութների պատվերները՝ ֆիլտրով, 🖨 տպել, ↪️ փոխանցել այլ պահեստի · 📊 մնացորդ · 🔁 տեղափոխում պահեստից պահեստ
+// · 💳 պարտքեր՝ ըստ պահեստի և մատակարարի, սահմանաչափով (SPEC §83)
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -7,13 +8,14 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
 import { exportCsv } from '@/lib/export';
 import { printInternalOrders } from '@/lib/print';
-import { formatTime } from '@/lib/rules';
+import { formatAmd, formatTime } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Screen, styles, Title } from '@/lib/ui';
 
 type Wh = { id: string; name: string };
 type IO = { id: string; shop_id: string; warehouse_id: string; status: 'sent' | 'issued' | 'canceled'; items: { key: string; name: string; unit: string; qty: number; issued?: number }[]; created_at: string };
+type DebtRow = { warehouse_id: string; warehouse: string; firm_id: string; firm: string; delivered: number; paid: number; debt: number; credit_limit: number | null; used: number; block: boolean };
 type Stock = { warehouse_id: string; warehouse: string; key: string; product_id: string | null; name: string; unit: string | null; qty: number };
 
 const n = (v: string) => Number(v.replace(',', '.').replace(/[^\d.]/g, '')) || 0;
@@ -21,11 +23,12 @@ const statusName = { sent: '⏳ սպասում է', issued: '✓ տրված', ca
 
 export default function Warehouses() {
   const { b } = useLocalSearchParams<{ b: string }>();
-  const [tab, setTab] = useState<'orders' | 'stock' | 'move'>('orders');
+  const [tab, setTab] = useState<'orders' | 'stock' | 'move' | 'debts'>('orders');
   const [whs, setWhs] = useState<Wh[]>([]);
   const [shopNames, setShopNames] = useState<Record<string, string>>({});
   const [orders, setOrders] = useState<IO[]>([]);
   const [stock, setStock] = useState<Stock[]>([]);
+  const [debts, setDebts] = useState<DebtRow[]>([]);
   const [wh, setWh] = useState<string>('all');
   const [status, setStatus] = useState<'sent' | 'issued'>('sent');
   const [range, setRange] = useState<Range>(presetRange('week'));
@@ -36,12 +39,14 @@ export default function Warehouses() {
   const load = useCallback(async () => {
     if (!b) return;
     const { since, until } = rangeBounds(range);
-    const [s, io, st] = await Promise.all([
+    const [s, io, st, db] = await Promise.all([
       supabase.from('shops').select('id, name, is_warehouse, archived_at, created_at').eq('business_id', b).order('created_at'),
       // սպասողները՝ ցանկացած օրվա, մնացածը՝ ընտրած օրերի
       supabase.from('internal_orders').select('*').eq('business_id', b).or(`and(created_at.gte.${since},created_at.lt.${until}),status.eq.sent`).order('created_at', { ascending: false }).limit(500),
       supabase.rpc('warehouses_stock', { p_business: b }),
+      supabase.rpc('warehouses_debts', { p_business: b }),
     ]);
+    setDebts(((db.data ?? []) as DebtRow[]).map((x) => ({ ...x, debt: Number(x.debt), paid: Number(x.paid), delivered: Number(x.delivered), used: Number(x.used), credit_limit: x.credit_limit == null ? null : Number(x.credit_limit) })));
     const all = (s.data ?? []) as { id: string; name: string; is_warehouse: boolean; archived_at: string | null }[];
     setWhs(all.filter((x) => x.is_warehouse && !x.archived_at));
     setShopNames(Object.fromEntries(all.map((x) => [x.id, x.name])));
@@ -78,7 +83,7 @@ export default function Warehouses() {
         <Title sub={`${whs.length} պահեստ`}>🗝 Բոլոր պահեստները</Title>
       </View>
       <View style={{ marginBottom: 8 }}>
-        <Chips options={[{ value: 'orders', icon: '📦', label: 'Պատվերներ' }, { value: 'stock', icon: '📊', label: 'Մնացորդ' }, { value: 'move', icon: '🔁', label: 'Տեղափոխել' }]}
+        <Chips options={[{ value: 'orders', icon: '📦', label: 'Պատվերներ' }, { value: 'stock', icon: '📊', label: 'Մնացորդ' }, { value: 'move', icon: '🔁', label: 'Տեղափոխել' }, { value: 'debts', icon: '💳', label: 'Պարտքեր' }]}
           value={tab} onChange={(v) => { setTab(v); setMsg(null); }} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
@@ -124,6 +129,42 @@ export default function Warehouses() {
             ))}
             {shownStock.length ? (
               <Button kind="outline" icon="⬇️" label="Excel" onPress={() => exportCsv('Պահեստների-մնացորդ', [['Պահեստ', 'Ապրանք', 'Քանակ', 'Միավոր'], ...shownStock.map((x) => [x.warehouse, x.name, x.qty, x.unit])])} />
+            ) : null}
+          </>
+        ) : null}
+
+        {tab === 'debts' ? (
+          <>
+            {!byWh(debts).length ? <Text style={styles.muted}>Մատակարարներ չկան</Text> : (
+              <Card style={{ alignItems: 'center', gap: 2 }}>
+                <Text style={styles.muted}>Ընդհանուր պարտք</Text>
+                <Text style={{ fontSize: 24, fontWeight: '800', color: colors.brandText }}>{formatAmd(byWh(debts).reduce((a, x) => a + Math.max(0, x.debt), 0))}</Text>
+              </Card>
+            )}
+            {byWh(debts).map((x, i, arr) => {
+              const share = x.credit_limit ? x.used / x.credit_limit : 0;
+              const tone = share > 1 ? colors.warnText : share >= 0.8 ? colors.accent : colors.primary;
+              return (
+                <View key={`${x.warehouse_id}|${x.firm_id}`} style={{ gap: 6 }}>
+                  {x.warehouse_id !== arr[i - 1]?.warehouse_id ? <Text style={[styles.strong, { paddingTop: 6 }]}>📦 {x.warehouse}</Text> : null}
+                  <Card style={{ gap: 4 }}>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <Text style={[styles.strong, { flex: 1 }]}>{x.firm}</Text>
+                      <Text style={{ fontWeight: '700', color: x.debt > 0 ? colors.brandText : colors.primaryText }}>{formatAmd(x.debt)}</Text>
+                    </View>
+                    <Text style={styles.muted}>Առաքված՝ {formatAmd(x.delivered)} · վճարված՝ {formatAmd(x.paid)}</Text>
+                    {x.credit_limit != null ? (
+                      <Text style={{ fontSize: 13, color: tone, fontWeight: '600' }}>
+                        {share > 1 ? '🔴' : share >= 0.8 ? '🟠' : '🟢'} Սահմանաչափ՝ {formatAmd(x.credit_limit)} · {x.credit_limit - x.used >= 0 ? `մնացել է՝ ${formatAmd(x.credit_limit - x.used)}` : `գերազանցված՝ ${formatAmd(x.used - x.credit_limit)}`}{x.block ? ' · 🔒 արգելում է' : ''}
+                      </Text>
+                    ) : null}
+                  </Card>
+                </View>
+              );
+            })}
+            {byWh(debts).length ? (
+              <Button kind="outline" icon="⬇️" label="Excel" onPress={() => exportCsv('Պահեստների-պարտքեր', [['Պահեստ', 'Մատակարար', 'Առաքված', 'Վճարված', 'Պարտք', 'Սահմանաչափ', 'Օգտագործված'],
+                ...byWh(debts).map((x) => [x.warehouse, x.firm, x.delivered, x.paid, x.debt, x.credit_limit, x.used])])} />
             ) : null}
           </>
         ) : null}

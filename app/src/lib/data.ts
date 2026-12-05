@@ -23,6 +23,7 @@ export const emptyData: Data = {
   driverProfile: null,
   isPlatformAdmin: false,
   prices: {},
+  credit: [],
   perms: [],
   categories: defaultCategories,
   departments: [],
@@ -130,6 +131,7 @@ export async function loadData(uid: string): Promise<Data | null> {
     categories: ((cats.data ?? []) as { name: string }[]).map((c) => c.name).sort((a, b) => (a === 'Այլ' ? 1 : b === 'Այլ' ? -1 : a.localeCompare(b, 'hy'))),
     driverProfile: dp.data ? mapDriverProfile(dp.data) : null,
     prices: {},
+    credit: [],
   };
 
   // Աշխատողի համար՝ իր թույլտվությունները (կոճակները ցույց տալու համար. բազան էլ է ստուգում)
@@ -149,6 +151,15 @@ export async function loadData(uid: string): Promise<Data | null> {
     for (const r of pr) for (const row of (r.data ?? []) as { product_id: string; price: number }[]) data.prices[row.product_id] = Number(row.price);
     data.savedLists = (sl.data ?? []).map(mapSavedList);
   }
+
+  // §83. կրեդիտի սահմանաչափ (սխալի դեպքում՝ դատարկ). պահեստի աշխատողը գումարները չի տեսնում
+  const [cr, mo] = await Promise.all([
+    supabase.rpc('credit_status'),
+    session.kind === 'shop' && whIds.has(shopId!) ? supabase.rpc('wh_money_ok', { p_shop: shopId }) : Promise.resolve({ data: true }),
+  ]);
+  data.credit = ((cr.data ?? []) as { shop_id: string; firm_id: string; credit_limit: number; used: number; block: boolean }[])
+    .map((x) => ({ shopId: x.shop_id, firmId: x.firm_id, limit: Number(x.credit_limit), used: Number(x.used), block: !!x.block }));
+  data.moneyHidden = mo.data === false;
 
   // Ընտրված խանութի տվյալները միայն (ուրիշ խանութներինը չխառնել)
   if (session.kind === 'shop' && (res[15].data ?? []).length > 1) {
