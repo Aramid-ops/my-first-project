@@ -30,7 +30,7 @@ const bands = ['մինչև 10', '10–50', '50–100', '100–300', '300–500',
 const bandRank = (b: string | null | undefined) => (b ? bands.indexOf(b) : -1);
 
 /** մեկ անգամում՝ առավելագույնը (որ սպամ չլինի) */
-const MAX_OFFER = 30;
+const MAX_OFFER = 8;
 
 export default function AllShops() {
   const { session, perms, offerPartnership, links, categories, shops, employees, reload } = useStore();
