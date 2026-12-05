@@ -5,12 +5,19 @@ import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { ExcelImport } from '@/components/excel-import';
+import { xnum, type Col } from '@/lib/excel';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Screen, styles, Title } from '@/lib/ui';
 
 type Stock = { warehouse_id: string; warehouse: string; key: string; product_id: string | null; name: string; unit: string | null; qty: number };
+const IO_COLS: Col[] = [
+  { key: 'name', label: 'Ապրանք', alias: ['անվանում', 'name'], required: true },
+  { key: 'unit', label: 'Միավոր', alias: ['unit'] },
+  { key: 'qty', label: 'Քանակ', alias: ['qty'], num: true, fill: true },
+];
 type Item = { key: string; product_id: string | null; name: string; unit: string | null; qty: number };
 type IO = { id: string; status: string; items: { key: string }[]; created_at: string };
 
@@ -94,6 +101,15 @@ export default function OurWarehouse() {
         {list.length ? (
           <Card style={{ gap: 8 }}>
             <Text style={styles.strong}>{tab === 'order' ? 'Պահեստում կա' : 'Ի՞նչ եք վերադարձնում'}</Text>
+            <ExcelImport key={tab} name={tab === 'order' ? 'Պատվեր-պահեստից' : 'Վերադարձ'} cols={IO_COLS} hint="Շատ ապրանք՝ Excel-ով. ներբեռնեք ցանկը, գրեք քանակները, բեռնեք և ստուգեք ներքևում"
+              template={list.map((x) => [x.name, x.unit, ''])}
+              check={(r) => (list.some((x) => x.name.toLowerCase() === r.name.toLowerCase()) ? null : `«${r.name}»՝ ցանկում չկա`)}
+              onImport={async (rows) => {
+                const next = { ...pick };
+                for (const r of rows) next[list.find((x) => x.name.toLowerCase() === r.name.toLowerCase())!.key] = String(xnum(r.qty));
+                setPick(next);
+                return null;
+              }} />
             {list.map((x) => (
               <View key={x.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={[styles.body, { flex: 1 }]}>

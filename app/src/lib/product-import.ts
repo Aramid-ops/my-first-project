@@ -16,14 +16,6 @@ const cols: Record<string, string[]> = {
   category: ['կատեգորիա', 'category'],
 };
 
-/** CSV տեքստ → տողեր (; կամ , բաժանիչով) */
-export function csvRows(text: string): string[][] {
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim());
-  if (!lines.length) return [];
-  const sep = (lines[0].match(/;/g)?.length ?? 0) > (lines[0].match(/,/g)?.length ?? 0) ? ';' : ',';
-  return lines.map((l) => l.split(sep).map((c) => c.trim().replace(/^"|"$/g, '')));
-}
-
 /** Գրված կատեգորիա → ցանկից (մեծատառ, «-ներ/-եր» անկախ). ցանկում չկա՝ undefined (ֆիրման կընտրի 🏷-ով) և նշում ենք */
 function categoryOf(raw: string, known: string[], unknown: string[]) {
   const t = raw.replace(/\s+/g, ' ').trim();

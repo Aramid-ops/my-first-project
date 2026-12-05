@@ -2,7 +2,9 @@
 // Ղեկավարը (առանց ղեկավարի՝ մենեջերը) պահանջում է → պահեստի աշխատողը լրացնում է իրական քանակը, երբ հարմար է
 // (հաշվով մնացորդը չի տեսնում) → «📤 Ուղարկել» կամ «🖨 Տպել» դատարկ ցուցակ։ Արդյունքը՝ տարբերությամբ, ղեկավարին և հաշվապահին։
 import { Redirect, router } from 'expo-router';
+import { ExcelImport } from '@/components/excel-import';
 import { PeriodPicker, presetRange, type Range } from '@/components/period-picker';
+import { xnum, type Col, type XRow } from '@/lib/excel';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 
@@ -15,6 +17,12 @@ import type { Product } from '@/lib/types';
 import { Button, Card, Field, Screen, styles, Title } from '@/lib/ui';
 
 type Count = { id: string; status: 'open' | 'sent' | 'cancelled'; note: string | null; requested_by: string | null; sent_by: string | null; sent_at: string | null; created_at: string };
+const COUNT_COLS: Col[] = [
+  { key: 'sku', label: 'Կոդ', alias: ['sku', 'արտիկուլ'] },
+  { key: 'name', label: 'Ապրանք', alias: ['անվանում', 'name'], required: true },
+  { key: 'unit', label: 'Միավոր', alias: ['unit'] },
+  { key: 'actual', label: 'Փաստացի', alias: ['actual', 'քանակ'], num: true, fill: true },
+];
 type Item = { count_id: string; product_id: string; actual: number; expected: number | null };
 type Move = { product_id: string; name: string; unit: string; start_qty: number; in_qty: number; out_qty: number; writeoff_qty: number; adjust_qty: number; end_qty: number };
 
@@ -102,6 +110,7 @@ export default function InventoryCount() {
   const mine = products.filter((p) => p.firmId === me.firmId && !p.archived).sort((a, b) => a.name.localeCompare(b.name, 'hy'));
   const shown = mine.filter((p) => matches(p.name, filter));
   const filled = open ? items.filter((i) => i.count_id === open.id).length : 0;
+  const find = (r: XRow) => mine.find((p) => (r.sku && p.sku === r.sku) || p.name.toLowerCase() === r.name.toLowerCase());
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, ok: string) => {
     setBusy(true);
@@ -157,6 +166,17 @@ export default function InventoryCount() {
             {canFill ? (
               <>
                 <Text style={styles.muted}>Հաշվեք և գրեք, թե իրականում քանի կա։ Կարող եք լրացնել մաս-մաս, ամեն ինչ պահվում է։</Text>
+                <ExcelImport name="Գույքագրում" cols={COUNT_COLS} hint="Կամ՝ ներբեռնեք ցանկը, լրացրեք «Փաստացի» սյունը և բեռնեք"
+                  template={mine.map((p) => [p.sku ?? '', p.name, p.unit, ''])}
+                  check={(r) => (find(r) ? null : `«${r.name}» ապրանքը չի գտնվել`)}
+                  onImport={async (rows) => {
+                    for (const r of rows) {
+                      const { error } = await supabase.rpc('save_count_item', { p_count: open.id, p_product: find(r)!.id, p_actual: xnum(r.actual) });
+                      if (error) return `${r.name}՝ ${error.message}`;
+                    }
+                    await load();
+                    return null;
+                  }} />
                 <TextInput
                   placeholderTextColor={colors.textMuted}
                   accessibilityLabel="Որոնել ապրանք"

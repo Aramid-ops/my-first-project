@@ -94,7 +94,8 @@ test('վերջնաժամ. առաքումից մեկ օր առաջ, ժամով', 
 });
 
 test('Excel ներմուծում. նոր / թարմացվող / գնի փոփոխություն / սխալ', async () => {
-  const { buildPreview, csvRows } = await import('../src/lib/product-import');
+  const { buildPreview } = await import('../src/lib/product-import');
+  const { csvRows } = await import('../src/lib/excel');
   const existing = [{ id: 'p1', firmId: 'f', name: 'Ձու C0', unit: 'հատ', price: 55, minQty: 30, step: 30, inStock: true }] as never[];
   const t = csvRows('անվանում;միավոր;գին;կատեգորիա\nձու c0;հատ;60;Ձու\nԿաթ;լ;450;Անհայտ\nՊանիր;կգ;;\nՍոուս;շիշ;300;');
   const cats = ['Ձու', 'Պահածոներ', 'Այլ'];
@@ -111,8 +112,18 @@ test('Excel ներմուծում. նոր / թարմացվող / գնի փոփո�
 });
 
 test('Excel ներմուծում. նույն անունը երկու անգամ՝ սխալ', async () => {
-  const { buildPreview, csvRows } = await import('../src/lib/product-import');
+  const { buildPreview } = await import('../src/lib/product-import');
+  const { csvRows } = await import('../src/lib/excel');
   const p = buildPreview(csvRows('անվանում,գին\nՁու,60\nձու,65'), [], []);
   assert.equal(p.added.length, 1);
   assert.equal(p.errors.length, 1);
+});
+
+test('Excel ներմուծում՝ սյուներ ըստ վերնագրի, սխալներ (SPEC §78)', async () => {
+  const { csvRows, readRows } = await import('../src/lib/excel');
+  const cols = [{ key: 'name', label: 'Ապրանք', required: true }, { key: 'qty', label: 'Քանակ', num: true, fill: true }, { key: 'unit', label: 'Միավոր' }];
+  const r = readRows(csvRows('Քանակ;Ապրանք;Միավոր\n5;Կաթ;լ\nx;Հաց;\n;Ձու;\n;;\n2,5;Պանիր;կգ'), cols);
+  assert.deepEqual(r.rows.map((x) => [x.name, x.qty, x.unit]), [['Կաթ', '5', 'լ'], ['Պանիր', '2,5', 'կգ']]);
+  assert.equal(r.errors.length, 1); // «x»-ը թիվ չէ, Ձու-ն՝ չլրացված (բաց է թողնվում)
+  assert.match(readRows([['Անուն']], cols).errors[0], /Ապրանք/);
 });

@@ -22,6 +22,9 @@ import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
 import { InviteHint, InviteSend } from '@/components/invite-send';
 import { MergedWork } from '@/components/merged-work';
+import { ExcelImport } from '@/components/excel-import';
+import { type Col } from '@/lib/excel';
+import { exportCsv } from '@/lib/export';
 import { ArchiveButton } from '@/components/archive-kit';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { RowCard } from '@/components/home-kit';
@@ -30,6 +33,17 @@ import { DHeader, FocusCards, Ring, Tiles, YELLOW } from '@/components/d-home';
 
 const ADMIN_TABS = ['today', 'lines', 'shops', 'people', 'firm'] as const;
 type AdminTab = (typeof ADMIN_TABS)[number];
+
+const STAFF_COLS: Col[] = [
+  { key: 'name', label: 'Անուն', alias: ['name'], required: true },
+  { key: 'role', label: 'Պաշտոն', alias: ['role', 'դեր'], required: true },
+  { key: 'department', label: 'Բաժին', alias: ['department'] },
+  { key: 'phone', label: 'Հեռախոս', alias: ['phone'] },
+];
+/** Excel-ի պաշտոն → դեր + պաշտոն առաքման խմբում (SPEC §70) */
+const ROLE_OF: Record<string, ['manager' | 'staff' | 'driver', string]> = {
+  'մենեջեր': ['manager', ''], 'աշխատող': ['staff', ''], 'ներքին աշխատող': ['staff', ''], 'վարորդ': ['driver', ''], 'առաքիչ': ['driver', 'Առաքիչ'], 'բանվոր': ['driver', 'Բանվոր'],
+};
 
 export default function Admin() {
   const { session, employees, firms, shops, links, lines, orders, issues, debts, payments, inviteEmployee, updateFirm, signOut, reload, departments } = useStore();
@@ -198,6 +212,20 @@ export default function Admin() {
                 }}
               />
               <InviteHint />
+              <ExcelImport name="Աշխատողներ" cols={STAFF_COLS} hint="Շատ աշխատող՝ ցանկով. ամեն մեկի կոդը կներբեռնվի Excel-ով (ուղարկեք նրանց)"
+                template={[['Արամ Պետրոսյան', 'վարորդ', '', '+37491000000'], ['Անի Սարգսյան', 'աշխատող', 'Պահեստ', ''], ['Գոռ Հակոբյան', 'մենեջեր', '', '']]}
+                check={(r) => (ROLE_OF[r.role.toLowerCase()] ? null : `«${r.role}»՝ պաշտոնը գրեք՝ մենեջեր, աշխատող, վարորդ, առաքիչ կամ բանվոր`)}
+                onImport={async (rows) => {
+                  const out: (string | undefined)[][] = [['Անուն', 'Հեռախոս', 'Կոդ', 'Հղում']];
+                  for (const r of rows) {
+                    const [role, dep] = ROLE_OF[r.role.toLowerCase()];
+                    const res = await inviteEmployee(r.name, role, dep || r.department, r.phone);
+                    if (res.error) return `${r.name}՝ ${res.error}`;
+                    out.push([r.name, r.phone, res.code, res.code ? inviteLink(res.code) : '']);
+                  }
+                  await exportCsv('Հրավերներ', out);
+                  return null;
+                }} />
               {code ? (
                 <View style={{ backgroundColor: colors.primarySoft, borderRadius: 12, padding: 12, gap: 8 }}>
                   <Text style={styles.body}>Ուղարկեք կոդը {code.name}-ին{code.phone.length > 4 ? ` (${code.phone})` : ''}՝</Text>

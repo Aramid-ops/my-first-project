@@ -1,16 +1,15 @@
 // Ֆիրմայի ապրանքներ (📦 «Ապրանքներ» իրավունքով). ավելացնել, փոխել, նկար, «Չկա», Excel/CSV ներմուծում՝ նախադիտումով
-import * as DocumentPicker from 'expo-document-picker';
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
-import readXlsxFile from 'read-excel-file/universal';
 
 import { CategoryPicker } from '@/components/category-picker';
 import { HealthRow, useFirmHealth } from '@/components/health-cert';
 import { pickAndUpload } from '@/lib/media';
 import { supabase } from '@/lib/supabase';
-import { buildPreview, csvRows, type ImportPreview } from '@/lib/product-import';
+import { pickTable } from '@/components/excel-import';
+import { buildPreview, type ImportPreview } from '@/lib/product-import';
 import { formatAmd } from '@/lib/rules';
 import { matches } from '@/lib/search';
 import { useStore } from '@/lib/store';
@@ -100,15 +99,9 @@ export default function FirmProducts() {
   // 1) ընտրել ֆայլ → 2) նախադիտում → 3) հաստատել
   const pickFile = async () => {
     setMsg(null);
-    const res = await DocumentPicker.getDocumentAsync({
-      type: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv', 'text/comma-separated-values', 'text/plain', 'application/vnd.ms-excel'],
-    });
-    const f = res.canceled ? null : res.assets?.[0];
-    if (!f) return;
     try {
-      const buf = await (await fetch(f.uri)).arrayBuffer();
-      const isXlsx = /\.xlsx$/i.test(f.name) || new Uint8Array(buf.slice(0, 2)).join() === '80,75'; // «PK» = zip
-      const table = isXlsx ? (await readXlsxFile(buf))[0]?.data ?? [] : csvRows(new TextDecoder().decode(buf));
+      const table = await pickTable();
+      if (!table) return;
       setPreview(buildPreview(table as unknown[][], products.filter((p) => p.firmId === me.firmId), categories));
     } catch {
       setMsg('Ֆայլը չհաջողվեց կարդալ։ Պահեք .xlsx կամ .csv ձևաչափով (ներբեռնեք նմուշը)');

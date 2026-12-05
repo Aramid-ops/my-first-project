@@ -8,8 +8,10 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppIcon } from '@/components/app-icon';
+import { ExcelImport } from '@/components/excel-import';
 import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
 import { PLACE_KEY } from '@/lib/data';
+import { xnum, type Col } from '@/lib/excel';
 import { exportCsv } from '@/lib/export';
 import { formatAmd, formatTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -17,6 +19,13 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Screen, styles, Title } from '@/lib/ui';
 
+const MOVE_COLS: Col[] = [
+  { key: 'name', label: 'Ապրանք', alias: ['անվանում', 'name'], required: true },
+  { key: 'unit', label: 'Միավոր', alias: ['unit'] },
+  { key: 'qty', label: 'Քանակ', alias: ['qty'], num: true, fill: true },
+  { key: 'price', label: 'Գին', alias: ['price'], num: true },
+  { key: 'note', label: 'Որտեղից', alias: ['նշում'] },
+];
 type Move = { id: number; product_id: string | null; name: string; unit: string | null; qty: number; kind: string; price: number | null; status: string; note: string | null; created_at: string; order_id: string | null; by_user: string | null };
 type Bal = { key: string; product_id: string | null; name: string; unit: string | null; qty: number; price?: number | null };
 type IO = { id: string; shop_id: string; warehouse_id: string; status: string; items: { key: string; name: string; unit: string; qty: number; issued?: number }[]; created_at: string; issued_at: string | null };
@@ -190,6 +199,21 @@ export default function PlacePage() {
 
             {form === 'manual_in' || form === 'waste' ? (
               <Card style={{ gap: 8 }}>
+                {form === 'manual_in' ? (
+                  <ExcelImport name={`${place.name}-մուտք`} cols={MOVE_COLS}
+                    hint="Շատ ապրանք կա՞ (օր.՝ սկզբնական մնացորդ)։ Ներբեռնեք նմուշը, լրացրեք քանակները և բեռնեք։ Դատարկ քանակով տողերը բաց են թողնվում"
+                    template={known.length ? known.map((k) => [k.name, k.unit, '', '', '']) : [['Կարտոֆիլ', 'կգ', 50, 200, 'Շուկա']]}
+                    onImport={async (rows) => {
+                      for (const r of rows) {
+                        const { error } = await supabase.rpc('add_place_move', { p_place: id, p_kind: 'manual_in', p_product: known.find((k) => k.name.toLowerCase() === r.name.toLowerCase())?.product_id ?? null,
+                          p_name: r.name, p_unit: r.unit || 'հատ', p_qty: xnum(r.qty), p_note: r.note || null, p_price: r.price ? xnum(r.price) : null });
+                        if (error) return `${r.name}՝ ${error.message}`;
+                      }
+                      setForm(null);
+                      load();
+                      return null;
+                    }} />
+                ) : null}
                 <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Ապրանք" placeholder="Ապրանք" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} style={input} />
                 {f.name && !known1 ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
