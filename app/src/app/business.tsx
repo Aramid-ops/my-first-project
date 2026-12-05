@@ -18,7 +18,7 @@ import { WH_CATS, whCatsLabel } from '@/lib/warehouse';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
 
-type Place = { id: string; name: string; code: string | null; address: string | null; warehouse: boolean; member: boolean; categories: string[] };
+type Place = { id: string; name: string; code: string | null; address: string | null; warehouse: boolean; member: boolean; categories: string[]; open: boolean };
 type Staff = { id: string; role: 'accountant' | 'storekeeper' | 'worker'; place_id: string | null; name: string | null; user_id: string | null; code: string | null; expires: string | null; person_code: string | null };
 type Biz = { id: string; name: string; role: 'owner' | 'accountant' | 'storekeeper' | 'member'; places: Place[]; staff: Staff[]; requests: { id: string; shop: string; code: string }[] };
 
@@ -102,13 +102,18 @@ export default function Business() {
 
         {(list ?? []).map((b) => {
           const owner = b.role === 'owner';
+          // §82. գլխավոր պահեստապետը պահեստներում՝ ինչպես տնօրենը
+          const whBoss = owner || b.role === 'storekeeper';
           const whs = b.places.filter((p) => p.warehouse);
           const shopCount = b.places.filter((p) => !p.warehouse).length;
           return (
             <View key={b.id} style={{ gap: 12 }}>
               <Text style={[styles.strong, { fontSize: 18 }]}>{b.name} <Text style={styles.muted}>· {roleName[b.role]}</Text></Text>
-              {owner || b.role === 'accountant' ? (
-                <Button kind="dark" label="📊 Ամփոփում՝ ով, ինչ, որտեղից" onPress={() => router.push({ pathname: '/business-overview', params: { b: b.id } })} />
+              {b.role !== 'member' && whs.length ? (
+                <Button kind="dark" label="🗝 Բոլոր պահեստները՝ պատվերներ, մնացորդ, տեղափոխում" onPress={() => router.push({ pathname: '/warehouses', params: { b: b.id } })} />
+              ) : null}
+              {b.role !== 'member' ? (
+                <Button kind="outline" label="📊 Ամփոփում՝ ով, ինչ, որտեղից" onPress={() => router.push({ pathname: '/business-overview', params: { b: b.id } })} />
               ) : null}
               {b.places.map((p) => (
                 <Card key={p.id} style={{ gap: 8, borderColor: p.id === shopId ? colors.primary : colors.border }}>
@@ -124,8 +129,8 @@ export default function Business() {
                         </View>
                       </>
                     ) : (
-                      <Pressable accessibilityRole="button" disabled={!owner} onPress={() => setEditCats({ id: p.id, cats: p.categories ?? [] })}>
-                        <Text style={styles.body}>{whCatsLabel(p.categories) || '📦 Ընդհանուր'}{owner ? <Text style={{ color: colors.primaryText }}>  ✎</Text> : null}</Text>
+                      <Pressable accessibilityRole="button" disabled={!whBoss} onPress={() => setEditCats({ id: p.id, cats: p.categories ?? [] })}>
+                        <Text style={styles.body}>{whCatsLabel(p.categories) || '📦 Ընդհանուր'}{whBoss ? <Text style={{ color: colors.primaryText }}>  ✎</Text> : null}</Text>
                       </Pressable>
                     )
                   ) : null}
@@ -135,7 +140,11 @@ export default function Business() {
                     {p.member && p.id !== shopId && !p.warehouse ? <Button label="Բացել →" onPress={() => open(p.id)} style={{ flex: 1 }} /> : null}
                     {p.id === shopId ? <Text style={[styles.muted, { alignSelf: 'center', color: colors.primaryText }]}>✓ Հիմա բաց է</Text> : null}
                   </View>
-                  {owner ? (
+                  {p.warehouse && whBoss ? (
+                    <Chips options={[{ value: 'closed', label: '🔒 Մուտքը՝ պահեստապետը' }, { value: 'open', label: '🔓 Մուտքը՝ աշխատողները' }]} value={p.open ? 'open' : 'closed'}
+                      onChange={(v) => run(supabase.rpc('set_warehouse_open', { p_place: p.id, p_open: v === 'open' }), v === 'open' ? '🔓 Պահեստի աշխատողներն իրենք են անում մուտք, թափոն, շարժ' : '🔒 Մուտքը, թափոնը, շարժը՝ գլխավոր պահեստապետը')} />
+                  ) : null}
+                  {owner || (p.warehouse && whBoss) ? (
                     <Workers staff={b.staff.filter((x) => x.role === 'worker' && x.place_id === p.id)} onInvite={() => invite(b, 'worker', p.id)} onShare={(c) => share(c, 'worker')} />
                   ) : null}
                   {owner && (p.warehouse || shopCount > 1) ? <ArchiveButton kind={p.warehouse ? 'warehouse' : 'shop'} refId={p.id} title={`🗄 Արխիվացնել՝ ${p.name}`} /> : null}

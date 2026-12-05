@@ -14,6 +14,7 @@ import { PLACE_KEY } from '@/lib/data';
 import { xnum, type Col } from '@/lib/excel';
 import { exportCsv } from '@/lib/export';
 import { formatAmd, formatTime } from '@/lib/rules';
+import { printInternalOrders } from '@/lib/print';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -41,6 +42,8 @@ const kindLabel = (): Record<string, { t: string; c: string }> => ({
   return_out: { t: '↩️ Վերադարձ պահեստ', c: colors.blue },
   waste: { t: '🗑 Թափոն', c: colors.accent },
   writeoff: { t: '🗑 Դուրս գրում', c: colors.accent },
+  transfer_in: { t: '🔁 Տեղափոխում (եկավ)', c: colors.blue },
+  transfer_out: { t: '🔁 Տեղափոխում (գնաց)', c: colors.blue },
 });
 const n = (v: string) => Number(v.replace(',', '.').replace(/[^\d.]/g, '')) || 0;
 const day = (iso: string) => iso.slice(0, 10);
@@ -69,19 +72,24 @@ export default function PlacePage() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [uid, setUid] = useState<string | null>(null);
   const [edit, setEdit] = useState<{ id: number; qty: string; note: string } | null>(null);
+  // §82. դերը բիզնեսում և պահեստի «բաց» լինելը
+  const [biz, setBiz] = useState<{ role: string; open: boolean } | null>(null);
   const kinds = kindLabel();
 
   const load = useCallback(async () => {
     if (!id) return;
     const { since, until } = rangeBounds(range);
-    const [m, b, io, c, w] = await Promise.all([
+    const [m, b, io, c, w, mb] = await Promise.all([
       // ընտրած օրերը + չընդունված վերադարձները (ցանկացած օրվա)
       supabase.from('place_moves').select('*').eq('place_id', id).or(`and(created_at.gte.${since},created_at.lt.${until}),status.eq.pending`).order('created_at', { ascending: false }).limit(2000),
       supabase.rpc('place_balance', { p_place: id }),
       supabase.from('internal_orders').select('*').or(`shop_id.eq.${id},warehouse_id.eq.${id}`).order('created_at', { ascending: false }).limit(30),
       supabase.from('stock_counts').select('id, status, created_at, closed_at, lines').eq('place_id', id).order('created_at', { ascending: false }).limit(30),
       supabase.rpc('waste_by_day', { p_place: id, p_from: range.from, p_to: range.to }),
+      supabase.rpc('my_businesses'),
     ]);
+    const bz = ((mb.data ?? []) as { role: string; places: { id: string; open: boolean }[] }[]).find((x) => x.places.some((p) => p.id === id));
+    setBiz(bz ? { role: bz.role, open: !!bz.places.find((p) => p.id === id)?.open } : null);
     setUid((await supabase.auth.getSession()).data.session?.user.id ?? null);
     setMoves((m.data ?? []) as Move[]);
     setBal(((b.data ?? []) as Bal[]).filter((x) => Number(x.qty) !== 0));
@@ -114,7 +122,14 @@ export default function PlacePage() {
   const sentIO = ios.filter((o) => o.status === 'sent');
   const fresh = (iso: string | null, h = 48) => !!iso && Date.now() - new Date(iso).getTime() < h * 3600000;
   const issuedIO = ios.filter((o) => o.status === 'issued' && fresh(o.issued_at));
-  const mine = (m: Move) => ['manual_in', 'waste', 'writeoff'].includes(m.kind) && m.by_user === uid && fresh(m.created_at);
+  // գլխավոր պահեստապետ / տնօրեն / հաշվետար
+  const chief = !!biz && ['owner', 'accountant', 'storekeeper'].includes(biz.role);
+  // մուտք/թափոն. պահեստում՝ ղեկավարը, կամ աշխատողը, եթե պահեստը 🔓 բաց է (§82)
+  const canManage = !wh || chief || !!biz?.open;
+  const mine = (m: Move) => canManage && fresh(m.created_at)
+    && (['manual_in', 'waste', 'writeoff'].includes(m.kind) && (m.by_user === uid || (wh && chief)) || (m.kind === 'transfer_out' && chief));
+  const shopName = (sid: string) => shops.find((s) => s.id === sid)?.name ?? '';
+  const print = (list: IO[]) => printInternalOrders(list.map((o) => ({ shop: shopName(o.shop_id), warehouse: place?.name ?? '', created_at: o.created_at, items: o.items })));
   const maxWaste = Math.max(1, ...waste.map((w) => w.amount || w.qty));
   const known1 = known.find((k) => k.name === f.name);
   const input = { minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text } as const;
@@ -147,6 +162,8 @@ export default function PlacePage() {
         {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
 
         {/* Սպասող գործեր (պահեստ). ներքին պատվերներ և վերադարձներ */}
+        {wh && sentIO.length > 1 ? <Button kind="outline" icon="🖨" label={`Տպել բոլոր պատվերները (${sentIO.length})`} onPress={() => print(sentIO)} /> : null}
+        {wh && chief ? <Button kind="outline" icon="🗝" label="Բոլոր պահեստները" onPress={() => router.push({ pathname: '/warehouses', params: { b: place.businessId ?? '' } })} /> : null}
         {wh && sentIO.map((o) => (
           <Card key={o.id} style={{ gap: 8, borderColor: colors.purple }}>
             <Text style={styles.strong}>📦 Ներքին պատվեր՝ {shops.find((s) => s.id === o.shop_id)?.name} · {formatTime(o.created_at)}</Text>
@@ -158,6 +175,7 @@ export default function PlacePage() {
               </View>
             ))}
             <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button kind="outline" icon="🖨" label="Տպել" onPress={() => print([o])} />
               <Button kind="outline" label="Չեղարկել" onPress={() => run(supabase.rpc('cancel_internal_order', { p_id: o.id }), 'Չեղարկված է')} style={{ flex: 1 }} />
               <Button label="✓ Տվեցի" style={{ flex: 1 }}
                 onPress={() => run(supabase.rpc('issue_internal_order', { p_id: o.id, p_qty: Object.fromEntries(o.items.map((it) => [it.key, n(issue[`${o.id}:${it.key}`] ?? String(it.qty))])) }), 'Տրված է ✓')} />
@@ -188,16 +206,18 @@ export default function PlacePage() {
 
         {tab === 'moves' ? (
           <>
+            {canManage ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               <Button kind={form === 'manual_in' ? 'dark' : 'outline'} icon="➕" label="Մուտք դրսից" onPress={() => setForm(form === 'manual_in' ? null : 'manual_in')} style={{ flexGrow: 1 }} />
               <Button kind={form === 'waste' ? 'dark' : 'outline'} icon="🗑" label={wh ? 'Դուրս գրել' : 'Թափոն'} onPress={() => setForm(form === 'waste' ? null : 'waste')} style={{ flexGrow: 1 }} />
             </View>
+            ) : <Text style={styles.muted}>🔒 Մուտքը, դուրսգրումը և շարժը այս պահեստում անում է գլխավոր պահեստապետը</Text>}
             {/* §76. պահեստը պատվիրում է մատակարարներից (մուտքը նստում է այստեղ ինքնաբերաբար) */}
             {wh && session?.kind === 'shop' ? (
               <Button kind="dark" icon="🏭" label="Պատվիրել մատակարարից" onPress={orderForWarehouse} />
             ) : null}
 
-            {form === 'manual_in' || form === 'waste' ? (
+            {canManage && (form === 'manual_in' || form === 'waste') ? (
               <Card style={{ gap: 8 }}>
                 {form === 'manual_in' ? (
                   <ExcelImport name={`${place.name}-մուտք`} cols={MOVE_COLS}

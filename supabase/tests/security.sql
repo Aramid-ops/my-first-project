@@ -1871,5 +1871,40 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 select set_warehouse_categories(:'wm', '{Մսամթերք,Սառեցված}');
 select set_config('request.jwt.claim.sub', '', false);
 
+-- §82. Գլխավոր պահեստապետ. փակ/բաց պահեստ, տեղափոխում, պատվերի փոխանցում, մնացորդ, հրավեր
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000081');
+do $$ begin
+  begin perform add_place_move((select id from shops where name = 'Թեստ Պահեստ Միս'), 'manual_in', null, 'Թեստ Գառ', 'կգ', 1); assert false, 'փակ պահեստ՝ աշխատողը չի կարող'; exception when raise_exception then null; end;
+  begin perform set_warehouse_open((select id from shops where name = 'Թեստ Պահեստ Միս'), true); assert false, 'աշխատողը չի բացում'; exception when raise_exception then null; end;
+  assert not exists (select 1 from warehouses_stock((select business_id from shops where name = 'Թեստ Պահեստ Միս'))), 'աշխատողը ընդհանուր մնացորդ չի տեսնում';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000082');
+do $$ begin
+  assert exists (select 1 from shop_members m join shops s on s.id = m.shop_id where s.name = 'Թեստ Պահեստ Ընդհանուր' and m.user_id = auth.uid()), 'պահեստապետը՝ պահեստների անդամ';
+  assert not exists (select 1 from shop_members where shop_id = '30000000-0000-0000-0000-000000000001' and user_id = auth.uid()), 'խանութի անդամ՝ ոչ';
+  begin perform business_invite((select business_id from shops where name = 'Թեստ Պահեստ Միս'), 'worker', '30000000-0000-0000-0000-000000000001'); assert false, 'խանութի աշխատող՝ ոչ'; exception when raise_exception then null; end;
+end $$;
+select add_place_move(:'wm', 'manual_in', null, 'Թեստ Գառ', 'կգ', 10);
+select transfer_stock(:'wm', :'wg', '[{"key":"թեստ գառ","name":"Թեստ Գառ","unit":"կգ","qty":4}]');
+do $$ begin
+  assert (select qty from place_balance((select id from shops where name = 'Թեստ Պահեստ Ընդհանուր')) where name = 'Թեստ Գառ') = 4, 'տեղափոխվեց';
+  assert (select qty from place_balance((select id from shops where name = 'Թեստ Պահեստ Միս')) where name = 'Թեստ Գառ') = 6, 'պակասեց';
+  begin perform transfer_stock((select id from shops where name = 'Թեստ Պահեստ Միս'), (select id from shops where name = 'Թեստ Պահեստ Ընդհանուր'), '[{"key":"թեստ գառ","name":"Թեստ Գառ","qty":100}]'); assert false, 'այդքան չկա'; exception when raise_exception then null; end;
+  assert (select count(*) from warehouses_stock((select business_id from shops where name = 'Թեստ Պահեստ Միս')) where name = 'Թեստ Գառ') = 2, 'մնացորդ՝ բոլոր պահեստներում';
+end $$;
+select undo_place_move((select id from place_moves where name = 'Թեստ Գառ' and kind = 'transfer_out'));
+do $$ begin assert not exists (select 1 from place_moves where name = 'Թեստ Գառ' and kind like 'transfer%'), 'տեղափոխումը ետ կանչվեց'; end $$;
+select move_internal_order((select id from internal_orders where items @> '[{"name":"Թեստ Աղ"}]'), :'wm');
+select set_warehouse_open(:'wm', true);
+select business_invite(:'b81', 'worker', :'wg');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000081');
+select add_place_move(:'wm', 'waste', null, 'Թեստ Գառ', 'կգ', 1, 'փչացել');
+do $$ begin
+  assert exists (select 1 from internal_orders where items @> '[{"name":"Թեստ Աղ"}]'), 'փոխանցված պատվերը՝ այս պահեստում';
+  begin perform transfer_stock((select id from shops where name = 'Թեստ Պահեստ Միս'), (select id from shops where name = 'Թեստ Պահեստ Ընդհանուր'), '[{"key":"թեստ գառ","name":"Թեստ Գառ","qty":1}]'); assert false, 'աշխատողը չի տեղափոխում'; exception when raise_exception then null; end;
+end $$;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

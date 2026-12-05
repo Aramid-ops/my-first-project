@@ -1,0 +1,153 @@
+// 🗝 Բոլոր պահեստները (SPEC §82). գլխավոր պահեստապետ, տնօրեն, հաշվետար.
+// 📦 խանութների պատվերները՝ ֆիլտրով, 🖨 տպել, ↪️ փոխանցել այլ պահեստի · 📊 մնացորդ · 🔁 տեղափոխում պահեստից պահեստ
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+
+import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
+import { exportCsv } from '@/lib/export';
+import { printInternalOrders } from '@/lib/print';
+import { formatTime } from '@/lib/rules';
+import { supabase } from '@/lib/supabase';
+import { colors, radius } from '@/lib/theme';
+import { Button, Card, Chips, Screen, styles, Title } from '@/lib/ui';
+
+type Wh = { id: string; name: string };
+type IO = { id: string; shop_id: string; warehouse_id: string; status: 'sent' | 'issued' | 'canceled'; items: { key: string; name: string; unit: string; qty: number; issued?: number }[]; created_at: string };
+type Stock = { warehouse_id: string; warehouse: string; key: string; product_id: string | null; name: string; unit: string | null; qty: number };
+
+const n = (v: string) => Number(v.replace(',', '.').replace(/[^\d.]/g, '')) || 0;
+const statusName = { sent: '⏳ սպասում է', issued: '✓ տրված', canceled: '✕ չեղարկված' };
+
+export default function Warehouses() {
+  const { b } = useLocalSearchParams<{ b: string }>();
+  const [tab, setTab] = useState<'orders' | 'stock' | 'move'>('orders');
+  const [whs, setWhs] = useState<Wh[]>([]);
+  const [shopNames, setShopNames] = useState<Record<string, string>>({});
+  const [orders, setOrders] = useState<IO[]>([]);
+  const [stock, setStock] = useState<Stock[]>([]);
+  const [wh, setWh] = useState<string>('all');
+  const [status, setStatus] = useState<'sent' | 'issued'>('sent');
+  const [range, setRange] = useState<Range>(presetRange('week'));
+  const [moveTo, setMoveTo] = useState<string | null>(null); // ↪️ որ պատվերն է բաց
+  const [tr, setTr] = useState<{ from: string; to: string; qty: Record<string, string>; note: string }>({ from: '', to: '', qty: {}, note: '' });
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    if (!b) return;
+    const { since, until } = rangeBounds(range);
+    const [s, io, st] = await Promise.all([
+      supabase.from('shops').select('id, name, is_warehouse, archived_at, created_at').eq('business_id', b).order('created_at'),
+      supabase.from('internal_orders').select('*').eq('business_id', b).gte('created_at', since).lt('created_at', until).order('created_at', { ascending: false }).limit(500),
+      supabase.rpc('warehouses_stock', { p_business: b }),
+    ]);
+    const all = (s.data ?? []) as { id: string; name: string; is_warehouse: boolean; archived_at: string | null }[];
+    setWhs(all.filter((x) => x.is_warehouse && !x.archived_at));
+    setShopNames(Object.fromEntries(all.map((x) => [x.id, x.name])));
+    setOrders((io.data ?? []) as IO[]);
+    setStock(((st.data ?? []) as Stock[]).filter((x) => Number(x.qty) !== 0).map((x) => ({ ...x, qty: Number(x.qty) })));
+  }, [b, range]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const run = async (p: PromiseLike<{ error: { message: string } | null }>, ok: string) => {
+    const { error } = await p;
+    setMsg(error ? { ok: false, text: error.message } : { ok: true, text: ok });
+    if (!error) { setMoveTo(null); setTr({ ...tr, qty: {}, note: '' }); load(); }
+  };
+
+  const whName = (id: string) => whs.find((w) => w.id === id)?.name ?? '';
+  const byWh = <T extends { warehouse_id: string }>(xs: T[]) => (wh === 'all' ? xs : xs.filter((x) => x.warehouse_id === wh));
+  const shownOrders = byWh(orders).filter((o) => o.status === status);
+  const shownStock = byWh(stock);
+  const fromStock = stock.filter((x) => x.warehouse_id === tr.from && x.qty > 0);
+  const chosen = fromStock.filter((x) => n(tr.qty[x.key] ?? '') > 0).map((x) => ({ key: x.key, product_id: x.product_id, name: x.name, unit: x.unit, qty: n(tr.qty[x.key]) }));
+  const tooMuch = fromStock.some((x) => n(tr.qty[x.key] ?? '') > x.qty);
+  const input = { minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text } as const;
+  const whChips = [{ value: 'all', label: 'Բոլորը' }, ...whs.map((w) => ({ value: w.id, label: `📦 ${w.name}` }))];
+  const print = (list: IO[]) => printInternalOrders(list.map((o) => ({ shop: shopNames[o.shop_id] ?? '', warehouse: whName(o.warehouse_id), created_at: o.created_at, items: o.items })));
+
+  return (
+    <Screen>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/business'))} hitSlop={12}>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
+        </Pressable>
+        <Title sub={`${whs.length} պահեստ`}>🗝 Բոլոր պահեստները</Title>
+      </View>
+      <View style={{ marginBottom: 8 }}>
+        <Chips options={[{ value: 'orders', icon: '📦', label: 'Պատվերներ' }, { value: 'stock', icon: '📊', label: 'Մնացորդ' }, { value: 'move', icon: '🔁', label: 'Տեղափոխել' }]}
+          value={tab} onChange={(v) => { setTab(v); setMsg(null); }} />
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
+        {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
+        {tab !== 'move' && whs.length > 1 ? <Chips options={whChips} value={wh} onChange={setWh} /> : null}
+
+        {tab === 'orders' ? (
+          <>
+            <Chips options={[{ value: 'sent', label: '⏳ Սպասող' }, { value: 'issued', label: '✓ Տրված' }]} value={status} onChange={setStatus} />
+            <PeriodPicker value={range} onChange={setRange} />
+            {shownOrders.length ? <Button kind="dark" icon="🖨" label={`Տպել (${shownOrders.length})՝ ամեն պատվերը առանձին էջ`} onPress={() => print(shownOrders)} /> : <Text style={styles.muted}>Պատվեր չկա</Text>}
+            {shownOrders.map((o) => (
+              <Card key={o.id} style={{ gap: 6 }}>
+                <Text style={styles.strong}>📦 {whName(o.warehouse_id)} → 🏪 {shopNames[o.shop_id]}</Text>
+                <Text style={styles.muted}>{formatTime(o.created_at)} · {statusName[o.status]} · {o.items.length} ապրանք</Text>
+                <Text style={styles.body} numberOfLines={3}>{o.items.map((it) => `${it.name} ${it.issued ?? it.qty} ${it.unit ?? ''}`).join(' · ')}</Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button kind="outline" icon="🖨" label="Տպել" onPress={() => print([o])} style={{ flex: 1 }} />
+                  {o.status === 'sent' && whs.length > 1 ? (
+                    <Button kind={moveTo === o.id ? 'dark' : 'outline'} icon="↪️" label="Այլ պահեստ" onPress={() => setMoveTo(moveTo === o.id ? null : o.id)} style={{ flex: 1 }} />
+                  ) : null}
+                </View>
+                {moveTo === o.id ? (
+                  <Chips options={whs.filter((w) => w.id !== o.warehouse_id).map((w) => ({ value: w.id, label: `→ ${w.name}` }))} value={null}
+                    onChange={(to) => run(supabase.rpc('move_internal_order', { p_id: o.id, p_warehouse: to }), `↪️ Փոխանցվեց «${whName(to)}»-ին`)} />
+                ) : null}
+              </Card>
+            ))}
+          </>
+        ) : null}
+
+        {tab === 'stock' ? (
+          <>
+            {!shownStock.length ? <Text style={styles.muted}>Պահեստները դատարկ են</Text> : null}
+            {shownStock.map((x, i) => (
+              <View key={`${x.warehouse_id}|${x.key}`} style={{ gap: 6 }}>
+                {x.warehouse_id !== shownStock[i - 1]?.warehouse_id ? <Text style={[styles.strong, { paddingTop: 6 }]}>📦 {x.warehouse}</Text> : null}
+                <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }]}>
+                  <Text style={[styles.body, { flex: 1 }]}>{x.name}</Text>
+                  <Text style={[styles.strong, { color: x.qty < 0 ? colors.warnText : colors.text }]}>{x.qty} {x.unit ?? ''}</Text>
+                </View>
+              </View>
+            ))}
+            {shownStock.length ? (
+              <Button kind="outline" icon="⬇️" label="Excel" onPress={() => exportCsv('Պահեստների-մնացորդ', [['Պահեստ', 'Ապրանք', 'Քանակ', 'Միավոր'], ...shownStock.map((x) => [x.warehouse, x.name, x.qty, x.unit])])} />
+            ) : null}
+          </>
+        ) : null}
+
+        {tab === 'move' ? (
+          <Card style={{ gap: 8 }}>
+            <Text style={styles.muted}>Որտեղից</Text>
+            <Chips options={whs.map((w) => ({ value: w.id, label: `📦 ${w.name}` }))} value={tr.from || null} onChange={(v) => setTr({ ...tr, from: v, to: tr.to === v ? '' : tr.to, qty: {} })} />
+            <Text style={styles.muted}>Ուր</Text>
+            <Chips options={whs.filter((w) => w.id !== tr.from).map((w) => ({ value: w.id, label: `📦 ${w.name}` }))} value={tr.to || null} onChange={(v) => setTr({ ...tr, to: v })} />
+            {tr.from && !fromStock.length ? <Text style={styles.muted}>Այս պահեստում ապրանք չկա</Text> : null}
+            {fromStock.map((x) => (
+              <View key={x.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={[styles.body, { flex: 1 }]}>{x.name} <Text style={styles.muted}>· կա {x.qty} {x.unit ?? ''}</Text></Text>
+                <TextInput accessibilityLabel={`Քանակ՝ ${x.name}`} placeholder="0" placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={tr.qty[x.key] ?? ''}
+                  onChangeText={(v) => setTr({ ...tr, qty: { ...tr.qty, [x.key]: v } })} style={[input, { width: 70, textAlign: 'right' }]} />
+              </View>
+            ))}
+            {tr.from ? <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Նշում" placeholder="Նշում (ըստ ցանկության)" value={tr.note} onChangeText={(v) => setTr({ ...tr, note: v })} style={input} /> : null}
+            {tooMuch ? <Text style={{ color: colors.warnText }}>Պահեստում այդքան չկա</Text> : null}
+            <Button kind="dark" icon="🔁" label="Տեղափոխել" disabled={!tr.from || !tr.to || !chosen.length || tooMuch}
+              onPress={() => run(supabase.rpc('transfer_stock', { p_from: tr.from, p_to: tr.to, p_items: chosen, p_note: tr.note.trim() || null }), `🔁 Տեղափոխվեց «${whName(tr.to)}»`)} />
+          </Card>
+        ) : null}
+      </ScrollView>
+    </Screen>
+  );
+}

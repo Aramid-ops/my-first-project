@@ -6,10 +6,11 @@ import { ExcelImport } from '@/components/excel-import';
 import { PeriodPicker, presetRange, type Range } from '@/components/period-picker';
 import { xnum, type Col, type XRow } from '@/lib/excel';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { formatDayTime } from '@/lib/rules';
 import { matches } from '@/lib/search';
+import { esc, printPages } from '@/lib/print';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -43,21 +44,11 @@ async function fetchCounts() {
 }
 
 /** Դատարկ ցուցակ՝ ձեռքով լրացնելու (կայքում՝ տպել, հեռախոսում՝ կիսվել) */
-async function printBlank(list: Product[], firm: string) {
-  if (Platform.OS === 'web') {
-    const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] as string);
-    const rows = list.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc(p.unit)}</td><td></td></tr>`).join('');
-    const w = window.open('', '_blank');
-    if (!w) return;
-    w.document.write(`<!doctype html><meta charset="utf-8"><title>Գույքագրում</title>
-<style>body{font-family:sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #333;padding:6px;text-align:left}td:last-child{width:30%}</style>
-<h2>📋 Գույքագրում · ${esc(firm)}</h2><p>Ամսաթիվ՝ ____________ · Հաշվեց՝ ____________</p>
-<table><tr><th>#</th><th>Ապրանք</th><th>Միավոր</th><th>Իրական քանակ</th></tr>${rows}</table>`);
-    w.document.close();
-    w.print();
-    return;
-  }
-  await Share.share({ message: `📋 Գույքագրում · ${firm}\n\n` + list.map((p, i) => `${i + 1}. ${p.name} (${p.unit}) — ______`).join('\n') });
+function printBlank(list: Product[], firm: string) {
+  const rows = list.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc(p.unit)}</td><td style="width:30%"></td></tr>`).join('');
+  return printPages('Գույքագրում', [`<h2>📋 Գույքագրում · ${esc(firm)}</h2><p>Ամսաթիվ՝ ____________ · Հաշվեց՝ ____________</p>
+<table><tr><th>#</th><th>Ապրանք</th><th>Միավոր</th><th>Իրական քանակ</th></tr>${rows}</table>`],
+    `📋 Գույքագրում · ${firm}\n\n` + list.map((p, i) => `${i + 1}. ${p.name} (${p.unit}) — ______`).join('\n'));
 }
 
 export default function InventoryCount() {
