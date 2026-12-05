@@ -14,15 +14,16 @@ import { RowCard } from '@/components/home-kit';
 import { ArchiveButton } from '@/components/archive-kit';
 import { DangerZone } from '@/components/danger-zone';
 import { supabase } from '@/lib/supabase';
+import { WH_CATS, whCatsLabel } from '@/lib/warehouse';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
 
-type Place = { id: string; name: string; code: string | null; address: string | null; warehouse: boolean; member: boolean };
+type Place = { id: string; name: string; code: string | null; address: string | null; warehouse: boolean; member: boolean; categories: string[] };
 type Staff = { id: string; role: 'accountant' | 'storekeeper' | 'worker'; place_id: string | null; name: string | null; user_id: string | null; code: string | null; expires: string | null; person_code: string | null };
 type Biz = { id: string; name: string; role: 'owner' | 'accountant' | 'storekeeper' | 'member'; places: Place[]; staff: Staff[]; requests: { id: string; shop: string; code: string }[] };
 
-const roleName = { owner: '👑 Տնօրեն', accountant: '🧮 Հաշվետար', storekeeper: '📦 Պահեստապետ', member: '🏪 Ճյուղ' };
-const inviteRole = { accountant: 'հաշվետար', storekeeper: 'պահեստապետ', worker: 'աշխատող' };
+const roleName = { owner: '👑 Տնօրեն', accountant: '🧮 Հաշվետար', storekeeper: '🗝 Գլխավոր պահեստապետ', member: '🏪 Ճյուղ' };
+const inviteRole = { accountant: 'հաշվետար', storekeeper: 'գլխավոր պահեստապետ', worker: 'աշխատող' };
 
 export default function Business() {
   const { session, shops, reload, signOut } = useStore();
@@ -30,6 +31,9 @@ export default function Business() {
   const [incoming, setIncoming] = useState<{ id: string; business: string; shop: string }[]>([]);
   const [add, setAdd] = useState<null | 'new' | 'code' | 'wh'>(null);
   const [form, setForm] = useState({ name: '', address: '', code: '' });
+  const [cats, setCats] = useState<string[]>([]);
+  // պահեստի կատեգորիաների խմբագրում (տնօրեն)
+  const [editCats, setEditCats] = useState<{ id: string; cats: string[] } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const load = useCallback(async () => {
     const [{ data }, { data: r }] = await Promise.all([supabase.rpc('my_businesses'), supabase.rpc('my_business_requests')]);
@@ -42,7 +46,7 @@ export default function Business() {
   const run = async (p: PromiseLike<{ error: { message: string } | null; data?: unknown }>, ok?: string) => {
     const { error } = await p;
     setMsg(error ? { ok: false, text: error.message } : ok ? { ok: true, text: ok } : null);
-    if (!error) { setAdd(null); setForm({ name: '', address: '', code: '' }); load(); reload(); }
+    if (!error) { setAdd(null); setForm({ name: '', address: '', code: '' }); setCats([]); setEditCats(null); load(); reload(); }
     return !error;
   };
   const shopId = session?.kind === 'shop' ? session.shopId : undefined;
@@ -98,7 +102,7 @@ export default function Business() {
 
         {(list ?? []).map((b) => {
           const owner = b.role === 'owner';
-          const wh = b.places.find((p) => p.warehouse);
+          const whs = b.places.filter((p) => p.warehouse);
           const shopCount = b.places.filter((p) => !p.warehouse).length;
           return (
             <View key={b.id} style={{ gap: 12 }}>
@@ -110,13 +114,25 @@ export default function Business() {
                 <Card key={p.id} style={{ gap: 8, borderColor: p.id === shopId ? colors.primary : colors.border }}>
                   <Text style={styles.strong}>{p.warehouse ? '📦' : '🏪'} {p.name} <Text style={styles.muted}>· {p.code}</Text></Text>
                   {p.address ? <Text style={styles.muted}>{p.address}</Text> : null}
+                  {p.warehouse ? (
+                    editCats?.id === p.id ? (
+                      <>
+                        <CatPicker value={editCats.cats} onChange={(c) => setEditCats({ id: p.id, cats: c })} />
+                        <Button label="✓ Պահել" onPress={() => run(supabase.rpc('set_warehouse_categories', { p_place: p.id, p_categories: editCats.cats }), 'Պահված է ✓')} />
+                      </>
+                    ) : (
+                      <Pressable accessibilityRole="button" disabled={!owner} onPress={() => setEditCats({ id: p.id, cats: p.categories ?? [] })}>
+                        <Text style={styles.body}>{whCatsLabel(p.categories) || '📦 Ընդհանուր'}{owner ? <Text style={{ color: colors.primaryText }}>  ✎</Text> : null}</Text>
+                      </Pressable>
+                    )
+                  ) : null}
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <Button kind="outline" label={p.warehouse ? '📦 Պահեստ' : '📒 Մուտքեր, թափոն'} onPress={() => router.push(`/place/${p.id}`)} style={{ flex: 1 }} />
                     {/* պահեստի համար պատվերը՝ «Մատակարարներ» էջից («Ում համար»), SPEC §49 */}
                     {p.member && p.id !== shopId && !p.warehouse ? <Button label="Բացել →" onPress={() => open(p.id)} style={{ flex: 1 }} /> : null}
                     {p.id === shopId ? <Text style={[styles.muted, { alignSelf: 'center', color: colors.primaryText }]}>✓ Հիմա բաց է</Text> : null}
                   </View>
-                  {owner && !p.warehouse ? (
+                  {owner ? (
                     <Workers staff={b.staff.filter((x) => x.role === 'worker' && x.place_id === p.id)} onInvite={() => invite(b, 'worker', p.id)} onShare={(c) => share(c, 'worker')} />
                   ) : null}
                   {owner && (p.warehouse || shopCount > 1) ? <ArchiveButton kind={p.warehouse ? 'warehouse' : 'shop'} refId={p.id} title={`🗄 Արխիվացնել՝ ${p.name}`} /> : null}
@@ -130,17 +146,23 @@ export default function Business() {
                 <Card style={{ gap: 10 }}>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <Button kind={add === 'new' || add === 'code' ? 'dark' : 'outline'} label="+ Ավելացնել խանութ" onPress={() => { setAdd(add === 'new' || add === 'code' ? null : 'new'); setMsg(null); }} style={{ flex: 1 }} />
-                    {!wh ? <Button kind={add === 'wh' ? 'dark' : 'outline'} label="+ Պահեստ" onPress={() => { setAdd(add === 'wh' ? null : 'wh'); setMsg(null); }} style={{ flex: 1 }} /> : null}
+                    <Button kind={add === 'wh' ? 'dark' : 'outline'} label="+ Պահեստ" onPress={() => { setAdd(add === 'wh' ? null : 'wh'); setMsg(null); }} style={{ flex: 1 }} />
                   </View>
                   {add === 'new' || add === 'code' ? (
                     <Chips options={[{ value: 'new', label: 'Նոր խանութ' }, { value: 'code', label: 'Միացնել եղածը (կոդով)' }]} value={add} onChange={(v) => setAdd(v)} />
                   ) : null}
                   {add === 'new' || add === 'wh' ? (
                     <>
-                      <Field label={add === 'wh' ? 'Պահեստի անուն' : 'Խանութի անուն'} value={form.name} onChangeText={(v) => setForm({ ...form, name: v })} />
+                      <Field label={add === 'wh' ? 'Պահեստի անուն' : 'Խանութի անուն'} placeholder={add === 'wh' ? `Պահեստ ${whs.length + 1}` : undefined} value={form.name} onChangeText={(v) => setForm({ ...form, name: v })} />
+                      {add === 'wh' ? (
+                        <>
+                          <Text style={styles.muted}>Ինչ է պահվում այստեղ (մի քանիսը կարելի է). մատակարարի պատվերը կառաջարկվի ճիշտ պահեստին</Text>
+                          <CatPicker value={cats} onChange={setCats} />
+                        </>
+                      ) : null}
                       <Field label="Հասցե" value={form.address} onChangeText={(v) => setForm({ ...form, address: v })} autoComplete="off" />
                       <Button label="Ավելացնել" disabled={!form.name.trim()}
-                        onPress={() => run(supabase.rpc('business_add_place', { p_business: b.id, p_name: form.name, p_address: form.address, p_warehouse: add === 'wh' }), 'Ավելացվեց ✓')} />
+                        onPress={() => run(supabase.rpc('business_add_place', { p_business: b.id, p_name: form.name, p_address: form.address, p_warehouse: add === 'wh', p_categories: add === 'wh' ? cats : [] }), 'Ավելացվեց ✓')} />
                     </>
                   ) : null}
                   {add === 'code' ? (
@@ -158,12 +180,13 @@ export default function Business() {
                 </Card>
               ) : null}
 
-              {(['accountant', 'storekeeper'] as const).filter((r) => (owner || b.role === 'accountant') && (r === 'accountant' || wh)).map((role) => {
+              {(['accountant', 'storekeeper'] as const).filter((r) => (owner || b.role === 'accountant') && (r === 'accountant' || whs.length)).map((role) => {
                 const assigned = b.staff.filter((x) => x.role === role && x.user_id);
                 const pending = b.staff.find((x) => x.role === role && !x.user_id);
                 return (
                   <Card key={role} style={{ gap: 8 }}>
-                    <Text style={styles.strong}>{role === 'accountant' ? '🧮 Հաշվետար' : '📦 Պահեստապետ'}</Text>
+                    <Text style={styles.strong}>{role === 'accountant' ? '🧮 Հաշվետար' : '🗝 Գլխավոր պահեստապետ'}</Text>
+                    {role === 'storekeeper' ? <Text style={styles.muted}>Տեսնում է բոլոր պահեստների պատվերները. ամեն պահեստ ունի իր աշխատողը (պահեստի քարտում)</Text> : null}
                     {assigned.map((x) => (
                       <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Text style={[styles.body, { flex: 1 }]}>👤 {x.name ?? x.person_code}{x.person_code ? <Text style={styles.muted}> · {x.person_code}</Text> : null}</Text>
@@ -234,6 +257,22 @@ function Workers({ staff, onInvite, onShare }: { staff: Staff[]; onInvite: () =>
         </Pressable>
       ) : null}
       <Button kind="outline" label="🔗 Հրավիրել աշխատող" onPress={onInvite} />
+    </View>
+  );
+}
+
+function CatPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      {WH_CATS.map((c) => {
+        const on = value.includes(c.key);
+        return (
+          <Pressable key={c.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => onChange(on ? value.filter((x) => x !== c.key) : [...value, c.key])}
+            style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.md, borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.warmBg : colors.card }}>
+            <Text style={{ color: colors.text, fontWeight: on ? '700' : '400' }}>{c.emoji} {c.key}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

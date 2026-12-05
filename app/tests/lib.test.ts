@@ -127,3 +127,17 @@ test('Excel ներմուծում՝ սյուներ ըստ վերնագրի, սխ�
   assert.equal(r.errors.length, 1); // «x»-ը թիվ չէ, Ձու-ն՝ չլրացված (բաց է թողնվում)
   assert.match(readRows([['Անուն']], cols).errors[0], /Ապրանք/);
 });
+
+test('պահեստի առաջարկ ըստ կատեգորիայի (SPEC §81)', async () => {
+  const { suggestWarehouse, whCatsLabel } = await import('../src/lib/warehouse');
+  const whs = [
+    { id: '1', name: 'Պահեստ 1', categories: ['Ընդհանուր'] },
+    { id: '2', name: 'Պահեստ 2', categories: ['Մսամթերք', 'Սառեցված'] },
+    { id: '3', name: 'Պահեստ 3', categories: ['Կաթնամթերք'] },
+  ];
+  assert.equal(suggestWarehouse(whs, ['Միս և երշիկեղեն'])?.id, '2');
+  assert.equal(suggestWarehouse(whs, ['Կաթնամթերք', 'Ձու'])?.id, '3');
+  assert.equal(suggestWarehouse(whs, ['Ավտոապրանքներ'])?.id, '1');
+  assert.equal(suggestWarehouse([whs[1], whs[2]], ['Այլ'])?.id, '2');
+  assert.equal(whCatsLabel(['Մսամթերք', 'Սառեցված']), '🥩 Մսամթերք · ❄️ Սառեցված');
+});

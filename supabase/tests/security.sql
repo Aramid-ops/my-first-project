@@ -1817,5 +1817,54 @@ do $$ begin
 end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- §81. Մի քանի պահեստ. պատվերը՝ ըստ պահեստի, վերադարձը՝ որտեղից եկել է, աշխատողը՝ միայն իրենը
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000081', 't-wh81@demo.matakarar.com', '{"kind":"accountant","name":"Թեստ Պահեստի Աշխատող"}'),
+  ('00000000-0000-0000-0000-000000000082', 't-chief82@demo.matakarar.com', '{"kind":"accountant","name":"Թեստ Պահեստապետ"}');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select business_id as b81 from shops where id = '30000000-0000-0000-0000-000000000001' \gset
+do $$ begin
+  begin perform business_add_place((select business_id from shops where id = '30000000-0000-0000-0000-000000000001'), 'Թեստ X', '', true, '{Կոշիկ}'); assert false, 'սխալ կատեգորիա'; exception when raise_exception then null; end;
+end $$;
+select business_add_place(:'b81', 'Թեստ Պահեստ Միս', '', true, '{Մսամթերք}') as wm \gset
+select business_add_place(:'b81', 'Թեստ Պահեստ Ընդհանուր', '', true, '{Ընդհանուր}') as wg \gset
+select place_internal_order('30000000-0000-0000-0000-000000000001',
+  jsonb_build_array(jsonb_build_object('warehouse_id', :'wm', 'key', 'թեստ տավար', 'name', 'Թեստ Տավար', 'unit', 'կգ', 'qty', 2),
+                    jsonb_build_object('key', 'թեստ աղ', 'name', 'Թեստ Աղ', 'unit', 'կգ', 'qty', 1)));
+do $$ begin
+  assert (select count(*) from internal_orders where items @> '[{"name":"Թեստ Տավար"}]' and warehouse_id = (select id from shops where name = 'Թեստ Պահեստ Միս')) = 1, 'միսը՝ մսի պահեստ';
+  assert (select count(*) from internal_orders where items @> '[{"name":"Թեստ Աղ"}]' and warehouse_id = (select id from shops where name = 'Թեստ Պահեստ Ընդհանուր')) = 1, 'առանց պահեստի՝ ընդհանուր';
+end $$;
+select issue_internal_order((select id from internal_orders where items @> '[{"name":"Թեստ Տավար"}]'));
+select send_return('30000000-0000-0000-0000-000000000001', '[{"name":"Թեստ Տավար","unit":"կգ","qty":1}]');
+select send_return('30000000-0000-0000-0000-000000000001', '[{"name":"Թեստ Տավար","unit":"կգ","qty":1}]', null, :'wg');
+do $$ begin
+  assert (select count(*) from place_moves where name = 'Թեստ Տավար' and kind = 'return_in' and place_id = (select id from shops where name = 'Թեստ Պահեստ Միս')) = 1, 'վերադարձը՝ որտեղից եկել է';
+  assert (select count(*) from place_moves where name = 'Թեստ Տավար' and kind = 'return_in' and place_id = (select id from shops where name = 'Թեստ Պահեստ Ընդհանուր')) = 1, 'ընտրած պահեստ';
+end $$;
+select business_invite(:'b81', 'worker', :'wm') as inv81 \gset
+select business_invite(:'b81', 'storekeeper') as inv82 \gset
+select pg_temp.as_user('00000000-0000-0000-0000-000000000081');
+select accept_invite(:'inv81');
+do $$ declare b jsonb := my_businesses(); begin
+  assert can_use_place((select id from shops where name = 'Թեստ Պահեստ Միս')), 'աշխատողը՝ իր պահեստում';
+  assert not can_use_place((select id from shops where name = 'Թեստ Պահեստ Ընդհանուր')), 'այլ պահեստը՝ ոչ';
+  assert jsonb_array_length(b->0->'places') = 1, 'տեսնում է միայն իր պահեստը';
+  assert (select count(*) from internal_orders) = 1, 'միայն իր պատվերը';
+  begin perform set_warehouse_categories((select id from shops where name = 'Թեստ Պահեստ Միս'), '{Ըմպելիք}'); assert false, 'միայն տնօրենը'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000082');
+select accept_invite(:'inv82');
+do $$ declare b jsonb := my_businesses(); begin
+  assert can_use_place((select id from shops where name = 'Թեստ Պահեստ Միս')) and can_use_place((select id from shops where name = 'Թեստ Պահեստ Ընդհանուր')), 'պահեստապետը՝ բոլորը';
+  assert not exists (select 1 from jsonb_array_elements(b->0->'places') p where not (p->>'warehouse')::boolean), 'խանութները՝ ոչ';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select set_warehouse_categories(:'wm', '{Մսամթերք,Սառեցված}');
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
