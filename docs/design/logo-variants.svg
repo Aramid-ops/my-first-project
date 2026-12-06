@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="540" viewBox="0 0 208 108">
+<defs>
+<linearGradient id="gr" x1="0" y1="20" x2="0" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3DBA72"/><stop offset="1" stop-color="#1A8456"/></linearGradient>
+<linearGradient id="bo" x1="0" y1="20" x2="0" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8A3346"/><stop offset="1" stop-color="#4F1C27"/></linearGradient>
+<linearGradient id="bo2" x1="0" y1="20" x2="0" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B0465E"/><stop offset="1" stop-color="#7A2B3C"/></linearGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity=".18"/></filter>
+</defs>
+<rect x="2" y="2" width="100" height="100" rx="22" fill="#FFFFFF" stroke="#E5E0D8" stroke-width=".6"/>
+<g transform="translate(2,2)" filter="url(#sh)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M25 26 L49 50 L25 74" stroke="url(#bo)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g>
+<rect x="106" y="2" width="100" height="100" rx="22" fill="#000000"/>
+<g transform="translate(106,2)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M25 26 L49 50 L25 74" stroke="url(#bo2)"/><path d="M51 26 L75 50 L51 74" stroke="url(#gr)"/></g>
+</svg>
