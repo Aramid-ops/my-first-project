@@ -1,32 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="560" height="300" viewBox="0 0 560 300">
-  <rect width="560" height="300" rx="24" fill="#21262D"/>
-  <!-- Ա. խոշորացույց, ներսում՝ շլյապայով ստվեր և «?» -->
-  <g transform="translate(30,15)">
-    <rect x="0" y="0" width="230" height="230" rx="48" fill="#F59E0B"/>
-    <line x1="150" y1="150" x2="200" y2="200" stroke="#17202A" stroke-width="22" stroke-linecap="round"/>
-    <circle cx="105" cy="105" r="72" fill="#FDE7B8" stroke="#17202A" stroke-width="14"/>
+  <defs>
     <clipPath id="lens"><circle cx="105" cy="105" r="65"/></clipPath>
-    <g clip-path="url(#lens)" fill="#17202A">
-      <path d="M58 82 Q105 70 152 82 L146 90 Q105 82 64 90 Z"/>
-      <path d="M74 84 Q76 52 92 48 Q105 54 118 48 Q134 52 136 84 Z"/>
-      <path d="M80 90 Q80 120 105 126 Q130 120 130 90 Z"/>
-      <path d="M50 180 Q52 130 105 122 Q158 130 160 180 Z"/>
+    <g id="agent">
+      <line x1="150" y1="150" x2="200" y2="200" stroke="#3B82F6" stroke-width="22" stroke-linecap="round"/>
+      <circle cx="105" cy="105" r="72" fill="#FDE7B8" stroke="#3B82F6" stroke-width="14"/>
+      <g clip-path="url(#lens)" fill="#17202A">
+        <path d="M58 82 Q105 70 152 82 L146 90 Q105 82 64 90 Z"/>
+        <path d="M74 84 Q76 52 92 48 Q105 54 118 48 Q134 52 136 84 Z"/>
+        <path d="M80 90 Q80 120 105 126 Q130 120 130 90 Z"/>
+        <path d="M50 180 Q52 130 105 122 Q158 130 160 180 Z"/>
+      </g>
+      <text x="105" y="118" fill="#FDE7B8" font-family="sans-serif" font-weight="700" font-size="40" text-anchor="middle">?</text>
     </g>
-    <text x="105" y="118" fill="#FDE7B8" font-family="sans-serif" font-weight="700" font-size="40" text-anchor="middle">?</text>
-  </g>
-  <!-- Բ. գործակալ՝ շլյապայով, բարձր օձիքով վերարկու, ձեռքին խոշորացույց -->
-  <g transform="translate(300,15)">
-    <rect x="0" y="0" width="230" height="230" rx="48" fill="#F6F3EE"/>
-    <g fill="#17202A">
-      <ellipse cx="100" cy="78" rx="66" ry="11" transform="rotate(-8 100 78)"/>
-      <path d="M68 76 Q66 40 96 34 Q108 40 120 33 Q140 38 138 70 Z"/>
-      <path d="M78 82 L128 76 Q132 96 126 108 L134 112 L124 116 Q112 124 96 120 Q80 112 78 82 Z"/>
-      <path d="M62 116 L84 104 L100 126 L120 112 L142 122 Q162 160 150 214 L48 214 Q38 160 62 116 Z"/>
-    </g>
-    <path d="M84 104 L100 150 L120 112" fill="none" stroke="#F6F3EE" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M128 168 L156 140" stroke="#17202A" stroke-width="12" stroke-linecap="round"/>
-    <circle cx="170" cy="124" r="22" fill="#F6F3EE" stroke="#17202A" stroke-width="9"/>
-  </g>
-  <text x="145" y="285" fill="#8A918D" font-family="sans-serif" font-size="18" text-anchor="middle">Ա</text>
-  <text x="415" y="285" fill="#8A918D" font-family="sans-serif" font-size="18" text-anchor="middle">Բ</text>
+  </defs>
+  <rect x="0" y="0" width="280" height="300" fill="#161B22"/>
+  <rect x="20" y="20" width="240" height="240" rx="28" fill="#21262D"/>
+  <use href="#agent" transform="translate(35,30)"/>
+  <rect x="280" y="0" width="280" height="300" fill="#F6F3EE"/>
+  <rect x="300" y="20" width="240" height="240" rx="28" fill="#FFFFFF"/>
+  <use href="#agent" transform="translate(315,30)"/>
+  <text x="140" y="288" fill="#8A918D" font-family="sans-serif" font-size="16" text-anchor="middle">մուգ թեմա</text>
+  <text x="420" y="288" fill="#8A918D" font-family="sans-serif" font-size="16" text-anchor="middle">բաց թեմա</text>
 </svg>
