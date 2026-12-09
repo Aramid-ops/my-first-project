@@ -7,11 +7,11 @@ import { supabase } from '@/lib/supabase';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { BadgeLine, RateCard } from '@/components/score';
-import { formatAmd, formatDayTime, placeLine } from '@/lib/rules';
+import { formatAmd, placeLine, toISODate } from '@/lib/rules';
 import { CreditBar } from '@/components/credit-bar';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
-import { linePrice, lineQty, shopStatusLabel, type Order, type Perm } from '@/lib/types';
+import { linePrice, lineQty, type Order, type Perm } from '@/lib/types';
 import { openChat } from '@/lib/chat';
 import { Button, Card, Chips, Field, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
@@ -214,16 +214,12 @@ export default function FirmShopCard() {
           </Card>
         ) : null}
 
-        <Text style={[styles.strong, { color: colors.textMuted, fontSize: 14 }]}>Վերջին պատվերներ</Text>
-        {mine.length === 0 ? <Text style={styles.muted}>Պատվեր դեռ չկա</Text> : null}
-        {mine.slice(0, 15).map((o) => (
-          <Pressable key={o.id} accessibilityRole="button" onPress={() => router.push(`/manager?tab=orders&open=${o.id}`)}
-            style={[styles.card, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingVertical: 10 }]}>
-            <Text style={styles.body}>{formatDayTime(o.createdAt)}</Text>
-            <Text style={styles.muted}>{shopStatusLabel[o.status]}</Text>
-            <Text style={styles.strong}>{formatAmd(orderTotal(o))} ›</Text>
-          </Pressable>
-        ))}
+        {/* §103. բոլոր պատվերները՝ Հաշվետվությունում, այս խանութով (վերջին տարին) */}
+        <Button kind="dark" label="📊 Այս խանութի պատվերները ›" onPress={() => {
+          const to = toISODate(new Date());
+          const from = toISODate(new Date(Date.now() - 365 * 86400000));
+          router.push(`/reports?from=${from}&to=${to}&q=${encodeURIComponent(shop.name)}`);
+        }} />
       </ScrollView>
     </Screen>
   );

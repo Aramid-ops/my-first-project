@@ -11,7 +11,6 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Chips, Screen, styles, Title } from '@/lib/ui';
 import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
-import { UndoPanel } from '@/components/undo-panel';
 
 type Kind = 'order' | 'pay' | 'issue' | 'archive' | 'staff';
 type Row = { at: string; kind: Kind; icon: string; who: string | null; what: string; shop: string | null; firm: string | null; order_id: string | null };
@@ -37,7 +36,6 @@ export default function Log() {
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let off = false;
@@ -50,7 +48,7 @@ export default function Log() {
     return () => {
       off = true;
     };
-  }, [range, tick]);
+  }, [range]);
 
   if (!session) return <Redirect href="/" />;
   const isShop = session.kind === 'shop';
@@ -80,7 +78,7 @@ export default function Log() {
   const open = (r: Row): Href | null => {
     if (!r.order_id || isDriver) return null;
     if (isShop) return `/shop/order/${r.order_id}` as Href;
-    return `/manager?tab=orders&open=${r.order_id}` as Href;
+    return `/firm/order/${r.order_id}` as Href;
   };
   const download = () =>
     exportCsv('matyan.csv', [
@@ -101,7 +99,6 @@ export default function Log() {
         </Pressable>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
-        {session.kind === 'employee' ? <UndoPanel onDone={() => setTick((t) => t + 1)} /> : null}
         <PeriodPicker value={range} onChange={setRange} />
         <Chips<Kind | 'all'> value={kind} onChange={setKind} options={isAdmin ? KINDS : KINDS.filter((k) => k.value !== 'staff')} />
         <TextInput accessibilityLabel="Որոնել մատյանում" value={q} onChangeText={setQ} placeholder="🔎 Որոնել՝ խանութ, անուն, պատվեր…" placeholderTextColor={colors.textMuted}

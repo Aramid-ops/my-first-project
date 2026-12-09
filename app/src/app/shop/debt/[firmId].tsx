@@ -21,7 +21,7 @@ const local = (ts: string) => toISODate(new Date(ts));
 
 export default function DebtStatement() {
   const { firmId } = useLocalSearchParams<{ firmId: string }>();
-  const { session, firms, debts, moneyHidden } = useStore();
+  const { session, firms, debts, moneyHidden, reload } = useStore();
   // §83. պահեստի աշխատողը գումարները չի տեսնում
   const shopId = session?.kind === 'shop' && !moneyHidden ? session.shopId : undefined;
   const firm = firms.find((f) => f.id === firmId);
@@ -79,7 +79,16 @@ export default function DebtStatement() {
       </View>
       <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
         {pending.map((p) => (
-          <Text key={p.id} style={styles.muted}>⏳ {day(p.date)} · վճարում {formatAmd(p.amount)}՝ սպասում է մատակարարի հաստատման</Text>
+          <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={[styles.muted, { flex: 1 }]}>⏳ {day(p.date)} · վճարում {formatAmd(p.amount)}՝ սպասում է մատակարարի հաստատման</Text>
+            {/* §103. սխալ գումար → հետ կանչել և ուղարկել նորից */}
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={async () => {
+              const { error } = await supabase.rpc('payment_recall', { p_id: p.id });
+              if (!error) { await load(); reload(); }
+            }}>
+              <Text style={{ color: colors.warnText, fontWeight: '700' }}>✕ Հետ կանչել</Text>
+            </Pressable>
+          </View>
         ))}
         {lines === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
         {lines && !lines.length ? <Text style={styles.muted}>Դեռ գրառում չկա</Text> : null}

@@ -125,7 +125,8 @@ export const mapProduct = (r: any): Product => ({
   step: Number(r.step),
   weighed: r.weighed,
   inStock: r.in_stock,
-  lowStock: r.low_stock == null ? undefined : Number(r.low_stock),
+  trackStock: !!r.track_stock,
+  stockBase: r.stock_base == null ? undefined : Number(r.stock_base),
   category: r.category ?? undefined,
   categoryAuto: r.category_auto ?? true,
 });

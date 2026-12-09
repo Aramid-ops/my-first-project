@@ -111,7 +111,7 @@ export interface ShopFirmLink {
 }
 
 /** Թույլտվություններ (🔐), տե՛ս SPEC §29 */
-export type Perm = 'shops_new' | 'shop_terms' | 'blacklist' | 'lines' | 'products' | 'invite' | 'payments_view' | 'payments_confirm' | 'stock' | 'order_edit';
+export type Perm = 'shops_new' | 'shop_terms' | 'blacklist' | 'lines' | 'products' | 'invite' | 'payments_view' | 'payments_confirm' | 'stock' | 'order_edit' | 'undo';
 export const permLabel: Record<Perm, string> = {
   shops_new: '🤝 Նոր խանութներ, հայտերի ընդունում',
   shop_terms: '⚙️ Խանութների պայմաններ (զեղչ, սահմանաչափ)',
@@ -123,6 +123,7 @@ export const permLabel: Record<Perm, string> = {
   payments_confirm: '💳 Վճարման վերջնական հաստատում',
   stock: '📦 Պահեստ (մուտք, դուրսգրում, գույքագրում)',
   order_edit: '✏️ Պատվերի քանակ և գին փոխել',
+  undo: '↺ Սխալի ուղղում 48 ժամում (վճարում, վերադարձ, խնդիր)',
 };
 
 export interface DriverProfile {
@@ -245,8 +246,10 @@ export interface Product {
   inStock: boolean;
   /** 🗄 արխիվում է / ջնջված (SPEC §55). խանութներին չի երևում, պատմության համար մնում է */
   archived?: boolean;
-  /** «քիչ է մնացել» սահմանը (պահեստ) */
-  lowStock?: number;
+  /** §103. քանակով է (պահեստ). false՝ «Կա» առանց քանակի */
+  trackStock?: boolean;
+  /** վերջին մուտքից/ուղղումից հետո մնացորդը. 10%-ից ցածր՝ «պակասում է» */
+  stockBase?: number;
 }
 
 export type OrderStatus =

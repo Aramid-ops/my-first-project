@@ -1,13 +1,13 @@
-// Խանութի «Վճարել եմ»-ը ֆիրմայի կողմից. եղանակ, չեկ, «Փոխանցել հաշվապահին» կամ «Գումարը ստացվել է»
+// Խանութի «Վճարել եմ»-ը ֆիրմայի կողմից. եղանակ, չեկ, «Փոխանցել հաշվապահին», «Գումարը ստացվել է» (հարցով) կամ «✕ Չի ստացվել» (պատճառով, §103)
 // Ով է հաստատում. ում ղեկավարը նշել է (canConfirmPayments), իսկ ղեկավար չլինելու դեպքում՝ խանութի մենեջերը
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { firmHasAdmin, formatAmd, formatDayTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
-import { colors } from '@/lib/theme';
+import { colors, radius } from '@/lib/theme';
 import { paymentMethodLabel, type Employee, type Firm, type Payment, type Perm } from '@/lib/types';
 import { Button, Chips, styles } from '@/lib/ui';
 
@@ -17,7 +17,9 @@ export function canConfirm(me: Employee, perms: Perm[], employees: Employee[], f
 }
 
 export function PaymentCard({ payment: p, me }: { payment: Payment; me: Employee }) {
-  const { shops, employees, links, firms, perms, confirmPayment, forwardPayment } = useStore();
+  const { shops, employees, links, firms, perms, confirmPayment, forwardPayment, reload } = useStore();
+  const [ask, setAsk] = useState<'yes' | 'no' | null>(null);
+  const [why, setWhy] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -26,11 +28,12 @@ export function PaymentCard({ payment: p, me }: { payment: Payment; me: Employee
   // ում կարելի է փոխանցել. ներքին աշխատողներ և ղեկավար (իրական թույլտվությունը ստուգում է բազան)
   const confirmers = employees.filter((e) => e.firmId === me.firmId && e.id !== me.id && (e.role === 'staff' || e.role === 'admin') && e.hasAccount);
   const forwarded = employees.find((e) => e.id === p.forwardedTo);
+  const shopName = shops.find((x) => x.id === p.shopId)?.name ?? '';
 
   return (
     <View style={[styles.card, { gap: 8 }]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-        <Text style={[styles.strong, { flex: 1 }]}>{shops.find((x) => x.id === p.shopId)?.name}</Text>
+        <Text style={[styles.strong, { flex: 1 }]}>{shopName}</Text>
         <Text style={styles.strong}>{formatAmd(p.amount)}</Text>
       </View>
       <Text style={styles.body}>{paymentMethodLabel[p.method] ?? p.method}</Text>
@@ -54,8 +57,34 @@ export function PaymentCard({ payment: p, me }: { payment: Payment; me: Employee
           </Pressable>
         )
       ) : null}
-      {mayConfirm ? (
-        <Button label="✅ Գումարը ստացվել է" onPress={async () => setErr(await confirmPayment(p.id))} />
+      {mayConfirm && ask === 'yes' ? (
+        <View style={{ gap: 8 }}>
+          <Text style={styles.body}>Ստացե՞լ եք <Text style={{ fontWeight: '800' }}>{formatAmd(p.amount)}</Text> {shopName}-ից</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button kind="outline" label="Ոչ" onPress={() => setAsk(null)} style={{ flex: 1 }} />
+            <Button label="✅ Այո, ստացել եմ" onPress={async () => { setAsk(null); setErr(await confirmPayment(p.id)); }} style={{ flex: 1 }} />
+          </View>
+        </View>
+      ) : mayConfirm && ask === 'no' ? (
+        <View style={{ gap: 8 }}>
+          <TextInput accessibilityLabel="Պատճառը" placeholder="Պատճառը (օր.՝ գումարը չի եկել, 40 000 է, ոչ 50 000)" placeholderTextColor={colors.textMuted}
+            value={why} onChangeText={setWhy} maxLength={300}
+            style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button kind="outline" label="Հետ" onPress={() => setAsk(null)} style={{ flex: 1 }} />
+            <Button label="✕ Չի ստացվել" disabled={why.trim().length < 3} style={{ flex: 1 }} onPress={async () => {
+              const { error } = await supabase.rpc('payment_reject', { p_id: p.id, p_reason: why.trim() });
+              if (error) return setErr(error.message);
+              setAsk(null);
+              reload();
+            }} />
+          </View>
+        </View>
+      ) : mayConfirm ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button kind="outline" label="✕ Չի ստացվել" onPress={() => { setWhy(''); setAsk('no'); }} style={{ flex: 1 }} />
+          <Button label="✅ Ստացվել է" onPress={() => setAsk('yes')} style={{ flex: 1 }} />
+        </View>
       ) : confirmers.length ? (
         picking ? (
           <>

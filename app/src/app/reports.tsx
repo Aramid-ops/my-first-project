@@ -46,11 +46,14 @@ function toCsv(r: Report, from: string, to: string): string {
 
 export default function Reports() {
   const s = useStore();
-  const params = useLocalSearchParams<{ from?: string; to?: string }>();
+  const params = useLocalSearchParams<{ from?: string; to?: string; q?: string }>();
   const [range, setRange] = useState<Range>(params.from && params.to ? { from: params.from, to: params.to } : presetRange('today'));
   const { from, to } = range;
   const [rep, setRep] = useState<Report | null | undefined>(undefined);
-  const [showList, setShowList] = useState(false);
+  const [showList, setShowList] = useState(!!params.q);
+  // §103. որոնում՝ խանութով (խանութի մոտ՝ մատակարարով), ցանկը՝ 30-ական
+  const [q, setQ] = useState(params.q ?? '');
+  const [limit, setLimit] = useState(30);
   const [planInput, setPlanInput] = useState('');
   const [plans, setPlans] = useState<Record<string, string>>({});
   const [freq, setFreq] = useState<{ freq: Freq; weekday: number; monthday: number; hour: number } | null>(null);
@@ -156,21 +159,41 @@ export default function Reports() {
               ))}
             </View>
 
-            {showList ? (
-              <Card style={{ gap: 6 }}>
-                {!rep.list?.length ? <Text style={styles.muted}>Պատվեր չկա</Text> : null}
-                {rep.list?.map((o) => (
-                  <Pressable key={o.id} accessibilityRole={rep.scope === 'shop' ? 'button' : undefined} disabled={rep.scope !== 'shop'} onPress={() => router.push(`/shop/order/${o.id}`)}
-                    style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={[styles.body, { fontWeight: '700' }]} numberOfLines={1}>{rep.scope === 'shop' ? o.firm : o.shop}</Text>
-                      <Text style={styles.muted}>{at(o.at)}{rep.scope !== 'driver' ? ` · ${formatAmd(n(o.amt))}` : ''}</Text>
-                    </View>
-                    {o.status === 'delivered' ? <Pill text="✓ Առաքված" /> : <Pill tone="warn" text="⏳ Դեռ չի առաքվել" />}
-                  </Pressable>
-                ))}
-              </Card>
-            ) : null}
+            {showList ? (() => {
+              const needle = q.trim().toLowerCase();
+              const found = (rep.list ?? []).filter((o) => !needle || (rep.scope === 'shop' ? o.firm : o.shop).toLowerCase().includes(needle));
+              let lastDay = '';
+              return (
+                <Card style={{ gap: 6 }}>
+                  <TextInput accessibilityLabel="Փնտրել" value={q} onChangeText={(v) => { setQ(v); setLimit(30); }} placeholder={rep.scope === 'shop' ? '🔎 Փնտրել մատակարար' : '🔎 Փնտրել խանութ'}
+                    placeholderTextColor={colors.textMuted} importantForAutofill="no"
+                    style={{ minHeight: 44, borderWidth: 1.5, borderColor: colors.dark, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
+                  {needle ? <Text style={styles.muted}>Գտնվեց {found.length} պատվեր · ✓ {found.filter((o) => o.status === 'delivered').length} առաքված</Text> : null}
+                  {!found.length ? <Text style={styles.muted}>Պատվեր չկա</Text> : null}
+                  {found.slice(0, limit).map((o) => {
+                    const d = toISODate(new Date(o.at));
+                    const head = d !== lastDay;
+                    lastDay = d;
+                    return (
+                      <View key={o.id}>
+                        {head ? <Text style={[styles.muted, { fontWeight: '800', marginTop: 6 }]}>{d.split('-').reverse().join('.')}</Text> : null}
+                        <Pressable accessibilityRole={rep.scope === 'driver' ? undefined : 'button'} disabled={rep.scope === 'driver'} onPress={() => router.push(rep.scope === 'shop' ? `/shop/order/${o.id}` : `/firm/order/${o.id}`)}
+                          style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          <View style={{ flex: 1, gap: 2 }}>
+                            <Text style={[styles.body, { fontWeight: '700' }]} numberOfLines={1}>{rep.scope === 'shop' ? o.firm : o.shop}</Text>
+                            <Text style={styles.muted}>{at(o.at).split(' ')[1]}{rep.scope !== 'driver' ? ` · ${formatAmd(n(o.amt))}` : ''}</Text>
+                          </View>
+                          {o.status === 'delivered' ? <Pill text="✓ Առաքված" /> : <Pill tone="warn" text="⏳ Դեռ չի առաքվել" />}
+                          {rep.scope !== 'driver' ? <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text> : null}
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                  {found.length > limit ? <Button kind="outline" label={`Ցույց տալ ավելին (${found.length - limit})`} onPress={() => setLimit(limit + 30)} /> : null}
+                  {(rep.list?.length ?? 0) >= 2000 ? <Text style={styles.muted}>Ցույց են տրված վերջին 2000 պատվերը. ավելի հինը՝ փոքրացրեք ժամանակահատվածը</Text> : null}
+                </Card>
+              );
+            })() : null}
 
             {rep.scope === 'manager' ? (
               <Card style={{ gap: 8 }}>
@@ -236,8 +259,8 @@ export default function Reports() {
 
         {getsAuto && freq ? (
           <Card style={{ gap: 8 }}>
-            <Text style={styles.strong}>🔔 Ինքնաշխատ ամփոփում</Text>
-            <Text style={styles.muted}>Երբ ուղարկել ձեզ ծանուցումը</Text>
+            <Text style={styles.strong}>🔔 Ինքնաշխատ հաշվետվություն հեռախոսին</Text>
+            <Text style={styles.muted}>Ձեր ընտրած ժամին հեռախոսին կգա կարճ ծանուցում՝ ձեր օրվա (շաբաթվա, ամսվա) պատվերների, առաքվածի, վճարվածի և պարտքի ամփոփումով։ Սեղմելով՝ կբացվի ամբողջական հաշվետվությունը։ Աշխատում է միայն հավելվածում (ոչ կայքում)։</Text>
             <Chips options={[{ value: 'day', label: 'Ամեն օր' }, { value: 'week', label: 'Ամեն շաբաթ' }, { value: 'month', label: 'Ամեն ամիս' }, { value: 'off', label: 'Չուղարկել' }]}
               value={freq.freq} onChange={(v) => saveFreq({ ...freq, freq: v as Freq })} />
             {freq.freq === 'week' ? (

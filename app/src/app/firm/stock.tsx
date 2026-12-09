@@ -4,7 +4,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { formatDayTime } from '@/lib/rules';
+import { formatDayTime, stockLow } from '@/lib/rules';
 import { matches } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
@@ -38,7 +38,6 @@ export default function Stock() {
   const [action, setAction] = useState<Action>('in');
   const [qty, setQty] = useState('');
   const [note, setNote] = useState('');
-  const [low, setLow] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -70,7 +69,7 @@ export default function Stock() {
   const canEdit = perms.includes('stock');
   const mine = products.filter((p) => p.firmId === me.firmId && !p.archived && matches(p.name, filter));
   // հաշվառվողները՝ վերևում, «քիչ է մնացել»-ը՝ ամենավերևում
-  const isLow = (p: Product) => !!bal[p.id] && p.lowStock != null && Number(bal[p.id].balance) <= p.lowStock;
+  const isLow = (p: Product) => !!bal[p.id] && stockLow(p, Number(bal[p.id].balance)) === 'low';
   // ապրանքների էջի 📦-ից եկած ապրանքը՝ ամենավերևում
   const list = [...mine].sort((a, b) => Number(b.id === product) - Number(a.id === product) || Number(isLow(b)) - Number(isLow(a)) || Number(!!bal[b.id]) - Number(!!bal[a.id]));
   const lowCount = mine.filter(isLow).length;
@@ -81,7 +80,6 @@ export default function Stock() {
     setQty('');
     setNote('');
     setAction('in');
-    setLow(p.lowStock != null ? n(p.lowStock) : '');
     if (open === p.id) return setOpen(null);
     setOpen(p.id);
     loadMoves(p.id);
@@ -103,15 +101,6 @@ export default function Stock() {
     setMsg(action === 'in' && p.categoryAuto !== false ? '✓ Պահված է · ապրանքը կերևա խանութներին, երբ ընտրեք կատեգորիան 🏷' : '✓ Պահված է');
     await Promise.all([load(), loadMoves(p.id)]);
     sync();
-  };
-
-  const saveLow = async (p: Product) => {
-    const v = low.trim() ? num(low) : null;
-    patch((d) => ({ products: d.products.map((x) => (x.id === p.id ? { ...x, lowStock: v ?? undefined } : x)) }));
-    const { error } = await supabase.from('products').update({ low_stock: v }).eq('id', p.id);
-    setMsg(error ? error.message : '✓ Սահմանը պահված է');
-    if (error) reload();
-    else sync();
   };
 
   return (
@@ -142,7 +131,7 @@ export default function Stock() {
         style={{ minHeight: 46, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, marginVertical: 10, color: colors.text }}
       />
       {canEdit ? <ReturnsPanel onDone={() => { sync(); return load(); }} /> : null}
-      {lowCount ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>⚠️ {lowCount} ապրանք քիչ է մնացել</Text> : null}
+      {lowCount ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>🔴 {lowCount} ապրանք պակասում է (≤10%)</Text> : null}
       <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
         {!Object.keys(bal).length ? (
           <Text style={styles.muted}>Պահեստը դեռ չի հաշվառվում։ Ընտրեք ապրանքը և գրանցեք առաջին մուտքը. դրանից հետո առաքված պատվերները ինքնաբերաբար կհանվեն, իսկ 0-ի դեպքում ապրանքը կդառնա «Չկա»։</Text>
@@ -161,7 +150,7 @@ export default function Stock() {
                       : 'Չի հաշվառվում'}
                   </Text>
                 </View>
-                {isLow(p) ? <Pill text="Քիչ է" tone="warn" /> : b && !p.inStock ? <Pill text="Չկա" tone="warn" /> : null}
+                {isLow(p) ? <Pill text="🔴 Պակասում է" tone="warn" /> : b && !p.inStock ? <Pill text="Չկա" tone="warn" /> : null}
               </Pressable>
               {open === p.id ? (
                 <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }}>
@@ -203,14 +192,6 @@ export default function Stock() {
                       />
                       <Field label="Նշում (ըստ ցանկության)" value={note} onChangeText={setNote} placeholder={action === 'writeoff' ? 'Օր.՝ ժամկետանց, կոտրված' : ''} />
                       <Button label={busy ? 'Պահվում է…' : 'Պահել'} disabled={busy || !qty} onPress={() => submit(p)} />
-                      {perms.includes('products') ? (
-                        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-                          <View style={{ flex: 1 }}>
-                            <Field label="⚠️ Ծանուցել, երբ մնա (ըստ ցանկության)" value={low} onChangeText={(v) => setLow(v.replace(/[^\d.,]/g, ''))} keyboardType="number-pad" />
-                          </View>
-                          <Button kind="outline" label="Պահել" onPress={() => saveLow(p)} />
-                        </View>
-                      ) : null}
                     </>
                   ) : null}
                   {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primary : colors.warnText }}>{msg}</Text> : null}

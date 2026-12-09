@@ -11,6 +11,8 @@ import { ItemChange, OrderEdit } from '@/components/order-edit';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { ForwardPicker } from '@/components/forward-picker';
 import { PaymentCard } from '@/components/payment-card';
+import { UndoPanel } from '@/components/undo-panel';
+import { LowStockRow, lowText, refill, useLowStock } from '@/components/low-stock';
 import { firmHasAdmin, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
 import { IssueCard, RowCard } from '@/components/home-kit';
 import { Shortcuts, StartCard, type StartStep } from '@/components/manager-home';
@@ -38,6 +40,9 @@ export default function Inbox() {
   const openOrder = (id?: string) => router.setParams({ tab: 'orders', open: id ?? '' });
   const [shopQ, setShopQ] = useState('');
   const [openLine, setOpenLine] = useState<string | null>(null);
+  const low = useLowStock();
+  // ծանուցումից եկած, արդեն ավարտված պատվեր → դիտման էջ (միայն բացելիս, ոչ թե «✅ Առաքված» սեղմելուց հետո)
+  const [openWasDone] = useState(() => !!openId && s.orders.some((o) => o.id === openId && !['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status)));
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
   if (!me) return <Redirect href="/" />;
@@ -53,9 +58,11 @@ export default function Inbox() {
   const waiting = isManager
     ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && open(o.status))
     : s.orders.filter((o) => (o.assigneeId === me.id || o.recipients.includes(me.id)) && o.status === 'preparing');
-  const done = isManager
-    ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && !open(o.status))
-    : s.orders.filter((o) => !(o.assigneeId === me.id || (o.recipients.includes(me.id) && o.status === 'preparing')) && o.events.some((ev) => ev.byName === me.name));
+  // ընթացքում (փոխանցված, դեռ չառաքված). մենեջերը կարող է ավարտել (SPEC §70)
+  const inProgress = isManager
+    ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && !open(o.status) && ['accepted', 'preparing', 'on_the_way'].includes(o.status))
+    : [];
+  if (tab === 'orders' && openWasDone && openId) return <Redirect href={`/firm/order/${openId}`} />;
   // խանութների հայտերը (ոչ մեր ուղարկած «🤝 համագործակցության» առաջարկները)
   const requests = s.links.filter((l) => l.firmId === me.firmId && l.status === 'pending' && l.initiatedBy !== 'firm');
   const myLinks = s.links.filter((l) => l.firmId === me.firmId && (seesAll || l.managerId === me.id) && l.status === 'active');
@@ -124,7 +131,7 @@ export default function Inbox() {
                 { color: colors.primary, text: `${todayDelivered.length} առաքված` },
                 { color: YELLOW, text: `${todayOnWay.length} ճանապարհին` },
                 { color: colors.borderStrong, text: `${todayWaiting.length} սպասում է${isManager ? ' քեզ' : ''}`, onPress: () => setTab('orders') },
-                ...(openIssues.length ? [{ icon: '⚠️', text: `${openIssues.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : []),
+                ...(openIssues.length + low.length ? [{ icon: '⚠️', text: `${openIssues.length + low.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : []),
               ]}
             />
             {/* §101. 🟢 կանաչ քարտ՝ միայն պատվերներ (ամեն մեկը՝ անմիջապես քարտից) */}
@@ -163,6 +170,10 @@ export default function Inbox() {
                 sub: `${issueLabel[i.kind]} · ${s.products.find((x) => x.id === i.productId)?.name ?? ''}`,
                 primary: { label: 'Բացել', onPress: () => setTab('issues') },
               })),
+              ...low.map((x): Focus => ({
+                key: `s-${x.p.id}`, label: x.state === 'out' ? '⛔ ՎԵՐՋԱՑԱՎ' : '🔴 ՊԱԿԱՍՈՒՄ Է', title: x.p.name, sub: lowText(x),
+                primary: { label: 'Լրացնել', onPress: () => refill(x.p.id, s.perms.includes('products')) },
+              })),
               ...pendingPayments.map((p): Focus => ({
                 key: `p-${p.id}`, label: '💳 ՎՃԱՐՈՒՄ', title: shopName(p.shopId), sum: formatAmd(p.amount),
                 primary: { label: 'Բացել', onPress: () => setTab('payments') },
@@ -185,7 +196,7 @@ export default function Inbox() {
               ] : [
                 // §74. պահեստի աշխատողը վճարումներ չի տեսնում
                 ...(s.perms.includes('payments_view') && staffKind(me.department) !== 'warehouse' ? [{ icon: '💳', label: 'Վճարումներ', sub: pendingPayments.length ? `${pendingPayments.length} սպասում է` : 'նոր վճարում չկա', badge: pendingPayments.length, onPress: () => setTab('payments') }] : []),
-                { icon: '⚠️', label: 'Խնդիրներ', sub: openIssues.length ? `${openIssues.length} բաց` : 'խնդիր չկա', badge: openIssues.length, onPress: () => setTab('issues') },
+                { icon: '⚠️', label: 'Խնդիրներ', sub: openIssues.length + low.length ? `${openIssues.length + low.length} բաց` : 'խնդիր չկա', badge: openIssues.length + low.length, onPress: () => setTab('issues') },
                 ...(staffKind(me.department) !== 'accounting' ? [{ icon: '📦', label: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', onPress: () => router.push('/firm/stock') }] : []),
                 ...(staffKind(me.department) === 'accounting' ? [{ icon: '📊', label: 'Հաշվետվություններ', sub: 'ամփոփում, Excel', onPress: () => router.push('/reports') }] : []),
               ]}
@@ -202,7 +213,14 @@ export default function Inbox() {
               })
           : null}
 
-        {tab === 'issues' ? (issues.length ? issues.map((i) => <IssueCard key={i.id} issue={i} />) : <Text style={styles.muted}>Խնդիր չկա</Text>) : null}
+        {tab === 'issues' ? (
+          <>
+            {low.map((x) => <LowStockRow key={x.p.id} item={x} />)}
+            {issues.map((i) => <IssueCard key={i.id} issue={i} />)}
+            {!issues.length && !low.length ? <Text style={styles.muted}>Խնդիր չկա</Text> : null}
+            <UndoPanel kinds={['pick', 'decision', 'receive']} />
+          </>
+        ) : null}
 
         {tab === 'orders' ? (
           <>
@@ -242,20 +260,19 @@ export default function Inbox() {
                 }
               />
             ))}
-            {done.length > 0 ? <Text style={[styles.strong, { fontSize: 15, marginTop: 8 }]}>Փոխանցված</Text> : null}
-            {done.slice(0, 20).map((o) => (
-              <View key={o.id} style={[styles.card, { gap: 6 }]}>
-                <Text style={styles.strong}>{s.shops.find((x) => x.id === o.shopId)?.name}</Text>
-                <Pill text={o.events[o.events.length - 1]?.text ?? ''} tone="ok" />
-                {['accepted', 'preparing', 'on_the_way'].includes(o.status) ? (
-                  <>
-                    <Text style={styles.muted}>{flowLine(o, s.employees)}</Text>
-                    {/* SPEC §70. մենեջերը կարող է ավարտել պատվերը */}
-                    {isManager ? <Button kind="outline" label="✅ Առաքված" onPress={() => s.setStatus(o.id, 'delivered')} /> : null}
-                  </>
-                ) : null}
-              </View>
+            {inProgress.length > 0 ? <Text style={[styles.strong, { fontSize: 15, marginTop: 8 }]}>🚚 Ընթացքում · {inProgress.length}</Text> : null}
+            {inProgress.map((o) => (
+              <Pressable key={o.id} accessibilityRole="button" onPress={() => router.push(`/firm/order/${o.id}`)} style={[styles.card, { gap: 6 }, o.id === openId ? { borderColor: colors.dark, borderWidth: 2 } : null]}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                  <Text style={[styles.strong, { flex: 1 }]}>{shopName(o.shopId)}</Text>
+                  <Text style={styles.strong}>{formatAmd(total(o))}</Text>
+                </View>
+                <Text style={styles.muted}>{formatDayTime(o.createdAt)} · {flowLine(o, s.employees)}</Text>
+                <Button kind="outline" label="✅ Առաքված" onPress={() => s.setStatus(o.id, 'delivered')} />
+              </Pressable>
             ))}
+            {/* §103. առաքված/փոխանցված պատվերները՝ միայն Հաշվետվությունում (որոնումով), որ այստեղ մնա միայն անելիքը */}
+            <Button kind="dark" label="📊 Հին պատվերները՝ Հաշվետվությունում ›" onPress={() => router.push('/reports')} />
           </>
         ) : null}
 
@@ -345,11 +362,11 @@ export default function Inbox() {
         {tab === 'line' && !s.lines.some((x) => x.firmId === me.firmId) ? <Text style={styles.muted}>Գծեր դեռ չկան. ստեղծեք «⚙️ Գծեր»-ում</Text> : null}
 
         {tab === 'payments' ? (
-          pendingPayments.length === 0 ? (
-            <Text style={styles.muted}>Հաստատման սպասող վճարում չկա</Text>
-          ) : (
-            pendingPayments.map((p) => <PaymentCard key={p.id} payment={p} me={me} />)
-          )
+          <>
+            {pendingPayments.length === 0 ? <Text style={styles.muted}>Հաստատման սպասող վճարում չկա</Text> : null}
+            {pendingPayments.map((p) => <PaymentCard key={p.id} payment={p} me={me} />)}
+            <UndoPanel kinds={['payment']} />
+          </>
         ) : null}
       </RefreshScroll>
     </Screen>
