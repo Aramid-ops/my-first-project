@@ -15,6 +15,8 @@ type Channel = 'whatsapp' | 'viber' | 'sms';
 type Ext = { id: string; name: string; category: string | null; phone: string; channel: Channel };
 type Form = { id?: string; name: string; category: string; phone: string; channel: Channel };
 const channelLabel: Record<Channel, string> = { whatsapp: 'WhatsApp', viber: 'Viber', sms: 'SMS' };
+// հրավերի հղումը՝ պատվերի հաղորդագրության վերջում (դոմենից հետո՝ matakarar.com)
+const SITE = 'https://aramid-ops.github.io/my-first-project/';
 const emptyForm: Form = { name: '', category: '', phone: '+374 ', channel: 'whatsapp' };
 
 function openMessage(ext: Ext, text: string) {
@@ -76,7 +78,7 @@ export default function ExternalSuppliers() {
     const body = text.trim();
     // նախ պահում ենք պատվերների մեջ, հետո բացում հաղորդագրությունը
     await supabase.from('external_orders').insert({ shop_id: shop.id, supplier_id: e.id, supplier_name: e.category ? `${e.name} · ${e.category}` : e.name, channel: e.channel, text: body });
-    await openMessage(e, `Պատվեր · ${shop.name}${shop.address ? `, ${shop.address}` : ''}\n\n${body}\n\n— Մատակարար հավելված`);
+    await openMessage(e, `Պատվեր · ${shop.name}${shop.address ? `, ${shop.address}` : ''}\n\n${body}\n\n—\nՊատվիրված է «Մատակարար» ծրագրով։ Միացեք և ստացեք պատվերները անմիջապես՝ ${SITE}`);
     setText('');
     setOpenId(null);
     setSentMsg(`✓ Պատվերը պահված է «Պատվերներ»-ում (${e.name})`);
@@ -137,12 +139,13 @@ export default function ExternalSuppliers() {
                     importantForAutofill="no"
                     accessibilityLabel="Պատվերի տեքստ"
                     multiline
-                    placeholder={'Գրեք կամ թելադրեք 🎤, օր.՝\nԿաթ 1 լ — 24 հատ\nՊանիր — 3 կգ'}
+                    placeholder={'Օր.՝\nԿաթ 1 լ — 24 հատ\nՊանիր — 3 կգ'}
                     value={text}
                     onChangeText={setText}
                     style={{ minHeight: 110, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, padding: 12, fontSize: 15, backgroundColor: colors.card, color: colors.text, textAlignVertical: 'top' }}
                   />
                   <Button label={`Ուղարկել ${channelLabel[e.channel]}-ով`} disabled={!text.trim()} onPress={() => send(e)} />
+                  <Text style={{ color: colors.warnText, fontSize: 13 }}>⚠️ Այս մատակարարի ապրանքները ծրագրում չեն գրանցվի. պարտք չի գոյանա, և նրանք դուրս կմնան ձեր հաշվետվությունից։ Որ ամեն ինչ հաշվվի, առաջարկեք նրան միանալ «Մատակարար»-ին (հղումը կգնա պատվերի հետ)։</Text>
                   <View style={{ flexDirection: 'row', gap: 20, justifyContent: 'center', paddingTop: 4 }}>
                     <Pressable accessibilityRole="button" onPress={() => { setForm({ ...e, category: e.category ?? '' }); setFormErr(null); }} hitSlop={8}>
                       <Text style={{ color: colors.primaryText, fontWeight: '600' }}>✏️ Փոխել</Text>
