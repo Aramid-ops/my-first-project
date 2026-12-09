@@ -1,8 +1,9 @@
 // Բոլոր մատակարարները՝ քառակուսիներով, ըստ ոլորտի. սեղմելով՝ ֆիրմայի էջը (տվյալներ, տեսականի, «Միանալ»)
+// §111. 📲 ծրագրում չեղող մատակարարները (external_suppliers)՝ նույն ցուցակում, «+»-ով ավելացնել
 // Բիզնես ունեցողի համար (SPEC §49). վերևում «Ում համար» (խանութ / պահեստ) և «📦 Մեր պահեստը»՝ առաջին քարտը
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Redirect, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Redirect, router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { BadgeLine } from '@/components/score';
@@ -18,6 +19,9 @@ import { useStore } from '@/lib/store';
 import { whCatsLabel } from '@/lib/warehouse';
 import { colors } from '@/lib/theme';
 import { Chips, Logo, Screen, styles, Title } from '@/lib/ui';
+
+const YELLOW_BG = '#FFF1DC';
+const YELLOW_FG = '#9A5B00';
 
 export default function AllSuppliers() {
   const { session, firms, links, categories, reload } = useStore();
@@ -43,6 +47,10 @@ export default function AllSuppliers() {
     if (!curId) return;
     supabase.rpc('firms_serving_my_shop', { p_shop: curId }).then(({ data }) => setServing((data ?? []) as string[]));
   }, [curId]);
+  const [ext, setExt] = useState<{ id: string; name: string; category: string | null; phone: string }[]>([]);
+  useFocusEffect(useCallback(() => {
+    supabase.from('external_suppliers').select('id, name, category, phone').eq('shop_id', curId ?? '').order('name').then(({ data }) => setExt((data ?? []) as typeof ext));
+  }, [curId]));
   const badge = useBadges('firm', firms.map((f) => f.id));
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   const mine = places.filter((p) => p.member);
@@ -74,10 +82,13 @@ export default function AllSuppliers() {
   const counts: Record<string, number> = {};
   for (const f of sorted) for (const c of catsOf(f)) counts[c] = (counts[c] ?? 0) + 1;
   const cats = categories.filter((c) => counts[c]);
+  const PHONE = '📲 Հեռախոսով';
+  if (ext.length) counts[PHONE] = ext.length;
   // §108. 🔍՝ մատակարարի անուն կամ կոդ (F-…); կատեգորիան՝ 📂 ընտրիչով
   const text = q.trim();
   const codeQ = text.toLowerCase().replace(/[^a-z0-9]/g, '');   // «F-12345» → «f12345»
-  const list = (cat === 'all' ? sorted : sorted.filter((f) => catsOf(f).includes(cat))).filter(
+  const extList = (cat === 'all' || cat === PHONE ? ext : []).filter((e) => !text || startsWithWord(e.name, text) || fuzzyMatch(e.name, text));
+  const list = (cat === PHONE ? [] : cat === 'all' ? sorted : sorted.filter((f) => catsOf(f).includes(cat))).filter(
     (f) => !text || startsWithWord(f.name, text) || fuzzyMatch(f.name, text) || (codeQ.length >= 2 && (f.code ?? '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(codeQ)),
   );
 
@@ -89,16 +100,22 @@ export default function AllSuppliers() {
         </Pressable>
         <Title sub={`${sorted.length} մատակարար`}>Մատակարարներ</Title>
       </View>
+      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
       <TextInput
         placeholderTextColor={colors.textMuted}
         importantForAutofill="no"
         value={q}
         onChangeText={setQ}
-        placeholder="🔍 Ընտրեք մատակարարին"
+        placeholder="🔍 Փնտրեք կամ ընտրեք մատակարարին"
         accessibilityLabel="Որոնել մատակարար"
         autoCorrect={false}
-        style={{ minHeight: 48, borderWidth: 1.5, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, color: colors.text, marginBottom: 10 }}
+        style={{ flex: 1, minHeight: 48, borderWidth: 1.5, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, color: colors.text }}
       />
+      <Pressable accessibilityRole="button" accessibilityLabel="Ավելացնել մատակարար, որը ծրագրում չկա" onPress={() => router.push({ pathname: '/shop/external', params: { new: '' } })}
+        style={{ width: 48, minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#fff', fontSize: 26, fontWeight: '800' }}>+</Text>
+      </Pressable>
+      </View>
       {mine.length > 1 ? (
         <View style={{ marginBottom: 10, gap: 4 }}>
           <Text style={styles.muted}>Ում համար եք պատվիրում</Text>
@@ -106,9 +123,9 @@ export default function AllSuppliers() {
           {curIsWh && whs.length > 1 ? <Text style={[styles.muted, { fontSize: 12 }]}>«{cur?.name}»՝ {whCatsLabel(cur?.categories) || '📦 Ընդհանուր'}. ապրանքները կգան այս պահեստ</Text> : null}
         </View>
       ) : null}
-      {cats.length ? (
+      {cats.length || ext.length ? (
         <View style={{ marginBottom: 10 }}>
-          <CategorySelect value={cat === 'all' ? [] : [cat]} onChange={(v) => setCat(v[0] ?? 'all')} allLabel="Բոլորը" counts={counts} only={cats} clearable />
+          <CategorySelect value={cat === 'all' ? [] : [cat]} onChange={(v) => setCat(v[0] ?? 'all')} allLabel="Բոլորը" counts={counts} only={cats} extra={ext.length ? [PHONE] : undefined} clearable />
         </View>
       ) : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 24 }}>
@@ -123,7 +140,27 @@ export default function AllSuppliers() {
             <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primaryText }}>Պատվիրել →</Text>
           </Pressable>
         ) : null}
-        {list.length === 0 ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
+        {list.length === 0 && extList.length === 0 ? (
+          <View style={{ width: '100%', gap: 10, paddingTop: 12 }}>
+            <Text style={[styles.muted, { textAlign: 'center' }]}>{text ? `«${text}» չգտնվեց` : 'Ոչինչ չգտնվեց'}</Text>
+            {text ? (
+              <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/shop/external', params: { new: text } })}
+                style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, borderRadius: radius.md, padding: 12, backgroundColor: colors.card }}>
+                <Text style={{ color: colors.primaryText, fontWeight: '800', textAlign: 'center' }}>+ Ավելացնել «{text}»-ին որպես 📲 մատակարար</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        {extList.map((e) => (
+          <Pressable key={e.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/shop/external', params: { open: e.id } })}
+            style={({ pressed }) => [styles.card, { width: '47%', flexGrow: 1, gap: 8, opacity: pressed ? 0.8 : 1 }]}>
+            <Logo name={e.name} bg={YELLOW_BG} fg={YELLOW_FG} size={56} />
+            <Text style={styles.strong} numberOfLines={2}>{e.name}</Text>
+            <Text style={{ alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: YELLOW_FG, backgroundColor: YELLOW_BG, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' }}>📲 հեռախոսով</Text>
+            <Text style={styles.muted} numberOfLines={2}>{e.category || e.phone}</Text>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primaryText }}>Պատվիրել →</Text>
+          </Pressable>
+        ))}
         {list.map((f) => {
           const st = statusOf(f.id);
           return (
