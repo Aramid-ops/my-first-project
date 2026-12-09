@@ -9,7 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppIcon } from '@/components/app-icon';
 import { ExcelImport } from '@/components/excel-import';
-import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
+import { PeriodPicker, rangeBounds, useRange } from '@/components/period-picker';
 import { PLACE_KEY } from '@/lib/data';
 import { xnum, type Col } from '@/lib/excel';
 import { exportCsv } from '@/lib/export';
@@ -60,7 +60,7 @@ export default function PlacePage() {
   const place = shops.find((s) => s.id === id);
   const wh = !!place?.isWarehouse;
   const [tab, setTab] = useState<'moves' | 'balance' | 'waste' | 'counts'>('moves');
-  const [range, setRange] = useState<Range>(presetRange('month'));
+  const [range, setRange] = useRange('month');
   const [moves, setMoves] = useState<Move[]>([]);
   const [bal, setBal] = useState<Bal[]>([]);
   const [ios, setIos] = useState<IO[]>([]);

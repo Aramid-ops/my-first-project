@@ -3,7 +3,7 @@
 // (հաշվով մնացորդը չի տեսնում) → «📤 Ուղարկել» կամ «🖨 Տպել» դատարկ ցուցակ։ Արդյունքը՝ տարբերությամբ, ղեկավարին և հաշվապահին։
 import { Redirect, router } from 'expo-router';
 import { ExcelImport } from '@/components/excel-import';
-import { PeriodPicker, presetRange, type Range } from '@/components/period-picker';
+import { PeriodPicker, useRange } from '@/components/period-picker';
 import { xnum, type Col, type XRow } from '@/lib/excel';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -60,7 +60,7 @@ export default function InventoryCount() {
   const [note, setNote] = useState('');
   const [filter, setFilter] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [range, setRange] = useState<Range>(presetRange('month'));
+  const [range, setRange] = useRange('month');
   const [moves, setMoves] = useState<Move[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);

@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { PeriodPicker, presetRange, type Range } from '@/components/period-picker';
+import { PeriodPicker, useRange } from '@/components/period-picker';
 import { formatAmd } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -18,7 +18,7 @@ const OPEN: OrderStatus[] = ['sent', 'accepted', 'preparing', 'on_the_way'];
 
 export default function BusinessOverview() {
   const { b } = useLocalSearchParams<{ b: string }>();
-  const [range, setRange] = useState<Range>(presetRange('month'));
+  const [range, setRange] = useRange('month');
   const [place, setPlace] = useState('all');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [err, setErr] = useState<string | null>(null);

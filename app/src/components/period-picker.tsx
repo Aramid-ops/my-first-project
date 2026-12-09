@@ -1,4 +1,5 @@
 // 📅 Ժամանակահատված (SPEC §77). արագ կոճակներ + «սկսած / մինչև» ամսաթվով (‹ › մեկ օր)։ Մեկ ընտրիչ բոլոր հաշվետվությունների, շարժի և մատյանի համար
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { toISODate } from '@/lib/rules';
@@ -42,6 +43,19 @@ const shift = (iso: string, n: number) => {
   const [y, m, day] = iso.split('-').map(Number);
   return d(y, m - 1, day + n);
 };
+const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+/**
+ * Ժամանակահատվածի վիճակը (SPEC §88.2). եթե «մինչև»-ն ընտրելիս այսօրն էր, այն մնում է այսօր
+ * նաև երեկվանից բաց մնացած էջում (ամբողջ միջակայքը տեղաշարժվում է)։
+ */
+export function useRange(p: Preset, initial?: Range): [Range, (r: Range) => void] {
+  const [s, set] = useState(() => ({ r: initial ?? presetRange(p), on: toISODate(new Date()) }));
+  const today = toISODate(new Date());
+  const n = s.r.to === s.on ? days(s.on, today) : 0;
+  const r = n > 0 ? { from: shift(s.r.from, n), to: today } : s.r;
+  return [r, (next) => set({ r: next, on: toISODate(new Date()) })];
+}
 const show = (iso: string) => iso.split('-').reverse().join('.');
 
 export function PeriodPicker({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {

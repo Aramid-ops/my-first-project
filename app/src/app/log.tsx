@@ -10,7 +10,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Chips, Screen, styles, Title } from '@/lib/ui';
-import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
+import { PeriodPicker, rangeBounds, useRange } from '@/components/period-picker';
 import { UndoPanel } from '@/components/undo-panel';
 
 type Kind = 'order' | 'pay' | 'issue' | 'archive' | 'staff';
@@ -30,7 +30,7 @@ const KINDS: { value: Kind | 'all'; label: string }[] = [
 
 export default function Log() {
   const { session, employees } = useStore();
-  const [range, setRange] = useState<Range>(presetRange('week'));
+  const [range, setRange] = useRange('week');
   const [kind, setKind] = useState<Kind | 'all'>('all');
   const [who, setWho] = useState('all');
   const [firm, setFirm] = useState('all');

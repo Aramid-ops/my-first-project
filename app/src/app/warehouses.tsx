@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
+import { PeriodPicker, rangeBounds, useRange } from '@/components/period-picker';
 import { exportCsv } from '@/lib/export';
 import { printInternalOrders } from '@/lib/print';
 import { formatAmd, formatTime } from '@/lib/rules';
@@ -31,7 +31,7 @@ export default function Warehouses() {
   const [debts, setDebts] = useState<DebtRow[]>([]);
   const [wh, setWh] = useState<string>('all');
   const [status, setStatus] = useState<'sent' | 'issued'>('sent');
-  const [range, setRange] = useState<Range>(presetRange('week'));
+  const [range, setRange] = useRange('week');
   const [moveTo, setMoveTo] = useState<string | null>(null); // ↪️ որ պատվերն է բաց
   const [tr, setTr] = useState<{ from: string; to: string; qty: Record<string, string>; note: string }>({ from: '', to: '', qty: {}, note: '' });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);

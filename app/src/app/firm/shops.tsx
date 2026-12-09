@@ -1,4 +1,4 @@
-// Բոլոր խանութները (ռեստորաններ, սրճարաններ...)՝ մատակարարի համար. գտնել, զանգել, առաջարկել
+// 🕵️ Հետախույզ օգնական (SPEC §86, §88). բոլոր խանութները (ռեստորաններ, սրճարաններ...)՝ մատակարարի համար. գտնել, զանգել, առաջարկել
 import { BadgeLine } from '@/components/score';
 import { useBadges } from '@/lib/scores';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
@@ -10,7 +10,7 @@ import { districts } from '@/lib/districts';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Chips, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { Button, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
 type Row = { id: string; name: string; district: string | null; address: string | null; phone: string | null; contact_person: string | null; distance_km: number | null; is_client: boolean; logo_url?: string | null };
 /** «Ով է գնում»՝ ծավալը միայն միջակայքով, առանց մատակարարի և գնի */
@@ -32,10 +32,22 @@ const bandRank = (b: string | null | undefined) => (b ? bands.indexOf(b) : -1);
 /** մեկ անգամում՝ առավելագույնը (որ սպամ չլինի) */
 const MAX_OFFER = 8;
 
+/** Ֆիլտրի կոճակ (մեկ շարքում՝ թաղամաս, մոտիկից, գին) */
+function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
+      style={{ minHeight: 38, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: on ? colors.dark : colors.borderStrong, backgroundColor: on ? colors.dark : colors.card }}>
+      <Text style={{ color: on ? '#FFFFFF' : colors.text, fontWeight: on ? '700' : '400' }}>{label}</Text>
+    </Pressable>
+  );
+}
+const rowStyle = { flexGrow: 0, flexShrink: 0, minHeight: 44 } as const;
+const rowContent = { gap: 8, alignItems: 'center', paddingVertical: 2 } as const;
+
 export default function AllShops() {
   const { session, perms, offerPartnership, links, categories, shops, employees, reload } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
-  // մենեջերը սկզբից տեսնում է իր թաղամասերը (SPEC §54), «Բոլորը»՝ ամբողջ քաղաքը; ղեկավարը՝ բոլորին
+  // լռելյայն՝ «Բոլորը» (SPEC §86). մենեջերի թաղամասերի խանութները՝ վերևում, ⭐-ով
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const myDistricts = me?.role === 'manager' ? (me.districts ?? []) : [];
   const [sent, setSent] = useState<Record<string, string>>({});
@@ -43,10 +55,9 @@ export default function AllShops() {
   const [pick, setPick] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [district, setDistrict] = useState(myDistricts.length ? 'mine' : 'all');
+  const [district, setDistrict] = useState('all');
   // մեկ ֆիլտր (SPEC §61). մոտիկից/շատ է գնում՝ դասավորում են, մյուսները՝ ըստ ձեր գնի համեմատության
   const [filter, setFilter] = useState<Filter>('all');
-  const [showDistricts, setShowDistricts] = useState(false);
   const [product, setProduct] = useState('');
   const [demand, setDemand] = useState<Demand[] | null>(null);
   useEffect(() => {
@@ -65,18 +76,31 @@ export default function AllShops() {
   // առանց ապրանքի՝ գնի ֆիլտրերը իմաստ չունեն
   const f: Filter = !demand && filter !== 'near' ? 'all' : filter;
   const lvl = (id: string) => badge(id)?.level ?? 1;
-  const list = ((demand ?? rows ?? []) as (Row & Partial<Demand>)[])
-    .filter((r) => (district === 'all' || (district === 'mine' ? myDistricts.includes(r.district ?? '') : r.district === district))
-      && (f === 'all' || f === 'near' || f === 'many' ? true : r.price_status === f))
+  const isMine = (r: Row) => (myDistricts.includes(r.district ?? '') ? 1 : 0);
+  const base = ((demand ?? rows ?? []) as (Row & Partial<Demand>)[]).filter((r) => (f === 'all' || f === 'near' || f === 'many' ? true : r.price_status === f));
+  // թաղամասերը՝ խանութների թվով (SPEC §88.8), միայն որտեղ կա
+  const byDistrict = districts.map((d) => ({ d, n: base.filter((r) => r.district === d).length })).filter((x) => x.n > 0);
+  const list = base
+    .filter((r) => district === 'all' || (district === 'mine' ? isMine(r) : r.district === district))
     .sort((a, b) =>
-      f === 'near' ? (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9)
+      isMine(b) - isMine(a) ||
+      (f === 'near' ? (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9)
       : f === 'many' ? bandRank(b.qty_band) - bandRank(a.qty_band)
-      : demand ? 0 : lvl(b.id) - lvl(a.id) || a.name.localeCompare(b.name, 'hy'));   // SPEC §72. բարձր դիրքը՝ առաջինը
+      : demand ? 0 : lvl(b.id) - lvl(a.id) || a.name.localeCompare(b.name, 'hy')));   // SPEC §72. բարձր դիրքը՝ առաջինը
 
   const canOffer = (r: Row) => !r.is_client && perms.includes('shops_new') && !links.some((l) => l.shopId === r.id) && !sent[r.id];
   const offerable = list.filter(canOffer);
   const picked = pick.filter((id) => offerable.some((r) => r.id === id));
   const toggle = (id: string) => setPick(pick.includes(id) ? pick.filter((x) => x !== id) : [...pick, id]);
+  // SPEC §88.7. ինչու՝ միայն N
+  const already = list.filter((r) => !r.is_client && (links.some((l) => l.shopId === r.id) || sent[r.id])).length;
+  const clients = list.filter((r) => r.is_client).length;
+  const why = [
+    `${offerable.length}-ին կարող եք առաջարկել`,
+    clients ? `${clients}-ը ձեր հաճախորդն է` : '',
+    already ? `${already}-ին արդեն առաջարկել եք` : '',
+    offerable.length > MAX_OFFER ? `մեկ անգամում՝ առավելագույնը ${MAX_OFFER}` : '',
+  ].filter(Boolean).join(' · ');
   const allOn = offerable.length > 0 && offerable.slice(0, MAX_OFFER).every((r) => pick.includes(r.id));
   const sendMany = async () => {
     setBusy(true);
@@ -97,15 +121,15 @@ export default function AllShops() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={rows ? `${rows.length} խանութ, ռեստորան, սրճարան` : undefined}>Բոլոր խանութները</Title>
+        <Title sub={rows ? `${rows.length} խանութ, ռեստորան, սրճարան` : undefined}>Հետախույզ օգնական</Title>
       </View>
       <TextInput placeholderTextColor={colors.textMuted}
         importantForAutofill="no"
         value={product}
         onChangeText={setProduct}
-        placeholder="🔎 Ով է գնում… (օր.՝ ձու, միս, ձեթ)"
+        placeholder="🕵️ Ո՞վ է գնում… (օր.՝ ձու, միս, ձեթ)"
         autoFocus={fromHome === '1'}
-        accessibilityLabel="Ով է գնում ապրանքը"
+        accessibilityLabel="Հետախույզ օգնական. ով է գնում ապրանքը"
         autoCorrect={false}
         style={{ minHeight: 46, borderWidth: 1, borderColor: colors.dark, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, color: colors.text, marginBottom: 8 }}
       />
@@ -123,37 +147,32 @@ export default function AllShops() {
           {demand.filter((d) => d.qty_band).length} կետ գնում է «{product.trim()}», {demand.filter((d) => d.price_status === 'none').length}-ը՝ ոչ (վերջին 3 ամիս, հավելվածի պատվերներով)։ Ծավալը՝ մոտավոր, ամսական։
         </Text>
       ) : null}
-      <View style={{ gap: 8, marginBottom: 10 }}>
-        <Chips<Filter>
-          options={[
-            { value: 'all', label: 'Բոլորը' },
-            { value: 'near', label: '📍 Մոտիկից' },
-            ...(demand ? ([
-              { value: 'many', label: '📦 Շատ է գնում' },
-              { value: 'pricier', label: '🟡 Թանկ' },
-              { value: 'cheaper', label: '🟢 Էժան' },
-              { value: 'none', label: '🔴 Չի գնում' },
-            ] as const) : []),
-          ]}
-          value={f}
-          onChange={setFilter}
-        />
-        <Pressable accessibilityRole="button" onPress={() => setShowDistricts(!showDistricts)} hitSlop={8}>
-          <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Թաղամաս՝ {district === 'all' ? 'բոլորը' : district === 'mine' ? `իմը (${myDistricts.join(', ')})` : district} {showDistricts ? '▴' : '▾'}</Text>
-        </Pressable>
-        {showDistricts ? (
-          <Chips
-            options={[...(myDistricts.length ? [{ value: 'mine', label: '⭐ Իմ թաղամասերը' }] : []), { value: 'all', label: 'Բոլորը' }, ...districts.map((d) => ({ value: d, label: d }))]}
-            value={district}
-            onChange={(v) => {
-              setDistrict(v);
-              setShowDistricts(false);
-            }}
-          />
-        ) : null}
-      </View>
+      {/* SPEC §86. մեկ շարք՝ Բոլորը · ⭐ Իմ թաղամասերը · 📍 Մոտիկից…, երկրորդը՝ թաղամասերը թվով (§88.8) */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={rowStyle} contentContainerStyle={rowContent}>
+        <Chip label="Բոլորը" on={district === 'all' && f === 'all'} onPress={() => { setDistrict('all'); setFilter('all'); }} />
+        {myDistricts.length ? <Chip label="⭐ Իմ թաղամասերը" on={district === 'mine'} onPress={() => setDistrict(district === 'mine' ? 'all' : 'mine')} /> : null}
+        {([
+          { value: 'near', label: '📍 Մոտիկից' },
+          ...(demand ? ([
+            { value: 'many', label: '📦 Շատ է գնում' },
+            { value: 'pricier', label: '🟡 Թանկ' },
+            { value: 'cheaper', label: '🟢 Էժան' },
+            { value: 'none', label: '🔴 Չի գնում' },
+          ] as const) : []),
+        ] as { value: Filter; label: string }[]).map((o) => (
+          <Chip key={o.value} label={o.label} on={f === o.value} onPress={() => setFilter(f === o.value ? 'all' : o.value)} />
+        ))}
+      </ScrollView>
+      {byDistrict.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[rowStyle, { marginBottom: 8 }]} contentContainerStyle={rowContent}>
+          {byDistrict.map(({ d, n }) => (
+            <Chip key={d} label={`${myDistricts.includes(d) ? '⭐ ' : ''}${d} · ${n}`} on={district === d} onPress={() => setDistrict(district === d ? 'all' : d)} />
+          ))}
+        </ScrollView>
+      ) : <View style={{ height: 8 }} />}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {rows && list.length === 0 ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
+        {perms.includes('shops_new') && list.length ? <Text style={styles.muted}>{why}</Text> : null}
         {offerable.length > 1 ? (
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: allOn }} onPress={() => setPick(allOn ? [] : offerable.slice(0, MAX_OFFER).map((r) => r.id))}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -171,7 +190,7 @@ export default function AllShops() {
               ) : null}
               <ShopLogo name={r.name} uri={r.logo_url ?? shops.find((x) => x.id === r.id)?.logoUrl} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.strong}>{r.name}</Text>
+                <Text style={styles.strong}>{isMine(r) ? '⭐ ' : ''}{r.name}</Text>
                 <BadgeLine kind="shop" id={r.id} />
               </View>
               {r.is_client ? <Pill text="Ձեր հաճախորդն է" /> : null}

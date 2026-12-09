@@ -147,7 +147,7 @@ export default function Inbox() {
             <Shortcuts
               items={isManager ? [
                 { icon: '🤝', label: 'Հայտեր', sub: requests.length ? `${requests.length} նոր հայտ` : 'նոր հայտ չկա', badge: requests.length, onPress: () => setTab('requests') },
-                { icon: '🔎', label: 'Ով է գնում', sub: 'խանութների պահանջարկը', onPress: () => router.push('/firm/shops?demand=1') },
+                { icon: '🕵️', label: 'Հետախույզ օգնական', onPress: () => router.push('/firm/shops?demand=1') },
                 { icon: '🟢', label: 'Live շուկա', sub: 'առաջարկ և պահանջարկ', onPress: () => router.push('/market') },
                 // 👥 Իմ թիմը՝ միայն ինքնուրույն մենեջերին (§63)
                 ...(me.role === 'manager' && !firmHasAdmin(s.employees, s.firms.find((f) => f.id === me.firmId))
@@ -239,7 +239,7 @@ export default function Inbox() {
           <>
             <TextInput accessibilityLabel="Փնտրել խանութ" value={shopQ} onChangeText={setShopQ} placeholder="🔎 Փնտրել խանութ…" placeholderTextColor={colors.textMuted} importantForAutofill="no"
               style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
-            {myLinks.length === 0 ? <Text style={styles.muted}>Դեռ խանութ չունեք։ Գտեք նոր հաճախորդներ ներքևի կոճակով</Text> : null}
+            {myLinks.length === 0 ? <Text style={styles.muted}>Դեռ խանութ չունեք։ Նոր հաճախորդներ՝ գլխավոր էջի «Հետախույզ օգնական»-ում</Text> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {myShops.map(({ link: l, shop, debt }) => (
                 <Pressable key={l.shopId} accessibilityRole="button" accessibilityLabel={shop?.name} onPress={() => router.push(`/firm/shop/${l.shopId}`)}
@@ -252,7 +252,6 @@ export default function Inbox() {
               ))}
             </View>
             {shopQ && !myShops.length && myLinks.length ? <Text style={styles.muted}>Չգտնվեց</Text> : null}
-            <Button kind="outline" label="🔎 Գտնել նոր խանութներ" onPress={() => router.push('/firm/shops')} />
           </>
         ) : null}
 

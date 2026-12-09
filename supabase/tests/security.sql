@@ -1166,6 +1166,14 @@ do $$ begin
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ
 do $$ begin assert (report_summary(current_date - 30, current_date + 30)->>'scope') = 'shop', 'խանութ'; end $$;
+-- §88.2. այսօրվա պատվերը (առաքումը՝ վաղը) հաշվվում է «Այսօր»-ում (Երևանի օրով)
+reset role;
+update orders set created_at = now(), delivery_date = current_date + 1, status = 'sent'
+  where id = (select o.id from orders o join shop_members m on m.shop_id = o.shop_id where m.user_id = '00000000-0000-0000-0000-000000000001' limit 1);
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ declare t date := (now() at time zone 'Asia/Yerevan')::date; begin
+  assert (report_summary(t, t)->'totals'->>'orders')::int >= 1, 'այսօրվա պատվերը՝ «Այսօր»-ում';
+end $$;
 reset role;
 select send_reports();
 

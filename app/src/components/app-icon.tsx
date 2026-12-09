@@ -27,6 +27,8 @@ const MAP: Record<string, Spec> = {
   '❤️': { ion: 'heart-outline', tone: 'red' },
   '🤝': { mci: 'handshake-outline', tone: 'green' },
   '🔎': { ion: 'search-outline', tone: 'blue' },
+  // §88.6. Հետախույզ օգնական՝ մարդուկ շլյապայով (docs/design/agent-icon-hat.png)
+  '🕵️': { mci: 'account-tie-hat-outline', tone: 'blue' },
   '👥': { ion: 'people-outline', tone: 'truck' },
   '🏪': { ion: 'storefront-outline', tone: 'green' },
   '🏢': { ion: 'business-outline', tone: 'truck' },

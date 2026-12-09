@@ -6,6 +6,7 @@ import { driverDays, earlierThanUsualMin } from '../src/lib/driver-stats';
 import { orderByNearest } from '../src/lib/route';
 import { decQty, incQty, isValidPhone, isValidQty, nextDeliveryDate, normalizePhone, orderDeadlineLabel } from '../src/lib/rules';
 import { matches, searchSkeleton, startsWithWord } from '../src/lib/search';
+import { productEmoji } from '../src/lib/categories';
 import type { Product } from '../src/lib/types';
 
 test('որոնում. հայերեն / ռուսերեն / լատինատառ նույն արդյունքն են տալիս', () => {
@@ -140,4 +141,15 @@ test('պահեստի առաջարկ ըստ կատեգորիայի (SPEC §81)', 
   assert.equal(suggestWarehouse(whs, ['Ավտոապրանքներ'])?.id, '1');
   assert.equal(suggestWarehouse([whs[1], whs[2]], ['Այլ'])?.id, '2');
   assert.equal(whCatsLabel(['Մսամթերք', 'Սառեցված']), '🥩 Մսամթերք · ❄️ Սառեցված');
+});
+
+test('Live շուկա. իկոն ըստ բառի (SPEC §88.3)', () => {
+  assert.equal(productEmoji('Մեքենայի յուղ 5W-40', null), '🛢️');
+  assert.equal(productEmoji('Մոտորային յուղ', null), '🛢️');
+  assert.equal(productEmoji('Արևածաղկի յուղ', null), '🫒');
+  assert.equal(productEmoji('Օճառ հեղուկ', null), '🧼');
+  assert.equal(productEmoji('Զուգարանի թուղթ', null), '🧻');
+  assert.equal(productEmoji('Անձեռոցիկ', null), '🧻');
+  assert.equal(productEmoji('Ձուկ սաղմոն', null), '🐟');
+  assert.equal(productEmoji('Ձու C1', null), '🥚');
 });
