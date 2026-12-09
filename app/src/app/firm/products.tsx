@@ -23,7 +23,7 @@ import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
 // Նմուշը դրված է կայքում (public/products-template.xlsx)
 const TEMPLATE_URL = 'https://aramid-ops.github.io/my-first-project/products-template.xlsx';
 
-type Draft = { id?: string; track: boolean; stockQty: string; name: string; unit: Unit; packNote: string; price: string; minQty: string; step: string; weighed: boolean; inStock: boolean; imageUrl?: string; category?: string; categoryAuto: boolean };
+type Draft = { id?: string; track: boolean; stockQty: string; /** ձևը բացելիս եղածը. փոխվել է՝ նոր ենք պահում */ stockQty0?: string; name: string; unit: Unit; packNote: string; price: string; minQty: string; step: string; weighed: boolean; inStock: boolean; imageUrl?: string; category?: string; categoryAuto: boolean };
 const empty: Draft = { track: false, stockQty: '', name: '', unit: 'հատ', packNote: '', price: '', minQty: '1', step: '1', weighed: false, inStock: true, categoryAuto: true };
 const toDraft = (p: Product): Draft => ({ id: p.id, track: !!p.trackStock, stockQty: '', name: p.name, unit: p.unit, packNote: p.packNote ?? '', price: String(p.price), minQty: String(p.minQty), step: String(p.step), weighed: !!p.weighed, inStock: p.inStock, imageUrl: p.imageUrl, category: p.category, categoryAuto: p.categoryAuto !== false });
 
@@ -57,7 +57,8 @@ export default function FirmProducts() {
     if (!p.trackStock) return;
     const { data } = await supabase.rpc('stock_balance');
     const b = ((data ?? []) as { product_id: string; balance: number }[]).find((x) => x.product_id === p.id);
-    setDraft((d) => (d?.id === p.id ? { ...d, stockQty: String(Number(b?.balance ?? 0)) } : d));
+    const q = String(Number(b?.balance ?? 0));
+    setDraft((d) => (d?.id === p.id ? { ...d, stockQty: q, stockQty0: q } : d));
   };  // «⚠️ Խնդիրներ» → «Լրացնել»՝ միանգամից ապրանքի ձևը (քանակի դաշտով)
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   useEffect(() => {
@@ -98,7 +99,9 @@ export default function FirmProducts() {
     if (!err) {
       const id = draft.id ?? (await supabase.from('products').select('id').eq('firm_id', me.firmId).eq('name', draft.name.trim()).order('created_at', { ascending: false }).limit(1).maybeSingle()).data?.id;
       const was = products.find((x) => x.id === draft.id);
-      if (id && (draft.track || was?.trackStock)) stockErr = await setStock(id, draft.track ? num(draft.stockQty) : null);
+      // քանակը՝ միայն եթե փոխվել է (այլապես ձևը բացելուց հետո առաքվածը չի «վերադառնա»)
+      const changed = draft.track !== !!was?.trackStock || (draft.track && draft.stockQty !== draft.stockQty0);
+      if (id && changed) stockErr = await setStock(id, draft.track ? num(draft.stockQty) : null);
     }
     setBusy(false);
     if (err || stockErr) return setMsg(err ?? stockErr);

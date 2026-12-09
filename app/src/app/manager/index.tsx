@@ -41,6 +41,8 @@ export default function Inbox() {
   const [shopQ, setShopQ] = useState('');
   const [openLine, setOpenLine] = useState<string | null>(null);
   const low = useLowStock();
+  // ծանուցումից եկած, արդեն ավարտված պատվեր → դիտման էջ (միայն բացելիս, ոչ թե «✅ Առաքված» սեղմելուց հետո)
+  const [openWasDone] = useState(() => !!openId && s.orders.some((o) => o.id === openId && !['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status)));
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
   if (!me) return <Redirect href="/" />;
@@ -60,8 +62,7 @@ export default function Inbox() {
   const inProgress = isManager
     ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && !open(o.status) && ['accepted', 'preparing', 'on_the_way'].includes(o.status))
     : [];
-  // ծանուցումից՝ արդեն ոչ ընթացիկ պատվեր → դիտման էջը
-  if (tab === 'orders' && openId && s.orders.some((o) => o.id === openId) && !waiting.some((o) => o.id === openId) && !inProgress.some((o) => o.id === openId)) return <Redirect href={`/firm/order/${openId}`} />;
+  if (tab === 'orders' && openWasDone && openId) return <Redirect href={`/firm/order/${openId}`} />;
   // խանութների հայտերը (ոչ մեր ուղարկած «🤝 համագործակցության» առաջարկները)
   const requests = s.links.filter((l) => l.firmId === me.firmId && l.status === 'pending' && l.initiatedBy !== 'firm');
   const myLinks = s.links.filter((l) => l.firmId === me.firmId && (seesAll || l.managerId === me.id) && l.status === 'active');

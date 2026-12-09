@@ -1242,6 +1242,7 @@ select place_order('30000000-0000-0000-0000-000000000001','10000000-0000-0000-00
 reset role;
 update orders set status = 'delivered', delivery_date = current_date, manager_id = '20000000-0000-0000-0000-000000000001', driver_id = '20000000-0000-0000-0000-000000000004' where id = :'o67';
 insert into stock_moves (firm_id, product_id, qty, kind) values ('10000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000002', 100, 'in');
+update products set track_stock = true where id = '40000000-0000-0000-0000-000000000002';   -- §103. քանակով ապրանք
 select set_config('test.o67', :'o67', false);
 create temp table s67 as select coalesce(sum(qty), 0) b from stock_moves where product_id = '40000000-0000-0000-0000-000000000002';
 create temp table d67 as select debt from debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
@@ -2066,6 +2067,22 @@ do $$ begin
   assert exists (select 1 from undo_log where summary like '✕ Վճարումը չի ստացվել%'), 'գրվեց մատյանում';
 end $$;
 delete from firm_perms where target = 'role:manager' and perm = 'payments_confirm';
+
+-- §103. Live պահանջը փակվում է, երբ խանութը ստանում է նույն անունով ապրանքը (ուրիշ անունով՝ ոչ)
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select o.id as o103, o.shop_id as s103, (select p.name from order_items i join products p on p.id = i.product_id where i.order_id = o.id limit 1) as n103
+  from orders o where o.status in ('sent', 'accepted', 'preparing', 'on_the_way') and exists (select 1 from order_items i where i.order_id = o.id) limit 1 \gset
+insert into supply_requests (shop_id, text) values (:'s103', upper(:'n103')), (:'s103', 'Թեստ ուրիշ ապրանք');
+update orders set status = 'delivered' where id = :'o103';
+select set_config('test.n103', :'n103', false);
+do $$ begin
+  assert (select status from supply_requests where text = upper(current_setting('test.n103'))) = 'closed', 'ստացավ → փակվեց';
+  assert (select status from supply_requests where text = 'Թեստ ուրիշ ապրանք') = 'open', 'ուրիշ ապրանքը՝ բաց';
+end $$;
+-- «undo» թույլտվությունը պահվում է
+insert into firm_perms (firm_id, target, perm, allowed) values ('10000000-0000-0000-0000-000000000001', 'role:manager', 'undo', true);
+delete from firm_perms where perm = 'undo';
 
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

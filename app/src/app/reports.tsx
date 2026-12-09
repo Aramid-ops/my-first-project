@@ -177,20 +177,20 @@ export default function Reports() {
                     return (
                       <View key={o.id}>
                         {head ? <Text style={[styles.muted, { fontWeight: '800', marginTop: 6 }]}>{d.split('-').reverse().join('.')}</Text> : null}
-                        <Pressable accessibilityRole="button" onPress={() => router.push(rep.scope === 'shop' ? `/shop/order/${o.id}` : `/firm/order/${o.id}`)}
+                        <Pressable accessibilityRole={rep.scope === 'driver' ? undefined : 'button'} disabled={rep.scope === 'driver'} onPress={() => router.push(rep.scope === 'shop' ? `/shop/order/${o.id}` : `/firm/order/${o.id}`)}
                           style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                           <View style={{ flex: 1, gap: 2 }}>
                             <Text style={[styles.body, { fontWeight: '700' }]} numberOfLines={1}>{rep.scope === 'shop' ? o.firm : o.shop}</Text>
                             <Text style={styles.muted}>{at(o.at).split(' ')[1]}{rep.scope !== 'driver' ? ` · ${formatAmd(n(o.amt))}` : ''}</Text>
                           </View>
                           {o.status === 'delivered' ? <Pill text="✓ Առաքված" /> : <Pill tone="warn" text="⏳ Դեռ չի առաքվել" />}
-                          <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text>
+                          {rep.scope !== 'driver' ? <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text> : null}
                         </Pressable>
                       </View>
                     );
                   })}
                   {found.length > limit ? <Button kind="outline" label={`Ցույց տալ ավելին (${found.length - limit})`} onPress={() => setLimit(limit + 30)} /> : null}
-                  {(rep.list?.length ?? 0) >= 300 ? <Text style={styles.muted}>Ցույց են տրված վերջին 300 պատվերը. ավելի հինը՝ փոքրացրեք ժամանակահատվածը</Text> : null}
+                  {(rep.list?.length ?? 0) >= 2000 ? <Text style={styles.muted}>Ցույց են տրված վերջին 2000 պատվերը. ավելի հինը՝ փոքրացրեք ժամանակահատվածը</Text> : null}
                 </Card>
               );
             })() : null}

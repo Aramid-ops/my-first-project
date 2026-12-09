@@ -4,6 +4,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { staffKind } from '@/lib/flow';
 import { formatAmd, formatDayTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
@@ -18,7 +19,10 @@ type Full = {
 };
 
 export default function FirmOrder() {
-  const { session } = useStore();
+  const { session, employees } = useStore();
+  const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
+  // §74. վարորդը և պահեստի աշխատողը գումարներ չեն տեսնում
+  const money = !!me && me.role !== 'driver' && staffKind(me.department) !== 'warehouse';
   const { id } = useLocalSearchParams<{ id: string }>();
   const [o, setO] = useState<Full | null | undefined>(undefined);
   useEffect(() => {
@@ -58,13 +62,15 @@ export default function FirmOrder() {
               {o.order_items.map((i) => (
                 <View key={i.id} style={{ flexDirection: 'row', gap: 8 }}>
                   <Text style={[styles.body, { flex: 1 }]}>{i.products?.name}</Text>
-                  <Text style={styles.body}>{+qty(i).toFixed(3)} {i.products?.unit} × {formatAmd(price(i)).replace(' ֏', '')}</Text>
+                  <Text style={styles.body}>{+qty(i).toFixed(3)} {i.products?.unit}{money ? ` × ${formatAmd(price(i)).replace(' ֏', '')}` : ''}</Text>
                 </View>
               ))}
-              <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 }}>
-                <Text style={[styles.strong, { flex: 1 }]}>Ընդամենը</Text>
-                <Text style={styles.strong}>{formatAmd(total)}</Text>
-              </View>
+              {money ? (
+                <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 }}>
+                  <Text style={[styles.strong, { flex: 1 }]}>Ընդամենը</Text>
+                  <Text style={styles.strong}>{formatAmd(total)}</Text>
+                </View>
+              ) : null}
             </Card>
             <Card style={{ gap: 4 }}>
               <Text style={styles.strong}>Ով և երբ</Text>
