@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 
 import { ALL_YEREVAN, districts, regions } from '@/lib/districts';
 import { normalizePhone } from '@/lib/rules';
+import { CategorySelect } from '@/components/category-select';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import type { Firm } from '@/lib/types';
@@ -39,7 +40,7 @@ export function FirmProfile({ firm }: { firm: Firm }) {
           Ձեր ապրանքներից՝ {suggest.join(', ')} · ավելացնել →
         </Text>
       ) : null}
-      <MultiChips options={[...new Set([...categories.filter((c) => c !== 'Այլ'), ...f.categories])]} value={f.categories} onChange={(v) => set({ categories: v })} />
+      <CategorySelect multi value={f.categories.filter((c) => categories.includes(c))} onChange={(v) => set({ categories: v })} label="Կատեգորիաներ" />
 
       <Text style={[styles.strong, { marginTop: 8 }]}>Որտեղ ենք առաքում</Text>
       <Chips options={[{ value: 'yvn', label: 'Երևան' }, { value: 'reg', label: 'Մարզեր' }]} value={areaTab} onChange={setAreaTab} />
