@@ -11,7 +11,7 @@ import { Button } from '@/lib/ui';
 type State = { can: boolean; linked?: boolean; last?: { id: string; status: 'pending' | 'accepted' | 'declined'; mine: boolean } | null };
 
 export function CoopCard({ conversationId, onChange }: { conversationId: string; onChange?: () => void }) {
-  const { reload } = useStore();
+  const { sync } = useStore();
   const [st, setSt] = useState<State | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function CoopCard({ conversationId, onChange }: { conversationId: string;
     await load();
     if (!error) {
       onChange?.();
-      reload();
+      sync();
     }
   };
   const last = st.last;

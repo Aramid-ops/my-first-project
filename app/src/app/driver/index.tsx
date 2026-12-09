@@ -319,7 +319,7 @@ export default function DriverStops() {
           <View key={o.id} style={[styles.card, { opacity: 0.6, flexDirection: 'row', justifyContent: 'space-between' }]}>
             <Text style={styles.body}>{shops.find((x) => x.id === o.shopId)?.name}</Text>
             {o.status !== 'delivered' ? (
-              <Pressable accessibilityRole="button" onPress={async () => { const { error } = await supabase.rpc('crew_mark_done', { p_order: o.id, p_on: false }); if (error) Alert.alert(error.message); reload(); }} hitSlop={8}>
+              <Pressable accessibilityRole="button" onPress={async () => { patch((d) => ({ orders: d.orders.map((x) => (x.id === o.id ? { ...x, crewDone: x.crewDone.filter((y) => y !== me.id) } : x)) })); const { error } = await supabase.rpc('crew_mark_done', { p_order: o.id, p_on: false }); if (error) { Alert.alert(error.message); reload(); } else refresh(); }} hitSlop={8}>
                 <Text style={styles.muted}>✓ իմ մասը · ↺</Text>
               </Pressable>
             ) : (

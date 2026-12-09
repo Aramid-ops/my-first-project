@@ -17,7 +17,7 @@ const fmt = (d: Date) => `${String(d.getDate()).padStart(2, '0')}.${String(d.get
 const kindName: Record<ArchiveKind, string> = { product: '🛒 Ապրանք', link: '👋 Մատակարար', staff: '👤 Աշխատող', warehouse: '📦 Պահեստ', shop: '🏪 Խանութ', employee: '👤 Աշխատող' };
 
 export default function Archive() {
-  const { session, reload } = useStore();
+  const { session, sync } = useStore();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [del, setDel] = useState<Row | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export default function Archive() {
                   setErr(null);
                   const { error } = await supabase.rpc('restore_item', { p_id: r.id });
                   if (error) return setErr(error.message);
-                  await reload();
+                  sync();
                   load();
                 }} />
                 {canDelete ? <Button kind="dark" label="🗑 Ջնջել" style={{ flex: 1 }} onPress={() => setDel(r)} /> : null}

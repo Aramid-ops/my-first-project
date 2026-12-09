@@ -28,7 +28,7 @@ const roleName = { owner: '👑 Տնօրեն', accountant: '🧮 Հաշվետա�
 const inviteRole = { accountant: 'հաշվետար', storekeeper: 'գլխավոր պահեստապետ', worker: 'աշխատող' };
 
 export default function Business() {
-  const { session, shops, reload, signOut } = useStore();
+  const { session, shops, reload, sync, signOut } = useStore();
   const [list, setList] = useState<Biz[] | null>(null);
   const [incoming, setIncoming] = useState<{ id: string; business: string; shop: string }[]>([]);
   const [add, setAdd] = useState<null | 'new' | 'code' | 'wh'>(null);
@@ -48,7 +48,7 @@ export default function Business() {
   const run = async (p: PromiseLike<{ error: { message: string } | null; data?: unknown }>, ok?: string) => {
     const { error } = await p;
     setMsg(error ? { ok: false, text: error.message } : ok ? { ok: true, text: ok } : null);
-    if (!error) { setAdd(null); setForm({ name: '', address: '', code: '' }); setCats([]); setEditCats(null); load(); reload(); }
+    if (!error) { setAdd(null); setForm({ name: '', address: '', code: '' }); setCats([]); setEditCats(null); load(); sync(); }
     return !error;
   };
   const shopId = session?.kind === 'shop' ? session.shopId : undefined;
@@ -196,7 +196,7 @@ export default function Business() {
                           const { data, error } = await supabase.rpc('business_join_shop', { p_business: b.id, p_code: form.code });
                           if (error) return setMsg({ ok: false, text: error.message });
                           setMsg({ ok: true, text: data === 'joined' ? 'Միացավ ✓' : 'Հայտն ուղարկված է. խանութը պետք է հաստատի' });
-                          setAdd(null); setForm({ name: '', address: '', code: '' }); load(); reload();
+                          setAdd(null); setForm({ name: '', address: '', code: '' }); load(); sync();
                         }} />
                     </>
                   ) : null}

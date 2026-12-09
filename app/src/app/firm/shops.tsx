@@ -33,7 +33,7 @@ const bandRank = (b: string | null | undefined) => (b ? bands.indexOf(b) : -1);
 const MAX_OFFER = 8;
 
 export default function AllShops() {
-  const { session, perms, offerPartnership, links, categories, shops, employees, reload } = useStore();
+  const { session, perms, offerPartnership, links, categories, shops, employees, sync } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
   // լռելյայն՝ «Բոլորը», մենեջերի թաղամասերի խանութները՝ վերևում ⭐-ով (SPEC §86)
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
@@ -94,7 +94,7 @@ export default function AllShops() {
     setSent({ ...sent, ...res });
     setPick([]);
     setBusy(false);
-    await reload();
+    sync();
   };
 
   return (

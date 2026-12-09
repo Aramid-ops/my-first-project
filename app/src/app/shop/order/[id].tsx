@@ -36,7 +36,7 @@ export default function ShopOrder() {
   const answer = async (itemId: string, accept: boolean) => {
     const { error } = await supabase.rpc('answer_substitute', { p_item: itemId, p_accept: accept });
     setMsg(error?.message ?? null);
-    reload();
+    sync();
   };
 
   return (
@@ -104,9 +104,12 @@ export default function ShopOrder() {
                         accessibilityLabel="Չեղարկել խնդիրը"
                         hitSlop={8}
                         onPress={async () => {
+                          patch((d) => ({ issues: d.issues.filter((x) => x.id !== r.id) }));
                           const { error } = await supabase.rpc('cancel_issue', { p_issue: r.id });
-                          if (error) Alert.alert(error.message);
-                          reload();
+                          if (error) {
+                            Alert.alert(error.message);
+                            reload();
+                          } else sync();
                         }}>
                         <Text style={{ color: colors.textMuted, textDecorationLine: 'underline' }}>✕ Չեղարկել</Text>
                       </Pressable>

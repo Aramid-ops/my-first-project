@@ -100,7 +100,8 @@ export default function Stock() {
     setQty('');
     setNote('');
     setMsg(action === 'in' && p.categoryAuto !== false ? '✓ Պահված է · ապրանքը կերևա խանութներին, երբ ընտրեք կատեգորիան 🏷' : '✓ Պահված է');
-    await Promise.all([load(), loadMoves(p.id), reload()]);
+    await Promise.all([load(), loadMoves(p.id)]);
+    sync();
   };
 
   const saveLow = async (p: Product) => {
@@ -139,7 +140,7 @@ export default function Stock() {
         onChangeText={setFilter}
         style={{ minHeight: 46, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, marginVertical: 10, color: colors.text }}
       />
-      {canEdit ? <ReturnsPanel onDone={() => Promise.all([load(), reload()])} /> : null}
+      {canEdit ? <ReturnsPanel onDone={() => { sync(); return load(); }} /> : null}
       {lowCount ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>⚠️ {lowCount} ապրանք քիչ է մնացել</Text> : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
         {!Object.keys(bal).length ? (
@@ -170,9 +171,17 @@ export default function Stock() {
                         setPicking(false);
                         if (!saved) return;
                         // պահեստում կա → ապրանքը միանգամից երևում է խանութներին
-                        if (!p.inStock && Number(bal[p.id]?.balance ?? 0) > 0) await supabase.from('products').update({ in_stock: true }).eq('id', p.id);
-                        setMsg(!p.inStock && Number(bal[p.id]?.balance ?? 0) > 0 ? '✓ Կատեգորիան պահված է · ապրանքը այժմ երևում է խանութներին' : '✓ Կատեգորիան պահված է');
-                        reload();
+                        const turnOn = !p.inStock && Number(bal[p.id]?.balance ?? 0) > 0;
+                        if (turnOn) {
+                          patch((d) => ({ products: d.products.map((x) => (x.id === p.id ? { ...x, inStock: true } : x)) }));
+                          const { error } = await supabase.from('products').update({ in_stock: true }).eq('id', p.id);
+                          if (error) {
+                            setMsg(`✓ Կատեգորիան պահված է · ${error.message}`);
+                            return reload();
+                          }
+                        }
+                        setMsg(turnOn ? '✓ Կատեգորիան պահված է · ապրանքը այժմ երևում է խանութներին' : '✓ Կատեգորիան պահված է');
+                        sync();
                       }}
                     />
                   ) : (

@@ -24,7 +24,7 @@ function confirm(text: string): Promise<boolean> {
 }
 
 export default function Ads() {
-  const { session, employees, firms, reload } = useStore();
+  const { session, employees, firms, sync } = useStore();
   const ads = useAdSettings();
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const firm = me ? firms.find((f) => f.id === me.firmId) : undefined;
@@ -68,7 +68,7 @@ export default function Ads() {
     const { error } = await supabase.rpc('buy_ad', { p_days: Number(days) });
     setBusy(false);
     setMsg(error ? error.message : `✓ Գովազդը միացված է`);
-    if (!error) await reload();
+    if (!error) sync();
     load();
   };
   const topup = async () => {

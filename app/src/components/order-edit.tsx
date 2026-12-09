@@ -14,7 +14,7 @@ const s = (v?: number) => (v == null ? '' : String(v));
 const num = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
 
 export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void }) {
-  const { products, reload } = useStore();
+  const { products, patch, sync } = useStore();
   const [vals, setVals] = useState<Record<string, { qty: string; price: string }>>(
     Object.fromEntries(order.items.map((i) => [i.id!, { qty: s(i.sentQty), price: s(i.finalPrice) }])),
   );
@@ -34,9 +34,11 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
         setBusy(false);
         return setMsg(error.message);
       }
+      // էկրանը՝ միանգամից (SPEC §87)
+      patch((d) => ({ orders: d.orders.map((o) => ({ ...o, items: o.items.map((x) => (x.id === i.id ? { ...x, sentQty: q ?? undefined, finalPrice: pr ?? undefined } : x)) })) }));
     }
     setBusy(false);
-    await reload();
+    sync();
     onDone();
   };
 
@@ -46,7 +48,7 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
     if (error) return setMsg(error.message);
     setSub(null);
     setMsg('✓ Առաջարկը ուղարկված է խանութին');
-    reload();
+    sync();
   };
 
   const row = (i: OrderItem) => {
