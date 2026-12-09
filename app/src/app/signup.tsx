@@ -246,7 +246,7 @@ export default function SignUp() {
                 {kind === 'manager' && !f.firm_id ? (
                   <View style={{ gap: 4 }}>
                     <Text style={styles.muted}>Ինչ եք մատակարարում (մեկ կամ մի քանի)</Text>
-                    <CategorySelect multi value={f.category ? f.category.split(', ') : []} onChange={(v) => setF((y) => ({ ...y, category: v.join(', ') }))}
+                    <CategorySelect multi value={f.category ? f.category.split('; ') : []} onChange={(v) => setF((y) => ({ ...y, category: v.join('; ') }))}
                       suggest={suggestCategory(f.firm_name, categories)} />
                     <Text style={[styles.muted, { fontSize: 12 }]}>Չգտա՞ք ձերը՝ ընտրեք «Այլ», և մենք կավելացնենք նոր կատեգորիա</Text>
                   </View>
