@@ -1735,7 +1735,32 @@ do $$ declare b jsonb := my_businesses(); begin
   assert (select count(*) from business_overview((b -> 0 ->> 'id')::uuid)) = 0, 'ամփոփումը՝ միայն տնօրենին';
   begin perform archive_item('shop', '30000000-0000-0000-0000-000000000001', (select code from user_codes where user_id = auth.uid())); assert false, 'աշխատողը չի արխիվացնում'; exception when raise_exception then null; end;
 end $$;
+-- §98. ուղղակի հրավեր P- կոդով. ստացողը տեսնում է, մերժում է, հրավիրողը տեսնում է ✕; ուրիշը՝ ոչինչ
+reset role;
+select set_config('test.p61', (select code from user_codes where user_id = '00000000-0000-0000-0000-000000000061'), false);
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  begin perform business_invite_person(current_setting('test.b76')::uuid, 'accountant', null, 'P-0000000'); assert false, 'սխալ կոդ';
+  exception when raise_exception then null; end;
+  perform business_invite_person(current_setting('test.b76')::uuid, 'accountant', null, current_setting('test.p61'));
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000076');
+do $$ begin
+  assert (select count(*) from my_business_invites()) = 0, 'ուրիշի հրավերը չի տեսնում';
+  begin perform business_invite_person(current_setting('test.b76')::uuid, 'accountant', null, current_setting('test.p61')); assert false, 'միայն տնօրենը';
+  exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');
+do $$ begin
+  assert (select count(*) from my_business_invites() where role = 'accountant') = 1, 'ստացողը տեսնում է';
+  perform decline_business_invite((select id from my_business_invites() limit 1));
+  assert (select count(*) from my_business_invites()) = 0, 'մերժվեց';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert exists (select 1 from jsonb_array_elements((select b -> 'staff' from jsonb_array_elements(my_businesses()) b where b ->> 'id' = current_setting('test.b76'))) x
+                 where (x ->> 'declined')::boolean and x ->> 'person_code' = current_setting('test.p61')), 'հրավիրողը տեսնում է ✕';
+end $$;
 select archive_item('shop', :'br76', (select code from user_codes where user_id = auth.uid()));
 do $$ begin
   assert (select archived_at is not null and not listed from shops where name = 'Թեստ Ճյուղ 2'), 'ճյուղը արխիվում';

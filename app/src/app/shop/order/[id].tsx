@@ -16,7 +16,7 @@ import { Button, Chips, Pill, Screen, styles, Title } from '@/lib/ui';
 
 export default function ShopOrder() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, orders, firms, products, issues, links, reportIssue, repeatOrder, reload } = useStore();
+  const { session, orders, firms, products, issues, links, reportIssue, repeatOrder, reload, sync, patch } = useStore();
   const [openItem, setOpenItem] = useState<string | null>(null);
   const [kind, setKind] = useState<IssueKind>('broken');
   const [qty, setQty] = useState('');
@@ -156,9 +156,12 @@ export default function ShopOrder() {
           <Button
             label="📥 Ստացա"
             onPress={async () => {
+              patch((d) => ({ orders: d.orders.map((x) => (x.id === o.id ? { ...x, status: 'delivered' } : x)) }));
               const { error } = await supabase.rpc('shop_mark_received', { p_order: o.id });
-              if (error) Alert.alert(error.message);
-              reload();
+              if (error) {
+                Alert.alert(error.message);
+                reload();
+              } else sync();
             }}
           />
         ) : null}

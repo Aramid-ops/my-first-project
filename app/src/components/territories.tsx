@@ -10,7 +10,7 @@ import { colors } from '@/lib/theme';
 import { Card, Chips, styles } from '@/lib/ui';
 
 export function Territories({ firmId }: { firmId: string }) {
-  const { employees, links, shops, reload } = useStore();
+  const { employees, links, shops, reload, sync, patch } = useStore();
   const [open, setOpen] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -39,10 +39,18 @@ export function Territories({ firmId }: { firmId: string }) {
                   options={[...managers.map((m) => ({ value: m.id, label: m.name })), { value: '__none', label: 'Ոչ մեկը' }]}
                   value={owner(d)?.id ?? '__none'}
                   onChange={async (v) => {
+                    setOpen(null);
+                    // թաղամասը՝ միայն ընտրված մենեջերին (էկրանը՝ միանգամից, SPEC §87)
+                    patch((x) => ({ employees: x.employees.map((e) => {
+                      const has = (e.districts ?? []).includes(d);
+                      if (e.id === v && !has) return { ...e, districts: [...(e.districts ?? []), d] };
+                      if (e.id !== v && has) return { ...e, districts: (e.districts ?? []).filter((y) => y !== d) };
+                      return e;
+                    }) }));
                     const { error } = await supabase.rpc('set_district_manager', { p_district: d, p_manager: v === '__none' ? null : v });
                     setMsg(error?.message ?? null);
-                    setOpen(null);
-                    reload();
+                    if (error) reload();
+                    else sync();
                   }}
                 />
               ) : null}

@@ -1,4 +1,5 @@
 // Վարորդ. միայն ուր գնալ և ինչ տանել (docs/SPEC.md §7.4)։ Աշխատում է առանց ինտերնետի։
+import { InvitesCard } from '@/components/invites-card';
 import { PickupsCard } from '@/components/pickups';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -187,6 +188,7 @@ export default function DriverStops() {
       ) : null}
 
       <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+        <InvitesCard />
         {current && shop ? (
           <View style={{ backgroundColor: colors.dark, borderRadius: 20, padding: 16, gap: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

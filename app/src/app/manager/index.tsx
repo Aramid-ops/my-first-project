@@ -5,6 +5,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { InvitesCard } from '@/components/invites-card';
 import { ItemChange, OrderEdit } from '@/components/order-edit';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { ForwardPicker } from '@/components/forward-picker';
@@ -96,6 +97,7 @@ export default function Inbox() {
         </View>
       )}
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
+        <InvitesCard />
         {tab === 'home' ? (
           <>
             <Ring
@@ -268,8 +270,10 @@ export default function Inbox() {
                     accessibilityState={{ selected: on }}
                     onPress={async () => {
                       const next = on ? (me.districts ?? []).filter((x) => x !== d) : [...(me.districts ?? []), d];
-                      await supabase.rpc('set_my_districts', { p_districts: next });
-                      s.reload();
+                      s.patch((x) => ({ employees: x.employees.map((e) => (e.id === me.id ? { ...e, districts: next } : e)) }));
+                      const { error } = await supabase.rpc('set_my_districts', { p_districts: next });
+                      if (error) s.reload();
+                      else s.sync();
                     }}
                     style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? colors.dark : colors.card, borderWidth: 1, borderColor: on ? colors.dark : colors.borderStrong }}>
                     <Text style={{ color: on ? '#FFFFFF' : colors.text }}>{on ? '✓ ' : ''}{d}</Text>

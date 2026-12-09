@@ -1,6 +1,6 @@
 // 💼 Աշխատանք — որոնում խանութի/ֆիրմայի անունով կամ կոդով, մարդ՝ միայն ճշգրիտ P- կոդով → չաթ (SPEC §39)
 // + 🔑 Հրավերի կոդ և «Իմ կոդերը»՝ բացատրությամբ (SPEC §80)
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -14,13 +14,15 @@ type Row = { kind: 'shop' | 'firm' | 'person'; id: string; name: string; subtitl
 const icon = { shop: '🏪', firm: '🏭', person: '👤' };
 
 export default function Work() {
-  const [q, setQ] = useState('');
+  // հղումով (?invite=123456)՝ կոդը դաշտում, միանում է ինքնաբերաբար (SPEC §94)
+  const { invite } = useLocalSearchParams<{ invite?: string | string[] }>();
+  const [q, setQ] = useState(String((Array.isArray(invite) ? invite[0] : invite) ?? '').replace(/\D/g, '').slice(0, 6));
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const t = q.trim();
-    if (t.length < 2) return;
+    if (t.length < 2 || /^\d{6}$/.test(t)) return;   // 6 թիվ՝ հրավերի կոդ
     let stale = false;
     const h = setTimeout(async () => {
       const { data, error: e } = await supabase.rpc('work_search', { q: t });
@@ -50,10 +52,11 @@ export default function Work() {
         <Title sub="Գտնել խանութ, ֆիրմա կամ մարդ">💼 Աշխատանք</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
-        <Field label="Անուն կամ կոդ" value={q} onChangeText={setQ} placeholder="օր.՝ Կետ, F-30566, P-48213" />
-        <Text style={[styles.muted, { fontSize: 13 }]}>Կոդերը՝ <Text style={styles.strong}>S-</Text> խանութ · <Text style={styles.strong}>F-</Text> ֆիրմա · <Text style={styles.strong}>W-</Text> պահեստ · <Text style={styles.strong}>P-</Text> մարդ</Text>
+        <Field label="🔑 Կոդ կամ անուն" value={q} onChangeText={setQ} placeholder="օր.՝ 123456, P-48213, F-30566, Կետ" />
+        <Text style={[styles.muted, { fontSize: 13 }]}>Կոդերը՝ <Text style={styles.strong}>6 թիվ</Text> հրավեր · <Text style={styles.strong}>S-</Text> խանութ · <Text style={styles.strong}>F-</Text> ֆիրմա · <Text style={styles.strong}>W-</Text> պահեստ · <Text style={styles.strong}>P-</Text> մարդ</Text>
+        {/^\d{6}$/.test(q.trim()) ? <InviteCodeCard value={q.trim()} /> : null}
         {error ? <Text style={{ color: colors.warnText }}>{error}</Text> : null}
-        {q.trim().length >= 2 && rows.length ? (
+        {/^\d{6}$/.test(q.trim()) ? null : q.trim().length >= 2 && rows.length ? (
           <Card style={{ padding: 0 }}>
             {rows.map((r, i) => (
               <Pressable key={`${r.kind}-${r.id}`} accessibilityRole="button" accessibilityLabel={`Գրել՝ ${r.name}`} disabled={busy} onPress={() => open(r)}
@@ -72,7 +75,6 @@ export default function Work() {
             {q.trim().length >= 2 ? 'Ոչինչ չգտնվեց։ ' : ''}Մարդուն կարելի է գտնել միայն իր ճշգրիտ կոդով (P-…), որ անձնական տվյալները պաշտպանված լինեն։
           </Text>
         )}
-        <InviteCodeCard />
         <MyCodes />
       </ScrollView>
     </Screen>
