@@ -50,6 +50,8 @@ export default function Account() {
       {me.role === 'admin' ? <View style={{ marginTop: 12 }}><RowCard title="📣 Գովազդ" sub="բալանս, միացնել, լիցքավորել" onPress={() => router.push('/firm/ads')} /></View> : null}
       {/* 📒 Մատյան՝ ներքևի գոտում; վարորդը այնտեղ չունի */}
       <View style={{ marginTop: 12, gap: 8 }}>{me.role === 'driver' ? <RowCard title="📒 Մատյան" sub="ով ինչ արեց և երբ" onPress={() => router.push('/log')} /> : null}<RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
+      {/* §105. 🎯 պլանը՝ ներքևում (ոչ Հաշվետվությունում) */}
+      {me.role === 'admin' || me.role === 'manager' ? <View style={{ marginTop: 12 }}><RowCard title="🎯 Ամսվա պլան" sub={me.role === 'admin' ? 'մենեջերների պլանը և կատարվածը' : 'իմ պլանը և կատարվածը'} onPress={() => router.push('/firm/plan')} /></View> : null}
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} style={{ marginTop: 16 }} />
       <Text style={[styles.muted, { textAlign: 'center', marginTop: 8, color: colors.textMuted }]}>Մատակարար</Text>

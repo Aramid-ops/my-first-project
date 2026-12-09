@@ -1154,6 +1154,7 @@ do $$ declare r jsonb := report_summary(current_date - 401, current_date); begin
   assert r is null, 'շատ երկար ժամանակահատված';
   r := report_summary(current_date - 30, current_date + 30);
   assert r->>'scope' = 'firm' and jsonb_array_length(r->'groups') = 3, 'ֆիրմա՝ 3 խումբ';
+  assert not exists (select 1 from jsonb_array_elements(r->'groups'->0->'rows') x where x->>'name' <> 'Առանց մենեջերի' and x->>'id' is null), 'մենեջերի տողը՝ id-ով (§105)';
   -- §104. ցանկ այլևս չկա; խանութի տողը՝ id-ով, միայն այս ֆիրմայի խանութները
   assert r->'list' is null, 'ցանկը հանված է';
   assert not exists (select 1 from jsonb_array_elements(r->'groups') g, jsonb_array_elements(g->'rows') x

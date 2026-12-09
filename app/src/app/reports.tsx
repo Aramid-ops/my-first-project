@@ -1,6 +1,6 @@
 // SPEC §65, §93 (ըստ պատվերի օրվա, ✓ առաքվածների թիվ), §104 (🔎 խանութ → 📒 պատմություն, № → պատվեր; ցանկ չկա). 📊 Հաշվետվություն՝ ժամանակահատվածով. խանութ՝ ըստ մատակարարների; ղեկավար/ներքին աշխատող՝ ֆիրման
 // (մենեջերներ, խանութներ, գծեր); մենեջեր՝ իր խանութները + ամսվա պլան; վարորդ՝ իր առաքումները։
-// 🖨 Տպել / PDF (կայքում), ⬇️ Excel (CSV)։ Ղեկավարն ու մենեջերը ընտրում են, երբ ստանալ ինքնաշխատ ամփոփումը։
+// 🖨 Տպել / PDF (կայքում), ⬇️ Excel (CSV)։ Ղեկավարն ու մենեջերը ընտրում են, երբ ստանալ ինքնաշխատ ամփոփումը։ 🎯 Պլանը՝ `/firm/plan` (§105)։
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
@@ -13,16 +13,13 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Screen, styles, Title } from '@/lib/ui';
 
-type Row = { id?: string; name: string; last_pay?: { at: string; amount: number } | null; orders: number; ordered: number; delivered: number; paid?: number; debt?: number; plan?: number | null };
+type Row = { id?: string; name: string; last_pay?: { at: string; amount: number } | null; orders: number; ordered: number; delivered: number; paid?: number; debt?: number };
 type Group = { title: string; money: boolean; rows: Row[] };
 type Report = {
   scope: 'shop' | 'firm' | 'manager' | 'driver';
   title: string;
   totals: { orders: number; ordered: number; delivered: number; delivered_count?: number; paid: number; debt: number };
   groups: Group[];
-  plan?: { amount: number; done: number } | null;
-  can_plan?: boolean;
-  employee_id?: string;
 };
 type Freq = 'day' | 'week' | 'month' | 'off';
 
@@ -37,8 +34,8 @@ function toCsv(r: Report, from: string, to: string): string {
   lines.push([r.totals.orders, r.totals.ordered, r.totals.delivered, r.totals.paid, r.totals.debt].map(q).join(','));
   for (const g of r.groups) {
     lines.push('', q(g.title));
-    lines.push(['Անուն', 'Պատվեր', 'Պատվիրված ֏', 'Առաքված ֏', ...(g.money ? ['Վճարված ֏', 'Պարտք ֏'] : []), ...(g.rows.some((x) => x.plan) ? ['Պլան ֏'] : [])].map(q).join(','));
-    for (const x of g.rows) lines.push([x.name, x.orders, x.ordered, x.delivered, ...(g.money ? [x.paid, x.debt] : []), ...(g.rows.some((y) => y.plan) ? [x.plan ?? ''] : [])].map(q).join(','));
+    lines.push(['Անուն', 'Պատվեր', 'Պատվիրված ֏', 'Առաքված ֏', ...(g.money ? ['Վճարված ֏', 'Պարտք ֏'] : [])].map(q).join(','));
+    for (const x of g.rows) lines.push([x.name, x.orders, x.ordered, x.delivered, ...(g.money ? [x.paid, x.debt] : [])].map(q).join(','));
   }
   return '﻿' + lines.join('\n');
 }
@@ -52,17 +49,12 @@ export default function Reports() {
   // §104. 🔎 խանութ (խանութի մոտ՝ մատակարար) → տողերը; թիվ → պատվեր №
   const [q, setQ] = useState('');
   const [found, setFound] = useState<{ id: string; no: number; name: string }[] | null>(null);
-  const [planInput, setPlanInput] = useState('');
-  const [plans, setPlans] = useState<Record<string, string>>({});
   const [freq, setFreq] = useState<{ freq: Freq; weekday: number; monthday: number; hour: number } | null>(null);
   const [msg, setMsg] = useState('');
   const [tick, setTick] = useState(0);
 
   const me = s.session?.kind === 'employee' ? s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId) : undefined;
-  const isAdmin = me?.role === 'admin';
   const getsAuto = me?.role === 'admin' || me?.role === 'manager';
-  const managers = isAdmin ? s.employees.filter((e) => e.firmId === me.firmId && e.role === 'manager' && e.active !== false && !e.pending) : [];
-  const month = `${to.slice(0, 7)}-01`;
 
   useEffect(() => {
     let live = true;
@@ -85,22 +77,6 @@ export default function Reports() {
     };
   }, [getsAuto]);
 
-  useEffect(() => {
-    if (!isAdmin) return;
-    let live = true;
-    supabase.from('manager_plans').select('employee_id, amount').eq('month', month).then(({ data }) => {
-      if (live) setPlans(Object.fromEntries(((data ?? []) as { employee_id: string; amount: number }[]).map((x) => [x.employee_id, String(Math.round(x.amount))])));
-    });
-    return () => {
-      live = false;
-    };
-  }, [isAdmin, month]);
-
-  const savePlan = async (employeeId: string, value: string) => {
-    const { error } = await supabase.rpc('set_plan', { p_employee: employeeId, p_month: month, p_amount: Number(value.replace(/\D/g, '')) || 0 });
-    setMsg(error ? error.message : '✓ Պլանը պահպանված է');
-    setTick((x) => x + 1);
-  };
   const saveFreq = async (next: NonNullable<typeof freq>) => {
     setFreq(next);
     const uid = (await supabase.auth.getSession()).data.session?.user.id;
@@ -185,29 +161,16 @@ export default function Reports() {
                     <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text>
                   </Pressable>
                 )) : null}
+                {needle && !isNo ? (() => {
+                  const hits = rep.groups.filter((g) => g.money).flatMap((g) => g.rows).filter((x) => x.id && x.name.toLowerCase().includes(needle));
+                  return hits.length ? hits.map((x) => (
+                    <Pressable key={x.id} accessibilityRole="button" onPress={() => openRow(x.id!)} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Text style={[styles.body, { flex: 1, fontWeight: '700' }]} numberOfLines={1}>{rep.scope === 'shop' ? '🚚' : '🏪'} {x.name} · պարտք {formatAmd(n(x.debt))}</Text>
+                      <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text>
+                    </Pressable>
+                  )) : <Text style={styles.muted}>Չգտնվեց</Text>;
+                })() : null}
                 {!needle ? <Text style={styles.muted}>Խանութի վրա սեղմեք՝ 📒 հաշվի պատմությունը (պատվերներ №-ով, վճարումներ, պարտք)</Text> : null}
-              </Card>
-            ) : null}
-
-            {rep.scope === 'manager' ? (
-              <Card style={{ gap: 8 }}>
-                <Text style={styles.strong}>🎯 Ամսվա պլան</Text>
-                {rep.plan ? (
-                  <>
-                    <Text style={styles.body}>{formatAmd(n(rep.plan.done))} / {formatAmd(n(rep.plan.amount))} · {Math.round((n(rep.plan.done) / Math.max(1, n(rep.plan.amount))) * 100)}%</Text>
-                    <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' }}>
-                      <View style={{ height: 8, width: `${Math.min(100, (n(rep.plan.done) / Math.max(1, n(rep.plan.amount))) * 100)}%`, backgroundColor: colors.primary }} />
-                    </View>
-                  </>
-                ) : <Text style={styles.muted}>Պլան դեռ չկա{rep.can_plan ? '' : '. այն դնում է ղեկավարը'}</Text>}
-                {rep.can_plan && rep.employee_id ? (
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <TextInput accessibilityLabel="Իմ պլանը" placeholder="Գումար ֏" placeholderTextColor={colors.textMuted} keyboardType="number-pad" value={planInput}
-                      onChangeText={(v) => setPlanInput(v.replace(/\D/g, ''))}
-                      style={{ flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text }} />
-                    <Button label="Պահպանել" onPress={() => savePlan(rep.employee_id!, planInput)} />
-                  </View>
-                ) : null}
               </Card>
             ) : null}
 
@@ -222,7 +185,6 @@ export default function Reports() {
                     <Text style={styles.muted}>
                       {x.orders} պատվեր · {formatAmd(n(x.ordered))} · առաքված {formatAmd(n(x.delivered))}
                       {g.money ? ` · վճարված ${formatAmd(n(x.paid))} · պարտք ${formatAmd(n(x.debt))}` : ''}
-                      {x.plan ? ` · 🎯 ${Math.round((n(x.delivered) / n(x.plan)) * 100)}% (${formatAmd(n(x.plan))})` : ''}
                     </Text>
                     {g.money && x.id ? <Text style={styles.muted}>💳 վերջին վճարում՝ {x.last_pay ? `${day(x.last_pay.at)} (${formatAmd(n(x.last_pay.amount))})` : 'դեռ չի եղել'}</Text> : null}
                   </Pressable>
@@ -235,22 +197,6 @@ export default function Reports() {
               <Button kind="outline" label="⬇️ Excel" onPress={exportCsv} style={{ flex: 1 }} />
             </View>
           </>
-        ) : null}
-
-        {isAdmin && managers.length ? (
-          <Card style={{ gap: 8 }}>
-            <Text style={styles.strong}>🎯 Մենեջերների պլանը · {month.slice(0, 7)}</Text>
-            {managers.map((m) => (
-              <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={[styles.body, { flex: 1 }]} numberOfLines={1}>{m.name}</Text>
-                <TextInput accessibilityLabel={`Պլան՝ ${m.name}`} placeholder="֏" placeholderTextColor={colors.textMuted} keyboardType="number-pad"
-                  value={plans[m.id] ?? ''} onChangeText={(v) => setPlans({ ...plans, [m.id]: v.replace(/\D/g, '') })}
-                  onBlur={() => savePlan(m.id, plans[m.id] ?? '')}
-                  style={{ width: 130, minHeight: 40, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text, textAlign: 'right' }} />
-              </View>
-            ))}
-            <Text style={styles.muted}>Գրեք գումարը. պահպանվում է դաշտից դուրս գալիս</Text>
-          </Card>
         ) : null}
 
         {getsAuto && freq ? (
