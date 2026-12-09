@@ -1,4 +1,4 @@
-// SPEC §65. 📊 Հաշվետվություն՝ ժամանակահատվածով. խանութ՝ ըստ մատակարարների; ղեկավար/ներքին աշխատող՝ ֆիրման
+// SPEC §65, §93 (ըստ պատվերի օրվա, ✓ առաքվածների թիվ, պատվերների ցանկ). 📊 Հաշվետվություն՝ ժամանակահատվածով. խանութ՝ ըստ մատակարարների; ղեկավար/ներքին աշխատող՝ ֆիրման
 // (մենեջերներ, խանութներ, գծեր); մենեջեր՝ իր խանութները + ամսվա պլան; վարորդ՝ իր առաքումները։
 // 🖨 Տպել / PDF (կայքում), ⬇️ Excel (CSV)։ Ղեկավարն ու մենեջերը ընտրում են, երբ ստանալ ինքնաշխատ ամփոփումը։
 import { router, useLocalSearchParams } from 'expo-router';
@@ -6,19 +6,20 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 
 import { PeriodPicker, presetRange, type Range } from '@/components/period-picker';
-import { formatAmd } from '@/lib/rules';
+import { formatAmd, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, Pill, Screen, styles, Title } from '@/lib/ui';
 
 type Row = { name: string; orders: number; ordered: number; delivered: number; paid?: number; debt?: number; plan?: number | null };
 type Group = { title: string; money: boolean; rows: Row[] };
 type Report = {
   scope: 'shop' | 'firm' | 'manager' | 'driver';
   title: string;
-  totals: { orders: number; ordered: number; delivered: number; paid: number; debt: number };
+  totals: { orders: number; ordered: number; delivered: number; delivered_count?: number; paid: number; debt: number };
   groups: Group[];
+  list?: { id: string; shop: string; firm: string; status: string; amt: number; at: string }[];
   plan?: { amount: number; done: number } | null;
   can_plan?: boolean;
   employee_id?: string;
@@ -48,6 +49,7 @@ export default function Reports() {
   const [range, setRange] = useState<Range>(params.from && params.to ? { from: params.from, to: params.to } : presetRange('month'));
   const { from, to } = range;
   const [rep, setRep] = useState<Report | null | undefined>(undefined);
+  const [showList, setShowList] = useState(false);
   const [planInput, setPlanInput] = useState('');
   const [plans, setPlans] = useState<Record<string, string>>({});
   const [freq, setFreq] = useState<{ freq: Freq; weekday: number; monthday: number; hour: number } | null>(null);
@@ -117,6 +119,7 @@ export default function Reports() {
   };
 
   const T = rep?.totals;
+  const at = (iso: string) => { const d = new Date(iso); return `${toISODate(d).split('-').reverse().slice(0, 2).join('.')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
@@ -133,8 +136,14 @@ export default function Reports() {
         {rep && T ? (
           <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Պատվերների ցանկը" onPress={() => setShowList(!showList)}
+                style={[styles.card, { flexGrow: 1, minWidth: '100%', gap: 2, padding: 12, borderColor: showList ? colors.primary : colors.border }]}>
+                <Text style={styles.muted}>Պատվեր · սեղմեք՝ ցանկը {showList ? '▴' : '▾'}</Text>
+                <Text style={[styles.strong, { fontSize: 17 }]}>
+                  📦 {T.orders} · <Text style={{ color: colors.primaryText }}>✓ {n(T.delivered_count)} առաքված</Text> · ⏳ {T.orders - n(T.delivered_count)} դեռ ոչ
+                </Text>
+              </Pressable>
               {[
-                { l: 'Պատվեր', v: String(T.orders) },
                 { l: 'Պատվիրված', v: formatAmd(n(T.ordered)) },
                 { l: 'Առաքված', v: formatAmd(n(T.delivered)) },
                 ...(rep.scope !== 'driver' ? [{ l: 'Վճարված', v: formatAmd(n(T.paid)) }, { l: 'Պարտք (հիմա)', v: formatAmd(n(T.debt)) }] : []),
@@ -145,6 +154,22 @@ export default function Reports() {
                 </View>
               ))}
             </View>
+
+            {showList ? (
+              <Card style={{ gap: 6 }}>
+                {!rep.list?.length ? <Text style={styles.muted}>Պատվեր չկա</Text> : null}
+                {rep.list?.map((o) => (
+                  <Pressable key={o.id} accessibilityRole={rep.scope === 'shop' ? 'button' : undefined} disabled={rep.scope !== 'shop'} onPress={() => router.push(`/shop/order/${o.id}`)}
+                    style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={[styles.body, { fontWeight: '700' }]} numberOfLines={1}>{rep.scope === 'shop' ? o.firm : o.shop}</Text>
+                      <Text style={styles.muted}>{at(o.at)}{rep.scope !== 'driver' ? ` · ${formatAmd(n(o.amt))}` : ''}</Text>
+                    </View>
+                    {o.status === 'delivered' ? <Pill text="✓ Առաքված" /> : <Pill tone="warn" text="⏳ Դեռ չի առաքվել" />}
+                  </Pressable>
+                ))}
+              </Card>
+            ) : null}
 
             {rep.scope === 'manager' ? (
               <Card style={{ gap: 8 }}>

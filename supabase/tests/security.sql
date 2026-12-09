@@ -1150,6 +1150,11 @@ do $$ declare r jsonb := report_summary(current_date - 401, current_date); begin
   assert r is null, 'շատ երկար ժամանակահատված';
   r := report_summary(current_date - 30, current_date + 30);
   assert r->>'scope' = 'firm' and jsonb_array_length(r->'groups') = 3, 'ֆիրմա՝ 3 խումբ';
+  -- §93. ըստ պատվերի օրվա. ցանկում՝ միայն այս ֆիրմայի պատվերները, թիվը՝ ըստ ցանկի, ✓ թիվը՝ առաքվածներից
+  assert jsonb_array_length(r->'list') = (r->'totals'->>'orders')::int, 'ցանկ = պատվերների թիվ';
+  assert (select count(*) from jsonb_array_elements(r->'list') x where x->>'status' = 'delivered') = (r->'totals'->>'delivered_count')::int, '✓ թիվ';
+  assert not exists (select 1 from jsonb_array_elements(r->'list') x join orders o on o.id = (x->>'id')::uuid
+                     where o.firm_id <> (select firm_id from employees where user_id = auth.uid() and active limit 1)), 'միայն իր ֆիրման';
   perform set_plan(current_setting('test.new64')::uuid, current_date, 500000);
   insert into report_settings (freq, hour) values ('day', 20);
 end $$;
