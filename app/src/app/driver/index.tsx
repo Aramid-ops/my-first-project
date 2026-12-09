@@ -1,9 +1,10 @@
 // Վարորդ. միայն ուր գնալ և ինչ տանել (docs/SPEC.md §7.4)։ Աշխատում է առանց ինտերնետի։
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PickupsCard } from '@/components/pickups';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, Text, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -187,7 +188,7 @@ export default function DriverStops() {
         </View>
       ) : null}
 
-      <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+      <RefreshScroll onRefresh={loadFinished} contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         <InvitesCard />
         {current && shop ? (
           <View style={{ backgroundColor: colors.dark, borderRadius: 20, padding: 16, gap: 14 }}>
@@ -327,7 +328,7 @@ export default function DriverStops() {
             )}
           </View>
         ))}
-      </ScrollView>
+      </RefreshScroll>
       <RouteOpener shop={shop} />
     </Screen>
   );

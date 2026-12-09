@@ -1,8 +1,9 @@
 // Խանութի պատվերները՝ ըստ օրերի. հավելվածի մատակարարներին + WhatsApp / Viber / SMS-ով ուղարկվածները
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { deliveryLabel, formatTime, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
@@ -52,7 +53,7 @@ export default function ShopOrders() {
         <Title>Պատվերներ</Title>
       </View>
 
-      <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+      <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {rows.length === 0 ? <Text style={styles.muted}>Դեռ պատվեր չկա</Text> : null}
         {rows.map((r) => {
           const day = dayTitle(r.at);
@@ -96,7 +97,7 @@ export default function ShopOrders() {
             </View>
           );
         })}
-      </ScrollView>
+      </RefreshScroll>
     </Screen>
   );
 }

@@ -4,8 +4,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Pressable, Share, Text, TextInput, View } from 'react-native';
 
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
@@ -86,7 +87,7 @@ export default function Business() {
         ) : null}
         <Title sub="Խանութներ, պահեստ, հաշվետար">🏢 Իմ բիզնեսը</Title>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+      <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <InvitesCard />
         {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
 
@@ -255,7 +256,7 @@ export default function Business() {
           </>
         ) : null}
         {shops.length === 0 && !list ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
-      </ScrollView>
+      </RefreshScroll>
     </Screen>
   );
 }

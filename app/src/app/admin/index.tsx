@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { formatAmd, normalizePhone, toISODate } from '@/lib/rules';
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PlatformLink } from '@/components/chat-button';
 import { DepartmentsEditor } from '@/components/departments-editor';
@@ -104,7 +105,7 @@ export default function Admin() {
 
       {error ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>{error}</Text> : null}
 
-      <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+      <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {tab === 'today' ? <InvitesCard /> : null}
         {/* Հիշեցում. պահեստի տեղը (հեռավորության համար) */}
         {tab === 'today' && firm.baseLat == null ? (
@@ -325,7 +326,7 @@ export default function Admin() {
               );
             })
           : null}
-      </ScrollView>
+      </RefreshScroll>
     </Screen>
   );
 }

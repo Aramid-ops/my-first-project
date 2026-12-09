@@ -65,6 +65,7 @@ export default function LiveMarket() {
   const [toast, setToast] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const listRef = useRef<FlatList<Req | Deal>>(null);
+  const [pulling, setPulling] = useState(false);
 
   const load = useCallback(async () => {
     const [r, d] = await Promise.all([supabase.rpc('live_requests'), supabase.rpc('live_deals')]);
@@ -266,6 +267,16 @@ export default function LiveMarket() {
               showsVerticalScrollIndicator={false}
               onScroll={onScroll}
               scrollEventThrottle={32}
+              // ⬇️ ներքև քաշել՝ նոր առաջարկներ/պահանջներ (SPEC §100)
+              refreshing={pulling}
+              onRefresh={async () => {
+                setPulling(true);
+                try {
+                  await load();
+                } finally {
+                  setPulling(false);
+                }
+              }}
               getItemLayout={(_, i) => ({ length: h, offset: h * i, index: i })}
               renderItem={({ item }) => <View style={{ height: h }}>{tab === 'wants' ? renderReq(item as Req) : renderDeal(item as Deal)}</View>}
             />

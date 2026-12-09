@@ -1,8 +1,9 @@
 // Զրույցներ + «Նոր զրույց» (միայն նրանց հետ, ում հետ կապ ունեմ)
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { loadContacts, openChat, useConversations, type Contact } from '@/lib/chat';
 import { formatTime } from '@/lib/rules';
 import { startsWithWord } from '@/lib/search';
@@ -10,7 +11,7 @@ import { colors } from '@/lib/theme';
 import { Chips, Field, Screen, styles, Title } from '@/lib/ui';
 
 export default function Chats() {
-  const { list } = useConversations();
+  const { list, reload: reloadChats } = useConversations();
   const [tab, setTab] = useState<'chats' | 'new'>('chats');
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [q, setQ] = useState('');
@@ -32,7 +33,7 @@ export default function Chats() {
       </View>
       {err ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>{err}</Text> : null}
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
+      <RefreshScroll onRefresh={reloadChats} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
         {tab === 'chats' ? (
           list.length === 0 ? (
             <Text style={styles.muted}>Դեռ զրույց չկա. սեղմեք «+ Նոր զրույց»</Text>
@@ -76,7 +77,7 @@ export default function Chats() {
             {contacts.length === 0 ? <Text style={styles.muted}>Դեռ կոնտակտ չկա. նրանք կհայտնվեն, երբ աշխատեք մատակարարների / խանութների / գործընկերների հետ</Text> : null}
           </>
         )}
-      </ScrollView>
+      </RefreshScroll>
     </Screen>
   );
 }
