@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { driverDays, earlierThanUsualMin } from '../src/lib/driver-stats';
 import { orderByNearest } from '../src/lib/route';
 import { decQty, incQty, isValidPhone, isValidQty, nextDeliveryDate, normalizePhone, orderDeadlineLabel } from '../src/lib/rules';
-import { matches, searchSkeleton, startsWithWord } from '../src/lib/search';
+import { fuzzyMatch, matches, searchSkeleton, startsWithWord } from '../src/lib/search';
 import type { Product } from '../src/lib/types';
 
 test('որոնում. հայերեն / ռուսերեն / լատինատառ նույն արդյունքն են տալիս', () => {
@@ -27,6 +27,16 @@ test('որոնում. հայերեն / ռուսերեն / լատինատառ ն�
 
 const toilet = { id: 'p', firmId: 'f', name: 't', unit: 'հատ', price: 150, minQty: 30, step: 30, inStock: true } as Product;
 const cheese = { id: 'c', firmId: 'f', name: 'c', unit: 'կգ', price: 3200, minQty: 1, step: 0.5, weighed: true, inStock: true } as Product;
+
+test('§107. խելացի որոնում կատեգորիաներում', () => {
+  assert.ok(fuzzyMatch('Կաթնամթերք', 'կաթ'));
+  assert.ok(fuzzyMatch('Հաց և խմորեղեն', 'հաց'));
+  assert.ok(fuzzyMatch('Ըմպելիք և տնտեսական', 'տնտեսական'));
+  assert.ok(fuzzyMatch('Ավտոպահեստամասեր', 'ավտոպայեստ'));
+  assert.ok(fuzzyMatch('Կաթնամթերք', 'kat'));
+  assert.ok(!fuzzyMatch('Հաց և խմորեղեն', 'կաթ'));
+  assert.ok(!fuzzyMatch('Ավտոպահեստամասեր', 'հաց'));
+});
 
 test('քանակ. նվազագույն և քայլ', () => {
   assert.equal(incQty(toilet, 0), 30);

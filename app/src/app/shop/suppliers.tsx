@@ -9,7 +9,7 @@ import { BadgeLine } from '@/components/score';
 import { useBadges } from '@/lib/scores';
 import { PLACE_KEY } from '@/lib/data';
 import { toISODate } from '@/lib/rules';
-import { startsWithWord } from '@/lib/search';
+import { fuzzyMatch, startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
 import { radius } from '@/lib/theme';
 
@@ -36,19 +36,7 @@ export default function AllSuppliers() {
   };
   const [cat, setCat] = useState<string>('all');
   const [q, setQ] = useState('');
-  // ապրանքով որոնում. ով ունի «ձու» (firm_id → քանի ապրանք)
-  const [byProduct, setByProduct] = useState<Record<string, number>>({});
-  useEffect(() => {
-    const text = q.trim();
-    if (text.length < 2) return setByProduct({});
-    const t = setTimeout(async () => {
-      const { data } = await supabase.rpc('market_search', { q: text, p_sort: 'best', max_rows: 100 });
-      const counts: Record<string, number> = {};
-      for (const h of (data ?? []) as { firm_id: string }[]) counts[h.firm_id] = (counts[h.firm_id] ?? 0) + 1;
-      setByProduct(counts);
-    }, 250);
-    return () => clearTimeout(t);
-  }, [q]);
+  const [showCats, setShowCats] = useState(false);
   // «մոտիկ»՝ նույն կանոնով, ինչ որոնման մեջ (SPEC §73)
   const [serving, setServing] = useState<string[]>([]);
   useEffect(() => {
@@ -77,9 +65,14 @@ export default function AllSuppliers() {
   // ոլորտները՝ ֆիրմայի նշած կատեգորիաներից (կամ հին տեքստային «category»-ից)
   const catsOf = (f: (typeof firms)[number]) => (f.categories?.length ? f.categories : [f.category.trim()].filter(Boolean));
   const cats = [...new Set(firms.flatMap(catsOf))].sort((a, b) => a.localeCompare(b, 'hy'));
+  // §107. խելացի որոնում. մատակարարի անուն, կոդ կամ կատեգորիա (ոչ ապրանք); գրածին համապատասխան կատեգորիաները՝ դաշտի տակ
+  const text = q.trim();
+  const catHits = text ? cats.filter((c) => fuzzyMatch(c, text)) : [];
+  const codeQ = text.toLowerCase().replace(/[^a-z0-9]/g, '');   // «F-12345» → «f12345»
   const list = (cat === 'all' ? sorted : sorted.filter((f) => catsOf(f).includes(cat))).filter(
-    (f) => !q.trim() || startsWithWord(`${f.name} ${f.category}`, q) || byProduct[f.id],
+    (f) => !text || startsWithWord(f.name, text) || fuzzyMatch(f.name, text) || (codeQ.length >= 2 && (f.code ?? '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(codeQ)) || catsOf(f).some((c) => fuzzyMatch(c, text)),
   );
+  const pickCat = (c: string) => { setCat(c); setQ(''); setShowCats(false); };
 
   return (
     <Screen>
@@ -94,8 +87,8 @@ export default function AllSuppliers() {
         importantForAutofill="no"
         value={q}
         onChangeText={setQ}
-        placeholder="🔍 Մատակարար կամ ապրանք (օր.՝ ձու)"
-        accessibilityLabel="Որոնել մատակարար կամ ապրանք"
+        placeholder="🔍 Ի՞նչ մատակարար եք փնտրում (օր.՝ կաթ, հաց)"
+        accessibilityLabel="Որոնել մատակարար"
         autoCorrect={false}
         style={{ minHeight: 48, borderWidth: 1.5, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, color: colors.text, marginBottom: 10 }}
       />
@@ -106,9 +99,26 @@ export default function AllSuppliers() {
           {curIsWh && whs.length > 1 ? <Text style={[styles.muted, { fontSize: 12 }]}>«{cur?.name}»՝ {whCatsLabel(cur?.categories) || '📦 Ընդհանուր'}. ապրանքները կգան այս պահեստ</Text> : null}
         </View>
       ) : null}
-      {cats.length > 1 ? (
-        <View style={{ marginBottom: 10 }}>
-          <Chips options={[{ value: 'all', label: 'Բոլորը' }, ...cats.map((c) => ({ value: c, label: c }))]} value={cat} onChange={setCat} />
+      {catHits.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+          {catHits.map((c) => (
+            <Pressable key={c} accessibilityRole="button" onPress={() => pickCat(c)} style={{ paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', borderRadius: 999, backgroundColor: colors.dark }}>
+              <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>📂 {c}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {cat !== 'all' ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Հանել կատեգորիան" onPress={() => setCat('all')} style={{ alignSelf: 'flex-start', paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', borderRadius: 999, backgroundColor: colors.primary, marginBottom: 10 }}>
+          <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>📂 {cat}  ✕</Text>
+        </Pressable>
+      ) : null}
+      {cats.length > 1 && !text ? (
+        <View style={{ marginBottom: 10, gap: 8 }}>
+          <Pressable accessibilityRole="button" onPress={() => setShowCats(!showCats)}>
+            <Text style={[styles.strong, { color: colors.primaryText }]}>📂 Բոլոր կատեգորիաները {showCats ? '▴' : '▾'}</Text>
+          </Pressable>
+          {showCats ? <Chips options={cats.map((c) => ({ value: c, label: c }))} value={cat} onChange={pickCat} /> : null}
         </View>
       ) : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 24 }}>
@@ -137,7 +147,6 @@ export default function AllSuppliers() {
               {checked(f) ? <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primaryText }}>✓ Ստուգված</Text> : null}
               <BadgeLine kind="firm" id={f.id} />
               <Text style={styles.muted} numberOfLines={2}>{f.category || ' '}</Text>
-              {q.trim() && byProduct[f.id] ? <Text style={{ fontSize: 13, color: colors.text }}>🔎 {byProduct[f.id]} ապրանք՝ «{q.trim()}»</Text> : null}
               <Text style={{ fontSize: 13, fontWeight: '600', color: st === 'active' ? colors.primaryText : colors.infoText }}>
                 {st === 'active' ? 'Իմ մատակարարը →' : st === 'pending' ? 'Հայտը ուղարկված է' : 'Դիտել →'}
               </Text>
