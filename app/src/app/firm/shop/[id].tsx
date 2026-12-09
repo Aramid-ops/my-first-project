@@ -1,4 +1,4 @@
-// Խանութի քարտ (ֆիրմայի կողմից). վերջին 30 օրվա ամփոփում, պայմաններ (զեղչ, սահմանաչափ, գիծ, մենեջեր), վերջին պատվերներ
+// Խանութի քարտ (ֆիրմայի կողմից). վերջին 30 օրվա ամփոփում, պայմաններ (զեղչ, սահմանաչափ, գիծ, մենեջեր), 📒 հաշվի պատմություն
 // Ղեկավարը փոխում է ամեն ինչ, մենեջերը՝ իր խանութի պայմանները (թույլտվությունները՝ բազայում)
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -6,8 +6,10 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { DebtStatement } from '@/components/debt-statement';
 import { BadgeLine, RateCard } from '@/components/score';
-import { formatAmd, placeLine, toISODate } from '@/lib/rules';
+import { staffKind } from '@/lib/flow';
+import { formatAmd, placeLine } from '@/lib/rules';
 import { CreditBar } from '@/components/credit-bar';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
@@ -42,6 +44,8 @@ export default function FirmShopCard() {
   const link = links.find((l) => l.shopId === id && l.firmId === me.firmId);
   if (!shop || !link) return null;
   const isAdmin = me.role === 'admin';
+  // վարորդն ու պահեստը գումարներ չեն տեսնում
+  const money = me.role !== 'driver' && staffKind(me.department) !== 'warehouse';
 
   const since = Date.now() - 30 * 86400000;
   const mine = orders.filter((o) => o.shopId === id && o.firmId === me.firmId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -214,12 +218,13 @@ export default function FirmShopCard() {
           </Card>
         ) : null}
 
-        {/* §103. բոլոր պատվերները՝ Հաշվետվությունում, այս խանութով (վերջին տարին) */}
-        <Button kind="dark" label="📊 Այս խանութի պատվերները ›" onPress={() => {
-          const to = toISODate(new Date());
-          const from = toISODate(new Date(Date.now() - 365 * 86400000));
-          router.push(`/reports?from=${from}&to=${to}&q=${encodeURIComponent(shop.name)}`);
-        }} />
+        {/* §104. 📒 Հաշվի պատմություն. ինչից է գոյացել պարտքը (պատվեր №-ով → պարունակությունը) */}
+        {money ? (
+          <>
+            <Text style={[styles.strong, { color: colors.textMuted, fontSize: 14, marginTop: 6 }]}>📒 Հաշվի պատմություն</Text>
+            <DebtStatement shopId={id} firmId={me.firmId} side="firm" name={shop.name} />
+          </>
+        ) : null}
       </ScrollView>
     </Screen>
   );

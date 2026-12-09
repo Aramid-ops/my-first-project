@@ -1154,11 +1154,11 @@ do $$ declare r jsonb := report_summary(current_date - 401, current_date); begin
   assert r is null, 'շատ երկար ժամանակահատված';
   r := report_summary(current_date - 30, current_date + 30);
   assert r->>'scope' = 'firm' and jsonb_array_length(r->'groups') = 3, 'ֆիրմա՝ 3 խումբ';
-  -- §93. ըստ պատվերի օրվա. ցանկում՝ միայն այս ֆիրմայի պատվերները, թիվը՝ ըստ ցանկի, ✓ թիվը՝ առաքվածներից
-  assert jsonb_array_length(r->'list') = (r->'totals'->>'orders')::int, 'ցանկ = պատվերների թիվ';
-  assert (select count(*) from jsonb_array_elements(r->'list') x where x->>'status' = 'delivered') = (r->'totals'->>'delivered_count')::int, '✓ թիվ';
-  assert not exists (select 1 from jsonb_array_elements(r->'list') x join orders o on o.id = (x->>'id')::uuid
-                     where o.firm_id <> (select firm_id from employees where user_id = auth.uid() and active limit 1)), 'միայն իր ֆիրման';
+  -- §104. ցանկ այլևս չկա; խանութի տողը՝ id-ով, միայն այս ֆիրմայի խանութները
+  assert r->'list' is null, 'ցանկը հանված է';
+  assert not exists (select 1 from jsonb_array_elements(r->'groups') g, jsonb_array_elements(g->'rows') x
+                     where g->>'title' = 'Ըստ խանութների' and (x->>'id' is null or not exists (select 1 from orders o where o.shop_id = (x->>'id')::uuid)
+                       and not exists (select 1 from shop_firm_links l where l.shop_id = (x->>'id')::uuid))), 'խանութի id';
   perform set_plan(current_setting('test.new64')::uuid, current_date, 500000);
   insert into report_settings (freq, hour) values ('day', 20);
 end $$;
@@ -2083,6 +2083,21 @@ end $$;
 -- «undo» թույլտվությունը պահվում է
 insert into firm_perms (firm_id, target, perm, allowed) values ('10000000-0000-0000-0000-000000000001', 'role:manager', 'undo', true);
 delete from firm_perms where perm = 'undo';
+
+-- §104. Պատվերի №. ամեն մատակարարի մեջ՝ 1, 2, 3… առանց կրկնության; փոխել չի կարելի (նույնիսկ մենեջերը)
+do $$ begin
+  assert not exists (select 1 from orders where order_no is null), 'բոլորն ունեն №';
+  assert not exists (select firm_id, order_no from orders group by 1, 2 having count(*) > 1), '№ չի կրկնվում';
+end $$;
+select id as o104 from orders where firm_id = '10000000-0000-0000-0000-000000000001' order by order_no limit 1 \gset
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+update orders set order_no = 9999 where id = :'o104';
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin
+  assert not exists (select 1 from orders where order_no = 9999), '№-ը փոխել չի կարելի';
+end $$;
 
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

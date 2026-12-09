@@ -1,6 +1,6 @@
 // Պատվերի մանրամասներ. վիճակ, ապրանքներ, «Խնդիր» ամեն տողի կողքին, «Կրկնել պատվերը»
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 
 import { RefreshScroll } from '@/components/refresh-scroll';
@@ -8,6 +8,7 @@ import { ItemChange } from '@/components/order-edit';
 import { RateCard } from '@/components/score';
 import { issueStatusText } from '@/components/home-kit';
 import { pickAndUpload } from '@/lib/media';
+import { mapOrder } from '@/lib/mappers';
 import { formatAmd, formatQty, formatTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
@@ -24,9 +25,19 @@ export default function ShopOrder() {
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | undefined>();
+  // §104. հին պատվեր (հաշվի պատմությունից/որոնումից)՝ բեռնված չէ → բերել սերվերից
+  const has = orders.some((x) => x.id === id);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    if (has || !id) return;
+    supabase.from('orders').select('*, order_items(*), order_events(*)').eq('id', id).maybeSingle().then(({ data }) => {
+      if (data) patch((d) => ({ orders: [...d.orders, mapOrder(data)] }));
+      else setMissing(true);
+    });
+  }, [has, id, patch]);
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   const o = orders.find((x) => x.id === id);
-  if (!o) return <Redirect href="/shop/orders" />;
+  if (!o) return missing ? <Redirect href="/shop/orders" /> : <Screen><Text style={styles.muted}>Բեռնվում է…</Text></Screen>;
   const firm = firms.find((f) => f.id === o.firmId);
   const myIssues = issues.filter((x) => x.orderId === o.id);
   // «⚠️ Խնդիր»՝ առաքումից N օր (մատակարարի պայման, լռելյայն 10) — SPEC §47
@@ -46,7 +57,7 @@ export default function ShopOrder() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={o.invoiceNumber ? `Ֆակտուրա № ${o.invoiceNumber}` : undefined}>{firm?.name}</Title>
+        <Title sub={`Պատվեր № ${o.orderNo}${o.invoiceNumber ? ` · ֆակտուրա № ${o.invoiceNumber}` : ''}`}>{firm?.name}</Title>
       </View>
 
       <RefreshScroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>

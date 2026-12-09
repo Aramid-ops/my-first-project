@@ -133,6 +133,7 @@ export const mapProduct = (r: any): Product => ({
 
 export const mapOrder = (r: any): Order => ({
   id: r.id,
+  orderNo: r.order_no ?? 0,
   shopId: r.shop_id,
   firmId: r.firm_id,
   managerId: r.manager_id,

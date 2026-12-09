@@ -14,7 +14,7 @@ import { Card, Pill, Screen, styles, Title } from '@/lib/ui';
 
 type Item = { id: string; qty: number; sent_qty: number | null; actual_qty: number | null; price: number | null; final_price: number | null; products: { name: string; unit: string } | null };
 type Full = {
-  id: string; status: OrderStatus; created_at: string; invoice_number: string | null; shops: { name: string } | null;
+  id: string; order_no: number; status: OrderStatus; created_at: string; invoice_number: string | null; shops: { name: string } | null;
   order_items: Item[]; order_events: { id: number; actor_name: string; text: string; at: string }[];
 };
 
@@ -29,7 +29,7 @@ export default function FirmOrder() {
     let live = true;
     supabase
       .from('orders')
-      .select('id, status, created_at, invoice_number, shops(name), order_items(id, qty, sent_qty, actual_qty, price, final_price, products!order_items_product_id_fkey(name, unit)), order_events(id, actor_name, text, at)')
+      .select('id, order_no, status, created_at, invoice_number, shops(name), order_items(id, qty, sent_qty, actual_qty, price, final_price, products!order_items_product_id_fkey(name, unit)), order_events(id, actor_name, text, at)')
       .eq('id', id)
       .maybeSingle()
       .then(({ data }) => live && setO((data as unknown as Full) ?? null));
@@ -48,7 +48,7 @@ export default function FirmOrder() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={o ? formatDayTime(o.created_at) : undefined}>🧾 {o?.shops?.name ?? 'Պատվեր'}</Title>
+        <Title sub={o ? `№ ${o.order_no} · ${formatDayTime(o.created_at)}` : undefined}>🧾 {o?.shops?.name ?? 'Պատվեր'}</Title>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         {o === undefined ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
