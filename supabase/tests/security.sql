@@ -2115,9 +2115,10 @@ do $$ begin
 end $$;
 
 -- §108. ֆիրմայի «category» տեքստը (ցանկից) → categories
-do $$ declare c text := (select name from categories where name <> 'Այլ' order by name limit 1); fid uuid; begin
-  insert into firms (name, category, status) values ('Թեստ Կատեգորիա', c || ', Չկա այդպիսին', 'unclaimed') returning id into fid;
-  assert (select categories from firms where id = fid) = array[c], 'categories՝ միայն ցանկից';
+do $$ declare c text := 'Ձեթ, համեմունք, սոուս'; fid uuid; begin
+  insert into categories (name) values (c) on conflict do nothing;
+  insert into firms (name, category, status) values ('Թեստ Կատեգորիա', c || '; Չկա այդպիսին', 'unclaimed') returning id into fid;
+  assert (select categories from firms where id = fid) = array[c], 'categories՝ միայն ցանկից, ստորակետով անունը՝ ամբողջական';
   delete from firms where id = fid;
 end $$;
 
