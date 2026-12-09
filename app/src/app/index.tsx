@@ -7,7 +7,9 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
 import { BrandSplash } from '@/components/brand-splash';
+import { CodeCard } from '@/components/code-card';
 import { DangerZone, RestoreAccount } from '@/components/danger-zone';
+import { InvitesInbox } from '@/components/invites-inbox';
 
 import { resetLink } from '@/lib/links';
 import { useStore } from '@/lib/store';
@@ -72,6 +74,9 @@ export default function SignIn() {
               {claim ? 'Ֆիրման ձեզ կփոխանցվի բանկային ստուգումից հետո։' : `${userEmail} հաշիվը դեռ կցված չէ որևէ խանութի կամ ֆիրմայի։`}
             </Text>
             {claim ? <ActivationCard code={claim.verification_code} paidAt={claim.paid_at} onPaid={() => setClaim({ ...claim, paid_at: new Date().toISOString() })} /> : null}
+            {/* SPEC §84. դեռ դեր չունեցողը՝ նույնպես տեսնում է 📨 հրավերները և կարող է միանալ կոդով */}
+            {claim ? null : <InvitesInbox />}
+            {claim ? null : <CodeCard />}
             <Button label="Թարմացնել" onPress={reload} />
             <Button kind="outline" label="Դուրս գալ" onPress={signOut} />
             <DangerZone />
