@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { MyItems } from '@/components/my-items';
 import { RefreshScroll } from '@/components/refresh-scroll';
-import { formatAmd, formatTime, toISODate } from '@/lib/rules';
+import { formatTime, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -25,7 +25,7 @@ function dayTitle(iso: string) {
 }
 
 export default function ShopOrders() {
-  const { session, orders, firms, employees, links, debts, moneyHidden, deliveryText, cutoffOf } = useStore();
+  const { session, orders, firms, employees, links, deliveryText } = useStore();
   const [ext, setExt] = useState<ExtOrder[]>([]);
   const [openExt, setOpenExt] = useState<string | null>(null);
   // §102. [Պատվերներ | 📋 Իմ ապրանքները]՝ առանց նոր իկոնի
@@ -49,19 +49,6 @@ export default function ShopOrders() {
     ...ext.map((e) => ({ at: e.created_at, app: undefined, ext: e })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
-  // §108. ամփոփում (նախկինում՝ գլխավոր էջում). ընթացքում / ճանապարհին / այսօր առաքված, պարտք, պատվիրելու ժամկետ
-  const mineO = orders.filter((o) => o.shopId === session.shopId);
-  const active = mineO.filter((o) => ['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status));
-  const onWay = active.filter((o) => o.status === 'on_the_way').length;
-  const doneToday = mineO.filter((o) => o.status === 'delivered' && toISODate(new Date(o.events[o.events.length - 1]?.at ?? o.createdAt)) === today).length;
-  const debt = debts.filter((d) => d.shopId === session.shopId).reduce((sum, d) => sum + d.debt, 0);
-  const nowD = new Date();
-  const soon = links
-    .filter((l) => l.shopId === session.shopId && l.status === 'active' && cutoffOf(l))
-    .map((l) => { const [h, m] = cutoffOf(l)!.split(':').map(Number); return { name: firms.find((f) => f.id === l.firmId)?.name ?? '', left: h * 60 + m - (nowD.getHours() * 60 + nowD.getMinutes()) }; })
-    .filter((x) => x.left > 0)
-    .sort((a, b) => a.left - b.left)[0];
-
   let lastDay = '';
   return (
     <Screen>
@@ -82,25 +69,6 @@ export default function ShopOrders() {
 
       <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {items ? <MyItems shopId={session.shopId} /> : null}
-        {!items ? (
-          <View style={{ gap: 8 }}>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {[[active.length, 'ընթացքում'], [onWay, '🚚 ճանապարհին'], [doneToday, '✓ այսօր']].map(([v, l]) => (
-                <View key={l} style={[styles.card, { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10 }]}>
-                  <Text style={[styles.strong, { fontSize: 20 }]}>{v}</Text>
-                  <Text style={[styles.muted, { fontSize: 12 }]}>{l}</Text>
-                </View>
-              ))}
-            </View>
-            {soon ? <Text style={[styles.body, { fontWeight: '700' }]}>⏱ Մնաց {Math.floor(soon.left / 60)}:{String(soon.left % 60).padStart(2, '0')} պատվիրելու · {soon.name}</Text> : null}
-            {!moneyHidden ? (
-              <Pressable accessibilityRole="button" onPress={() => router.push('/shop/debts')} style={[styles.card, { flexDirection: 'row', alignItems: 'center' }]}>
-                <Text style={{ flex: 1, fontWeight: '800', color: debt > 0 ? colors.brandText : colors.primaryText }}>💳 {debt > 0 ? `${formatAmd(debt)} պարտք` : debt < 0 ? `կանխավճար՝ ${formatAmd(-debt)}` : 'Պարտք չկա'}</Text>
-                <Text style={styles.muted}>Հաշիվներ ›</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
         {!items && rows.length === 0 ? <Text style={styles.muted}>Այսօր պատվեր չկա</Text> : null}
         {!items ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/shop/debts')} style={[styles.card, { gap: 2 }]}>
