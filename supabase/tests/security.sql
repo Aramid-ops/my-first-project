@@ -1990,5 +1990,22 @@ update shop_firm_links set credit_limit = null, block_over_limit = false where s
 set role authenticated;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- §102. 📋 Իմ ապրանքները՝ միայն իր խանութը
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+insert into shop_items (shop_id, name) values ('30000000-0000-0000-0000-000000000001', 'Թեստ Ձու');
+update shops set stale_days = 14 where id = '30000000-0000-0000-0000-000000000001';
+do $$ begin
+  assert exists (select 1 from shop_items where name = 'Թեստ Ձու'), 'խանութը տեսնում է իր ապրանքը';
+  assert (select stale_days from shops where id = '30000000-0000-0000-0000-000000000001') = 14, 'օրերը փոխվեցին';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000010');
+do $$ begin
+  assert not exists (select 1 from shop_items where name = 'Թեստ Ձու'), 'ուրիշը չի տեսնում';
+  begin insert into shop_items (shop_id, name) values ('30000000-0000-0000-0000-000000000001', 'Թեստ Օտար'); assert false, 'ուրիշը չի ավելացնում'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

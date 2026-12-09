@@ -5,7 +5,7 @@ import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-nat
 
 import { matches } from '@/lib/search';
 import { xnum, type Col, type XRow } from '@/lib/excel';
-import { decQty, deliveryLabel, formatAmd, incQty, isValidQty, orderDeadlineLabel } from '@/lib/rules';
+import { decQty, formatAmd, incQty, isValidQty, orderDeadlineLabel } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { ArchiveButton } from '@/components/archive-kit';
 import { ExcelImport } from '@/components/excel-import';
@@ -23,7 +23,7 @@ const ORDER_COLS: Col[] = [
 
 export default function SupplierCatalog() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, firms, links, employees, products, cart, setQty, deliveryDate, cutoffOf, priceOf } = useStore();
+  const { session, firms, links, employees, products, cart, setQty, deliveryDate, deliveryText, cutoffOf, priceOf } = useStore();
   const [filter, setFilter] = useState('');
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   const firm = firms.find((f) => f.id === id);
@@ -46,7 +46,7 @@ export default function SupplierCatalog() {
         <View style={{ flex: 1 }}>
           <Text style={[styles.strong, { fontSize: 18 }]}>{firm.name}</Text>
           <Text style={styles.muted}>
-            {manager ? `${manager.name} · ` : ''}առաքում՝ {deliveryLabel(deliveryDate(link))}
+            {manager ? `${manager.name} · ` : ''}առաքում՝ {deliveryText(link.shopId, link.firmId)}
             {cutoffOf(link) ? ` · պատվիրեք ${orderDeadlineLabel(deliveryDate(link), cutoffOf(link))}` : ''}
           </Text>
         </View>

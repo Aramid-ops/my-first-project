@@ -2,14 +2,14 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { deliveryLabel, formatAmd, formatQty } from '@/lib/rules';
+import { formatAmd, formatQty } from '@/lib/rules';
 import { CreditBar } from '@/components/credit-bar';
 import { useStore } from '@/lib/store';
 import { colors, radius } from '@/lib/theme';
 import { Button, Logo, Pill, Screen, styles, Title } from '@/lib/ui';
 
 export default function Cart() {
-  const { session, cart, products, firms, links, employees, sendCart, deliveryDate, priceOf, saveList, savedLists, applyList, moneyHidden } = useStore();
+  const { session, cart, products, firms, links, employees, sendCart, deliveryText, priceOf, saveList, savedLists, applyList, moneyHidden } = useStore();
   const [listName, setListName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +63,7 @@ export default function Cart() {
                     <Text style={styles.strong}>{f.name}</Text>
                     <Text style={styles.muted}>Մենեջեր՝ {manager?.name}</Text>
                   </View>
-                  <Pill text={`Առաքում՝ ${deliveryLabel(deliveryDate(link!))}`} />
+                  <Pill text={`Առաքում՝ ${deliveryText(link!.shopId, link!.firmId)}`} />
                 </View>
                 {!moneyHidden ? <CreditBar shopId={session.shopId} firmId={f.id} adding={items.reduce((a, x) => a + priceOf(x.p) * x.qty, 0)} /> : null}
                 {items.map(({ p, qty }) => (

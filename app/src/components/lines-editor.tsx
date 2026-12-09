@@ -156,7 +156,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                     );
                   })
               : null}
-            <Text style={styles.muted}>Առաքման օրեր{l.deliveryDays.length === 0 ? ' (ոչ մեկը նշված չէ՝ ամեն օր)' : ''}</Text>
+            <Text style={styles.muted}>Առաքման օրեր{l.deliveryDays.length === 0 ? (l.orderCutoff ? ' (ոչ մեկը նշված չէ՝ ամեն օր)' : '. Օրեր և ժամ չկան՝ խանութները պատվիրում են երբ ուզեն, առաքման օրը որոշում եք դուք') : ''}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {days.map(({ d, label }) => {
                 const on = l.deliveryDays.includes(d);

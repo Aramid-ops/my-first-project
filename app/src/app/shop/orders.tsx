@@ -1,13 +1,14 @@
 // Խանութի պատվերները՝ ըստ օրերի. հավելվածի մատակարարներին + WhatsApp / Viber / SMS-ով ուղարկվածները
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { MyItems } from '@/components/my-items';
 import { RefreshScroll } from '@/components/refresh-scroll';
-import { deliveryLabel, formatTime, toISODate } from '@/lib/rules';
+import { formatTime, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
-import { colors } from '@/lib/theme';
+import { colors, radius } from '@/lib/theme';
 import { shopStatusLabel } from '@/lib/types';
 import { Logo, Pill, Screen, styles, Title } from '@/lib/ui';
 
@@ -24,9 +25,12 @@ function dayTitle(iso: string) {
 }
 
 export default function ShopOrders() {
-  const { session, orders, firms, employees, links } = useStore();
+  const { session, orders, firms, employees, links, deliveryText } = useStore();
   const [ext, setExt] = useState<ExtOrder[]>([]);
   const [openExt, setOpenExt] = useState<string | null>(null);
+  // §102. [Պատվերներ | 📋 Իմ ապրանքները]՝ առանց նոր իկոնի
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  const items = tab === 'items';
   useEffect(() => {
     supabase
       .from('external_orders')
@@ -52,10 +56,19 @@ export default function ShopOrders() {
         </Pressable>
         <Title>Պատվերներ</Title>
       </View>
+      <View style={{ flexDirection: 'row', backgroundColor: colors.border, borderRadius: radius.md, padding: 4, marginVertical: 6 }}>
+        {[['', 'Պատվերներ'], ['items', '📋 Իմ ապրանքները']].map(([k, label]) => (
+          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: (tab ?? '') === k }} onPress={() => router.setParams({ tab: k })}
+            style={{ flex: 1, minHeight: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: (tab ?? '') === k ? colors.card : 'transparent' }}>
+            <Text style={{ fontWeight: '700', color: (tab ?? '') === k ? colors.text : colors.textMuted }}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
 
       <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
-        {rows.length === 0 ? <Text style={styles.muted}>Դեռ պատվեր չկա</Text> : null}
-        {rows.map((r) => {
+        {items ? <MyItems shopId={session.shopId} /> : null}
+        {!items && rows.length === 0 ? <Text style={styles.muted}>Դեռ պատվեր չկա</Text> : null}
+        {!items && rows.map((r) => {
           const day = dayTitle(r.at);
           const header = day !== lastDay ? <Text style={[styles.strong, { color: colors.textMuted, marginTop: 6 }]}>{day}</Text> : null;
           lastDay = day;
@@ -88,7 +101,7 @@ export default function ShopOrders() {
                   <Text style={styles.strong}>{f.name}</Text>
                   <Text style={styles.muted}>Մենեջեր՝ {employees.find((x) => x.id === o.managerId)?.name}</Text>
                   <Text style={styles.muted}>
-                    {o.items.length} ապրանք · առաքում՝ {deliveryLabel(new Date(o.deliveryDate + 'T00:00:00'))}
+                    {o.items.length} ապրանք · առաքում՝ {deliveryText(o.shopId, o.firmId, o.deliveryDate)}
                   </Text>
                   <Pill text={shopStatusLabel[o.status]} tone={tone} />
                 </View>

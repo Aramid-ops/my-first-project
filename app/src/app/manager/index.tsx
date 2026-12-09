@@ -11,7 +11,7 @@ import { ItemChange, OrderEdit } from '@/components/order-edit';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { ForwardPicker } from '@/components/forward-picker';
 import { PaymentCard } from '@/components/payment-card';
-import { deliveryLabel, firmHasAdmin, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
+import { firmHasAdmin, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
 import { IssueCard, RowCard } from '@/components/home-kit';
 import { Shortcuts, StartCard, type StartStep } from '@/components/manager-home';
 import { DHeader, FocusCards, Ring, YELLOW, type Focus } from '@/components/d-home';
@@ -138,7 +138,7 @@ export default function Inbox() {
                 })),
                 ...waiting.map((o): Focus => ({
                   key: o.id, tone: 'green', label: o.status === 'sent' ? '🧾 ՆՈՐ ՊԱՏՎԵՐ' : isManager ? '🧾 ԸՆԴՈՒՆՎԱԾ' : '📦 ՊԱՏՐԱՍՏԵԼՈՒ',
-                  title: shopName(o.shopId), sub: `Առաքում՝ ${deliveryLabel(new Date(o.deliveryDate + 'T00:00:00')).toLowerCase()}`,
+                  title: shopName(o.shopId), sub: `Առաքում՝ ${s.deliveryText(o.shopId, o.firmId, o.deliveryDate).toLowerCase()}`,
                   chips: [...o.items.slice(0, 3).map((i) => `${s.products.find((x) => x.id === i.productId)?.name ?? ''} ×${i.qty}`), ...(o.items.length > 3 ? [`+${o.items.length - 3}`] : [])],
                   sum: `Ընդամենը՝ ${formatAmd(total(o))}`,
                   onPress: () => openOrder(o.id),
@@ -357,7 +357,7 @@ export default function Inbox() {
 }
 
 function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; action: React.ReactNode; withInvoice: boolean; focus?: boolean }) {
-  const { shops, products, issues, setInvoice, perms, employees, session, reload, sync, patch } = useStore();
+  const { shops, products, issues, setInvoice, deliveryText, perms, employees, session, reload, sync, patch } = useStore();
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const flow = flowLine(o, employees);
   // SPEC §70. 📦 նշում է «Պահեստ» բաժինը, մենեջերն ու ղեկավարը
@@ -381,7 +381,7 @@ function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; act
         <Text style={styles.muted}>{formatTime(o.createdAt)}</Text>
       </View>
       <Text style={styles.muted}>
-        {shop?.district} · առաքում՝ {deliveryLabel(new Date(o.deliveryDate + 'T00:00:00'))}
+        {shop?.district} · առաքում՝ {deliveryText(o.shopId, o.firmId, o.deliveryDate)}
       </Text>
       {editing ? (
         <OrderEdit order={o} onDone={() => setEditing(false)} />
