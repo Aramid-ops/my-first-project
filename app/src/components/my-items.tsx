@@ -106,7 +106,7 @@ export function MyItems({ shopId }: { shopId: string }) {
   return (
     <View style={{ gap: 8 }}>
       <View style={[styles.card, { gap: 6 }]}>
-        <Text style={[styles.muted, { fontSize: 12 }]}>Ավելացրեք օրը 1–2 ապրանք։ Այստեղ կտեսնեք՝ որ ապրանքը քանի օր չեք պատվիրել, և մոտավոր կիմանաք պահեստի մնացորդը։ Այդքան օր չպատվիրվածը՝ կարմիր</Text>
+        <Text style={[styles.muted, { fontSize: 12 }]}>Ավելացրեք օրը 1–2 ապրանք։ Այստեղ կտեսնեք՝ որ ապրանքը քանի օր չեք պատվիրել։ Այդքան օր չպատվիրվածը՝ կարմիր</Text>
         <Text style={styles.body}>🔴 Կարմիր, եթե չեմ պատվիրել</Text>
         <Chips options={[7, 14, 20, 30].map((d) => ({ value: String(d), label: `${d} օր` }))} value={String(days)} onChange={(v) => updateShop({ stale_days: Number(v) })} />
       </View>

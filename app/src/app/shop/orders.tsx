@@ -70,12 +70,6 @@ export default function ShopOrders() {
       <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {items ? <MyItems shopId={session.shopId} /> : null}
         {!items && rows.length === 0 ? <Text style={styles.muted}>Այսօր պատվեր չկա</Text> : null}
-        {!items ? (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/shop/debts')} style={[styles.card, { gap: 2 }]}>
-            <Text style={styles.strong}>📒 Հին պատվերները ›</Text>
-            <Text style={styles.muted}>Մատակարարի «Հաշվի պատմություն»-ում՝ №-ով, կամ 📊 Հաշվետվությունում՝ 🔎 №</Text>
-          </Pressable>
-        ) : null}
         {!items && rows.map((r) => {
           const day = dayTitle(r.at);
           const header = day !== lastDay ? <Text style={[styles.strong, { color: colors.textMuted, marginTop: 6 }]}>{day}</Text> : null;
@@ -118,6 +112,11 @@ export default function ShopOrders() {
             </View>
           );
         })}
+        {!items ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/shop/debts')} hitSlop={8} style={{ paddingVertical: 8 }}>
+            <Text style={[styles.muted, { fontWeight: '700' }]}>📒 Հին պատվերները ›</Text>
+          </Pressable>
+        ) : null}
       </RefreshScroll>
     </Screen>
   );

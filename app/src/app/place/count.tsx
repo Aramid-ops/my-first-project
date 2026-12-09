@@ -30,7 +30,8 @@ export default function StockCount() {
   const [lines, setLines] = useState<Line[]>([]);
   const [exp, setExp] = useState<Record<string, string>>({});
   const [role, setRole] = useState<string | null>(null);
-  const [extra, setExtra] = useState({ name: '', unit: '' });
+  const [extra, setExtra] = useState({ name: '', qty: '', unit: 'կգ' });
+  const [unitOpen, setUnitOpen] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async (cid?: string) => {
@@ -88,7 +89,7 @@ export default function StockCount() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={[styles.body, { flex: 1 }]}>{r.name} <Text style={styles.muted}>{r.unit ?? ''}</Text></Text>
               {closed ? <Text style={styles.strong}>{r.actualN}</Text> : (
-                <TextInput accessibilityLabel={`Փաստացի՝ ${r.name}`} placeholder="փաստ." placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={String(r.actual ?? '')}
+                <TextInput accessibilityLabel={`Փաստացի՝ ${r.name}`} placeholder="Քանակ" placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={String(r.actual ?? '')}
                   onChangeText={(v) => setLines(lines.map((x, j) => (j === i ? { ...x, actual: v } : x)))} style={input} />
               )}
             </View>
@@ -124,13 +125,26 @@ export default function StockCount() {
                 setLines(next);
                 return null;
               }} />
-            <Text style={styles.muted}>+ Ավելացնել ապրանք</Text>
+            <Text style={styles.strong}>Նոր ապրանք</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Նոր ապրանք" placeholder="Անուն" value={extra.name} onChangeText={(v) => setExtra({ ...extra, name: v })} style={[input, { flex: 1, width: undefined, textAlign: 'left' }]} />
-              <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Միավոր" placeholder="կգ" value={extra.unit} onChangeText={(v) => setExtra({ ...extra, unit: v })} style={input} />
-              <Button kind="outline" label="+" disabled={!extra.name.trim()}
-                onPress={() => { setLines([...lines, { key: extra.name.trim().toLowerCase(), product_id: null, name: extra.name.trim(), unit: extra.unit || null, actual: '' }]); setExtra({ name: '', unit: '' }); }} />
+              <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Նոր ապրանք" placeholder="Ապրանքի անունը" value={extra.name} onChangeText={(v) => setExtra({ ...extra, name: v })} style={[input, { flex: 1, width: undefined, textAlign: 'left' }]} />
+              <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Քանակ" placeholder="Քանակ" keyboardType="decimal-pad" value={extra.qty} onChangeText={(v) => setExtra({ ...extra, qty: v })} style={input} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Միավոր" onPress={() => setUnitOpen(!unitOpen)} style={[input, { width: 64, justifyContent: 'center', alignItems: 'center' }]}>
+                <Text style={styles.body}>{extra.unit} ▾</Text>
+              </Pressable>
             </View>
+            {unitOpen ? (
+              <View style={{ flexDirection: 'row', gap: 6, alignSelf: 'flex-end' }}>
+                {['հատ', 'կգ', 'լ', 'տուփ'].map((u) => (
+                  <Pressable key={u} accessibilityRole="button" onPress={() => { setExtra({ ...extra, unit: u }); setUnitOpen(false); }}
+                    style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.sm, borderWidth: 1, borderColor: u === extra.unit ? colors.dark : colors.borderStrong, backgroundColor: u === extra.unit ? colors.dark : colors.card }}>
+                    <Text style={{ color: u === extra.unit ? '#fff' : colors.text, fontWeight: '700' }}>{u}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            <Button label="+ Ավելացնել" disabled={!extra.name.trim()}
+              onPress={() => { setLines([...lines, { key: extra.name.trim().toLowerCase(), product_id: null, name: extra.name.trim(), unit: extra.unit, actual: extra.qty.trim() }]); setExtra({ name: '', qty: '', unit: extra.unit }); setUnitOpen(false); }} />
           </Card>
         ) : null}
 

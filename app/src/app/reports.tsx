@@ -170,7 +170,6 @@ export default function Reports() {
                     </Pressable>
                   )) : <Text style={styles.muted}>Չգտնվեց</Text>;
                 })() : null}
-                {!needle ? <Text style={styles.muted}>Խանութի վրա սեղմեք՝ 📒 հաշվի պատմությունը (պատվերներ №-ով, վճարումներ, պարտք)</Text> : null}
               </Card>
             ) : null}
 
