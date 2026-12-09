@@ -20,7 +20,7 @@ const defaults: Record<string, Perm[]> = {
 };
 
 export default function Permissions() {
-  const { session, employees, reload } = useStore();
+  const { session, employees, sync } = useStore();
   const [rows, setRows] = useState<Row[]>([]);
   const [target, setTarget] = useState('role:manager');
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
@@ -71,15 +71,18 @@ export default function Permissions() {
     </Pressable>
   );
   const row = (children: React.ReactNode) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{children}</View>;
+  // էկրանը՝ միանգամից, սերվերը՝ հետին պլանում (SPEC §87)
   const set = async (p: Perm, allowed: boolean) => {
-    await supabase.from('firm_perms').upsert({ firm_id: me.firmId, target, perm: p, allowed });
-    await load();
-    reload();
+    setRows((r) => [...r.filter((x) => !(x.target === target && x.perm === p)), { target, perm: p, allowed }]);
+    const { error } = await supabase.from('firm_perms').upsert({ firm_id: me.firmId, target, perm: p, allowed });
+    if (error) load();
+    sync();
   };
   const reset = async (p: Perm) => {
-    await supabase.from('firm_perms').delete().eq('firm_id', me.firmId).eq('target', target).eq('perm', p);
-    await load();
-    reload();
+    setRows((r) => r.filter((x) => !(x.target === target && x.perm === p)));
+    const { error } = await supabase.from('firm_perms').delete().eq('firm_id', me.firmId).eq('target', target).eq('perm', p);
+    if (error) load();
+    sync();
   };
 
   return (

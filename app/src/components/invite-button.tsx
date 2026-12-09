@@ -7,7 +7,8 @@ import { useStore } from '@/lib/store';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, styles } from '@/lib/ui';
 
-export function InviteCodeCard() {
+/** value՝ կոդն արդեն գրված է ուրիշ դաշտում («💼 Աշխատանք»-ի մեկ «🔑 Կոդ» դաշտը, SPEC §98)՝ միայն «Միանալ» կոճակ */
+export function InviteCodeCard({ value }: { value?: string } = {}) {
   const { acceptInvite } = useStore();
   // հղումով (?invite=123456)՝ ինքնաբերաբար (SPEC §94)
   const { invite } = useLocalSearchParams<{ invite?: string | string[] }>();
@@ -30,6 +31,14 @@ export function InviteCodeCard() {
     // միայն մեկ անգամ՝ հղումով բացելիս
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromLink]);
+  if (value !== undefined) {
+    return (
+      <Card style={{ gap: 8 }}>
+        <Button label={busy ? '…' : `🔑 Միանալ կոդով ${value}`} disabled={busy} onPress={() => join(value)} />
+        {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.danger, fontWeight: '600' }}>{msg.text}</Text> : null}
+      </Card>
+    );
+  }
   return (
     <Card style={{ gap: 10 }}>
       <Text style={[styles.strong, { fontSize: 17 }]}>🔑 Հրավերի կոդ</Text>

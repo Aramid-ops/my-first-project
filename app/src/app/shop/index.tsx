@@ -3,6 +3,7 @@ import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text } from 'react-native';
 
+import { InvitesCard } from '@/components/invites-card';
 import { PlatformLink } from '@/components/chat-button';
 import { PlaceSwitcher } from '@/components/place-switcher';
 import { DHeader, FocusCards, Ring, Tiles, Today, YELLOW, type Ev, type Focus } from '@/components/d-home';
@@ -98,6 +99,7 @@ export default function ShopHome() {
         right={<><PlaceSwitcher /><PlatformLink /></>} />
 
       <ScrollView contentContainerStyle={{ gap: 6, paddingBottom: 12 }}>
+        <InvitesCard />
         <Pressable
           accessibilityRole="search"
           accessibilityLabel="Որոնում"

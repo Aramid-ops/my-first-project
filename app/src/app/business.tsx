@@ -4,8 +4,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 
+import { InvitesCard } from '@/components/invites-card';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { PLACE_KEY } from '@/lib/data';
@@ -20,7 +21,7 @@ import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
 
 type Place = { id: string; name: string; code: string | null; address: string | null; warehouse: boolean; member: boolean; categories: string[]; open: boolean };
-type Staff = { id: string; role: 'accountant' | 'storekeeper' | 'worker'; place_id: string | null; name: string | null; user_id: string | null; code: string | null; expires: string | null; person_code: string | null };
+type Staff = { id: string; role: 'accountant' | 'storekeeper' | 'worker'; place_id: string | null; name: string | null; user_id: string | null; code: string | null; expires: string | null; person_code: string | null; invited?: boolean; declined?: boolean };
 type Biz = { id: string; name: string; role: 'owner' | 'accountant' | 'storekeeper' | 'member'; places: Place[]; staff: Staff[]; requests: { id: string; shop: string; code: string }[] };
 
 const roleName = { owner: '👑 Տնօրեն', accountant: '🧮 Հաշվետար', storekeeper: '🗝 Գլխավոր պահեստապետ', member: '🏪 Ճյուղ' };
@@ -62,6 +63,13 @@ export default function Business() {
     await share(String(data), role);
     load();
   };
+  // 📨 ուղղակի հրավեր P- կոդով (SPEC §98)
+  const invitePerson = async (b: Biz, role: Staff['role'], code: string, place?: string) => {
+    const { error } = await supabase.rpc('business_invite_person', { p_business: b.id, p_role: role, p_place: place ?? null, p_code: code });
+    setMsg(error ? { ok: false, text: `✕ ${error.message}` } : { ok: true, text: `📨 Հրավերն ուղարկված է՝ ${code.toUpperCase()}` });
+    if (!error) load();
+    return !error;
+  };
   const share = async (code: string, role: Staff['role']) => {
     const text = inviteText(`Հրավեր՝ ${inviteRole[role]}`, code);
     try { await Share.share({ message: text }); } catch { await Clipboard.setStringAsync(code); setMsg({ ok: true, text: `Կոդը պատճենվեց՝ ${code}` }); }
@@ -79,6 +87,7 @@ export default function Business() {
         <Title sub="Խանութներ, պահեստ, հաշվետար">🏢 Իմ բիզնեսը</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+        <InvitesCard />
         {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
 
         {incoming.map((r) => (
@@ -146,7 +155,8 @@ export default function Business() {
                       onChange={(v) => run(supabase.rpc('set_warehouse_open', { p_place: p.id, p_open: v === 'open' }), v === 'open' ? '🔓 Պահեստի աշխատողներն իրենք են անում մուտք, թափոն, շարժ' : '🔒 Մուտքը, թափոնը, շարժը՝ գլխավոր պահեստապետը')} />
                   ) : null}
                   {owner || (p.warehouse && whBoss) ? (
-                    <Workers staff={b.staff.filter((x) => x.role === 'worker' && x.place_id === p.id)} onInvite={() => invite(b, 'worker', p.id)} onShare={(c) => share(c, 'worker')} />
+                    <Workers staff={b.staff.filter((x) => x.role === 'worker' && x.place_id === p.id)} onInvite={() => invite(b, 'worker', p.id)} onShare={(c) => share(c, 'worker')}
+                      onPerson={(c) => invitePerson(b, 'worker', c, p.id)} />
                   ) : null}
                   {owner && (p.warehouse || shopCount > 1) ? <ArchiveButton kind={p.warehouse ? 'warehouse' : 'shop'} refId={p.id} title={`🗄 Արխիվացնել՝ ${p.name}`} /> : null}
                 </Card>
@@ -195,14 +205,14 @@ export default function Business() {
 
               {(['accountant', 'storekeeper'] as const).filter((r) => (owner || b.role === 'accountant') && (r === 'accountant' || whs.length)).map((role) => {
                 const assigned = b.staff.filter((x) => x.role === role && x.user_id);
-                const pending = b.staff.find((x) => x.role === role && !x.user_id);
+                const pending = b.staff.find((x) => x.role === role && !x.user_id && x.code);
                 return (
                   <Card key={role} style={{ gap: 8 }}>
                     <Text style={styles.strong}>{role === 'accountant' ? '🧮 Հաշվետար' : '🗝 Գլխավոր պահեստապետ'}</Text>
                     {role === 'storekeeper' ? <Text style={styles.muted}>Տեսնում է բոլոր պահեստների պատվերները. ամեն պահեստ ունի իր աշխատողը (պահեստի քարտում)</Text> : null}
                     {assigned.map((x) => (
                       <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Text style={[styles.body, { flex: 1 }]}>👤 {x.name ?? x.person_code}{x.person_code ? <Text style={styles.muted}> · {x.person_code}</Text> : null}</Text>
+                        <Text style={[styles.body, { flex: 1 }]}><Text style={{ color: colors.primaryText, fontWeight: '700' }}>✓</Text> 👤 {x.name ?? x.person_code}{x.person_code ? <Text style={styles.muted}> · {x.person_code}</Text> : null}</Text>
                         {owner ? (
                           <ArchiveButton kind="staff" refId={x.id} title={`🗄 Հեռացնել՝ ${x.name ?? x.person_code ?? ''}`}>
                             <Text style={{ color: colors.warnText }}>🗄 Հեռացնել</Text>
@@ -211,6 +221,7 @@ export default function Business() {
                       </View>
                     ))}
                     {!assigned.length ? <Text style={styles.muted}>👤 Ինքս եմ անում{role === 'accountant' ? ' (գույքագրումը փակում է տնօրենը)' : ''}</Text> : null}
+                    <InviteStatus staff={b.staff.filter((x) => x.role === role)} />
                     {owner && pending?.code ? (
                       <Pressable accessibilityRole="button" onPress={() => share(pending.code!, role)}
                         style={{ padding: 10, borderRadius: radius.md, backgroundColor: colors.warmBg }}>
@@ -224,6 +235,7 @@ export default function Business() {
                         <Button kind="outline" label="💼 Գտնել" onPress={() => router.push('/work')} style={{ flex: 1 }} />
                       </View>
                     ) : null}
+                    {owner ? <PersonInvite onSend={(c) => invitePerson(b, role, c)} /> : null}
                   </Card>
                 );
               })}
@@ -249,7 +261,34 @@ export default function Business() {
 }
 
 /** 👥 Ճյուղի աշխատողներ (SPEC §76). աշխատում են միայն այս ճյուղում */
-function Workers({ staff, onInvite, onShare }: { staff: Staff[]; onInvite: () => void; onShare: (code: string) => void }) {
+/** ⏳ սպասում է / ✕ մերժեց՝ P- կոդով հրավիրվածները (✓ միացածները՝ ցանկում) */
+function InviteStatus({ staff }: { staff: Staff[] }) {
+  return (
+    <>
+      {staff.filter((x) => !x.user_id && x.invited).map((x) => (
+        <Text key={x.id} style={{ color: x.declined ? colors.danger : colors.warnText, fontWeight: '600' }}>
+          {x.declined ? '✕ Մերժեց' : '⏳ Սպասում է պատասխանի'}՝ {x.person_code}
+        </Text>
+      ))}
+    </>
+  );
+}
+
+/** 📨 Հրավիրել P- կոդով՝ մարդը ստանում է «📨 Հրավերներ» քարտ և push */
+function PersonInvite({ onSend }: { onSend: (code: string) => Promise<boolean> }) {
+  const [code, setCode] = useState('');
+  const ok = /^P-\d{3,}$/i.test(code.trim());
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <TextInput accessibilityLabel="Մարդու կոդը (P-…)" value={code} onChangeText={setCode} placeholder="P-… (մարդու կոդը)" autoCapitalize="characters" autoCorrect={false}
+        placeholderTextColor={colors.textMuted}
+        style={{ flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text }} />
+      <Button kind="outline" label="📨 Հրավիրել" disabled={!ok} onPress={async () => { if (await onSend(code.trim())) setCode(''); }} />
+    </View>
+  );
+}
+
+function Workers({ staff, onInvite, onShare, onPerson }: { staff: Staff[]; onInvite: () => void; onShare: (code: string) => void; onPerson: (code: string) => Promise<boolean> }) {
   const assigned = staff.filter((x) => x.user_id);
   const pending = staff.find((x) => !x.user_id && x.code);
   return (
@@ -257,7 +296,7 @@ function Workers({ staff, onInvite, onShare }: { staff: Staff[]; onInvite: () =>
       <Text style={styles.muted}>👥 Աշխատողներ{assigned.length ? '' : '՝ ինքս եմ անում'}</Text>
       {assigned.map((x) => (
         <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={[styles.body, { flex: 1 }]}>👤 {x.name ?? x.person_code}{x.person_code ? <Text style={styles.muted}> · {x.person_code}</Text> : null}</Text>
+          <Text style={[styles.body, { flex: 1 }]}><Text style={{ color: colors.primaryText, fontWeight: '700' }}>✓</Text> 👤 {x.name ?? x.person_code}{x.person_code ? <Text style={styles.muted}> · {x.person_code}</Text> : null}</Text>
           <ArchiveButton kind="staff" refId={x.id} title={`🗄 Հեռացնել՝ ${x.name ?? x.person_code ?? ''}`}>
             <Text style={{ color: colors.warnText }}>🗄 Հեռացնել</Text>
           </ArchiveButton>
@@ -269,7 +308,9 @@ function Workers({ staff, onInvite, onShare }: { staff: Staff[]; onInvite: () =>
           <Text style={styles.muted}>Գործում է 48 ժամ, մեկ անգամ. մարդը գրում է «🔑 Կոդ»-ում</Text>
         </Pressable>
       ) : null}
+      <InviteStatus staff={staff} />
       <Button kind="outline" label="🔗 Հրավիրել աշխատող" onPress={onInvite} />
+      <PersonInvite onSend={onPerson} />
     </View>
   );
 }
