@@ -251,7 +251,6 @@ export default function Inbox() {
               ))}
             </View>
             {shopQ && !myShops.length && myLinks.length ? <Text style={styles.muted}>Չգտնվեց</Text> : null}
-            <Button kind="outline" label="🔎 Գտնել նոր խանութներ" onPress={() => router.push('/firm/shops')} />
           </>
         ) : null}
 
