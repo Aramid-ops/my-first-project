@@ -3,8 +3,9 @@
 // 🖨 Տպել / PDF (կայքում), ⬇️ Excel (CSV)։ Ղեկավարն ու մենեջերը ընտրում են, երբ ստանալ ինքնաշխատ ամփոփումը։
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
 
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { PeriodPicker, presetRange, type Range } from '@/components/period-picker';
 import { formatAmd, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -128,7 +129,7 @@ export default function Reports() {
         </Pressable>
         <Title sub={rep?.title}>📊 Հաշվետվություն</Title>
       </View>
-      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+      <RefreshScroll onRefresh={() => setTick((x) => x + 1)} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <PeriodPicker value={range} onChange={setRange} />
         {rep === undefined ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
         {rep === null ? <Text style={styles.muted}>Հաշվետվություն չկա</Text> : null}
@@ -251,7 +252,7 @@ export default function Reports() {
           </Card>
         ) : null}
         {msg ? <Text style={{ color: colors.primaryText, textAlign: 'center' }}>{msg}</Text> : null}
-      </ScrollView>
+      </RefreshScroll>
     </Screen>
   );
 }

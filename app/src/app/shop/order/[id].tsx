@@ -1,8 +1,9 @@
 // Պատվերի մանրամասներ. վիճակ, ապրանքներ, «Խնդիր» ամեն տողի կողքին, «Կրկնել պատվերը»
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { ItemChange } from '@/components/order-edit';
 import { RateCard } from '@/components/score';
 import { issueStatusText } from '@/components/home-kit';
@@ -36,7 +37,7 @@ export default function ShopOrder() {
   const answer = async (itemId: string, accept: boolean) => {
     const { error } = await supabase.rpc('answer_substitute', { p_item: itemId, p_accept: accept });
     setMsg(error?.message ?? null);
-    reload();
+    sync();
   };
 
   return (
@@ -48,7 +49,7 @@ export default function ShopOrder() {
         <Title sub={o.invoiceNumber ? `Ֆակտուրա № ${o.invoiceNumber}` : undefined}>{firm?.name}</Title>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+      <RefreshScroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         <View style={[styles.card, { gap: 6 }]}>
           <Pill text={shopStatusLabel[o.status]} tone={o.status === 'returned' ? 'warn' : 'ok'} />
           {o.events.map((e, i) => (
@@ -104,9 +105,12 @@ export default function ShopOrder() {
                         accessibilityLabel="Չեղարկել խնդիրը"
                         hitSlop={8}
                         onPress={async () => {
+                          patch((d) => ({ issues: d.issues.filter((x) => x.id !== r.id) }));
                           const { error } = await supabase.rpc('cancel_issue', { p_issue: r.id });
-                          if (error) Alert.alert(error.message);
-                          reload();
+                          if (error) {
+                            Alert.alert(error.message);
+                            reload();
+                          } else sync();
                         }}>
                         <Text style={{ color: colors.textMuted, textDecorationLine: 'underline' }}>✕ Չեղարկել</Text>
                       </Pressable>
@@ -175,7 +179,7 @@ export default function ShopOrder() {
             router.push('/shop/cart');
           }}
         />
-      </ScrollView>
+      </RefreshScroll>
     </Screen>
   );
 }

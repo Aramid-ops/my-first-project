@@ -1,9 +1,10 @@
 // Վարորդ. միայն ուր գնալ և ինչ տանել (docs/SPEC.md §7.4)։ Աշխատում է առանց ինտերնետի։
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PickupsCard } from '@/components/pickups';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, Text, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -187,7 +188,7 @@ export default function DriverStops() {
         </View>
       ) : null}
 
-      <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+      <RefreshScroll onRefresh={loadFinished} contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         <InvitesCard />
         {current && shop ? (
           <View style={{ backgroundColor: colors.dark, borderRadius: 20, padding: 16, gap: 14 }}>
@@ -319,7 +320,7 @@ export default function DriverStops() {
           <View key={o.id} style={[styles.card, { opacity: 0.6, flexDirection: 'row', justifyContent: 'space-between' }]}>
             <Text style={styles.body}>{shops.find((x) => x.id === o.shopId)?.name}</Text>
             {o.status !== 'delivered' ? (
-              <Pressable accessibilityRole="button" onPress={async () => { const { error } = await supabase.rpc('crew_mark_done', { p_order: o.id, p_on: false }); if (error) Alert.alert(error.message); reload(); }} hitSlop={8}>
+              <Pressable accessibilityRole="button" onPress={async () => { patch((d) => ({ orders: d.orders.map((x) => (x.id === o.id ? { ...x, crewDone: x.crewDone.filter((y) => y !== me.id) } : x)) })); const { error } = await supabase.rpc('crew_mark_done', { p_order: o.id, p_on: false }); if (error) { Alert.alert(error.message); reload(); } else refresh(); }} hitSlop={8}>
                 <Text style={styles.muted}>✓ իմ մասը · ↺</Text>
               </Pressable>
             ) : (
@@ -327,7 +328,7 @@ export default function DriverStops() {
             )}
           </View>
         ))}
-      </ScrollView>
+      </RefreshScroll>
       <RouteOpener shop={shop} />
     </Screen>
   );

@@ -3,8 +3,9 @@
 // Ներքին աշխատող՝ Պատվերներ · Վճարումներ
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { ItemChange, OrderEdit } from '@/components/order-edit';
 import { BranchSwitcher } from '@/components/branch-switcher';
@@ -96,7 +97,7 @@ export default function Inbox() {
           <Title>{tabTitle[tab]}</Title>
         </View>
       )}
-      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
+      <RefreshScroll style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
         <InvitesCard />
         {tab === 'home' ? (
           <>
@@ -327,7 +328,7 @@ export default function Inbox() {
             pendingPayments.map((p) => <PaymentCard key={p.id} payment={p} me={me} />)
           )
         ) : null}
-      </ScrollView>
+      </RefreshScroll>
     </Screen>
   );
 }

@@ -2,7 +2,7 @@
 // Առաքված պատվերը ինքն է հանում պահեստից. 0 → «Չկա» ինքնաբերաբար։ Փոխել կարող է «📦 Պահեստ» իրավունքով, մյուսները՝ միայն դիտում։
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { formatDayTime } from '@/lib/rules';
 import { matches } from '@/lib/search';
@@ -10,6 +10,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import type { Product } from '@/lib/types';
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { CategoryPicker } from '@/components/category-picker';
 import { ReturnsPanel } from '@/components/returns-panel';
 import { Button, Chips, Field, Pill, Screen, styles, Title } from '@/lib/ui';
@@ -100,7 +101,8 @@ export default function Stock() {
     setQty('');
     setNote('');
     setMsg(action === 'in' && p.categoryAuto !== false ? '✓ Պահված է · ապրանքը կերևա խանութներին, երբ ընտրեք կատեգորիան 🏷' : '✓ Պահված է');
-    await Promise.all([load(), loadMoves(p.id), reload()]);
+    await Promise.all([load(), loadMoves(p.id)]);
+    sync();
   };
 
   const saveLow = async (p: Product) => {
@@ -139,9 +141,9 @@ export default function Stock() {
         onChangeText={setFilter}
         style={{ minHeight: 46, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, marginVertical: 10, color: colors.text }}
       />
-      {canEdit ? <ReturnsPanel onDone={() => Promise.all([load(), reload()])} /> : null}
+      {canEdit ? <ReturnsPanel onDone={() => { sync(); return load(); }} /> : null}
       {lowCount ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>⚠️ {lowCount} ապրանք քիչ է մնացել</Text> : null}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
+      <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
         {!Object.keys(bal).length ? (
           <Text style={styles.muted}>Պահեստը դեռ չի հաշվառվում։ Ընտրեք ապրանքը և գրանցեք առաջին մուտքը. դրանից հետո առաքված պատվերները ինքնաբերաբար կհանվեն, իսկ 0-ի դեպքում ապրանքը կդառնա «Չկա»։</Text>
         ) : null}
@@ -170,9 +172,17 @@ export default function Stock() {
                         setPicking(false);
                         if (!saved) return;
                         // պահեստում կա → ապրանքը միանգամից երևում է խանութներին
-                        if (!p.inStock && Number(bal[p.id]?.balance ?? 0) > 0) await supabase.from('products').update({ in_stock: true }).eq('id', p.id);
-                        setMsg(!p.inStock && Number(bal[p.id]?.balance ?? 0) > 0 ? '✓ Կատեգորիան պահված է · ապրանքը այժմ երևում է խանութներին' : '✓ Կատեգորիան պահված է');
-                        reload();
+                        const turnOn = !p.inStock && Number(bal[p.id]?.balance ?? 0) > 0;
+                        if (turnOn) {
+                          patch((d) => ({ products: d.products.map((x) => (x.id === p.id ? { ...x, inStock: true } : x)) }));
+                          const { error } = await supabase.from('products').update({ in_stock: true }).eq('id', p.id);
+                          if (error) {
+                            setMsg(`✓ Կատեգորիան պահված է · ${error.message}`);
+                            return reload();
+                          }
+                        }
+                        setMsg(turnOn ? '✓ Կատեգորիան պահված է · ապրանքը այժմ երևում է խանութներին' : '✓ Կատեգորիան պահված է');
+                        sync();
                       }}
                     />
                   ) : (
@@ -224,7 +234,7 @@ export default function Stock() {
             </View>
           );
         })}
-      </ScrollView>
+      </RefreshScroll>
     </Screen>
   );
 }

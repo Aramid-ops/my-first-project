@@ -69,7 +69,7 @@ export default function Team() {
     if (r.code) {
       setCode({ code: r.code, phone: normalizePhone(inv.phone), name: inv.name.trim() });
       setInv({ name: '', who: inv.who, phone: '' });
-      s.reload();
+      s.sync();
     }
   };
   const getDirectorCode = async () => {

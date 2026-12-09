@@ -5,6 +5,7 @@ import { Alert, Platform, Pressable, Text, View } from 'react-native';
 
 import { useStore } from '@/lib/store';
 import { local } from '@/lib/actions/common';
+import { mapLine } from '@/lib/mappers';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { Line, Weekday } from '@/lib/types';
@@ -71,10 +72,14 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
             label="+ Ավելացնել գիծ"
             disabled={!newName.trim()}
             onPress={async () => {
-              const { error } = await supabase.from('lines').insert({ firm_id: firmId, name: newName.trim(), delivery_days: [] });
+              const { data, error } = await supabase.from('lines').insert({ firm_id: firmId, name: newName.trim(), delivery_days: [] }).select('*, line_crew(employee_id)').single();
               setMsg(error?.message ?? null);
-              if (!error) setNewName('');
-              reload();
+              if (data) {
+                // նոր գիծը՝ միանգամից (SPEC §87)
+                patchData((d) => ({ lines: [...d.lines, mapLine(data)].sort((a, b) => a.name.localeCompare(b.name, 'hy')) }));
+                setNewName('');
+              }
+              sync();
             }}
           />
         </Card>
@@ -104,9 +109,11 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                       hitSlop={8}
                       onPress={() =>
                         confirm(`Ջնջե՞լ «${l.name}» գիծը։ Նրա խանութները կմնան առանց գծի։`, async () => {
+                          patchData((s) => ({ lines: s.lines.filter((x) => x.id !== l.id) }));
                           const { error } = await supabase.from('lines').delete().eq('id', l.id);
                           setMsg(error?.message ?? null);
-                          reload();
+                          if (error) reload();
+                          else sync();
                         })
                       }>
                       <Text style={{ fontSize: 18 }}>🗑</Text>

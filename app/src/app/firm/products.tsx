@@ -37,7 +37,7 @@ function downloadTemplate() {
 }
 
 export default function FirmProducts() {
-  const { session, employees, products, saveProduct, perms, reload, categories } = useStore();
+  const { session, employees, products, saveProduct, perms, reload, patch, sync, categories } = useStore();
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [newCat, setNewCat] = useState<string | null>(null);
   // «միացնել» → պահեստում քանակ չկա → հարցնում ենք քանակը
@@ -92,7 +92,7 @@ export default function FirmProducts() {
 
   const addStock = async (productId: string, qty: number) => {
     const { error } = await supabase.from('stock_moves').insert({ firm_id: me.firmId, product_id: productId, qty, kind: 'in', employee_id: me.id, note: 'Առաջին մուտք' });
-    await reload();
+    await reload();   // մնացորդը և «Կա»-ն պետք են միանգամից
     return error ? (perms.includes('stock') ? error.message : 'Պահեստում քանակ նշելու թույլտվություն չունեք (📦 Պահեստ)') : null;
   };
 
@@ -143,12 +143,14 @@ export default function FirmProducts() {
     setMsg(null);
     setActivate(null);
     if (on && p.categoryAuto !== false) return setCatFor({ id: p.id, thenOn: true });
-    // միայն վիճակը (ոչ թե ամբողջ տողը, որ թարմ ընտրված կատեգորիան չփոխվի)
+    // միայն վիճակը (ոչ թե ամբողջ տողը, որ թարմ ընտրված կատեգորիան չփոխվի); էկրանը՝ միանգամից (SPEC §87)
+    patch((d) => ({ products: d.products.map((x) => (x.id === p.id ? { ...x, inStock: on } : x)) }));
     const { error } = await supabase.from('products').update({ in_stock: on }).eq('id', p.id);
     if (error && on && error.message.includes('պահեստում')) setActivate({ id: p.id, qty: '' });
     else if (error && on && error.message.includes('կատեգորիան')) setCatFor({ id: p.id, thenOn: true });
     else setMsg(error?.message ?? null);
-    reload();
+    if (error) reload();
+    else sync();
   };
 
   return (

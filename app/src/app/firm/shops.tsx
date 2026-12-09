@@ -1,4 +1,5 @@
 // Բոլոր խանութները (ռեստորաններ, սրճարաններ...)՝ մատակարարի համար. գտնել, զանգել, առաջարկել
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { BadgeLine } from '@/components/score';
 import { useBadges } from '@/lib/scores';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
@@ -33,7 +34,7 @@ const bandRank = (b: string | null | undefined) => (b ? bands.indexOf(b) : -1);
 const MAX_OFFER = 8;
 
 export default function AllShops() {
-  const { session, perms, offerPartnership, links, categories, shops, employees, reload } = useStore();
+  const { session, perms, offerPartnership, links, categories, shops, employees, sync } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
   // լռելյայն՝ «Բոլորը», մենեջերի թաղամասերի խանութները՝ վերևում ⭐-ով (SPEC §86)
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
@@ -48,8 +49,9 @@ export default function AllShops() {
   const [filter, setFilter] = useState<Filter>('all');
   const [product, setProduct] = useState('');
   const [demand, setDemand] = useState<Demand[] | null>(null);
+  const loadDirectory = () => supabase.rpc('shop_directory').then(({ data }) => setRows((data ?? []) as Row[]));
   useEffect(() => {
-    supabase.rpc('shop_directory').then(({ data }) => setRows((data ?? []) as Row[]));
+    loadDirectory();
   }, []);
   // «Ով է գնում ձու». փոքր դադարով
   useEffect(() => {
@@ -94,7 +96,7 @@ export default function AllShops() {
     setSent({ ...sent, ...res });
     setPick([]);
     setBusy(false);
-    await reload();
+    sync();
   };
 
   return (
@@ -155,7 +157,7 @@ export default function AllShops() {
           onChange={setDistrict}
         />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+      <RefreshScroll onRefresh={loadDirectory} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {rows && list.length === 0 ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
         {offerable.length > 1 ? (
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: allOn }} onPress={() => setPick(allOn ? [] : offerable.slice(0, MAX_OFFER).map((r) => r.id))}
@@ -210,7 +212,7 @@ export default function AllShops() {
             ) : null}
           </View>
         ))}
-      </ScrollView>
+      </RefreshScroll>
       {list.length && perms.includes('shops_new') ? (
         <Text style={[styles.muted, { marginTop: 6 }]}>
           {offerable.length}-ին կարող եք առաջարկել{clients ? ` · ${clients}-ը ձեր հաճախորդն է` : ''}{waiting ? ` · ${waiting}-ին արդեն առաջարկել եք` : ''}

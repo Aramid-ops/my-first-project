@@ -19,7 +19,7 @@ function confirm(question: string, onYes: () => void) {
 }
 
 export function AdminCategories() {
-  const { reload } = useStore();
+  const { sync } = useStore();
   const [cats, setCats] = useState<Cat[]>([]);
   const [loose, setLoose] = useState<Loose[]>([]);
   const [add, setAdd] = useState('');
@@ -37,7 +37,10 @@ export function AdminCategories() {
   }, [load]);
   const done = async (error: { message: string } | null, ok: string) => {
     setMsg(error ? error.message : ok);
-    if (!error) await Promise.all([load(), reload()]);
+    if (!error) {
+      sync();
+      await load();
+    }
     return !error;
   };
 

@@ -3,8 +3,9 @@
 // · 💳 պարտքեր՝ ըստ պահեստի և մատակարարի, սահմանաչափով (SPEC §83)
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
 import { exportCsv } from '@/lib/export';
 import { printInternalOrders } from '@/lib/print';
@@ -86,7 +87,7 @@ export default function Warehouses() {
         <Chips options={[{ value: 'orders', icon: '📦', label: 'Պատվերներ' }, { value: 'stock', icon: '📊', label: 'Մնացորդ' }, { value: 'move', icon: '🔁', label: 'Տեղափոխել' }, { value: 'debts', icon: '💳', label: 'Պարտքեր' }]}
           value={tab} onChange={(v) => { setTab(v); setMsg(null); }} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
+      <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
         {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
         {tab !== 'move' && whs.length > 1 ? <Chips options={whChips} value={wh} onChange={setWh} /> : null}
 
@@ -189,7 +190,7 @@ export default function Warehouses() {
               onPress={() => run(supabase.rpc('transfer_stock', { p_from: tr.from, p_to: tr.to, p_items: chosen, p_note: tr.note.trim() || null }), `🔁 Տեղափոխվեց «${whName(tr.to)}»`)} />
           </Card>
         ) : null}
-      </ScrollView>
+      </RefreshScroll>
     </Screen>
   );
 }

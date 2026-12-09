@@ -50,7 +50,7 @@ export function issueStatusText(i: Issue): string {
 
 /** ⚠️ Խնդրի քարտ (մատակարարի կողմ). [↩️ Վերադարձ] [🔄 Տեղում] [🔄 Հաջորդ պատվերին] [✕ Մերժել] → վարորդը «✓ Վերցրի» */
 export function IssueCard({ issue: i }: { issue: Issue }) {
-  const { orders, shops, products, employees, reload } = useStore();
+  const { orders, shops, products, employees, sync } = useStore();
   const [big, setBig] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [mode, setMode] = useState<null | 'return' | 'reject'>(null);
@@ -64,7 +64,7 @@ export function IssueCard({ issue: i }: { issue: Issue }) {
     const { error } = await supabase.rpc('decide_issue', { p_issue: i.id, p_action: action, ...extra });
     setMsg(error?.message ?? null);
     if (!error) { setMode(null); setReason(''); }
-    reload();
+    sync();
   };
   return (
     <View style={[styles.card, { gap: 8, opacity: done ? 0.6 : 1 }]}>
@@ -90,7 +90,7 @@ export function IssueCard({ issue: i }: { issue: Issue }) {
         <Text style={{ color: i.status === 'rejected' ? colors.warnText : colors.primaryText }}>{issueStatusText(i)}{i.resolvedBy ? ` · ${i.resolvedBy}` : ''}</Text>
       ) : null}
       {i.status === 'return' ? (
-        <SmallBtn primary label="✓ Վերցրի" onPress={async () => { const { error } = await supabase.rpc('pick_return', { p_issue: i.id }); setMsg(error?.message ?? null); reload(); }} />
+        <SmallBtn primary label="✓ Վերցրի" onPress={async () => { const { error } = await supabase.rpc('pick_return', { p_issue: i.id }); setMsg(error?.message ?? null); sync(); }} />
       ) : null}
       {i.status === 'open' ? (
         <>

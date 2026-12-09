@@ -3,6 +3,7 @@ import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text } from 'react-native';
 
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PlatformLink } from '@/components/chat-button';
 import { PlaceSwitcher } from '@/components/place-switcher';
@@ -98,7 +99,7 @@ export default function ShopHome() {
       <DHeader sub={shops.filter((x) => x.businessId && x.businessId === shop.businessId).length > 1 ? `${shop.isWarehouse ? '📦' : '🏪'} ${shop.name}` : undefined}
         right={<><PlaceSwitcher /><PlatformLink /></>} />
 
-      <ScrollView contentContainerStyle={{ gap: 6, paddingBottom: 12 }}>
+      <RefreshScroll contentContainerStyle={{ gap: 6, paddingBottom: 12 }}>
         <InvitesCard />
         <Pressable
           accessibilityRole="search"
@@ -147,7 +148,7 @@ export default function ShopHome() {
             </ScrollView>
           </>
         ) : null}
-      </ScrollView>
+      </RefreshScroll>
 
     </Screen>
   );

@@ -4,8 +4,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Pressable, Share, Text, TextInput, View } from 'react-native';
 
+import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
@@ -28,7 +29,7 @@ const roleName = { owner: '👑 Տնօրեն', accountant: '🧮 Հաշվետա�
 const inviteRole = { accountant: 'հաշվետար', storekeeper: 'գլխավոր պահեստապետ', worker: 'աշխատող' };
 
 export default function Business() {
-  const { session, shops, reload, signOut } = useStore();
+  const { session, shops, reload, sync, signOut } = useStore();
   const [list, setList] = useState<Biz[] | null>(null);
   const [incoming, setIncoming] = useState<{ id: string; business: string; shop: string }[]>([]);
   const [add, setAdd] = useState<null | 'new' | 'code' | 'wh'>(null);
@@ -48,7 +49,7 @@ export default function Business() {
   const run = async (p: PromiseLike<{ error: { message: string } | null; data?: unknown }>, ok?: string) => {
     const { error } = await p;
     setMsg(error ? { ok: false, text: error.message } : ok ? { ok: true, text: ok } : null);
-    if (!error) { setAdd(null); setForm({ name: '', address: '', code: '' }); setCats([]); setEditCats(null); load(); reload(); }
+    if (!error) { setAdd(null); setForm({ name: '', address: '', code: '' }); setCats([]); setEditCats(null); load(); sync(); }
     return !error;
   };
   const shopId = session?.kind === 'shop' ? session.shopId : undefined;
@@ -86,7 +87,7 @@ export default function Business() {
         ) : null}
         <Title sub="Խանութներ, պահեստ, հաշվետար">🏢 Իմ բիզնեսը</Title>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+      <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <InvitesCard />
         {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
 
@@ -196,7 +197,7 @@ export default function Business() {
                           const { data, error } = await supabase.rpc('business_join_shop', { p_business: b.id, p_code: form.code });
                           if (error) return setMsg({ ok: false, text: error.message });
                           setMsg({ ok: true, text: data === 'joined' ? 'Միացավ ✓' : 'Հայտն ուղարկված է. խանութը պետք է հաստատի' });
-                          setAdd(null); setForm({ name: '', address: '', code: '' }); load(); reload();
+                          setAdd(null); setForm({ name: '', address: '', code: '' }); load(); sync();
                         }} />
                     </>
                   ) : null}
@@ -255,7 +256,7 @@ export default function Business() {
           </>
         ) : null}
         {shops.length === 0 && !list ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
-      </ScrollView>
+      </RefreshScroll>
     </Screen>
   );
 }
