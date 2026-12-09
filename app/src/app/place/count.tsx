@@ -8,6 +8,7 @@ import { ExcelImport } from '@/components/excel-import';
 import { xnum, type Col } from '@/lib/excel';
 import { exportCsv } from '@/lib/export';
 import { formatAmd, formatTime } from '@/lib/rules';
+import { fuzzyMatch } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -70,6 +71,23 @@ export default function StockCount() {
     setMsg({ ok: true, text: 'Պահպանված է ✓ Հաշվետարը կստուգի և կփակի' });
     router.setParams({ id: String(data) });
     load(String(data));
+  };
+  // §110. նոր ապրանք. գրելիս՝ ցուցակում եղած նման անունները (տառասխալով), նույնը երկրորդ անգամ չի ավելանում
+  const typed = extra.name.trim();
+  const hits = typed.length >= 2 ? lines.filter((l) => fuzzyMatch(l.name, typed)).slice(0, 4) : [];
+  const pickLine = (key: string) => {
+    const l = lines.find((x) => x.key === key);
+    if (extra.qty.trim()) setLines(lines.map((x) => (x.key === key ? { ...x, actual: extra.qty.trim() } : x)));
+    else setMsg({ ok: true, text: `«${l?.name ?? ''}» արդեն ցուցակում է. քանակը գրեք վերևում` });
+    setExtra({ name: '', qty: '', unit: extra.unit });
+    setUnitOpen(false);
+  };
+  const addExtra = () => {
+    const same = lines.find((x) => x.key === typed.toLowerCase());
+    if (same) return pickLine(same.key);
+    setLines([...lines, { key: typed.toLowerCase(), product_id: null, name: typed, unit: extra.unit, actual: extra.qty.trim() }]);
+    setExtra({ name: '', qty: '', unit: extra.unit });
+    setUnitOpen(false);
   };
   const input = { minHeight: 40, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 8, backgroundColor: colors.card, color: colors.text, width: 72, textAlign: 'right' } as const;
 
@@ -143,8 +161,13 @@ export default function StockCount() {
                 ))}
               </View>
             ) : null}
-            <Button label="+ Ավելացնել" disabled={!extra.name.trim()}
-              onPress={() => { setLines([...lines, { key: extra.name.trim().toLowerCase(), product_id: null, name: extra.name.trim(), unit: extra.unit, actual: extra.qty.trim() }]); setExtra({ name: '', qty: '', unit: extra.unit }); setUnitOpen(false); }} />
+            {hits.map((l) => (
+              <Pressable key={l.key} accessibilityRole="button" onPress={() => pickLine(l.key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.primarySoft }}>
+                <Text style={[styles.body, { flex: 1, fontWeight: '700' }]}>{l.name} <Text style={styles.muted}>{l.unit ?? ''}</Text></Text>
+                <Text style={styles.muted}>ցուցակում կա ›</Text>
+              </Pressable>
+            ))}
+            <Button label="+ Ավելացնել" disabled={!typed} onPress={addExtra} />
           </Card>
         ) : null}
 
