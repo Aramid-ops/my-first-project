@@ -41,9 +41,11 @@ export default function ShopOrders() {
   }, []);
   if (session?.kind !== 'shop') return <Redirect href="/" />;
 
-  // Մեկ ցուցակ՝ նորից հին, օրերի վերնագրերով
+  // Մեկ ցուցակ՝ նորից հին, օրերի վերնագրերով. §104. ավարտվածները՝ միայն այսօր (հետո՝ «📒 Հաշվի պատմություն»-ում)
+  const today = toISODate(new Date());
+  const current = (o: (typeof orders)[number]) => !['delivered', 'returned'].includes(o.status) || toISODate(new Date(o.events[o.events.length - 1]?.at ?? o.createdAt)) === today;
   const rows = [
-    ...orders.filter((o) => o.shopId === session.shopId && !links.some((l) => l.shopId === o.shopId && l.firmId === o.firmId && l.archived)).map((o) => ({ at: o.createdAt, app: o, ext: undefined })),
+    ...orders.filter((o) => o.shopId === session.shopId && current(o) && !links.some((l) => l.shopId === o.shopId && l.firmId === o.firmId && l.archived)).map((o) => ({ at: o.createdAt, app: o, ext: undefined })),
     ...ext.map((e) => ({ at: e.created_at, app: undefined, ext: e })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
@@ -67,7 +69,13 @@ export default function ShopOrders() {
 
       <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {items ? <MyItems shopId={session.shopId} /> : null}
-        {!items && rows.length === 0 ? <Text style={styles.muted}>Դեռ պատվեր չկա</Text> : null}
+        {!items && rows.length === 0 ? <Text style={styles.muted}>Այսօր պատվեր չկա</Text> : null}
+        {!items ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/shop/debts')} style={[styles.card, { gap: 2 }]}>
+            <Text style={styles.strong}>📒 Հին պատվերները ›</Text>
+            <Text style={styles.muted}>Մատակարարի «Հաշվի պատմություն»-ում՝ №-ով, կամ 📊 Հաշվետվությունում՝ 🔎 №</Text>
+          </Pressable>
+        ) : null}
         {!items && rows.map((r) => {
           const day = dayTitle(r.at);
           const header = day !== lastDay ? <Text style={[styles.strong, { color: colors.textMuted, marginTop: 6 }]}>{day}</Text> : null;
@@ -98,7 +106,7 @@ export default function ShopOrders() {
               <Pressable accessibilityRole="button" onPress={() => router.push(`/shop/order/${o.id}`)} style={[styles.card, { flexDirection: 'row', gap: 12, alignItems: 'center' }]}>
                 <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={44} />
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={styles.strong}>{f.name}</Text>
+                  <Text style={styles.strong}>{f.name} · № {o.orderNo}</Text>
                   <Text style={styles.muted}>Մենեջեր՝ {employees.find((x) => x.id === o.managerId)?.name}</Text>
                   <Text style={styles.muted}>
                     {o.items.length} ապրանք · առաքում՝ {deliveryText(o.shopId, o.firmId, o.deliveryDate)}

@@ -63,6 +63,10 @@ export default function Inbox() {
     ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && !open(o.status) && ['accepted', 'preparing', 'on_the_way'].includes(o.status))
     : [];
   if (tab === 'orders' && openWasDone && openId) return <Redirect href={`/firm/order/${openId}`} />;
+  const deliveredToday = isManager
+    ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && o.status === 'delivered'
+        && toISODate(new Date(o.events[o.events.length - 1]?.at ?? o.createdAt)) === toISODate(new Date()))
+    : [];
   // խանութների հայտերը (ոչ մեր ուղարկած «🤝 համագործակցության» առաջարկները)
   const requests = s.links.filter((l) => l.firmId === me.firmId && l.status === 'pending' && l.initiatedBy !== 'firm');
   const myLinks = s.links.filter((l) => l.firmId === me.firmId && (seesAll || l.managerId === me.id) && l.status === 'active');
@@ -264,15 +268,24 @@ export default function Inbox() {
             {inProgress.map((o) => (
               <Pressable key={o.id} accessibilityRole="button" onPress={() => router.push(`/firm/order/${o.id}`)} style={[styles.card, { gap: 6 }, o.id === openId ? { borderColor: colors.dark, borderWidth: 2 } : null]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                  <Text style={[styles.strong, { flex: 1 }]}>{shopName(o.shopId)}</Text>
+                  <Text style={[styles.strong, { flex: 1 }]}>№ {o.orderNo} · {shopName(o.shopId)}</Text>
                   <Text style={styles.strong}>{formatAmd(total(o))}</Text>
                 </View>
                 <Text style={styles.muted}>{formatDayTime(o.createdAt)} · {flowLine(o, s.employees)}</Text>
                 <Button kind="outline" label="✅ Առաքված" onPress={() => s.setStatus(o.id, 'delivered')} />
               </Pressable>
             ))}
-            {/* §103. առաքված/փոխանցված պատվերները՝ միայն Հաշվետվությունում (որոնումով), որ այստեղ մնա միայն անելիքը */}
-            <Button kind="dark" label="📊 Հին պատվերները՝ Հաշվետվությունում ›" onPress={() => router.push('/reports')} />
+            {/* §104. այսօր առաքվածները՝ մինչև 00:00, հետո՝ միայն խանութի «📒 Հաշվի պատմություն»-ում */}
+            {deliveredToday.length > 0 ? <Text style={[styles.strong, { fontSize: 15, marginTop: 8 }]}>✓ Այսօր առաքված · {deliveredToday.length}</Text> : null}
+            {deliveredToday.map((o) => (
+              <Pressable key={o.id} accessibilityRole="button" onPress={() => router.push(`/firm/order/${o.id}`)} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.strong} numberOfLines={1}>№ {o.orderNo} · {shopName(o.shopId)}</Text>
+                  <Text style={styles.muted}>{formatTime(o.events[o.events.length - 1]?.at ?? o.createdAt)} · {formatAmd(total(o))}</Text>
+                </View>
+                <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text>
+              </Pressable>
+            ))}
           </>
         ) : null}
 
@@ -394,7 +407,7 @@ function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; act
   return (
     <View style={[styles.card, { gap: 10 }, focus ? { borderColor: colors.dark, borderWidth: 2 } : null]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={styles.strong}>{shop?.name}{o.autoOrderId ? ' · 🔁 ավտոմատ' : ''}</Text>
+        <Text style={[styles.strong, { flex: 1 }]}>№ {o.orderNo} · {shop?.name}{o.autoOrderId ? ' · 🔁 ավտոմատ' : ''}</Text>
         <Text style={styles.muted}>{formatTime(o.createdAt)}</Text>
       </View>
       <Text style={styles.muted}>

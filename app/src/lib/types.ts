@@ -306,6 +306,8 @@ export interface TextOrder {
 
 export interface Order {
   id: string;
+  /** SPEC §104. № (ամեն մատակարարի մեջ՝ 1, 2, 3…) */
+  orderNo: number;
   shopId: string;
   firmId: string;
   managerId: string;
