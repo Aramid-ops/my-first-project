@@ -50,7 +50,7 @@ export default function Cart() {
       {groups.length === 0 ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
           <Text style={styles.muted}>Զամբյուղը դատարկ է</Text>
-          <Button kind="outline" label="Մատակարարներ" onPress={() => router.replace('/shop')} />
+          <Button kind="outline" label="Մատակարարներ" onPress={() => router.replace('/shop/suppliers')} />
         </View>
       ) : (
         <>
