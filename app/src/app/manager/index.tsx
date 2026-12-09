@@ -146,7 +146,7 @@ export default function Inbox() {
             <Shortcuts
               items={isManager ? [
                 { icon: '🤝', label: 'Հայտեր', sub: requests.length ? `${requests.length} նոր հայտ` : 'նոր հայտ չկա', badge: requests.length, onPress: () => setTab('requests') },
-                { icon: '🔎', label: 'Ով է գնում', sub: 'խանութների պահանջարկը', onPress: () => router.push('/firm/shops?demand=1') },
+                { icon: '🕵️', label: 'Հետախույզ օգնական', onPress: () => router.push('/firm/shops?demand=1') },
                 { icon: '🟢', label: 'Live շուկա', sub: 'առաջարկ և պահանջարկ', onPress: () => router.push('/market') },
                 // 👥 Իմ թիմը՝ միայն ինքնուրույն մենեջերին (§63)
                 ...(me.role === 'manager' && !firmHasAdmin(s.employees, s.firms.find((f) => f.id === me.firmId))

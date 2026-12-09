@@ -46,7 +46,7 @@ function toCsv(r: Report, from: string, to: string): string {
 export default function Reports() {
   const s = useStore();
   const params = useLocalSearchParams<{ from?: string; to?: string }>();
-  const [range, setRange] = useState<Range>(params.from && params.to ? { from: params.from, to: params.to } : presetRange('month'));
+  const [range, setRange] = useState<Range>(params.from && params.to ? { from: params.from, to: params.to } : presetRange('today'));
   const { from, to } = range;
   const [rep, setRep] = useState<Report | null | undefined>(undefined);
   const [showList, setShowList] = useState(false);
