@@ -6,7 +6,6 @@ import { Pressable, ScrollView, Text } from 'react-native';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PlatformLink } from '@/components/chat-button';
-import { PlaceSwitcher } from '@/components/place-switcher';
 import { DHeader, FocusCards, Ring, Tiles, YELLOW, type Focus } from '@/components/d-home';
 import type { Order } from '@/lib/types';
 import { formatAmd, toISODate } from '@/lib/rules';
@@ -91,7 +90,7 @@ export default function ShopHome() {
   return (
     <Screen>
       <DHeader sub={shops.filter((x) => x.businessId && x.businessId === shop.businessId).length > 1 ? `${shop.isWarehouse ? '📦' : '🏪'} ${shop.name}` : undefined}
-        right={<><PlaceSwitcher /><PlatformLink /></>} />
+        right={<PlatformLink />} />
 
       <RefreshScroll contentContainerStyle={{ gap: 6, paddingBottom: 12 }}>
         <InvitesCard />

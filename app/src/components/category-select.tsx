@@ -19,6 +19,8 @@ type Props = {
   counts?: Record<string, number>;
   /** միայն այս կատեգորիաները (օր.՝ որոնք ունեն մատակարար) */
   only?: string[];
+  /** ցանկից դուրս լրացուցիչ տարբերակներ՝ առաջինը (օր.՝ «📲 Հեռախոսով») */
+  extra?: string[];
   /** առաջարկ (օր.՝ ֆիրմայի անունից) */
   suggest?: string | null;
   label?: string;
@@ -26,12 +28,12 @@ type Props = {
   clearable?: boolean;
 };
 
-export function CategorySelect({ value, onChange, multi, allLabel, counts, only, suggest, label = 'Կատեգորիա', clearable }: Props) {
+export function CategorySelect({ value, onChange, multi, allLabel, counts, only, extra, suggest, label = 'Կատեգորիա', clearable }: Props) {
   const { categories } = useStore();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [draft, setDraft] = useState<string[]>(value);
-  const list = (only ? categories.filter((c) => only.includes(c)) : categories).filter((c) => !q.trim() || fuzzyMatch(c, q));
+  const list = [...(extra ?? []), ...(only ? categories.filter((c) => only.includes(c)) : categories)].filter((c) => !q.trim() || fuzzyMatch(c, q));
   const picked = multi ? draft : value;
   const show = () => { setDraft(value); setQ(''); setOpen(true); };
   const tap = (c: string) => {

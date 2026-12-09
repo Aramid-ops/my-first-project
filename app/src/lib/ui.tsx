@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput,
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon, splitIcon } from '@/components/app-icon';
+import { PlaceStrip } from '@/components/place-strip';
 
 import { colors, radius, touch } from './theme';
 import { isValidPhone } from './rules';
@@ -15,6 +16,7 @@ export function Screen({ children, bg }: { children: ReactNode; bg?: string }) {
   return (
     <SafeAreaView style={[styles.screen, bg ? { backgroundColor: bg } : null]} edges={['top', 'left', 'right']}>
       {/* SPEC §74. ստեղնաշարը բացվելիս էջը բարձրանում է, գրվող դաշտը մնում է երևացող (Android edge-to-edge՝ նույնպես) */}
+      <PlaceStrip />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <View style={styles.inner}>{children}</View>
       </KeyboardAvoidingView>

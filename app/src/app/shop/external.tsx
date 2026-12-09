@@ -1,5 +1,6 @@
-// Մատակարարներ, որոնք դեռ հավելվածում չեն. պատվերը ուղարկվում է WhatsApp / Viber / SMS-ով
-// և պահվում է խանութի պատվերների ցուցակում։
+// 📲 Մատակարար, որը դեռ հավելվածում չէ (SPEC §111). բացվում է «Մատակարարներ» էջից.
+// ?open=id՝ պատվեր այդ մատակարարին (WhatsApp / Viber / SMS, պահվում է «Պատվերներ»-ում), ?new=անուն՝ նոր մատակարար։
+// Հաշվի (պարտք, հաշվետվություն) մեջ չի մտնում (օգտատիրոջ որոշում)։
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -36,9 +37,10 @@ function confirm(question: string, onYes: () => void) {
 export default function ExternalSuppliers() {
   const { session, shops } = useStore();
   const [list, setList] = useState<Ext[]>([]);
-  const [form, setForm] = useState<Form | null>(null);
   const [formErr, setFormErr] = useState<string | null>(null);
-  const { open } = useLocalSearchParams<{ open?: string }>();
+  const { open, new: newName } = useLocalSearchParams<{ open?: string; new?: string }>();
+  const isNew = newName !== undefined;
+  const [form, setForm] = useState<Form | null>(() => (isNew ? { ...emptyForm, name: newName ?? '' } : null));
   const [openId, setOpenId] = useState<string | null>(open ?? null);
   const [text, setText] = useState('');
   const [sentMsg, setSentMsg] = useState<string | null>(null);
@@ -53,6 +55,7 @@ export default function ExternalSuppliers() {
   }, [load]);
 
   if (!shop) return <Redirect href="/" />;
+  const shown = isNew ? [] : list.filter((e) => e.id === open);
 
   const save = async () => {
     if (!form) return;
@@ -63,6 +66,7 @@ export default function ExternalSuppliers() {
       ? await supabase.from('external_suppliers').update(row).eq('id', form.id)
       : await supabase.from('external_suppliers').insert({ shop_id: shop.id, ...row });
     if (error) return setFormErr(error.message);
+    if (isNew) return router.back();
     setForm(null);
     setOpenId(null);
     load();
@@ -93,7 +97,7 @@ export default function ExternalSuppliers() {
       <Chips options={(Object.keys(channelLabel) as Channel[]).map((c) => ({ value: c, label: channelLabel[c] }))} value={form.channel} onChange={(c) => setForm({ ...form, channel: c })} />
       {formErr ? <Text style={{ color: colors.warnText }}>{formErr}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button kind="outline" label="Չեղարկել" onPress={() => { setForm(null); setFormErr(null); }} style={{ flex: 1 }} />
+        <Button kind="outline" label="Չեղարկել" onPress={() => { if (isNew) return router.back(); setForm(null); setFormErr(null); }} style={{ flex: 1 }} />
         <Button label="Պահել" onPress={save} style={{ flex: 1 }} />
       </View>
     </Card>
@@ -105,12 +109,12 @@ export default function ExternalSuppliers() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Պատվերը կգնա հաղորդագրությամբ">Այլ մատակարարներ</Title>
+        <Title sub={isNew ? 'Ծրագրում չկա՞։ Պատվերը կգնա հաղորդագրությամբ' : '📲 Պատվերը կգնա հաղորդագրությամբ'}>{isNew ? 'Նոր մատակարար' : (shown[0]?.name ?? 'Մատակարար')}</Title>
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {sentMsg ? <Text style={{ color: colors.primaryText }}>{sentMsg}</Text> : null}
-        {list.map((e) =>
+        {shown.map((e) =>
           form?.id === e.id ? (
             <View key={e.id}>{formCard}</View>
           ) : (
@@ -149,8 +153,7 @@ export default function ExternalSuppliers() {
                       onPress={() =>
                         confirm(`Ջնջե՞լ «${e.name}»-ին`, async () => {
                           await supabase.from('external_suppliers').delete().eq('id', e.id);
-                          setOpenId(null);
-                          load();
+                          router.back();
                         })
                       }>
                       <Text style={{ color: colors.warnText, fontWeight: '600' }}>🗑 Ջնջել</Text>
@@ -163,7 +166,6 @@ export default function ExternalSuppliers() {
         )}
 
         {form && !form.id ? formCard : null}
-        {!form ? <Button kind="outline" label="+ Ավելացնել մատակարար" onPress={() => { setForm(emptyForm); setFormErr(null); setSentMsg(null); }} /> : null}
       </ScrollView>
     </Screen>
   );

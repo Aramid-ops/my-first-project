@@ -83,7 +83,6 @@ export function AppNav() {
         { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
         { key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' },
         { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
-        { key: 'ext', icon: '📲', label: 'Դրսի', href: '/shop/external' },
         ...(shop?.businessId ? [
           { key: 'moves', icon: '📒', label: 'Մուտքեր', href: `/place/${shop.id}` },
         ] : []),

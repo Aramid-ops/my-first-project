@@ -55,22 +55,22 @@ export function MyCodeCard({ code, label, hint, big }: { code: string | null | u
 
 /** 🪪 Իմ կոդերը՝ վայրի (խանութ/պահեստ/ֆիրմա) և անձնական, ամեն մեկը՝ ինչի համար է */
 export function MyCodes() {
-  const { session, shops, firms, employees } = useStore();
+  const { session, shops, firms, employees, myPlaces } = useStore();
   const personal = useMyCode();
   const shop = session?.kind === 'shop' ? shops.find((x) => x.id === session.shopId) : undefined;
+  // §111. մի քանի տեղ ունեցողին՝ բոլոր տեղերի կոդերը միասին (խանութ, պահեստ)
+  const places = shop ? [shop, ...myPlaces.filter((id) => id !== shop.id).map((id) => shops.find((x) => x.id === id)).filter((x) => !!x)] : [];
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const firm = me ? firms.find((f) => f.id === me.firmId) : undefined;
-  const whose = shop ? (shop.isWarehouse ? 'պահեստինը' : 'խանութինը') : firm ? 'ֆիրմայինը' : '';
   return (
     <Card style={{ gap: 14 }}>
       <Text style={[styles.strong, { fontSize: 17 }]}>Իմ կոդերը</Text>
-      {shop ? (
-        <MyCodeCard code={shop.code} label={`${shop.isWarehouse ? '📦 Պահեստի' : '🏪 Խանութի'} կոդ · ${shop.name}`}
-          hint={`Ձեր ${shop.isWarehouse ? 'պահեստի' : 'խանութի'} կոդն է։ Տվեք մատակարարին, որ ձեզ գտնի և առաջարկ ուղարկի։`} />
-      ) : null}
-      {firm ? <MyCodeCard code={firm.code} label={`🏭 Ֆիրմայի կոդ · ${firm.name}`} hint="Ձեր ֆիրմայի կոդն է։ Տվեք խանութին, որ ձեզ գտնի և միանա։" /> : null}
-      <MyCodeCard code={personal} label="👤 Ձեր անձնական կոդ"
-        hint={`Սա միայն ձերն է${whose ? ` (ոչ թե ${whose})` : ''}։ Տվեք ֆիրմայի ղեկավարին կամ մենեջերին, որ ձեզ գտնի և հրավիրի աշխատանքի։`} />
+      {places.map((p) => (
+        <MyCodeCard key={p.id} code={p.code} label={`${p.isWarehouse ? '📦 Պահեստ' : '🏪 Խանութ'} · ${p.name}`} />
+      ))}
+      {firm ? <MyCodeCard code={firm.code} label={`🏭 Ֆիրմա · ${firm.name}`} /> : null}
+      <MyCodeCard code={personal} label="👤 Անձնական" />
+      <Text style={styles.muted}>{firm ? 'Ֆիրմայի կոդը տվեք խանութին, որ ձեզ գտնի։ ' : places.length ? 'Տեղի կոդը տվեք մատակարարին, որ ձեզ գտնի։ ' : ''}Անձնականը՝ ղեկավարին, որ հրավիրի աշխատանքի։</Text>
     </Card>
   );
 }
