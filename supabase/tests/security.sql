@@ -2017,5 +2017,20 @@ do $$ begin assert (select status from my_sent_invites() where title like '%հա
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- §89. AI Հետախույզ. միայն «Նոր խանութներ» թույլտվությամբ, օրական 20, աղյուսակը՝ փակ
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000020');
+do $$ begin
+  assert ai_scout_take() = 19, 'առաջին հարցումից հետո՝ 19';
+  for i in 1..19 loop perform ai_scout_take(); end loop;
+  begin perform ai_scout_take(); assert false, '21-րդը՝ ոչ'; exception when raise_exception then assert sqlerrm like '%վերջացան%', sqlerrm; end;
+  begin perform count(*) from ai_scout_runs; assert false, 'աղյուսակը ուղիղ չի կարդացվում'; exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000084');
+do $$ begin
+  begin perform ai_scout_take(); assert false, 'առանց թույլտվության՝ ոչ'; exception when raise_exception then assert sqlerrm like '%Թույլտվություն%', sqlerrm; end;
+end $$;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

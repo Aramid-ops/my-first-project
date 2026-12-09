@@ -123,6 +123,8 @@ export default function AllShops() {
         </Pressable>
         <Title sub={rows ? `${rows.length} խանութ, ռեստորան, սրճարան` : undefined}>Հետախույզ օգնական</Title>
       </View>
+      {/* SPEC §89 */}
+      {perms.includes('shops_new') ? <Button kind="outline" label="🕵️ AI Հետախույզ" onPress={() => router.push('/firm/ai-scout')} style={{ marginBottom: 8 }} /> : null}
       <TextInput placeholderTextColor={colors.textMuted}
         importantForAutofill="no"
         value={product}
