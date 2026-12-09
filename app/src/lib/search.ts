@@ -59,3 +59,24 @@ export function startsWithWord(text: string, query: string): boolean {
   const t = searchSkeleton(text);
   return t.startsWith(q) || t.includes(` ${q}`);
 }
+
+/** Երկու բառի տարբերությունը (քանի տառ փոխել, ավելացնել կամ ջնջել) */
+function distance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/** §107. Խելացի համընկնում (կատեգորիաներ, անուններ). բառի սկզբով, բառի մասով կամ 1–2 տառի սխալով («ավտոպայեստ» → «Ավտոպահեստամասեր») */
+export function fuzzyMatch(text: string, query: string): boolean {
+  const q = searchSkeleton(query).replace(/ /g, '');
+  if (!q) return true;
+  const t = searchSkeleton(text);
+  if (t.replace(/ /g, '').includes(q)) return true;
+  const allowed = q.length >= 7 ? 2 : q.length >= 4 ? 1 : 0;
+  return !!allowed && t.split(' ').some((w) => distance(q, w.slice(0, q.length)) <= allowed || distance(q, w) <= allowed);
+}
