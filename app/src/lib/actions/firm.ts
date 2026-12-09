@@ -1,12 +1,21 @@
 // Ֆիրմայի կառավարում՝ ապրանքներ, աշխատողներ, խանութների պայմաններ, գծեր, խմբեր։
-import type { ActionCtx, FirmActions } from '../store-types';
+import type { ShopFirmLink } from '../types';
+import type { ActionCtx, FirmActions, LinePatch } from '../store-types';
 import { supabase } from '../supabase';
-import { run } from './common';
+import { optimistic, run } from './common';
+
+/** Գծի դաշտերը → բազայի սյուներ */
+const lineCols: Record<keyof LinePatch, string> = {
+  name: 'name', deliveryDays: 'delivery_days', driverId: 'driver_id', orderCutoff: 'order_cutoff', reminderMinutes: 'reminder_minutes',
+};
 
 export function firmActions(c: ActionCtx): FirmActions {
-  const link = (shopId: string, firmId: string, patch: Record<string, unknown>) =>
-    run(c, supabase.from('shop_firm_links').update(patch).eq('shop_id', shopId).eq('firm_id', firmId));
-  const line = (lineId: string, patch: Record<string, unknown>) => run(c, supabase.from('lines').update(patch).eq('id', lineId));
+  const linkQ = (shopId: string, firmId: string, patch: Record<string, unknown>) =>
+    supabase.from('shop_firm_links').update(patch).eq('shop_id', shopId).eq('firm_id', firmId);
+  const link = (shopId: string, firmId: string, patch: Record<string, unknown>) => run(c, linkQ(shopId, firmId, patch));
+  /** Կապի պարզ դաշտեր՝ ակնթարթորեն (SPEC §87) */
+  const linkNow = (shopId: string, firmId: string, local: Partial<ShopFirmLink>, patch: Record<string, unknown>) =>
+    optimistic(c, (d) => ({ links: d.links.map((l) => (l.shopId === shopId && l.firmId === firmId ? { ...l, ...local } : l)) }), linkQ(shopId, firmId, patch));
 
   return {
     saveProduct: (p) => {
@@ -42,10 +51,16 @@ export function firmActions(c: ActionCtx): FirmActions {
     },
     confirmPayment: (paymentId) => run(c, supabase.from('payments').update({ confirmed_at: new Date().toISOString() }).eq('id', paymentId)),
     setLinkTerms: (shopId, firmId, discountPct, creditLimit, paymentDays, returnDays, blockOverLimit) =>
-      link(shopId, firmId, { discount_pct: discountPct, credit_limit: creditLimit, payment_days: paymentDays, ...(returnDays !== undefined ? { return_days: returnDays } : {}),
-        ...(blockOverLimit !== undefined ? { block_over_limit: blockOverLimit } : {}) }),
-    setLinkLine: (shopId, firmId, lineId) => link(shopId, firmId, { line_id: lineId }),
-    setLinkManager: (shopId, firmId, managerId) => link(shopId, firmId, { manager_id: managerId }),
+      linkNow(
+        shopId,
+        firmId,
+        { discountPct, creditLimit: creditLimit ?? undefined, paymentDays: paymentDays ?? undefined,
+          ...(returnDays !== undefined ? { returnDays: returnDays ?? undefined } : {}), ...(blockOverLimit !== undefined ? { blockOverLimit } : {}) },
+        { discount_pct: discountPct, credit_limit: creditLimit, payment_days: paymentDays, ...(returnDays !== undefined ? { return_days: returnDays } : {}),
+          ...(blockOverLimit !== undefined ? { block_over_limit: blockOverLimit } : {}) },
+      ),
+    setLinkLine: (shopId, firmId, lineId) => linkNow(shopId, firmId, { lineId: lineId ?? undefined }, { line_id: lineId }),
+    setLinkManager: (shopId, firmId, managerId) => linkNow(shopId, firmId, { managerId }, { manager_id: managerId }),
     setLinkBlocked: async (shopId, firmId, blocked, reason) => {
       // պատճառը՝ առանձին աղյուսակում, որ խանութը չտեսնի
       const note = blocked
@@ -55,9 +70,16 @@ export function firmActions(c: ActionCtx): FirmActions {
       return link(shopId, firmId, { blocked });
     },
     offerPartnership: (shopId) => run(c, supabase.rpc('offer_partnership', { p_shop: shopId })),
-    setLineDriver: (lineId, driverId) => line(lineId, { driver_id: driverId }),
-    setLineCutoff: (lineId, cutoff) => line(lineId, { order_cutoff: cutoff }),
-    setLineReminder: (lineId, minutes) => line(lineId, { reminder_minutes: minutes }),
+    updateLine: (lineId, patch) => {
+      const row = Object.fromEntries(Object.entries(patch).map(([k, v]) => [lineCols[k as keyof LinePatch], v ?? null]));
+      return optimistic(c, (d) => ({ lines: d.lines.map((l) => (l.id === lineId ? { ...l, ...patch } : l)) }), supabase.from('lines').update(row).eq('id', lineId));
+    },
+    setLineCrew: (lineId, employeeId, on) =>
+      optimistic(
+        c,
+        (d) => ({ lines: d.lines.map((l) => (l.id === lineId ? { ...l, crew: on ? [...l.crew, employeeId] : l.crew.filter((x) => x !== employeeId) } : l)) }),
+        supabase.rpc('set_line_crew', { p_line: lineId, p_employee: employeeId, p_on: on }),
+      ),
     forwardPayment: (paymentId, to) => run(c, supabase.rpc('forward_payment', { p_payment: paymentId, p_to: to })),
     markVerificationPaid: () => run(c, supabase.rpc('mark_verification_paid')),
     finishTextOrder: (id) => run(c, supabase.rpc('finish_text_order', { p_id: id })),

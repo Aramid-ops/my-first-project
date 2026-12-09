@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { formatDayTime } from '@/lib/rules';
 import { matches } from '@/lib/search';
+import { optimistic } from '@/lib/actions/common';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -27,7 +28,7 @@ const n = (v: number) => String(Number(v));
 const num = (v: string) => Number(v.replace(',', '.'));
 
 export default function Stock() {
-  const { session, employees, products, perms, reload } = useStore();
+  const { session, employees, products, perms, reload, patch } = useStore();
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const [bal, setBal] = useState<Record<string, Bal>>({});
   const [filter, setFilter] = useState('');
@@ -105,9 +106,12 @@ export default function Stock() {
 
   const saveLow = async (p: Product) => {
     const v = low.trim() ? num(low) : null;
-    const { error } = await supabase.from('products').update({ low_stock: v }).eq('id', p.id);
-    setMsg(error ? error.message : '✓ Սահմանը պահված է');
-    if (!error) reload();
+    const error = await optimistic(
+      { patch, reload },
+      (d) => ({ products: d.products.map((x) => (x.id === p.id ? { ...x, lowStock: v ?? undefined } : x)) }),
+      supabase.from('products').update({ low_stock: v }).eq('id', p.id),
+    );
+    setMsg(error ?? '✓ Սահմանը պահված է');
   };
 
   return (

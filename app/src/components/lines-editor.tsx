@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
 
+import { optimistic } from '@/lib/actions/common';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -44,22 +45,19 @@ function confirm(question: string, onYes: () => void) {
 
 /** `shopIds`՝ որ խանութները կարող է դնել գծի վրա (ղեկավար՝ բոլորը, մենեջեր՝ իրենը) */
 export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line[]; firmId: string; canCreate: boolean; shopIds: string[] }) {
-  const { employees, links, shops, setLineDriver, setLineCutoff, setLineReminder, setLinkLine, reload } = useStore();
+  const { employees, links, shops, updateLine, setLineCrew, setLinkLine, reload, patch } = useStore();
   const [times, setTimes] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [shopsOf, setShopsOf] = useState<string | null>(null);
   const drivers = employees.filter((e) => e.firmId === firmId && e.role === 'driver');
-  const update = async (id: string, patch: Record<string, unknown>) => {
-    const { error } = await supabase.from('lines').update(patch).eq('id', id);
-    setMsg(error?.message ?? null);
-    reload();
-  };
+  // Ակնթարթային (SPEC §87). կոճակը փոխվում է միանգամից, սխալի դեպքում՝ հետ է գալիս + կարմիր հաղորդագրություն
+  const save = async (p: Promise<string | null>) => setMsg(await p);
 
   return (
     <View style={{ gap: 10 }}>
-      {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
+      {msg ? <Text style={{ color: colors.danger, fontWeight: '600' }}>⚠ Չպահվեց. {msg}</Text> : null}
       {canCreate ? (
         <Card style={{ gap: 8 }}>
           <Field label="➕ Նոր գիծ (օր.՝ Ավան)" value={newName} onChangeText={setNewName} autoComplete="off" />
@@ -84,7 +82,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                 <View style={{ flex: 1 }}>
                   <Field label="Գծի անունը" value={renaming.name} onChangeText={(v) => setRenaming({ id: l.id, name: v })} autoComplete="off" />
                 </View>
-                <Button label="Պահել" disabled={!renaming.name.trim()} onPress={async () => { await update(l.id, { name: renaming.name.trim() }); setRenaming(null); }} />
+                <Button label="Պահել" disabled={!renaming.name.trim()} onPress={() => { save(updateLine(l.id, { name: renaming.name.trim() })); setRenaming(null); }} />
               </View>
             ) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -99,11 +97,15 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                       accessibilityLabel="Ջնջել գիծը"
                       hitSlop={8}
                       onPress={() =>
-                        confirm(`Ջնջե՞լ «${l.name}» գիծը։ Նրա խանութները կմնան առանց գծի։`, async () => {
-                          const { error } = await supabase.from('lines').delete().eq('id', l.id);
-                          setMsg(error?.message ?? null);
-                          reload();
-                        })
+                        confirm(`Ջնջե՞լ «${l.name}» գիծը։ Նրա խանութները կմնան առանց գծի։`, () =>
+                          save(
+                            optimistic(
+                              { patch, reload },
+                              (d) => ({ lines: d.lines.filter((x) => x.id !== l.id), links: d.links.map((x) => (x.lineId === l.id ? { ...x, lineId: undefined } : x)) }),
+                              supabase.from('lines').delete().eq('id', l.id),
+                            ),
+                          ),
+                        )
                       }>
                       <Text style={{ fontSize: 18 }}>🗑</Text>
                     </Pressable>
@@ -128,7 +130,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                         key={x.shopId}
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: on }}
-                        onPress={() => setLinkLine(x.shopId, firmId, on ? null : l.id)}
+                        onPress={() => save(setLinkLine(x.shopId, firmId, on ? null : l.id))}
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
                         <Text style={{ fontSize: 18 }}>{on ? '☑' : '☐'}</Text>
                         <Text style={[styles.body, { flex: 1 }]}>{shops.find((sh) => sh.id === x.shopId)?.name}</Text>
@@ -146,7 +148,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                     key={d}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
-                    onPress={() => update(l.id, { delivery_days: on ? l.deliveryDays.filter((x) => x !== d) : [...l.deliveryDays, d].sort() })}
+                    onPress={() => save(updateLine(l.id, { deliveryDays: on ? l.deliveryDays.filter((x) => x !== d) : [...l.deliveryDays, d].sort() }))}
                     style={{ minWidth: 44, minHeight: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: on ? colors.dark : colors.card, borderWidth: 1, borderColor: on ? colors.dark : colors.borderStrong }}>
                     <Text style={{ color: on ? '#FFFFFF' : colors.text }}>{label}</Text>
                   </Pressable>
@@ -156,7 +158,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
             {drivers.length ? (
               <>
                 <Text style={styles.muted}>Վարորդ</Text>
-                <Chips options={drivers.map((d) => ({ value: d.id, label: d.name }))} value={l.driverId ?? null} onChange={(v) => setLineDriver(l.id, v)} />
+                <Chips options={drivers.map((d) => ({ value: d.id, label: d.name }))} value={l.driverId ?? null} onChange={(v) => save(updateLine(l.id, { driverId: v ?? undefined }))} />
                 {drivers.some((d) => d.id !== l.driverId) ? (
                   <>
                     {/* SPEC §70. առաքման խումբ՝ ընդունված պատվերը ինքն է գնում բոլորին */}
@@ -166,11 +168,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                         const on = l.crew.includes(d.id);
                         return (
                           <Pressable key={d.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`👥 ${d.name}`}
-                            onPress={async () => {
-                              const { error } = await supabase.rpc('set_line_crew', { p_line: l.id, p_employee: d.id, p_on: !on });
-                              setMsg(error?.message ?? null);
-                              reload();
-                            }}
+                            onPress={() => save(setLineCrew(l.id, d.id, !on))}
                             style={{ paddingHorizontal: 12, minHeight: 36, justifyContent: 'center', borderRadius: 18, borderWidth: 1, borderColor: on ? colors.primary : colors.borderStrong, backgroundColor: on ? colors.primary : colors.card }}>
                             <Text style={{ color: on ? '#FFFFFF' : colors.text }}>{on ? '✓ ' : ''}{d.name} · {crewTitle(d)}</Text>
                           </Pressable>
@@ -186,7 +184,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                 <Field label="Պատվերի վերջնաժամ (ժժ:րր)" value={t} onChangeText={(v) => setTimes({ ...times, [l.id]: toTime(v) })} keyboardType="number-pad" placeholder="Չկա" />
               </View>
               {/* «Պահել»՝ միայն երբ ժամը փոխվել է */}
-              {t !== (l.orderCutoff ?? '') ? <Button label="Պահել" disabled={t !== '' && !validTime(t)} onPress={() => setLineCutoff(l.id, t || null)} /> : null}
+              {t !== (l.orderCutoff ?? '') ? <Button label="Պահել" disabled={t !== '' && !validTime(t)} onPress={() => save(updateLine(l.id, { orderCutoff: t || undefined }))} /> : null}
             </View>
             <Text style={styles.muted}>
               {t !== '' && !validTime(t)
@@ -199,7 +197,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
             {l.orderCutoff ? (
               <>
                 <Text style={styles.muted}>Հիշեցում խանութներին, որոնք դեռ չեն պատվիրել</Text>
-                <Chips options={reminders} value={l.reminderMinutes ? String(l.reminderMinutes) : 'off'} onChange={(v) => setLineReminder(l.id, v === 'off' ? null : Number(v))} />
+                <Chips options={reminders} value={l.reminderMinutes ? String(l.reminderMinutes) : 'off'} onChange={(v) => save(updateLine(l.id, { reminderMinutes: v === 'off' ? undefined : Number(v) }))} />
               </>
             ) : null}
           </Card>

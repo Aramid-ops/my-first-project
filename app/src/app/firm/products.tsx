@@ -12,6 +12,7 @@ import { pickTable } from '@/components/excel-import';
 import { buildPreview, type ImportPreview } from '@/lib/product-import';
 import { formatAmd } from '@/lib/rules';
 import { matches } from '@/lib/search';
+import { optimistic } from '@/lib/actions/common';
 import { useStore } from '@/lib/store';
 import { ArchiveButton } from '@/components/archive-kit';
 import { colors, radius } from '@/lib/theme';
@@ -37,7 +38,7 @@ function downloadTemplate() {
 }
 
 export default function FirmProducts() {
-  const { session, employees, products, saveProduct, perms, reload, categories } = useStore();
+  const { session, employees, products, saveProduct, perms, reload, patch, categories } = useStore();
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [newCat, setNewCat] = useState<string | null>(null);
   // «միացնել» → պահեստում քանակ չկա → հարցնում ենք քանակը
@@ -143,12 +144,15 @@ export default function FirmProducts() {
     setMsg(null);
     setActivate(null);
     if (on && p.categoryAuto !== false) return setCatFor({ id: p.id, thenOn: true });
-    // միայն վիճակը (ոչ թե ամբողջ տողը, որ թարմ ընտրված կատեգորիան չփոխվի)
-    const { error } = await supabase.from('products').update({ in_stock: on }).eq('id', p.id);
-    if (error && on && error.message.includes('պահեստում')) setActivate({ id: p.id, qty: '' });
-    else if (error && on && error.message.includes('կատեգորիան')) setCatFor({ id: p.id, thenOn: true });
-    else setMsg(error?.message ?? null);
-    reload();
+    // միայն վիճակը (ոչ թե ամբողջ տողը, որ թարմ ընտրված կատեգորիան չփոխվի); ակնթարթորեն (SPEC §87)
+    const error = await optimistic(
+      { patch, reload },
+      (d) => ({ products: d.products.map((x) => (x.id === p.id ? { ...x, inStock: on } : x)) }),
+      supabase.from('products').update({ in_stock: on }).eq('id', p.id),
+    );
+    if (error && on && error.includes('պահեստում')) setActivate({ id: p.id, qty: '' });
+    else if (error && on && error.includes('կատեգորիան')) setCatFor({ id: p.id, thenOn: true });
+    else setMsg(error);
   };
 
   return (

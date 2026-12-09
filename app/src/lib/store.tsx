@@ -51,6 +51,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     reload();
   }, [reload]);
 
+  /** Ակնթարթային փոփոխություն էկրանին (SPEC §87) */
+  const patch = useCallback<Store['patch']>((f) => setData((d) => ({ ...d, ...f(d) })), []);
+
   useEffect(() => {
     if (auth) registerPush(auth.user.id);
   }, [auth]);
@@ -71,7 +74,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(() => {
     const s = data.session;
     const me = s?.kind === 'employee' ? data.employees.find((x) => x.id === s.employeeId) : undefined;
-    const c: ActionCtx = { ...data, me, cart, setCart, reload };
+    const c: ActionCtx = { ...data, me, cart, setCart, reload, patch };
     return {
       ...data,
       ...orderActions(c),
@@ -80,6 +83,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...firmActions(c),
       ready,
       reload,
+      patch,
       userEmail: auth?.user.email ?? undefined,
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
@@ -96,7 +100,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return error ? { error: error.message } : { firm: firm as string };
       },
     };
-  }, [data, cart, ready, auth, reload]);
+  }, [data, cart, ready, auth, reload, patch]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

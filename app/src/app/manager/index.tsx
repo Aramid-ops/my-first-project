@@ -15,6 +15,7 @@ import { Shortcuts, WaitCard } from '@/components/manager-home';
 import { DHeader, Ring, YELLOW } from '@/components/d-home';
 import { districts } from '@/lib/districts';
 import { flowLine, hasDept, staffKind } from '@/lib/flow';
+import { optimistic } from '@/lib/actions/common';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -267,10 +268,9 @@ export default function Inbox() {
                     key={d}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
-                    onPress={async () => {
+                    onPress={() => {
                       const next = on ? (me.districts ?? []).filter((x) => x !== d) : [...(me.districts ?? []), d];
-                      await supabase.rpc('set_my_districts', { p_districts: next });
-                      s.reload();
+                      optimistic(s, (x) => ({ employees: x.employees.map((e) => (e.id === me.id ? { ...e, districts: next } : e)) }), supabase.rpc('set_my_districts', { p_districts: next }));
                     }}
                     style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? colors.dark : colors.card, borderWidth: 1, borderColor: on ? colors.dark : colors.borderStrong }}>
                     <Text style={{ color: on ? '#FFFFFF' : colors.text }}>{on ? '✓ ' : ''}{d}</Text>

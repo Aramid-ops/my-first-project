@@ -55,7 +55,12 @@ export interface ActionCtx extends Data {
   cart: Cart;
   setCart: Dispatch<SetStateAction<Cart>>;
   reload: () => Promise<void>;
+  /** Փոխում է տվյալները միայն էկրանին (առանց սերվերի). տե՛ս actions/common.ts `optimistic` */
+  patch: Patch;
 }
+
+export type Patch = (f: (d: Data) => Partial<Data>) => void;
+export type LinePatch = Partial<Pick<Line, 'name' | 'deliveryDays' | 'driverId' | 'orderCutoff' | 'reminderMinutes'>>;
 
 type Result = Promise<string | null>; // null = հաջողվեց, այլապես՝ սխալի տեքստը
 
@@ -108,9 +113,9 @@ export interface FirmActions {
   setLinkManager: (shopId: string, firmId: string, managerId: string) => Result;
   setLinkBlocked: (shopId: string, firmId: string, blocked: boolean, reason: string | null) => Result;
   offerPartnership: (shopId: string) => Result;
-  setLineDriver: (lineId: string, driverId: string | null) => Result;
-  setLineCutoff: (lineId: string, cutoff: string | null) => Result;
-  setLineReminder: (lineId: string, minutes: number | null) => Result;
+  /** Գծի դաշտեր (անուն, օրեր, վարորդ, վերջնաժամ, հիշեցում)՝ ակնթարթորեն (SPEC §87) */
+  updateLine: (lineId: string, patch: LinePatch) => Result;
+  setLineCrew: (lineId: string, employeeId: string, on: boolean) => Result;
   forwardPayment: (paymentId: string, toEmployeeId: string) => Result;
   markVerificationPaid: () => Result;
   finishTextOrder: (id: string) => Result;
@@ -122,5 +127,6 @@ export interface Store extends Omit<Data, 'prices'>, OrderActions, CartActions, 
   signIn: (email: string, password: string) => Result;
   signOut: () => Promise<void>;
   reload: () => Promise<void>;
+  patch: Patch;
   acceptInvite: (code: string) => Promise<{ firm?: string; error?: string }>;
 }
