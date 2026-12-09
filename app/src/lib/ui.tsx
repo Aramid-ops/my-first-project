@@ -10,13 +10,13 @@ import { AppIcon, splitIcon } from '@/components/app-icon';
 import { colors, radius, touch } from './theme';
 import { isValidPhone } from './rules';
 
-/** `bg`՝ ֆոնի այլ գույն (օր.՝ մուտքի էջը՝ բորդո, SPEC §50) */
-export function Screen({ children, bg }: { children: ReactNode; bg?: string }) {
+/** `bg`՝ ֆոնի այլ գույն (օր.՝ մուտքի էջը՝ բորդո, SPEC §50); `wide`՝ համակարգչի լայն էջ (ադմին, SPEC §90) */
+export function Screen({ children, bg, wide }: { children: ReactNode; bg?: string; wide?: boolean }) {
   return (
     <SafeAreaView style={[styles.screen, bg ? { backgroundColor: bg } : null]} edges={['top', 'left', 'right']}>
       {/* SPEC §74. ստեղնաշարը բացվելիս էջը բարձրանում է, գրվող դաշտը մնում է երևացող (Android edge-to-edge՝ նույնպես) */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
-        <View style={styles.inner}>{children}</View>
+        <View style={[styles.inner, wide ? { maxWidth: 1600 } : null]}>{children}</View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

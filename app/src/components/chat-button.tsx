@@ -16,13 +16,13 @@ export function ChatButton() {
   );
 }
 
-/** 🛡 «Մատակարար»-ի թիմի համար՝ ստուգումների էջ */
+/** 🛡 «Մատակարար»-ի թիմի համար՝ ադմինի էջ (SPEC §90) */
 export function PlatformLink() {
   const { isPlatformAdmin } = useStore();
   if (!isPlatformAdmin) return null;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Ստուգումներ" onPress={() => router.push('/platform')} hitSlop={12}>
-      <Text style={styles.muted}>🛡</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel="Ադմին" onPress={() => router.push('/platform')} hitSlop={12}>
+      <Text style={[styles.muted, { fontWeight: '700' }]}>🛡 Ադմին</Text>
     </Pressable>
   );
 }

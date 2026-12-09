@@ -2032,5 +2032,37 @@ do $$ begin
 end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- §90. Նոր ադմին. միայն ադմինին, ամբողջ հարթակը, արգելափակում + մատյան
+reset role;
+insert into platform_admins values ('00000000-0000-0000-0000-000000000007') on conflict do nothing;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000020');
+do $$ begin
+  begin perform admin_overview(30); assert false, 'ոչ ադմինը՝ ոչ'; exception when raise_exception then assert sqlerrm like '%ադմին%', sqlerrm; end;
+  begin perform * from admin_users('', ''); assert false, 'ոչ ադմինը՝ մարդկանց ցանկ ոչ'; exception when raise_exception then null; end;
+  begin perform admin_set_banned('00000000-0000-0000-0000-000000000084', true); assert false, 'ոչ ադմինը՝ արգելափակել ոչ'; exception when raise_exception then null; end;
+  assert (select count(*) from admin_actions) = 0, 'մատյանը՝ ոչ ադմինին փակ';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ declare o jsonb; begin
+  o := admin_overview(30);
+  assert (o->>'users')::int = (select count(*) from admin_users('', '')), 'բոլոր մարդիկ';
+  assert (o->>'orders')::int >= 0 and jsonb_array_length(o->'daily') = 30, '30 օրվա գրաֆիկ';
+  assert (select count(*) from admin_users('t-inv84', '')) = 1, 'որոնում ըստ էլ. փոստի';
+  assert exists (select 1 from admin_firms('')), 'ֆիրմաներ';
+  assert exists (select 1 from admin_shops('Թեստ')), 'խանութներ';
+  perform * from admin_orders('');
+  perform admin_set_banned('00000000-0000-0000-0000-000000000084', true, 'Թեստ');
+  assert (select banned from admin_users('', 'banned') where user_id = '00000000-0000-0000-0000-000000000084'), '⛔ արգելափակված';
+  perform admin_set_banned('00000000-0000-0000-0000-000000000084', false);
+  assert not exists (select 1 from admin_users('', 'banned')), '✓ բացված';
+  begin perform admin_set_banned('00000000-0000-0000-0000-000000000007', true); assert false, 'ինքն իրեն՝ ոչ'; exception when raise_exception then null; end;
+  perform admin_set_listed('79000000-0000-0000-0000-000000000001', false);
+  assert not (select listed from admin_shops('79-1') limit 1), '👁 թաքցված';
+  assert (select count(*) from admin_actions) = 3, 'մատյանում՝ 3 գործողություն';
+  assert (select target from admin_log() where action = 'shop_hide') = 'Թեստ Խանութ 79-1', 'մատյանը՝ անուններով';
+end $$;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

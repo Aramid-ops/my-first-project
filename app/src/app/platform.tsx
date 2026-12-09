@@ -1,10 +1,12 @@
-// Հարթակի ադմին («Մատակարար»-ի թիմ). վարորդների նույնականացում, ֆիրմաների հայտեր, կատեգորիաներ, միավորներ/վահան/❤ (SPEC §45)
+// 🛡 Հարթակի ադմին («Մատակարար»-ի թիմ, SPEC §45, §90). համակարգչում՝ ձախ մենյու և աղյուսակներ.
+// ընդհանուր առևտուր, բոլոր մարդիկ, ֆիրմաներ, խանութներ, պատվերներ, մատյան + հերթեր (վարորդներ, ֆիրմաների հայտեր, ❤, միավորներ)
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { AdminCategories } from '@/components/admin-categories';
+import { AdminFirms, AdminLog, AdminOrders, AdminOverview, AdminShops, AdminUsers } from '@/components/admin-console';
 import { AdminHealth, AdminPeople, AdminSettings } from '@/components/admin-scores';
 import { formatAmd } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -15,12 +17,14 @@ import { Button, Chips, CopyRow, Screen, styles, Title } from '@/lib/ui';
 type Ver = { user_id: string; name: string; phone: string | null; license_categories: string[]; front: string; back: string; selfie: string; document_type: string; urls?: string[] };
 type Claim = { id: string; firm_name: string; data: Record<string, string>; email: string; code: string; paid_at: string | null };
 type Topup = { id: string; firm_id: string; firm_name: string; firm_code: string | null; tax_id: string | null; amount: number; created_at: string };
+type Tab = 'overview' | 'users' | 'firmList' | 'shops' | 'orders' | 'log' | 'drivers' | 'firms' | 'heart' | 'people' | 'settings' | 'categories';
 type Activation = { firm_id: string; firm_name: string; tax_id: string; code: string; paid_at: string | null; email: string };
 
 export default function Platform() {
   const { signOut } = useStore();
   const [allowed, setAllowed] = useState<boolean | null>(null);
-  const [tab, setTab] = useState<'drivers' | 'firms' | 'categories' | 'heart' | 'people' | 'settings'>('drivers');
+  const [tab, setTab] = useState<Tab>('overview');
+  const wide = useWindowDimensions().width >= 900;
   const [heartN, setHeartN] = useState(0);
   const [vers, setVers] = useState<Ver[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
@@ -61,30 +65,58 @@ export default function Platform() {
 
   if (allowed === false) return <Redirect href="/" />;
 
+  const nav: { value: Tab; label: string; hint?: string }[] = [
+    { value: 'overview', label: '📊 Ընդհանուր' },
+    { value: 'users', label: '👥 Մարդիկ' },
+    { value: 'firmList', label: '🏭 Ֆիրմաներ' },
+    { value: 'shops', label: '🏪 Խանութներ' },
+    { value: 'orders', label: '📦 Պատվերներ' },
+    { value: 'log', label: '📜 Մատյան' },
+    { value: 'drivers', label: '🪪 Վարորդների ստուգում', hint: `${vers.length}` },
+    { value: 'firms', label: '🏦 Ֆիրմաների հայտեր', hint: `${claims.length + acts.length + tops.length}` },
+    { value: 'heart', label: '❤️ Թղթեր, բողոքներ', hint: `${heartN}` },
+    { value: 'people', label: '⭐ Միավորներ, վահան' },
+    { value: 'settings', label: '⚙️ Կարգավորումներ' },
+    { value: 'categories', label: '🏷 Կատեգորիաներ' },
+  ];
+  const current = nav.find((n) => n.value === tab)!;
+
   return (
-    <Screen>
+    <Screen wide>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brandText }}>Մատակարար · հարթակ</Text>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brandText }}>Մատակարար · 🛡 Ադմին</Text>
         <Pressable accessibilityRole="button" onPress={() => { signOut(); router.replace('/'); }} hitSlop={12}>
           <Text style={styles.muted}>Դուրս գալ</Text>
         </Pressable>
       </View>
-      <Title>Ադմին</Title>
-      <View style={{ marginTop: 8, marginBottom: 12 }}>
-        <Chips
-          options={[
-            { value: 'drivers', label: 'Վարորդներ', hint: `${vers.length}` },
-            { value: 'firms', label: 'Ֆիրմաներ', hint: `${claims.length + acts.length + tops.length}` },
-            { value: 'heart', label: '❤️ Թղթեր, բողոքներ', hint: `${heartN}` },
-            { value: 'people', label: '👤 Մարդիկ' },
-            { value: 'settings', label: '⚙️ Կարգավորումներ' },
-            { value: 'categories', label: '🏷 Կատեգորիաներ' },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
-      </View>
+      <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', gap: wide ? 20 : 8 }}>
+        {wide ? (
+          <View accessibilityRole="menu" style={{ width: 230, gap: 2 }}>
+            {nav.map((n, i) => (
+              <View key={n.value}>
+                {i === 6 ? <Text style={[styles.muted, { marginTop: 14, marginBottom: 4, marginLeft: 10 }]}>Հերթեր</Text> : null}
+                <Pressable accessibilityRole="menuitem" accessibilityState={{ selected: tab === n.value }} onPress={() => setTab(n.value)}
+                  style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 9, borderRadius: radius.sm, backgroundColor: tab === n.value ? colors.dark : 'transparent' }}>
+                  <Text style={{ color: tab === n.value ? '#FFFFFF' : colors.text, fontWeight: tab === n.value ? '700' : '400' }}>{n.label}</Text>
+                  {n.hint && n.hint !== '0' ? <Text style={{ color: tab === n.value ? '#FFFFFF' : colors.danger, fontWeight: '700' }}>{n.hint}</Text> : null}
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }}>
+            <Chips options={nav} value={tab} onChange={setTab} />
+          </ScrollView>
+        )}
+        <View style={{ flex: 1 }}>
+          <Title>{current.label}</Title>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
+        {tab === 'overview' ? <AdminOverview /> : null}
+        {tab === 'users' ? <AdminUsers /> : null}
+        {tab === 'firmList' ? <AdminFirms /> : null}
+        {tab === 'shops' ? <AdminShops /> : null}
+        {tab === 'orders' ? <AdminOrders /> : null}
+        {tab === 'log' ? <AdminLog /> : null}
         {tab === 'categories' ? <AdminCategories /> : null}
         {tab === 'heart' ? <AdminHealth onCount={setHeartN} /> : null}
         {tab === 'people' ? <AdminPeople /> : null}
@@ -171,6 +203,8 @@ export default function Platform() {
             ))
           : null}
       </ScrollView>
+        </View>
+      </View>
     </Screen>
   );
 }

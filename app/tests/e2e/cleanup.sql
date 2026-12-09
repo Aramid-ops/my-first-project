@@ -14,6 +14,7 @@ delete from scores where id in (select id from ts union select id from tf union 
 delete from score_events where subject in (select id from ts union select id from tf union select id from tu);
 delete from health_complaints where user_id in (select id from tu) or product_id in (select id from products where firm_id in (select id from tf));
 delete from platform_admins where user_id in (select id from tu);
+delete from admin_actions where admin_id in (select id from tu) or target in (select id from tu union select id from ts);
 delete from order_items where order_id in (select id from orders where shop_id in (select id from ts) or firm_id in (select id from tf));
 delete from orders where shop_id in (select id from ts) or firm_id in (select id from tf);
 delete from payments where shop_id in (select id from ts) or firm_id in (select id from tf);
