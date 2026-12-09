@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/app-icon';
 import { useChatBadge } from '@/components/home-kit';
 import { staffKind } from '@/lib/flow';
+import { firmHasAdmin } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
@@ -27,7 +28,7 @@ const PARENT: [string, string][] = [
 const hidden = (path: string) => ['/', '/signup', '/reset', '/verify', '/platform'].includes(path) || path.startsWith('/chat/');
 
 export function AppNav() {
-  const { session, shops, orders, cart, employees, textOrders, perms, moneyHidden } = useStore();
+  const { session, shops, orders, cart, employees, textOrders, perms, moneyHidden, firms } = useStore();
   const rawPath = usePathname();
   // ներքին էջերը՝ իրենց բաժնի կոճակով (օր.՝ քաղվածքը՝ «Հաշիվներ», ոչ «Գլխավոր»)
   const path = PARENT.find(([pre]) => rawPath.startsWith(pre))?.[1] ?? rawPath;
@@ -143,6 +144,8 @@ export function AppNav() {
           : { key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock', center: true },
         ...common,
         ...(manager ? [{ key: 'shops', icon: '🏪', label: 'Խանութներ', href: '/manager?tab=shops' }, { key: 'line', icon: '🛣', label: 'Իմ գիծը', href: '/manager?tab=line' }] : []),
+        // §101. ինքնուրույն մենեջեր՝ թիմ դեռ չունի → «Իմ թիմը»՝ այստեղ (թիմ ունենալուց հետո՝ գլխավոր էջի քառակուսի)
+        ...(manager && !hasTeam && !firmHasAdmin(employees, firms.find((f) => f.id === me?.firmId)) ? [{ key: 'team', icon: '👥', label: 'Իմ թիմը', href: '/manager/team' }] : []),
         // §74. ներքին աշխատողը տեսնում է միայն իր գործը. պահեստ՝ առանց 💳/📊, հաշվապահ՝ 💳 📊 📒
         ...(manager || kind !== 'warehouse' ? [{ key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' }] : []),
         { key: 'issues', icon: '⚠️', label: 'Խնդիրներ', href: '/manager?tab=issues' },

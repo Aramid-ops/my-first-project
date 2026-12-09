@@ -88,7 +88,7 @@ export type Focus = {
   sub?: string;
   chips?: string[];
   sum?: string;
-  tone?: 'bordo' | 'blue';
+  tone?: 'bordo' | 'blue' | 'green';
   onPress?: () => void; // քարտի վրա սեղմելիս (օր.՝ դիտել)
   secondary?: { label: string; onPress: () => void };
   primary?: { label: string; onPress: () => void };
@@ -120,10 +120,11 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
           onScrollEndDrag={(e) => setIdx(Math.round(e.nativeEvent.contentOffset.x / w))}>
           {items.map((f) => {
             const blue = f.tone === 'blue';
+            const green = f.tone === 'green';
             return (
-              <View key={f.key} style={{ width: w, borderRadius: radius.xl, padding: 16, gap: 4, backgroundColor: blue ? colors.focusBlue : colors.dark, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
+              <View key={f.key} style={{ width: w, borderRadius: radius.xl, padding: 16, gap: 4, backgroundColor: green ? colors.primary : blue ? colors.focusBlue : colors.dark, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={{ color: blue ? colors.focusBlueLabel : colors.gold, fontSize: 12, fontWeight: '800', letterSpacing: 0.4, flex: 1 }} numberOfLines={1}>{f.label}</Text>
+                  <Text style={{ color: green ? '#FFFFFF' : blue ? colors.focusBlueLabel : colors.gold, fontSize: 12, fontWeight: '800', letterSpacing: 0.4, flex: 1 }} numberOfLines={1}>{f.label}</Text>
                   {items.length > 1 ? (
                     <Pressable accessibilityRole="button" accessibilityLabel="Հաջորդը" onPress={() => go(cur + 1)} hitSlop={10}>
                       <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{cur + 1} / {items.length} ▸</Text>
@@ -133,7 +134,7 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
                 <Pressable accessibilityRole={f.onPress ? 'button' : undefined} disabled={!f.onPress} onPress={f.onPress}>
                   <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800' }} numberOfLines={1}>{f.title}{f.onPress ? ' ›' : ''}</Text>
                 </Pressable>
-                {f.sub ? <Text style={{ color: colors.onDarkMuted, fontSize: 14 }}>{f.sub}</Text> : null}
+                {f.sub ? <Text style={{ color: green ? 'rgba(255,255,255,0.85)' : colors.onDarkMuted, fontSize: 14 }}>{f.sub}</Text> : null}
                 {f.chips?.length ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
                     {f.chips.map((c, i) => (
@@ -152,8 +153,8 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
                       </Pressable>
                     ) : null}
                     {f.primary ? (
-                      <Pressable accessibilityRole="button" onPress={f.primary.onPress} style={{ flex: 1, minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{f.primary.label}</Text>
+                      <Pressable accessibilityRole="button" onPress={f.primary.onPress} style={{ flex: 1, minHeight: 48, borderRadius: radius.md, backgroundColor: green ? '#FFFFFF' : colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ color: green ? '#1A8456' : '#FFFFFF', fontWeight: '800' }}>{f.primary.label}</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -167,7 +168,7 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 8 }}>
           {items.map((f, i) => (
             <Pressable key={f.key} accessibilityLabel={`${i + 1}`} onPress={() => go(i)} hitSlop={6}
-              style={{ width: i === cur ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i === cur ? colors.dark : colors.borderStrong }} />
+              style={{ width: i === cur ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i === cur ? (f.tone === 'green' ? colors.primary : colors.dark) : colors.borderStrong }} />
           ))}
         </View>
       ) : null}

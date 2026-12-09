@@ -74,6 +74,8 @@ export interface OrderActions {
   /** Առաքման հաջորդ օրը՝ գծի օրերով և վերջնաժամով */
   deliveryDate: (link: ShopFirmLink) => Date;
   cutoffOf: (link: ShopFirmLink) => string | undefined;
+  /** «Վաղը» / «Երկ, 14.12» կամ «ըստ պայմանավորվածության» (գծում օրեր/ժամ չկան). date՝ պատվերի առաքման օրը */
+  deliveryText: (shopId: string, firmId: string, date?: string) => string;
   /** Փոխանցման թեկնածուներ. իմ խմբերի անդամները (ներքին աշխատողներ և վարորդներ), առաջարկվողները՝ առաջինը */
   forwardCandidates: (order: Order) => { employee: Employee; suggested: boolean }[];
   accept: (orderId: string) => Promise<void>;

@@ -80,6 +80,7 @@ export const mapShop = (r: any): Shop => ({
   businessId: r.business_id ?? undefined,
   isWarehouse: !!r.is_warehouse,
   listed: r.listed ?? true,
+  staleDays: r.stale_days ?? 20,
 });
 
 export const mapLink = (r: any): ShopFirmLink => ({

@@ -1,5 +1,5 @@
 // Պատվերների ընթացքը՝ ընդունել, փոխանցել, առաքել, վերադարձնել։
-import { nextDeliveryDate, toISODate } from '../rules';
+import { deliveryLabel, nextDeliveryDate, toISODate } from '../rules';
 import type { ActionCtx, OrderActions } from '../store-types';
 import { supabase } from '../supabase';
 import { addEvent, local, run } from './common';
@@ -50,6 +50,12 @@ export function orderActions(c: ActionCtx): OrderActions {
       run(c, supabase.from('order_issues').insert({ order_id: orderId, product_id: productId, kind, qty, note: note || null, photo_url: photoUrl ?? null })),
     deliveryDate: (link) => nextDeliveryDate(link.deliveryDays, new Date(), lineOf(link.lineId)?.orderCutoff),
     cutoffOf: (link) => lineOf(link.lineId)?.orderCutoff,
+    // §102. գծում օրեր և ժամ չկան → առաքումը՝ ըստ պայմանավորվածության (ոչ թե «վաղը»)
+    deliveryText: (shopId, firmId, date) => {
+      const link = c.links.find((l) => l.shopId === shopId && l.firmId === firmId);
+      if (link && !link.deliveryDays.length && !lineOf(link.lineId)?.orderCutoff) return 'ըստ պայմանավորվածության';
+      return deliveryLabel(date ? new Date(date + 'T00:00:00') : link ? nextDeliveryDate(link.deliveryDays, new Date(), lineOf(link.lineId)?.orderCutoff) : new Date());
+    },
     forwardCandidates: (order) => {
       const me = c.me;
       if (!me) return [];

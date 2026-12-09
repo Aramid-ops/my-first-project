@@ -9,7 +9,7 @@ import { PlatformLink } from '@/components/chat-button';
 import { PlaceSwitcher } from '@/components/place-switcher';
 import { DHeader, FocusCards, Ring, Tiles, Today, YELLOW, type Ev, type Focus } from '@/components/d-home';
 import type { Order } from '@/lib/types';
-import { deliveryLabel, formatAmd, formatTime, toISODate } from '@/lib/rules';
+import { formatAmd, formatTime, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -17,7 +17,7 @@ import { Logo, Screen, styles } from '@/lib/ui';
 
 
 export default function ShopHome() {
-  const { session, shops, links, firms, orders, debts, products, deliveryDate, cutoffOf, repeatOrder, answerPartnership, moneyHidden } = useStore();
+  const { session, shops, links, firms, orders, debts, products, deliveryDate, deliveryText, cutoffOf, repeatOrder, answerPartnership, moneyHidden } = useStore();
   const [liveNew, setLiveNew] = useState(0);
   // Live շուկայի թարմ առաջարկներ՝ ամեն անգամ էջ վերադառնալիս
   useFocusEffect(
@@ -75,7 +75,7 @@ export default function ShopHome() {
       const last = orders.filter((o) => o.shopId === shop.id && o.firmId === l.firmId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
       return {
         key: l.firmId, label: left !== null ? 'ՊԱՏՎԻՐԵԼՈՒ ԺԱՄՆ Է' : 'ՀԱՋՈՐԴ ՊԱՏՎԵՐ', title: f?.name ?? '',
-        sub: `${cut && left !== null ? `Պատվիրեք մինչև ${cut} → ` : 'Առաքում՝ '}${cut && left !== null ? 'կբերեն ' : ''}${deliveryLabel(deliveryDate(l)).toLowerCase()}`,
+        sub: `${cut && left !== null ? `Պատվիրեք մինչև ${cut} → կբերեն ` : 'Առաքում՝ '}${deliveryText(l.shopId, l.firmId).toLowerCase()}`,
         chips: last ? itemLine(last) : undefined,
         sum: last ? `Վերջին պատվեր՝ ${formatAmd(total(last))}` : undefined,
         secondary: { label: '✏️ Փոխել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
