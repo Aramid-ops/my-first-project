@@ -207,37 +207,4 @@ export function Tiles({ items }: { items: TileItem[] }) {
   );
 }
 
-export type Ev = { icon: string; color: string; title: string; sub?: string; onPress?: () => void };
-
-/** 5. «Այսօր» ժամանակագրություն */
-export function Today({ items, title = 'Այսօր', onAll }: { items: Ev[]; title?: string; onAll?: () => void }) {
-  if (!items.length) return null;
-  return (
-    <View style={{ marginTop: 10 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
-        <Text style={[styles.strong, { fontSize: 17 }]}>{title}</Text>
-        {onAll ? (
-          <Pressable accessibilityRole="button" onPress={onAll} hitSlop={8}>
-            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Բոլորը →</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      {items.map((e, i) => (
-        <Pressable key={i} accessibilityRole={e.onPress ? 'button' : undefined} disabled={!e.onPress} onPress={e.onPress} style={{ flexDirection: 'row', gap: 12, paddingBottom: 14 }}>
-          <View style={{ alignItems: 'center' }}>
-            <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: e.color, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 14, color: '#FFFFFF' }}>{e.icon}</Text>
-            </View>
-            {i < items.length - 1 ? <View style={{ width: 2, flex: 1, backgroundColor: colors.border, marginTop: 2 }} /> : null}
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.strong, { fontSize: 14 }]}>{e.title}</Text>
-            {e.sub ? <Text style={styles.muted}>{e.sub}</Text> : null}
-          </View>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 

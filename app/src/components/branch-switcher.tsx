@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { CategorySelect, suggestCategory } from '@/components/category-select';
 import { categories } from '@/lib/categories';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
@@ -198,7 +199,7 @@ export function BranchSwitcher() {
                   style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }}
                 />
                 <Text style={[styles.muted, { fontSize: 13 }]}>Ինչ է վաճառում</Text>
-                <Chips options={categories.map((c) => ({ value: c, label: c }))} value={cat} onChange={(v) => setCat(v === cat ? '' : v)} />
+                <CategorySelect value={cat ? [cat] : []} onChange={(v) => setCat(v[0] ?? '')} suggest={suggestCategory(name, categories)} label="Ինչ է վաճառում" />
                 <Button label={busy ? 'Բացվում է…' : 'Բացել և անցնել'} disabled={busy || name.trim().length < 2} onPress={create} />
               </View>
             ) : null}

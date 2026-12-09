@@ -5,9 +5,10 @@ import { useBadges } from '@/lib/scores';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { placeLine } from '@/lib/rules';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 
 import { districts } from '@/lib/districts';
+import { CategorySelect } from '@/components/category-select';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -34,7 +35,7 @@ const bandRank = (b: string | null | undefined) => (b ? bands.indexOf(b) : -1);
 const MAX_OFFER = 8;
 
 export default function AllShops() {
-  const { session, perms, offerPartnership, links, categories, shops, employees, sync } = useStore();
+  const { session, perms, offerPartnership, links, shops, employees, sync } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
   // լռելյայն՝ «Բոլորը», մենեջերի թաղամասերի խանութները՝ վերևում ⭐-ով (SPEC §86)
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
@@ -118,13 +119,9 @@ export default function AllShops() {
         style={{ minHeight: 46, borderWidth: 1, borderColor: colors.dark, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, color: colors.text, marginBottom: 8 }}
       />
       {!product.trim() ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, minHeight: 48, marginBottom: 8 }} contentContainerStyle={{ gap: 8, alignItems: 'center', paddingVertical: 2 }}>
-          {categories.filter((c) => c !== 'Այլ').map((c) => (
-            <Pressable key={c} accessibilityRole="button" onPress={() => setProduct(c)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card }}>
-              <Text style={styles.body}>{c}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <View style={{ marginBottom: 8 }}>
+          <CategorySelect value={[]} onChange={(v) => setProduct(v[0] ?? '')} label="Կամ ընտրեք կատեգորիա" />
+        </View>
       ) : null}
       {demand ? (
         <Text style={[styles.muted, { marginBottom: 8 }]}>

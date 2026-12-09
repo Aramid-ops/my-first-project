@@ -2114,5 +2114,12 @@ do $$ begin
   assert not exists (select 1 from orders where order_no = 9999), '№-ը փոխել չի կարելի';
 end $$;
 
+-- §108. ֆիրմայի «category» տեքստը (ցանկից) → categories
+do $$ declare c text := (select name from categories where name <> 'Այլ' order by name limit 1); fid uuid; begin
+  insert into firms (name, category, status) values ('Թեստ Կատեգորիա', c || ', Չկա այդպիսին', 'unclaimed') returning id into fid;
+  assert (select categories from firms where id = fid) = array[c], 'categories՝ միայն ցանկից';
+  delete from firms where id = fid;
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
