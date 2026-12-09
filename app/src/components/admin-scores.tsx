@@ -224,7 +224,7 @@ export function AdminPeople() {
 }
 
 type Cert = { id: string; product: string; sku: string | null; firm: string; photo: string; at: string };
-type Complaint = { id: string; product_id: string; product: string; sku: string | null; firm: string; reason: string; photo: string | null; at: string; healthy: boolean; count: number };
+type Complaint = { id: string; product_id: string; product: string; sku: string | null; firm: string; shop: string | null; reason: string; photo: string | null; at: string; healthy: boolean; count: number };
 
 /** ❤ Որակի թղթեր (հաստատել) և բողոքներ (ընթացք տալ) */
 export function AdminHealth({ onCount }: { onCount?: (n: number) => void }) {
@@ -270,7 +270,7 @@ export function AdminHealth({ onCount }: { onCount?: (n: number) => void }) {
       {q.complaints.map((c) => (
         <Card key={c.id} style={{ gap: 8 }}>
           <Text style={[styles.strong, { fontSize: 17 }]}>{c.product} {c.healthy ? '❤️' : ''}</Text>
-          <Text style={styles.muted}>{c.firm}{c.sku ? ` · ${c.sku}` : ''} · {formatTime(c.at)} · ընդամենը {c.count} բողոք</Text>
+          <Text style={styles.muted}>{c.firm}{c.sku ? ` · ${c.sku}` : ''} · {formatTime(c.at)} · ընդամենը {c.count} բողոք{c.shop ? ` · գնորդ՝ ${c.shop}` : ''}</Text>
           <Text style={styles.body}>«{c.reason}»</Text>
           {c.photo ? <Image source={{ uri: c.photo }} style={{ width: '100%', height: 180, borderRadius: radius.sm }} contentFit="contain" accessibilityLabel="Բողոքի նկար" /> : null}
           <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Նշում" placeholder="Նշում / ❤ հանելու պատճառ" value={note[c.id] ?? ''} onChangeText={(t) => setNote({ ...note, [c.id]: t })} style={inputStyle()} />

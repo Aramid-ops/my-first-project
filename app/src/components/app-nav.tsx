@@ -88,7 +88,7 @@ export function AppNav() {
           { key: 'moves', icon: '📒', label: 'Մուտքեր', href: `/place/${shop.id}` },
         ] : []),
         { key: 'biz', icon: '🏢', label: 'Իմ բիզնեսը', href: '/business' },
-        { key: 'healthy', icon: '❤️', label: 'Առողջ սնունդ', href: '/healthy' },
+        { key: 'compl', icon: '🚩', label: 'Բողոքի մատյան', href: '/shop/complaints' },
         { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
       ];
     }
@@ -131,7 +131,6 @@ export function AppNav() {
           { key: 'prod', icon: '🛒', label: 'Ապրանքներ', href: '/firm/products' },
           { key: 'firm', icon: '🏭', label: 'Ֆիրմա', href: '/admin?tab=firm' },
           { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
-          { key: 'healthy', icon: '❤️', label: 'Առողջ սնունդ', href: '/healthy' },
           { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
         ];
       const manager = session.role === 'manager';
@@ -152,7 +151,7 @@ export function AppNav() {
         ...(perms.includes('products') ? [{ key: 'prod', icon: '🛒', label: 'Ապրանքներ', href: '/firm/products' }] : []),
         { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
         ...(manager || kind === 'accounting' ? [{ key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' }] : []),
-        ...(manager ? [{ key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' }, { key: 'healthy', icon: '❤️', label: 'Առողջ սնունդ', href: '/healthy' }] : []),
+        ...(manager ? [{ key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' }] : []),
         { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
       ];
     }
