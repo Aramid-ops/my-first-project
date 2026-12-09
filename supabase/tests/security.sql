@@ -478,14 +478,18 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false);
 do $$ begin assert exists (select 1 from order_items where final_price = 300 and sub_status is null), 'ուղիղ UPDATE-ը չպետք է փոխեր'; end $$;
 
--- 35. Կատեգորիաների միավորում և «Կա» միայն պահեստով
+-- 35. Կատեգորիաների միավորում, «Կա»՝ քանակով ապրանքը միայն պահեստով (§103)
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
 insert into products (firm_id, name, unit, price, min_qty, step, category, category_auto, in_stock)
   values ('10000000-0000-0000-0000-000000000001', 'Աջիկա', 'հատ', 900, 1, 1, ' պահածո ', false, true);
 do $$ begin
   assert (select category from products where name = 'Աջիկա') = 'Պահածոներ', 'պետք է միանար «Պահածոներ»-ին';
-  assert not (select in_stock from products where name = 'Աջիկա'), 'նոր ապրանքը առանց պահեստի պետք է լիներ «Չկա»';
+  assert (select in_stock from products where name = 'Աջիկա'), '§103. նոր ապրանքը՝ կատեգորիայով, առանց քանակի՝ միանգամից «Կա»';
+end $$;
+select set_product_stock((select id from products where name = 'Աջիկա'), 0);   -- քանակով, 0 → «Չկա»
+do $$ begin
+  assert not (select in_stock from products where name = 'Աջիկա'), 'քանակով 0-ն՝ «Չկա»';
 end $$;
 do $$ begin
   begin update products set in_stock = true where name = 'Աջիկա'; raise exception 'պետք է մերժվեր';
@@ -508,20 +512,20 @@ do $$ begin
   assert guess_category('կուկուռուզ') = 'Մրգեր և բանջարեղեն';
 end $$;
 
--- 37. Ավտոմատ (չընտրված) կատեգորիայով ապրանքը չի միանում, նույնիսկ պահեստով
+-- 37. Չճանաչված («Այլ») կատեգորիայով ապրանքը չի միանում, նույնիսկ պահեստով (§103)
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
-insert into products (firm_id, name, unit, price, min_qty, step) values ('10000000-0000-0000-0000-000000000001', 'Թեստ օճառ', 'հատ', 300, 1, 1);
+insert into products (firm_id, name, unit, price, min_qty, step) values ('10000000-0000-0000-0000-000000000001', 'Թեստ Քզխ', 'հատ', 300, 1, 1);
 insert into stock_moves (firm_id, product_id, qty, kind, employee_id)
-  values ('10000000-0000-0000-0000-000000000001', (select id from products where name = 'Թեստ օճառ'), 10, 'in', (my_employee()).id);
-do $$ begin assert not (select in_stock from products where name = 'Թեստ օճառ'), 'առանց ընտրված կատեգորիայի՝ «Չկա»'; end $$;
+  values ('10000000-0000-0000-0000-000000000001', (select id from products where name = 'Թեստ Քզխ'), 10, 'in', (my_employee()).id);
+do $$ begin assert not (select in_stock from products where name = 'Թեստ Քզխ'), 'առանց ընտրված կատեգորիայի՝ «Չկա»'; end $$;
 do $$ begin
-  begin update products set in_stock = true where name = 'Թեստ օճառ'; raise exception 'պետք է մերժվեր';
+  begin update products set in_stock = true where name = 'Թեստ Քզխ'; raise exception 'պետք է մերժվեր';
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
 end $$;
-update products set category = 'Կոսմետիկա և հիգիենա', category_auto = false where name = 'Թեստ օճառ';
-update products set in_stock = true where name = 'Թեստ օճառ';
-do $$ begin assert (select in_stock from products where name = 'Թեստ օճառ'), 'կատեգորիայից հետո՝ «Կա»'; end $$;
+update products set category = 'Կոսմետիկա և հիգիենա', category_auto = false where name = 'Թեստ Քզխ';
+update products set in_stock = true where name = 'Թեստ Քզխ';
+do $$ begin assert (select in_stock from products where name = 'Թեստ Քզխ'), 'կատեգորիայից հետո՝ «Կա»'; end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
@@ -2006,6 +2010,62 @@ do $$ begin
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
+
+-- §103. Քանակ՝ ըստ ցանկության, քանակից ավել չպատվիրել, «undo» թույլտվություն, վճարման «Չի ստացվել» / «Հետ կանչել»
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր (ֆիրման ղեկավար ունի)
+do $$ begin
+  begin perform set_product_stock('40000000-0000-0000-0000-000000000002', 5); assert false, 'քանակ՝ միայն իրավունքով'; exception when raise_exception then null; end;
+  assert not ('undo' = any(my_permissions())), 'մենեջերը՝ առանց «undo»';
+  assert not exists (select 1 from undoable_actions()), 'ուղղելու ցանկը՝ միայն «undo»-ով';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+select set_product_stock('40000000-0000-0000-0000-000000000002', 20);
+do $$ begin
+  assert 'undo' = any(my_permissions()), 'ղեկավարը՝ «undo»';
+  assert (select track_stock and stock_base = 20 from products where id = '40000000-0000-0000-0000-000000000002'), 'քանակով է, 10%-ի հիմքը՝ 20';
+  assert not exists (select 1 from undoable_actions() where kind = 'stock'), 'պահեստը՝ ոչ ↺-ով';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ
+do $$ begin
+  begin
+    perform place_order('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','2030-01-01',
+      '[{"product_id":"40000000-0000-0000-0000-000000000002","qty":1200}]');
+    assert false, 'քանակից ավել՝ ոչ';
+  exception when raise_exception then
+    assert sqlerrm like '%կա միայն%', 'հաղորդագրությունը՝ «կա միայն»՝ ' || sqlerrm;
+  end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+select set_product_stock('40000000-0000-0000-0000-000000000002', null);
+do $$ begin assert not (select track_stock from products where id = '40000000-0000-0000-0000-000000000002'), '«Կա»՝ առանց քանակի'; end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into payments (shop_id, firm_id, amount, marked_paid_by_shop_at) values
+  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 1031, now()),
+  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 1032, now());
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  begin perform payment_reject((select id from payments where amount = 1031), 'Թեստ չի եկել'); assert false, 'մերժել՝ միայն հաստատողը'; exception when raise_exception then null; end;
+  begin perform payment_recall((select id from payments where amount = 1031)); assert false, 'հետ կանչել՝ միայն խանութը'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select payment_recall((select id from payments where amount = 1031));
+do $$ begin assert not exists (select 1 from payments where amount = 1031), 'խանութը հետ կանչեց'; end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into firm_perms (firm_id, target, perm, allowed) values ('10000000-0000-0000-0000-000000000001', 'role:manager', 'payments_confirm', true);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+select payment_reject((select id from payments where amount = 1032), 'Թեստ չի եկել');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin
+  assert not exists (select 1 from payments where amount = 1032), 'մերժվածը՝ պարտքից դուրս';
+  assert exists (select 1 from undo_log where summary like '✕ Վճարումը չի ստացվել%'), 'գրվեց մատյանում';
+end $$;
+delete from firm_perms where target = 'role:manager' and perm = 'payments_confirm';
 
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

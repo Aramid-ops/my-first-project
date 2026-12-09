@@ -71,16 +71,20 @@ export default function ShopHome() {
     ...deadlines
       // արդեն պատվիրված է հաջորդ առաքման համար → քարտ պետք չէ
       .filter(({ l }) => !orders.some((o) => o.shopId === shop.id && o.firmId === l.firmId && ['sent', 'accepted', 'preparing'].includes(o.status) && o.deliveryDate >= toISODate(deliveryDate(l))))
-      .map(({ l, f, cut, left }) => {
+      .flatMap(({ l, f, cut, left }) => {
       const last = orders.filter((o) => o.shopId === shop.id && o.firmId === l.firmId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-      return {
-        key: l.firmId, label: left !== null ? 'ՊԱՏՎԻՐԵԼՈՒ ԺԱՄՆ Է' : 'ՀԱՋՈՐԴ ՊԱՏՎԵՐ', title: f?.name ?? '',
-        sub: `${cut && left !== null ? `Պատվիրեք մինչև ${cut} → կբերեն ` : 'Առաքում՝ '}${deliveryText(l.shopId, l.firmId).toLowerCase()}`,
+      // §103. քարտը՝ միայն այսօրվա վերջնաժամից առաջ կամ N օր (shops.stale_days) չպատվիրելու դեպքում
+      const days = last ? Math.floor((now.getTime() - new Date(last.createdAt).getTime()) / 86400000) : 0;
+      const stale = !!last && days >= (shop.staleDays ?? 20);
+      if (left === null && !stale) return [];
+      return [{
+        key: l.firmId, label: left !== null ? 'ՊԱՏՎԻՐԵԼՈՒ ԺԱՄՆ Է' : `🔴 ${days} ՕՐ Է ՉԵՔ ՊԱՏՎԻՐԵԼ`, title: f?.name ?? '',
+        sub: cut && left !== null ? `Պատվիրեք մինչև ${cut} → կբերեն ${deliveryText(l.shopId, l.firmId).toLowerCase()}` : `Վերջին պատվերը՝ ${days} օր առաջ`,
         chips: last ? itemLine(last) : undefined,
         sum: last ? `Վերջին պատվեր՝ ${formatAmd(total(last))}` : undefined,
         secondary: { label: '✏️ Փոխել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
         primary: last ? { label: '🔁 Կրկնել', onPress: () => { repeatOrder(last); router.push('/shop/cart'); } } : { label: '🛒 Պատվիրել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
-      };
+      }];
     }),
   ];
   const todayEvents: Ev[] = orders

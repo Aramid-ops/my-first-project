@@ -1,7 +1,9 @@
 // Ֆիրմայի ապրանքներ (📦 «Ապրանքներ» իրավունքով). ավելացնել, փոխել, նկար, «Չկա», Excel/CSV ներմուծում՝ նախադիտումով
 import { Image } from 'expo-image';
-import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+
+const STOCK_HINT = 'Եթե նշեք քանակը, խանութները դրանից ավել չեն կարող պատվիրել, իսկ վերջանալուց հետո ապրանքը չի երևա։ 10% մնալիս՝ «⚠️ Խնդիրներ»-ում կտեսնեք «պակասում է»։ Առանց քանակի՝ ապրանքը միշտ երևում է։';
 import { Linking, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 
 import { CategoryPicker } from '@/components/category-picker';
@@ -21,9 +23,9 @@ import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
 // Նմուշը դրված է կայքում (public/products-template.xlsx)
 const TEMPLATE_URL = 'https://aramid-ops.github.io/my-first-project/products-template.xlsx';
 
-type Draft = { id?: string; stockQty?: string; name: string; unit: Unit; packNote: string; price: string; minQty: string; step: string; weighed: boolean; inStock: boolean; imageUrl?: string; category?: string; categoryAuto: boolean };
-const empty: Draft = { name: '', unit: 'հատ', packNote: '', price: '', minQty: '1', step: '1', weighed: false, inStock: true, categoryAuto: true };
-const toDraft = (p: Product): Draft => ({ id: p.id, name: p.name, unit: p.unit, packNote: p.packNote ?? '', price: String(p.price), minQty: String(p.minQty), step: String(p.step), weighed: !!p.weighed, inStock: p.inStock, imageUrl: p.imageUrl, category: p.category, categoryAuto: p.categoryAuto !== false });
+type Draft = { id?: string; track: boolean; stockQty: string; name: string; unit: Unit; packNote: string; price: string; minQty: string; step: string; weighed: boolean; inStock: boolean; imageUrl?: string; category?: string; categoryAuto: boolean };
+const empty: Draft = { track: false, stockQty: '', name: '', unit: 'հատ', packNote: '', price: '', minQty: '1', step: '1', weighed: false, inStock: true, categoryAuto: true };
+const toDraft = (p: Product): Draft => ({ id: p.id, track: !!p.trackStock, stockQty: '', name: p.name, unit: p.unit, packNote: p.packNote ?? '', price: String(p.price), minQty: String(p.minQty), step: String(p.step), weighed: !!p.weighed, inStock: p.inStock, imageUrl: p.imageUrl, category: p.category, categoryAuto: p.categoryAuto !== false });
 
 /** Վեբում՝ ուղիղ ներբեռնում (ոչ թե բացում Excel Online-ում), հեռախոսում՝ բրաուզերով */
 function downloadTemplate() {
@@ -50,6 +52,19 @@ export default function FirmProducts() {
   const [busy, setBusy] = useState(false);
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const health = useFirmHealth(me?.firmId);
+  const openDraft = async (p: Product) => {
+    setDraft(toDraft(p));
+    if (!p.trackStock) return;
+    const { data } = await supabase.rpc('stock_balance');
+    const b = ((data ?? []) as { product_id: string; balance: number }[]).find((x) => x.product_id === p.id);
+    setDraft((d) => (d?.id === p.id ? { ...d, stockQty: String(Number(b?.balance ?? 0)) } : d));
+  };  // «⚠️ Խնդիրներ» → «Լրացնել»՝ միանգամից ապրանքի ձևը (քանակի դաշտով)
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  useEffect(() => {
+    const p = edit ? products.find((x) => x.id === edit) : undefined;
+    if (p && me && perms.includes('products')) void Promise.resolve(p).then(openDraft);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [edit]);
   if (!me || !perms.includes('products')) return <Redirect href="/" />;
   const list = products.filter((p) => p.firmId === me.firmId && !p.archived && (matches(p.name, filter) || (p.sku ?? '').toLowerCase().startsWith(filter.trim().toLowerCase())));
   // Կատեգորիաներով խմբավորված (այբբենական, «Այլ»-ը՝ վերջում)
@@ -79,21 +94,27 @@ export default function FirmProducts() {
       category: draft.category,
       categoryAuto: draft.categoryAuto,
     });
-    // նոր ապրանք + քանակ պահեստում → մուտք (ապրանքը միանգամից «Կա» է դառնում)
     let stockErr: string | null = null;
-    if (!err && !draft.id && num(draft.stockQty ?? '') > 0) {
-      const { data } = await supabase.from('products').select('id').eq('firm_id', me.firmId).eq('name', draft.name.trim()).order('created_at', { ascending: false }).limit(1).maybeSingle();
-      if (data) stockErr = await addStock(data.id, num(draft.stockQty!));
+    if (!err) {
+      const id = draft.id ?? (await supabase.from('products').select('id').eq('firm_id', me.firmId).eq('name', draft.name.trim()).order('created_at', { ascending: false }).limit(1).maybeSingle()).data?.id;
+      const was = products.find((x) => x.id === draft.id);
+      if (id && (draft.track || was?.trackStock)) stockErr = await setStock(id, draft.track ? num(draft.stockQty) : null);
     }
     setBusy(false);
-    setMsg(err ?? stockErr);
-    if (!err) setDraft(null);
+    if (err || stockErr) return setMsg(err ?? stockErr);
+    const amount = draft.track ? ` · ${+num(draft.stockQty).toFixed(3)} ${draft.unit}` : '';
+    const seen = draft.inStock && (!draft.categoryAuto || (draft.category ?? 'Այլ') !== 'Այլ') && (!draft.track || num(draft.stockQty) > 0);
+    setMsg(`✓ ${draft.name.trim()}${amount} · ${seen ? 'խանութները տեսնում են' : 'պահված է, բայց խանութները դեռ չեն տեսնում (ընտրեք կատեգորիան 🏷 / միացրեք «Կա»)'}`);
+    setDraft(null);
   };
 
-  const addStock = async (productId: string, qty: number) => {
-    const { error } = await supabase.from('stock_moves').insert({ firm_id: me.firmId, product_id: productId, qty, kind: 'in', employee_id: me.id, note: 'Առաջին մուտք' });
+
+
+  // §103. քանակ (null՝ «Կա» առանց քանակի)՝ մեկ ֆունկցիայով, «Ապրանքներ» իրավունքով
+  const setStock = async (productId: string, qty: number | null) => {
+    const { error } = await supabase.rpc('set_product_stock', { p_product: productId, p_qty: qty });
     await reload();   // մնացորդը և «Կա»-ն պետք են միանգամից
-    return error ? (perms.includes('stock') ? error.message : 'Պահեստում քանակ նշելու թույլտվություն չունեք (📦 Պահեստ)') : null;
+    return error?.message ?? null;
   };
 
   // 1) ընտրել ֆայլ → 2) նախադիտում → 3) հաստատել
@@ -124,16 +145,21 @@ export default function FirmProducts() {
         step: r.step,
         packNote: r.packNote || r.existing?.packNote || '',
         weighed: r.existing?.weighed ?? (r.unit === 'կգ' || r.unit === 'գ'),
-        inStock: r.existing?.inStock ?? false, // նորը՝ «Չկա», մինչև պահեստում քանակ նշեք
+        inStock: r.existing?.inStock ?? true, // նորը՝ միանգամից «Կա» (§103)
         imageUrl: r.existing?.imageUrl,
         category: r.category ?? r.existing?.category,
         categoryAuto: r.category ? false : r.existing?.categoryAuto ?? true,
       });
-      if (err) errors.push(`${r.name}: ${err}`);
+      const id = !err && r.stock !== undefined
+        ? r.existing?.id ?? (await supabase.from('products').select('id').eq('firm_id', me.firmId).eq('name', r.name).limit(1).maybeSingle()).data?.id
+        : undefined;
+      const stockErr = id ? (await supabase.rpc('set_product_stock', { p_product: id, p_qty: r.stock! })).error?.message : null;
+      if (err || stockErr) errors.push(`${r.name}: ${err ?? stockErr}`);
       else ok++;
     }
     setBusy(false);
     setPreview(null);
+    reload();
     setMsg(`✓ Ներմուծված է՝ ${ok}${errors.length ? ` · չներմուծված՝ ${errors.length}` : ''}`);
   };
 
@@ -169,7 +195,7 @@ export default function FirmProducts() {
             <Text style={styles.body}>🆕 Նոր ապրանք՝ {preview.added.length}</Text>
             <Text style={styles.body}>🔄 Թարմացվող՝ {preview.updated.length}</Text>
             {preview.priceChanges.length ? <Text style={[styles.body, { color: colors.warnText }]}>💰 {preview.priceChanges.length} ապրանքի գինը կփոխվի</Text> : null}
-            {preview.added.length ? <Text style={styles.muted}>Նոր ապրանքները կլինեն «Չկա», մինչև պահեստում քանակ նշեք (📦 կամ միացնելով)</Text> : null}
+            {preview.added.length ? <Text style={styles.muted}>Նոր ապրանքները միանգամից «Կա» են։ «Քանակ» սյունը լրացրածները՝ քանակով. {STOCK_HINT}</Text> : null}
             {preview.newCategories.length ? <Text style={styles.body}>🏷 Ցանկում չկա՝ {preview.newCategories.join(', ')}. այդ ապրանքների կատեգորիան կընտրեք 🏷-ով</Text> : null}
             {preview.errors.length ? <Text style={[styles.body, { color: colors.warnText }]}>⚠️ Սխալ տողեր՝ {preview.errors.length} (չեն ներմուծվի)</Text> : null}
           </Card>
@@ -232,6 +258,7 @@ export default function FirmProducts() {
             <Text style={styles.muted}>Միավոր</Text>
             <Chips options={units.map((u) => ({ value: u, label: u }))} value={draft.unit} onChange={(u) => set({ unit: u, weighed: u === 'կգ' || u === 'գ' ? true : draft.weighed })} />
             <Field label={`Գին մեկ ${draft.unit}-ի համար, ֏`} value={draft.price} onChangeText={(v) => set({ price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
+            <StockChoice track={draft.track} qty={draft.stockQty} unit={draft.unit} onChange={(track, stockQty) => set({ track, stockQty })} />
             <Field label="Փաթեթավորում (օր.՝ 1 բլոկ = 30 հատ)" value={draft.packNote} onChangeText={(v) => set({ packNote: v })} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
@@ -250,13 +277,9 @@ export default function FirmProducts() {
               <Text style={styles.body}>Կշռվող (իրական քաշը՝ առաքելիս)</Text>
               <Switch value={draft.weighed} onValueChange={(v) => set({ weighed: v })} />
             </View>
-            {!draft.id ? (
-              <Field label="Քանի՞ կա պահեստում (որ երևա խանութներին)" value={draft.stockQty ?? ''} onChangeText={(v) => set({ stockQty: v.replace(/[^\d.,]/g, '') })}
-                keyboardType="number-pad" placeholder="Դատարկ՝ «Չկա», հետո կնշեք" />
-            ) : null}
           </Card>
           {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
-          <Button label={busy ? 'Պահվում է…' : 'Պահել'} disabled={busy || !draft.name.trim() || !num(draft.price)} onPress={save} />
+          <Button label={busy ? 'Պահվում է…' : 'Պահել'} disabled={busy || !draft.name.trim() || !num(draft.price) || (draft.track && !draft.stockQty.trim())} onPress={save} />
           <Button kind="outline" label="Չեղարկել" onPress={() => setDraft(null)} />
           {draft.id ? (
             <View style={{ alignItems: 'center', paddingVertical: 8 }}>
@@ -291,7 +314,7 @@ export default function FirmProducts() {
                 {items.map((p) => (
                   <View key={p.id} style={[styles.card, { gap: 8 }]}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <Pressable accessibilityRole="button" onPress={() => { setMsg(null); setNewCat(null); setActivate(null); setCatFor(null); setDraft(toDraft(p)); }}
+                      <Pressable accessibilityRole="button" onPress={() => { setMsg(null); setNewCat(null); setActivate(null); setCatFor(null); openDraft(p); }}
                         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: p.inStock ? 1 : 0.6 }}>
                         {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={{ width: 44, height: 44, borderRadius: 10 }} contentFit="cover" /> : <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.muteBg }} />}
                         <View style={{ flex: 1 }}>
@@ -333,7 +356,7 @@ export default function FirmProducts() {
                           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Քանակ պահեստում" placeholder={`Քանակ, ${p.unit}`} value={activate.qty}
                             onChangeText={(v) => setActivate({ ...activate, qty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad"
                             style={{ flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text }} />
-                          <Button label="Միացնել" disabled={!(num(activate.qty) > 0)} onPress={async () => { const e = await addStock(p.id, num(activate.qty)); setMsg(e); if (!e) setActivate(null); }} />
+                          <Button label="Միացնել" disabled={!(num(activate.qty) > 0)} onPress={async () => { const e = await setStock(p.id, num(activate.qty)); setMsg(e); if (!e) setActivate(null); }} />
                           <Button kind="outline" label="✕" onPress={() => setActivate(null)} />
                         </View>
                       </View>
@@ -346,5 +369,26 @@ export default function FirmProducts() {
         </>
       )}
     </Screen>
+  );
+}
+
+/** §103. «✅ Կա» (առանց քանակի) կամ «📦 Կա, քանակով» + ⓘ բացատրություն */
+function StockChoice({ track, qty, unit, onChange }: { track: boolean; qty: string; unit: string; onChange: (track: boolean, qty: string) => void }) {
+  const [hint, setHint] = useState(false);
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={styles.muted}>Պահեստ</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Ինչ է սա" onPress={() => setHint(!hint)} hitSlop={10}
+          {...(Platform.OS === 'web' ? { onHoverIn: () => setHint(true), onHoverOut: () => setHint(false) } : {})}>
+          <Text style={{ color: colors.primaryText, fontWeight: '800' }}>ⓘ</Text>
+        </Pressable>
+      </View>
+      {hint ? <Text style={[styles.muted, { backgroundColor: colors.warmBg, borderRadius: radius.sm, padding: 8 }]}>{STOCK_HINT}</Text> : null}
+      <Chips options={[{ value: 'free', label: '✅ Կա' }, { value: 'qty', label: '📦 Կա, քանակով' }]} value={track ? 'qty' : 'free'} onChange={(v) => onChange(v === 'qty', qty)} />
+      {track ? (
+        <Field label={`Քանի՞ ${unit} կա պահեստում`} value={qty} onChangeText={(v) => onChange(true, v.replace(/[^\d.,]/g, ''))} keyboardType="number-pad" placeholder="օր.՝ 120" />
+      ) : null}
+    </View>
   );
 }

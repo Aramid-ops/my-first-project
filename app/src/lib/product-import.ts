@@ -1,7 +1,7 @@
 // Ապրանքների ներմուծում Excel-ից (.xlsx) կամ CSV-ից. նախադիտում (նոր / թարմացվող / սխալներ) → հաստատում
 import { units, type Product, type Unit } from './types';
 
-export type ImportRow = { line: number; name: string; unit: Unit; price: number; minQty: number; step: number; packNote: string; category?: string; existing?: Product };
+export type ImportRow = { line: number; name: string; unit: Unit; price: number; minQty: number; step: number; packNote: string; category?: string; /** §103. քանակ պահեստում (դատարկ՝ «Կա» առանց քանակի) */ stock?: number; existing?: Product };
 export type ImportPreview = { rows: ImportRow[]; added: ImportRow[]; updated: ImportRow[]; priceChanges: { name: string; from: number; to: number }[]; errors: string[]; /** Ցանկում չգտնված կատեգորիաներ */
   newCategories: string[] };
 
@@ -14,6 +14,7 @@ const cols: Record<string, string[]> = {
   step: ['քայլ', 'step'],
   packNote: ['փաթեթավորում', 'pack_note', 'pack'],
   category: ['կատեգորիա', 'category'],
+  stock: ['քանակ', 'քանակ պահեստում', 'stock', 'qty'],
 };
 
 /** Գրված կատեգորիա → ցանկից (մեծատառ, «-ներ/-եր» անկախ). ցանկում չկա՝ undefined (ֆիրման կընտրի 🏷-ով) և նշում ենք */
@@ -53,7 +54,7 @@ export function buildPreview(table: unknown[][], existing: Product[], categories
     const minQty = num(at(r, 'minQty')) || 1;
     const row: ImportRow = {
       line, name, unit: unitRaw as Unit, price, minQty, step: num(at(r, 'step')) || minQty,
-      packNote: at(r, 'packNote'), category: categoryOf(at(r, 'category'), known, out.newCategories),
+      packNote: at(r, 'packNote'), stock: at(r, 'stock') !== '' && num(at(r, 'stock')) >= 0 ? num(at(r, 'stock')) : undefined, category: categoryOf(at(r, 'category'), known, out.newCategories),
       existing: existing.find((p) => p.name.trim().toLowerCase() === name.toLowerCase()),
     };
     out.rows.push(row);

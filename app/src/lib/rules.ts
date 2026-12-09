@@ -67,6 +67,13 @@ export function formatAmd(n: number): string {
   return `${Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')} ֏`;
 }
 
+/** §103. Քանակով ապրանքի վիճակը. 'out'՝ վերջացել է, 'low'՝ ≤10% վերջին մուտքից, null՝ կարգին է կամ առանց քանակի */
+export function stockLow(p: Product, balance: number): 'out' | 'low' | null {
+  if (!p.trackStock) return null;
+  if (balance <= 0) return 'out';
+  return p.stockBase && balance <= p.stockBase * 0.1 ? 'low' : null;
+}
+
 export function formatQty(p: Product, qty: number): string {
   return `${p.weighed ? 'մոտ ' : ''}${qty} ${p.unit}`;
 }

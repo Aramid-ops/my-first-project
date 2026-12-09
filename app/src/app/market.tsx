@@ -133,6 +133,11 @@ export default function LiveMarket() {
     setToast(error ? error.message : '✓ Մատակարարը կտեղեկանա, որ հետաքրքրված եք');
     load();
   };
+  const closeReq = async (r: Req) => {
+    const { error } = await supabase.from('supply_requests').update({ status: 'closed' }).eq('id', r.id);
+    if (error) setToast(error.message);
+    load();
+  };
   const closeDeal = async (d: Deal) => {
     const { error } = await supabase.from('supplier_deals').update({ status: 'closed' }).eq('id', d.id);
     if (error) setToast(error.message);
@@ -172,7 +177,11 @@ export default function LiveMarket() {
                   : { label: '🏷 Առաջարկել գին', onPress: () => setSheet({ kind: 'offer', req: r }), main: true },
               ]
             : r.mine
-              ? [{ label: r.offers ? `💬 Առաջարկները · ${r.offers}` : 'Դեռ առաջարկ չկա', onPress: () => router.push('/chats'), main: !!r.offers }]
+              ? [
+                  // §103. պահանջը մնում է, մինչև խանութը հանի կամ ստանա ապրանքը
+                  { label: '🗑 Հանել պահանջը', onPress: () => closeReq(r) },
+                  { label: r.offers ? `💬 Առաջարկները · ${r.offers}` : 'Դեռ առաջարկ չկա', onPress: () => router.push('/chats'), main: !!r.offers },
+                ]
               : []
         }
         who={{ name: r.shop_name ?? (r.hidden ? '🙈 Խանութ' : 'Խանութ'), sub: r.district ? `📍 ${r.district}` : '', logo: r.shop_logo, id: r.id }}
