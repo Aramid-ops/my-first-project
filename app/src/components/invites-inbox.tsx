@@ -22,7 +22,8 @@ export function InvitesInbox() {
   const [busy, setBusy] = useState(false);
   const fetchItems = useCallback(async (): Promise<Item[]> => {
     const [ci, ji] = await Promise.all([
-      supabase.from('code_invites').select('id, title').eq('status', 'pending').order('created_at', { ascending: false }),
+      // միայն դեռ գործող կոդերով (SPEC §84)
+      supabase.rpc('my_code_invites'),
       supabase.from('job_invites').select('id, role, department, firms(name)').eq('status', 'pending'),
     ]);
     // job_invites-ում firms-ը կապ է (մեկ տող)

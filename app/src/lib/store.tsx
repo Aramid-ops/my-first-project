@@ -8,6 +8,7 @@
 //   actions/*.ts    — գործողություններ՝ ըստ թեմայի (պատվերներ, զամբյուղ, խանութ, ֆիրմա)
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session as AuthSession } from '@supabase/supabase-js';
+import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { cartActions } from './actions/cart';
@@ -66,7 +67,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(INVITE_KEY).then(async (code) => {
       if (!code) return;
       await AsyncStorage.removeItem(INVITE_KEY);
-      if ((await joinByCode(code)).info) reload();
+      const r = await joinByCode(code);
+      if (r.info) reload();
+      // չստացվեց՝ ցույց տալ պատճառը (էջը նորից կփորձի և կգրի սխալը)
+      else router.push(`/join?code=${encodeURIComponent(code)}`);
     });
   }, [auth, reload]);
 

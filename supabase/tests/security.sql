@@ -1995,18 +1995,19 @@ do $$ declare r jsonb; begin
   begin perform join_by_code('12'); assert false, '6 թիվ'; exception when raise_exception then assert sqlerrm like '%6 թիվ%', sqlerrm; end;
   begin perform join_by_code('999999'); assert false, 'սխալ կոդ'; exception when raise_exception then assert sqlerrm like '%սխալ%', sqlerrm; end;
   assert (select count(*) from code_invites where status = 'pending') = 1, '📨 տեսնում է հրավերը';
+  assert (select count(*) from my_code_invites()) = 1, '📨 գործող կոդով հրավերը՝ ցանկում';
   r := answer_code_invite((select id from code_invites where status = 'pending'), true);
   assert r->>'place_id' = (select id::text from shops where name = 'Թեստ Պահեստ Միս') and (r->>'warehouse')::boolean, 'ընդունելուց հետո՝ պահեստը';
   assert exists (select 1 from my_places() where kind = 'warehouse' and name = 'Թեստ Պահեստ Միս'), '⇄ տեղերում՝ պահեստը';
   assert (select status from code_invites limit 1) = 'accepted', 'հրավերը՝ ընդունված';
+  assert (select count(*) from my_code_invites()) = 0, 'օգտագործված կոդով հրավեր չկա';
   begin perform join_by_code(current_setting('test.inv84')); assert false, 'օգտագործված կոդ'; exception when raise_exception then null; end;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 select business_invite(:'b81', 'accountant') as inv84b \gset
 select set_config('test.inv84b', :'inv84b', false);
 do $$ begin
-  assert check_business_code(current_setting('test.inv84b')), 'գրանցումից առաջ՝ բիզնեսի կոդը գործում է';
-  assert not check_business_code('000001'), 'սխալը՝ ոչ';
+  assert not exists (select 1 from pg_proc where proname = 'check_business_code'), 'կոդը առանց մուտքի ստուգել չի կարելի';
 end $$;
 select send_code_invite(:'p84', :'inv84b');
 do $$ begin assert exists (select 1 from my_sent_invites() where title like '%Թեստ Պահեստ Միս%' and status = 'accepted'), '✓ միացավ'; end $$;

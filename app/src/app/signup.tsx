@@ -267,16 +267,16 @@ export default function SignUp() {
             let meta: Record<string, unknown> = metadata();
             if (kind === 'employee') {
               const { data: ok } = await supabase.rpc('check_invite_code', { p_code: f.code });
-              // SPEC §84.6. բիզնեսի (խանութ/պահեստ) կոդ → գրանցվում է առանց աշխատավայրի, մուտքից հետո միանում է ինքնաբերաբար
-              const biz = ok ? false : (await supabase.rpc('check_business_code', { p_code: f.code })).data;
-              if (!ok && !biz) {
-                setBusy(false);
-                setMsg({ ok: false, text: 'Կոդը սխալ է կամ ժամկետն անցել է (48 ժամ). խնդրեք ղեկավարից նորը' });
-                return;
-              }
-              if (biz) {
-                meta = { kind: 'accountant', name: f.name, phone: normalizePhone(f.phone) };
-                await AsyncStorage.setItem(INVITE_KEY, f.code);
+              // SPEC §84.6. ֆիրմայի կոդ չէ → հավանաբար բիզնեսի (խանութ/պահեստ). գրանցվում է առանց դերի,
+              // մուտքից հետո միանում է ինքնաբերաբար (կոդը առանց մուտքի չի ստուգվում՝ պաշտպանություն)
+              if (!ok) {
+                if (!/^\d{6}$/.test(f.code.trim())) {
+                  setBusy(false);
+                  setMsg({ ok: false, text: 'Հրավերի կոդը 6 թիվ է' });
+                  return;
+                }
+                meta = { name: f.name, phone: normalizePhone(f.phone) };
+                await AsyncStorage.setItem(INVITE_KEY, f.code.trim());
               }
             }
             const { data: res, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password, options: { data: meta } });
