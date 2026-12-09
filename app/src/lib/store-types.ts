@@ -2,7 +2,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { PaymentMethod, Perm } from './types';
-import type { Debt, DriverProfile, Employee, EmployeeRole, Firm, Issue, IssueKind, Line, Order, Payment, Product, SavedList, Shop, ShopFirmLink, Team, TextOrder } from './types';
+import type { Debt, DriverProfile, Employee, EmployeeRole, Firm, Issue, IssueKind, Line, Order, Payment, Product, SavedList, Shop, ShopFirmLink, TextOrder } from './types';
 
 export type Session =
   | { kind: 'shop'; shopId: string }
@@ -25,7 +25,6 @@ export interface Data {
   products: Product[];
   orders: Order[];
   textOrders: TextOrder[];
-  teams: Team[];
   lines: Line[];
   issues: Issue[];
   debts: Debt[];
@@ -41,6 +40,10 @@ export interface Data {
   departments: string[];
   /** Խանութի անհատական գները՝ ըստ ապրանքի */
   prices: Record<string, number>;
+  /** Կրեդիտի սահմանաչափ և օգտագործված մասը (SPEC §83) */
+  credit: { shopId: string; firmId: string; limit: number; used: number; block: boolean }[];
+  /** Պահեստի աշխատող՝ գումարները չի տեսնում (միայն պահեստապետ/տնօրեն) */
+  moneyHidden?: boolean;
 }
 
 export type Cart = Record<string, number>;
@@ -100,7 +103,7 @@ export interface FirmActions {
   updateFirm: (patch: Record<string, unknown>) => Result;
   acceptRequest: (shopId: string, lineId: string | null) => Result;
   confirmPayment: (paymentId: string) => Result;
-  setLinkTerms: (shopId: string, firmId: string, discountPct: number, creditLimit: number | null, paymentDays: number | null, returnDays?: number | null) => Result;
+  setLinkTerms: (shopId: string, firmId: string, discountPct: number, creditLimit: number | null, paymentDays: number | null, returnDays?: number | null, blockOverLimit?: boolean) => Result;
   setLinkLine: (shopId: string, firmId: string, lineId: string | null) => Result;
   setLinkManager: (shopId: string, firmId: string, managerId: string) => Result;
   setLinkBlocked: (shopId: string, firmId: string, blocked: boolean, reason: string | null) => Result;
@@ -110,7 +113,6 @@ export interface FirmActions {
   setLineReminder: (lineId: string, minutes: number | null) => Result;
   forwardPayment: (paymentId: string, toEmployeeId: string) => Result;
   markVerificationPaid: () => Result;
-  toggleTeamMember: (teamId: string, employeeId: string) => Result;
   finishTextOrder: (id: string) => Result;
 }
 

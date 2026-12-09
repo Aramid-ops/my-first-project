@@ -1,7 +1,7 @@
 // Բազայից ամեն ինչի բեռնումը մեկ տեղում։ Առանց ինտերնետի՝ վերջին հաջողված պատկերը հեռախոսից։
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { mapDebt, mapDriverProfile, mapEmployee, mapFirm, mapIssue, mapLine, mapLink, mapOrder, mapPayment, mapProduct, mapSavedList, mapShop, mapTeams, mapTextOrder } from './mappers';
+import { mapDebt, mapDriverProfile, mapEmployee, mapFirm, mapIssue, mapLine, mapLink, mapOrder, mapPayment, mapProduct, mapSavedList, mapShop, mapTextOrder } from './mappers';
 import { categories as defaultCategories } from './categories';
 import type { Data, Session } from './store-types';
 import { supabase } from './supabase';
@@ -15,7 +15,6 @@ export const emptyData: Data = {
   products: [],
   orders: [],
   textOrders: [],
-  teams: [],
   lines: [],
   issues: [],
   debts: [],
@@ -24,6 +23,7 @@ export const emptyData: Data = {
   driverProfile: null,
   isPlatformAdmin: false,
   prices: {},
+  credit: [],
   perms: [],
   categories: defaultCategories,
   departments: [],
@@ -54,8 +54,6 @@ export async function loadData(uid: string): Promise<Data | null> {
       .gte('created_at', new Date(Date.now() - 90 * 86400000).toISOString())
       .order('created_at', { ascending: false })
       .limit(500),
-    supabase.from('teams').select('*').order('name'),
-    supabase.from('team_members').select('*'),
     supabase.from('lines').select('*, line_crew(employee_id)').order('name'),   // կայուն հերթականություն (փոխելիս չեն տեղաշարժվում)
     supabase.from('order_issues').select('*').order('created_at', { ascending: false }),
     supabase.rpc('debts'),
@@ -77,11 +75,13 @@ export async function loadData(uid: string): Promise<Data | null> {
   // Մի քանի խանութ (տնօրեն)՝ ընտրվածը (SPEC §46). պահեստապետ/հաշվետար՝ առանց խանութի
   const placePref = await AsyncStorage.getItem(PLACE_KEY).catch(() => null);
   const whIds = new Set(((res[2].data ?? []) as { id: string; is_warehouse?: boolean }[]).filter((x) => x.is_warehouse).map((x) => x.id));
-  const memberIds = ((res[17].data ?? []) as { shop_id: string }[]).map((r) => r.shop_id);
+  // արխիվացված խանութը/պահեստը՝ ոչ (SPEC §76)
+  const archIds = new Set(((res[2].data ?? []) as { id: string; archived_at?: string | null }[]).filter((x) => x.archived_at).map((x) => x.id));
+  const memberIds = ((res[15].data ?? []) as { shop_id: string }[]).map((r) => r.shop_id).filter((id) => !archIds.has(id));
   // ընտրվածը (նաև պահեստը՝ մատակարարներից պատվիրելու համար), այլապես՝ առաջին խանութը
   const shopId = memberIds.includes(placePref ?? '') ? placePref! : (memberIds.find((id) => !whIds.has(id)) ?? memberIds[0]);
   const biz = shopId ? null : (await supabase.from('business_staff').select('id').eq('user_id', uid).not('user_id', 'is', null).is('archived_at', null).limit(1)).data?.[0];
-  const [f, e, s, l, p, o, tm, tmm, ln, iss, dbt, pay, pa, cats, dp, me, free, , txt] = res;
+  const [f, e, s, l, p, o, ln, iss, dbt, pay, pa, cats, dp, me, free, , txt] = res;
   // ժամկետանց պարտքեր. սխալի դեպքում՝ պարզապես դատարկ (մնացածը չի տուժում)
   const overdue = ((await supabase.rpc('overdue_debts')).data ?? []) as { shop_id: string; firm_id: string; overdue: number; days_late: number }[];
 
@@ -118,7 +118,6 @@ export async function loadData(uid: string): Promise<Data | null> {
     products: (p.data ?? []).map(mapProduct),
     orders: (o.data ?? []).map(mapOrder),
     textOrders: (txt.data ?? []).map(mapTextOrder),
-    teams: mapTeams(tm.data ?? [], tmm.data ?? []),
     lines,
     issues: (iss.data ?? []).map(mapIssue),
     debts: ((dbt.data ?? []) as unknown[]).map(mapDebt).map((d) => {
@@ -132,6 +131,7 @@ export async function loadData(uid: string): Promise<Data | null> {
     categories: ((cats.data ?? []) as { name: string }[]).map((c) => c.name).sort((a, b) => (a === 'Այլ' ? 1 : b === 'Այլ' ? -1 : a.localeCompare(b, 'hy'))),
     driverProfile: dp.data ? mapDriverProfile(dp.data) : null,
     prices: {},
+    credit: [],
   };
 
   // Աշխատողի համար՝ իր թույլտվությունները (կոճակները ցույց տալու համար. բազան էլ է ստուգում)
@@ -152,8 +152,18 @@ export async function loadData(uid: string): Promise<Data | null> {
     data.savedLists = (sl.data ?? []).map(mapSavedList);
   }
 
+  // §83. կրեդիտի սահմանաչափ (սխալի դեպքում՝ դատարկ). պահեստի աշխատողը գումարները չի տեսնում
+  const [cr, mo] = await Promise.all([
+    session.kind === 'shop' || session.kind === 'employee' ? supabase.rpc('credit_status') : Promise.resolve({ data: [] }),
+    session.kind === 'shop' && whIds.has(shopId!) ? supabase.rpc('wh_money_ok', { p_shop: shopId }) : Promise.resolve({ data: true }),
+  ]);
+  data.credit = ((cr.data ?? []) as { shop_id: string; firm_id: string; credit_limit: number; used: number; block: boolean }[])
+    .map((x) => ({ shopId: x.shop_id, firmId: x.firm_id, limit: Number(x.credit_limit), used: Number(x.used), block: !!x.block }));
+  data.moneyHidden = mo.data === false;
+  if (data.moneyHidden) { data.debts = []; data.payments = []; }
+
   // Ընտրված խանութի տվյալները միայն (ուրիշ խանութներինը չխառնել)
-  if (session.kind === 'shop' && (res[17].data ?? []).length > 1) {
+  if (session.kind === 'shop' && (res[15].data ?? []).length > 1) {
     const mine = <T extends { shopId: string }>(xs: T[]) => xs.filter((x) => x.shopId === shopId);
     data.orders = mine(data.orders);
     data.links = mine(data.links);

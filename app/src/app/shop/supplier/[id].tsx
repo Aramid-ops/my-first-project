@@ -4,11 +4,22 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { matches } from '@/lib/search';
-import { decQty, deliveryLabel, formatAmd, incQty, orderDeadlineLabel } from '@/lib/rules';
+import { xnum, type Col, type XRow } from '@/lib/excel';
+import { decQty, deliveryLabel, formatAmd, incQty, isValidQty, orderDeadlineLabel } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { ArchiveButton } from '@/components/archive-kit';
+import { ExcelImport } from '@/components/excel-import';
+import { WarehouseHint } from '@/components/warehouse-hint';
 import { colors, radius } from '@/lib/theme';
 import { Button, Logo, Pill, Screen, styles } from '@/lib/ui';
+
+const ORDER_COLS: Col[] = [
+  { key: 'sku', label: 'Կոդ', alias: ['sku', 'արտիկուլ'] },
+  { key: 'name', label: 'Ապրանք', alias: ['անվանում', 'name'], required: true },
+  { key: 'unit', label: 'Միավոր', alias: ['unit'] },
+  { key: 'price', label: 'Գին', alias: ['price'] },
+  { key: 'qty', label: 'Քանակ', alias: ['qty'], num: true, fill: true },
+];
 
 export default function SupplierCatalog() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,6 +33,8 @@ export default function SupplierCatalog() {
   const manager = employees.find((e) => e.id === link.managerId);
   const list = products.filter((p) => p.firmId === firm.id && !p.archived && (matches(`${p.name} ${p.packNote ?? ''}`, filter) || (p.sku ?? '').toLowerCase().startsWith(filter.trim().toLowerCase())));
   const inCart = Object.keys(cart).length;
+  const all = products.filter((p) => p.firmId === firm.id && !p.archived);
+  const find = (r: XRow) => all.find((p) => (r.sku && p.sku === r.sku) || p.name.toLowerCase() === r.name.toLowerCase());
 
   return (
     <Screen>
@@ -48,6 +61,7 @@ export default function SupplierCatalog() {
         ) : null}
       </View>
 
+      <WarehouseHint firmId={firm.id} productCats={[...new Set([...(firm.categories ?? []), ...all.map((p) => p.category ?? '')].filter(Boolean))]} />
       {link.blocked ? (
         <View style={{ backgroundColor: colors.warmBg, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 12, marginBottom: 10 }}>
           <Text style={{ color: colors.warnText }}>Այս մատակարարից պատվերը ժամանակավորապես անհասանելի է. կապվեք մենեջերի հետ։</Text>
@@ -74,6 +88,21 @@ export default function SupplierCatalog() {
         <Text style={{ fontSize: 18, color: colors.textMuted }}>›</Text>
       </Pressable>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+        {!link.blocked ? (
+          <ExcelImport name={firm.name} cols={ORDER_COLS} hint="Մեծ պատվեր՝ Excel-ով. ներբեռնեք ապրանքների ցանկը, գրեք քանակները և բեռնեք զամբյուղ"
+            template={all.filter((p) => p.inStock).map((p) => [p.sku ?? '', p.name, p.unit, priceOf(p), ''])}
+            check={(r) => {
+              const p = find(r);
+              if (!p) return `«${r.name}» ապրանքը չկա այս մատակարարի մոտ`;
+              if (!p.inStock) return `«${p.name}»՝ չկա պահեստում`;
+              return isValidQty(p, xnum(r.qty)) ? null : `«${p.name}»՝ նվազագույնը ${p.minQty}, քայլը ${p.step} ${p.unit}`;
+            }}
+            onImport={async (rows) => {
+              for (const r of rows) setQty(find(r)!.id, xnum(r.qty));
+              router.push('/shop/cart');
+              return null;
+            }} />
+        ) : null}
         {list.map((p) => {
           const qty = cart[p.id] ?? 0;
           return (

@@ -14,18 +14,19 @@ import { supabase } from '@/lib/supabase';
 import { radius } from '@/lib/theme';
 
 import { useStore } from '@/lib/store';
+import { whCatsLabel } from '@/lib/warehouse';
 import { colors } from '@/lib/theme';
 import { Chips, Logo, Screen, styles, Title } from '@/lib/ui';
 
 export default function AllSuppliers() {
   const { session, firms, links, reload } = useStore();
   // իմ բիզնեսի տեղերը, որտեղից կարող եմ պատվիրել (անդամ եմ)
-  const [places, setPlaces] = useState<{ id: string; name: string; warehouse: boolean; member: boolean }[]>([]);
+  const [places, setPlaces] = useState<{ id: string; name: string; warehouse: boolean; member: boolean; categories: string[] }[]>([]);
   const curId = session?.kind === 'shop' ? session.shopId : undefined;
   useEffect(() => {
     if (!curId) return;
     supabase.rpc('my_businesses').then(({ data }) => {
-      const biz = ((data ?? []) as { places: { id: string; name: string; warehouse: boolean; member: boolean }[] }[]).find((b) => b.places.some((p) => p.id === curId));
+      const biz = ((data ?? []) as { places: { id: string; name: string; warehouse: boolean; member: boolean; categories: string[] }[] }[]).find((b) => b.places.some((p) => p.id === curId));
       setPlaces(biz?.places ?? []);
     });
   }, [curId]);
@@ -57,8 +58,9 @@ export default function AllSuppliers() {
   const badge = useBadges('firm', firms.map((f) => f.id));
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   const mine = places.filter((p) => p.member);
-  const wh = places.find((p) => p.warehouse);
-  const curIsWh = !!places.find((p) => p.id === session.shopId)?.warehouse;
+  const whs = places.filter((p) => p.warehouse);
+  const cur = places.find((p) => p.id === session.shopId);
+  const curIsWh = !!cur?.warehouse;
   const statusOf = (firmId: string) => links.find((l) => l.shopId === session.shopId && l.firmId === firmId)?.status;
   // ստուգված՝ տնօրենով (§63)
   const checked = (f: (typeof firms)[number]) => f.status === 'active' && f.verified !== false;
@@ -101,6 +103,7 @@ export default function AllSuppliers() {
         <View style={{ marginBottom: 10, gap: 4 }}>
           <Text style={styles.muted}>Ում համար եք պատվիրում</Text>
           <Chips options={mine.map((p) => ({ value: p.id, label: `${p.warehouse ? '📦' : '🏪'} ${p.name}` }))} value={session.shopId} onChange={switchTo} />
+          {curIsWh && whs.length > 1 ? <Text style={[styles.muted, { fontSize: 12 }]}>«{cur?.name}»՝ {whCatsLabel(cur?.categories) || '📦 Ընդհանուր'}. ապրանքները կգան այս պահեստ</Text> : null}
         </View>
       ) : null}
       {cats.length > 1 ? (
@@ -109,12 +112,12 @@ export default function AllSuppliers() {
         </View>
       ) : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 24 }}>
-        {wh && !curIsWh && !q.trim() ? (
+        {whs.length && !curIsWh && !q.trim() ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/shop/warehouse')}
             style={({ pressed }) => [styles.card, { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}>
             <Text style={{ fontSize: 36 }}>📦</Text>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.strong}>Մեր պահեստը · {wh.name}</Text>
+              <Text style={styles.strong}>Մեր պահեստը · {whs.length > 1 ? `${whs.length} պահեստ` : whs[0].name}</Text>
               <Text style={styles.muted}>Պատվեր և վերադարձ · ներքին, պարտք չի ստեղծում</Text>
             </View>
             <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primaryText }}>Պատվիրել →</Text>

@@ -1,5 +1,4 @@
 // Փուլ 3 (SPEC §45). նշաններ «Դիրք 4 · 👍 97% ✓ ❤», իմ քարտը (միավորներ + վահանի ցանկ), 👍/👎 պատվերից հետո
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -155,11 +154,3 @@ function Thumb({ icon, label, active, onPress }: { icon: string; label: string; 
   );
 }
 
-/** «❤ Առողջ սնունդ» էջի հղում */
-export function HealthyLink() {
-  return (
-    <Pressable accessibilityRole="link" onPress={() => router.push('/healthy')} hitSlop={8}>
-      <Text style={[styles.body, { color: colors.brandText, fontWeight: '700' }]}>❤️ Առողջ սնունդ ›</Text>
-    </Pressable>
-  );
-}

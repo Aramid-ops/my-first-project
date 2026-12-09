@@ -2,7 +2,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { Tiles } from '@/components/d-home';
-import { colors, radius } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 import { Button, ShopLogo, styles } from '@/lib/ui';
 
 type Act = { label: string; onPress: () => void; kind?: 'primary' | 'dark' };

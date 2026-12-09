@@ -4,17 +4,17 @@ import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { CodeConfirm } from '@/components/archive-kit';
+import { CodeConfirm, type ArchiveKind } from '@/components/archive-kit';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Button, Screen, styles, Title } from '@/lib/ui';
 
-type Row = { id: string; kind: 'product' | 'link' | 'staff' | 'warehouse'; label: string; firm_id: string | null; archived_at: string };
+type Row = { id: string; kind: ArchiveKind; label: string; firm_id: string | null; archived_at: string };
 
 const DAY = 86400000;
 const fmt = (d: Date) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
-const kindName = { product: '🛒 Ապրանք', link: '👋 Մատակարար', staff: '👤 Աշխատող', warehouse: '📦 Պահեստ' };
+const kindName: Record<ArchiveKind, string> = { product: '🛒 Ապրանք', link: '👋 Մատակարար', staff: '👤 Աշխատող', warehouse: '📦 Պահեստ', shop: '🏪 Խանութ', employee: '👤 Աշխատող' };
 
 export default function Archive() {
   const { session, reload } = useStore();

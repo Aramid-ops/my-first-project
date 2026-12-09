@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { pickPrivateDoc } from '@/lib/media';
 import { formatAmd } from '@/lib/rules';
+import { CreditBar } from '@/components/credit-bar';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { paymentMethodLabel, type PaymentMethod } from '@/lib/types';
@@ -13,11 +14,13 @@ import { Button, Chips, Field, Logo, Screen, styles, Title } from '@/lib/ui';
 type Draft = { firmId: string; amount: string; method: PaymentMethod; receipt?: string; note: string };
 
 export default function ShopDebts() {
-  const { session, debts, firms, links, markPaid } = useStore();
+  const { session, debts, firms, links, markPaid, moneyHidden } = useStore();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (session?.kind !== 'shop') return <Redirect href="/" />;
+  // §83. պահեստի աշխատողը գումարները չի տեսնում
+  if (moneyHidden) return <Screen><Title>Հաշիվներ</Title><Text style={styles.muted}>🔒 Պահեստի պարտքերը տեսնում են գլխավոր պահեստապետը և տնօրենը</Text></Screen>;
   const shopId = session.shopId;
   const rows = links
     .filter((l) => l.shopId === shopId && l.status === 'active')
@@ -56,6 +59,7 @@ export default function ShopDebts() {
                 </View>
                 {d?.delivered ? <Text style={styles.muted}>Առաքված՝ {formatAmd(d.delivered)} · վճարված՝ {formatAmd(d.paid)}</Text> : null}
                 {days != null ? <Text style={styles.muted}>Վճարման ժամկետ՝ առաքումից {days} օր</Text> : null}
+                <CreditBar shopId={shopId} firmId={firm.id} />
                 <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📄 Քաղվածք ›</Text>
               </Pressable>
               {d?.overdue ? <Text style={{ color: colors.warnText, fontWeight: '600' }}>⏰ Ժամկետանց՝ {formatAmd(d.overdue)} · {d.daysLate} օր ուշացում</Text> : null}

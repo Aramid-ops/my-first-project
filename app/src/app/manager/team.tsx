@@ -5,6 +5,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { ArchiveButton } from '@/components/archive-kit';
 import { InviteHint, InviteSend } from '@/components/invite-send';
 import { directorLink, inviteLink } from '@/lib/links';
 import { firmHasAdmin, normalizePhone } from '@/lib/rules';
@@ -116,6 +117,9 @@ export default function Team() {
           <View key={e.id} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
             <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{e.name}</Text>
             <Text style={styles.muted}>{e.role === 'driver' ? crewTitle(e) : e.department ?? 'աշխատող'}{e.hasAccount ? '' : ' · ⏳ դեռ չի միացել'}</Text>
+            <ArchiveButton kind="employee" refId={e.id} title={`🗄 Հեռացնել՝ ${e.name}`}>
+              <Text style={{ color: colors.warnText }}>🗄</Text>
+            </ArchiveButton>
           </View>
         ))}
 

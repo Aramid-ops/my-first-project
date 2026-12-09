@@ -94,6 +94,8 @@ export interface ShopFirmLink {
   lineId?: string;
   discountPct?: number;
   creditLimit?: number;
+  /** Սահմանաչափն անցնելուց հետո չթողնել պատվիրել (որոշում է մատակարարը, SPEC §83) */
+  blockOverLimit?: boolean;
   /** Վճարման ժամկետ՝ առաքումից քանի օր հետո (դատարկ՝ չկա) */
   paymentDays?: number;
   /** Խնդիր նշելու ժամկետ՝ առաքումից (օր, լռելյայն 10) */
@@ -141,19 +143,10 @@ export interface SavedList {
   items: { productId: string; qty: number }[];
 }
 
-/** Ֆիրմայի աշխատողների խումբ. մեկ աշխատող կարող է լինել մի քանիսում */
-export interface Team {
-  id: string;
-  firmId: string;
-  name: string;
-  memberIds: string[];
-}
-
 /** Գիծ. անուն + օրեր + մշտական վարորդ */
 export interface Line {
   id: string;
   firmId: string;
-  teamId?: string;
   name: string;
   deliveryDays: Weekday[];
   driverId?: string;

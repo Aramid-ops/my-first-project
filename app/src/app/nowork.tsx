@@ -3,7 +3,7 @@ import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { InviteButton } from '@/components/invite-button';
+import { InviteCodeCard } from '@/components/invite-button';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
@@ -70,10 +70,7 @@ export default function NoWork() {
           </View>
         ))}
         {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
-        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center', justifyContent: 'center' }}>
-          <InviteButton />
-          <Text style={styles.muted}>Ունեք հրավերի կոդ (6 նիշ)՝ գրեք այստեղ</Text>
-        </View>
+        <InviteCodeCard />
         <Button kind="outline" label="Թարմացնել" onPress={() => { load(); reload(); }} />
         <Card>
           <ThemeSwitch />

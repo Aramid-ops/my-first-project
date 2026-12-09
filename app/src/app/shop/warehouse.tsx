@@ -1,18 +1,30 @@
 // 📦 Մեր պահեստը (SPEC §49). խանութը պատվիրում է իր բիզնեսի պահեստից և վերադարձնում պահեստ։
 // Բացվում է «Բոլոր մատակարարները» էջից՝ ինչպես մյուս մատակարարները (պատվերը՝ մեկ տեղից)։
-// Ներքին պատվերը վաճառք չէ՝ պարտք չի ստեղծում (SPEC §46)։
+// Ներքին պատվերը վաճառք չէ՝ պարտք չի ստեղծում (SPEC §46)։ Մի քանի պահեստ (§81). ապրանքները՝ ըստ պահեստի,
+// պատվերը բաժանվում է պահեստներով, վերադարձը գնում է այնտեղ, որտեղից եկել է (կարելի է փոխել)
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { ExcelImport } from '@/components/excel-import';
+import { xnum, type Col, type XRow } from '@/lib/excel';
 import { useStore } from '@/lib/store';
+import { whCatsLabel } from '@/lib/warehouse';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Screen, styles, Title } from '@/lib/ui';
 
 type Stock = { warehouse_id: string; warehouse: string; key: string; product_id: string | null; name: string; unit: string | null; qty: number };
-type Item = { key: string; product_id: string | null; name: string; unit: string | null; qty: number };
-type IO = { id: string; status: string; items: { key: string }[]; created_at: string };
+const IO_COLS: Col[] = [
+  { key: 'name', label: 'Ապրանք', alias: ['անվանում', 'name'], required: true },
+  { key: 'unit', label: 'Միավոր', alias: ['unit'] },
+  { key: 'qty', label: 'Քանակ', alias: ['qty'], num: true, fill: true },
+  { key: 'wh', label: 'Պահեստ', alias: ['warehouse'] },
+];
+/** id՝ տողի եզակի բանալին (պահեստ + ապրանք) */
+type Item = { id: string; key: string; product_id: string | null; name: string; unit: string | null; qty: number; warehouse_id?: string; warehouse?: string };
+type IO = { id: string; status: string; warehouse_id: string; items: { key: string }[]; created_at: string };
+type Wh = { id: string; name: string; categories: string[] };
 
 const n = (v: string) => Number(v.replace(',', '.').replace(/[^\d.]/g, '')) || 0;
 const keyOf = (productId: string | null, name: string) => productId ?? name.toLowerCase().trim();
@@ -25,6 +37,9 @@ export default function OurWarehouse() {
   const [stock, setStock] = useState<Stock[] | null>(null);
   const [mine, setMine] = useState<Item[]>([]);
   const [waiting, setWaiting] = useState<IO[]>([]);
+  const [whs, setWhs] = useState<Wh[]>([]);
+  // վերադարձի պահեստը. null՝ ավտոմատ (որտեղից եկել է)
+  const [retWh, setRetWh] = useState<string | null>(null);
   const [pick, setPick] = useState<Record<string, string>>({});
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,17 +47,19 @@ export default function OurWarehouse() {
 
   const load = useCallback(async () => {
     if (!shopId) return;
-    const [ws, m, io] = await Promise.all([
+    const [ws, m, io, wl] = await Promise.all([
       supabase.rpc('warehouse_stock_for', { p_shop: shopId }),
       // վերադարձի համար՝ այն ապրանքները, որ խանութն արդեն ունեցել է
       supabase.from('place_moves').select('product_id, name, unit').eq('place_id', shopId).gt('qty', 0).order('created_at', { ascending: false }).limit(500),
-      supabase.from('internal_orders').select('id, status, items, created_at').eq('shop_id', shopId).eq('status', 'sent').order('created_at', { ascending: false }),
+      supabase.from('internal_orders').select('id, status, warehouse_id, items, created_at').eq('shop_id', shopId).eq('status', 'sent').order('created_at', { ascending: false }),
+      supabase.rpc('business_warehouses', { p_shop: shopId }),
     ]);
+    setWhs((wl.data ?? []) as Wh[]);
     setStock((ws.data ?? []) as Stock[]);
     const seen = new Map<string, Item>();
     for (const x of (m.data ?? []) as { product_id: string | null; name: string; unit: string | null }[]) {
       const key = keyOf(x.product_id, x.name);
-      if (!seen.has(key)) seen.set(key, { key, product_id: x.product_id, name: x.name, unit: x.unit, qty: 0 });
+      if (!seen.has(key)) seen.set(key, { id: key, key, product_id: x.product_id, name: x.name, unit: x.unit, qty: 0 });
     }
     setMine([...seen.values()]);
     setWaiting((io.data ?? []) as IO[]);
@@ -51,20 +68,26 @@ export default function OurWarehouse() {
     load();
   }, [load]);
 
-  const list: Item[] = useMemo(() => (tab === 'order' ? (stock ?? []).map((s) => ({ ...s, qty: Number(s.qty) })) : mine), [tab, stock, mine]);
+  const list: Item[] = useMemo(() => (tab === 'order' ? (stock ?? []).map((s) => ({ ...s, id: `${s.warehouse_id}|${s.key}`, qty: Number(s.qty) })).sort((a, b) => a.warehouse.localeCompare(b.warehouse, 'hy') || a.warehouse_id.localeCompare(b.warehouse_id) || a.name.localeCompare(b.name, 'hy')) : mine), [tab, stock, mine]);
   if (!shopId || shop?.isWarehouse) return <Redirect href="/shop/suppliers" />;
 
-  const chosen = list.filter((x) => n(pick[x.key] ?? '') > 0).map((x) => ({ key: x.key, product_id: x.product_id, name: x.name, unit: x.unit, qty: n(pick[x.key]) }));
-  const tooMuch = tab === 'order' && chosen.some((c) => c.qty > (list.find((x) => x.key === c.key)?.qty ?? 0));
+  const chosen = list.filter((x) => n(pick[x.id] ?? '') > 0).map((x) => ({ warehouse_id: x.warehouse_id, key: x.key, product_id: x.product_id, name: x.name, unit: x.unit, qty: n(pick[x.id]) }));
+  const tooMuch = tab === 'order' && list.some((x) => n(pick[x.id] ?? '') > x.qty);
+  // Excel տող → ցանկի տող (անունով, պահեստ նշված լինելու դեպքում՝ նաև պահեստով)
+  const find = (r: XRow) => {
+    const same = list.filter((x) => x.name.toLowerCase() === r.name.toLowerCase());
+    const wh = r.wh?.trim().toLowerCase();
+    return wh ? same.find((x) => x.warehouse?.toLowerCase() === wh) : same[0];
+  };
   const send = async () => {
     setBusy(true);
     setMsg(null);
     const { error } = tab === 'order'
       ? await supabase.rpc('place_internal_order', { p_shop: shopId, p_items: chosen })
-      : await supabase.rpc('send_return', { p_shop: shopId, p_items: chosen, p_note: note.trim() || null });
+      : await supabase.rpc('send_return', { p_shop: shopId, p_items: chosen, p_note: note.trim() || null, p_warehouse: retWh });
     setBusy(false);
     if (error) return setMsg({ ok: false, text: error.message });
-    setMsg({ ok: true, text: tab === 'order' ? 'Ուղարկված է պահեստին ✓' : 'Վերադարձն ուղարկված է ✓ Պահեստը կընդունի' });
+    setMsg({ ok: true, text: tab === 'order' ? (new Set(chosen.map((c) => c.warehouse_id)).size > 1 ? 'Ուղարկված է ✓ Ամեն պահեստ կտեսնի իր մասը' : 'Ուղարկված է պահեստին ✓') : 'Վերադարձն ուղարկված է ✓ Պահեստը կընդունի' });
     setPick({});
     setNote('');
     load();
@@ -77,14 +100,14 @@ export default function OurWarehouse() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/shop/suppliers'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={`${stock?.[0]?.warehouse ?? 'Պահեստ'} · ներքին, պարտք չի ստեղծում`}>📦 Մեր պահեստը</Title>
+        <Title sub={`${whs.length > 1 ? `${whs.length} պահեստ` : (whs[0]?.name ?? 'Պահեստ')} · ներքին, պարտք չի ստեղծում`}>📦 Մեր պահեստը</Title>
       </View>
       <View style={{ marginBottom: 8 }}>
         <Chips options={[{ value: 'order', label: '🛒 Պատվիրել' }, { value: 'return', label: '↩️ Վերադարձ' }]} value={tab} onChange={(v) => { setTab(v); setPick({}); setMsg(null); }} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
         {waiting.map((o) => (
-          <Text key={o.id} style={styles.muted}>⏳ Պատվեր ({o.items.length} ապրանք)՝ սպասում է պահեստին</Text>
+          <Text key={o.id} style={styles.muted}>⏳ Պատվեր ({o.items.length} ապրանք)՝ սպասում է {whs.length > 1 ? `«${whs.find((w) => w.id === o.warehouse_id)?.name ?? 'պահեստ'}»-ին` : 'պահեստին'}</Text>
         ))}
         {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
         {stock === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
@@ -94,14 +117,34 @@ export default function OurWarehouse() {
         {list.length ? (
           <Card style={{ gap: 8 }}>
             <Text style={styles.strong}>{tab === 'order' ? 'Պահեստում կա' : 'Ի՞նչ եք վերադարձնում'}</Text>
-            {list.map((x) => (
-              <View key={x.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <ExcelImport key={tab} name={tab === 'order' ? 'Պատվեր-պահեստից' : 'Վերադարձ'} cols={IO_COLS} hint="Շատ ապրանք՝ Excel-ով. ներբեռնեք ցանկը, գրեք քանակները, բեռնեք և ստուգեք ներքևում"
+              template={list.map((x) => [x.name, x.unit, '', x.warehouse ?? ''])}
+              check={(r) => (find(r) ? null : `«${r.name}»${r.wh ? ` (${r.wh})` : ''}՝ ցանկում չկա`)}
+              onImport={async (rows) => {
+                const next = { ...pick };
+                for (const r of rows) next[find(r)!.id] = String(xnum(r.qty));
+                setPick(next);
+                return null;
+              }} />
+            {tab === 'return' && whs.length > 1 ? (
+              <View style={{ gap: 4 }}>
+                <Text style={styles.muted}>Ո՞ր պահեստ</Text>
+                <Chips options={[{ value: '', label: '🔁 Որտեղից եկել է' }, ...whs.map((w) => ({ value: w.id, label: `📦 ${w.name}` }))]} value={retWh ?? ''} onChange={(v) => setRetWh(v || null)} />
+              </View>
+            ) : null}
+            {list.map((x, i) => (
+              <View key={x.id} style={{ gap: 6 }}>
+              {tab === 'order' && whs.length > 1 && x.warehouse_id !== list[i - 1]?.warehouse_id ? (
+                <Text style={[styles.strong, { paddingTop: 6 }]}>📦 {x.warehouse} <Text style={styles.muted}>{whCatsLabel(whs.find((w) => w.id === x.warehouse_id)?.categories)}</Text></Text>
+              ) : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={[styles.body, { flex: 1 }]}>
                   {x.name}
                   {tab === 'order' ? <Text style={styles.muted}> · կա {x.qty} {x.unit ?? ''}</Text> : x.unit ? <Text style={styles.muted}> · {x.unit}</Text> : null}
                 </Text>
-                <TextInput accessibilityLabel={`Քանակ՝ ${x.name}`} placeholder="0" placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={pick[x.key] ?? ''}
-                  onChangeText={(v) => setPick({ ...pick, [x.key]: v })} style={[input, { width: 70, textAlign: 'right' }]} />
+                <TextInput accessibilityLabel={`Քանակ՝ ${x.name}`} placeholder="0" placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={pick[x.id] ?? ''}
+                  onChangeText={(v) => setPick({ ...pick, [x.id]: v })} style={[input, { width: 70, textAlign: 'right' }]} />
+              </View>
               </View>
             ))}
             {tab === 'return' ? <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Պատճառ" placeholder="Պատճառ (ըստ ցանկության)" value={note} onChangeText={setNote} style={input} /> : null}

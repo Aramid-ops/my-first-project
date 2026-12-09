@@ -4,8 +4,8 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Linking, Modal, Pressable, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppIcon, splitIcon } from '@/components/app-icon';
 import { useConversations } from '@/lib/chat';
 import { formatAmd, formatDayTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -14,80 +14,18 @@ import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Issue } from '@/lib/types';
 import { styles } from '@/lib/ui';
 
-/** Մեծ գլխավոր կոճակ (2 հատ՝ կողք կողքի) */
-export function BigTile({ title, value, sub, tone = 'dark', onPress }: { title: string; value?: string | number; sub?: string; tone?: 'dark' | 'primary'; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
-      style={{ flex: 1, minHeight: 96, borderRadius: 18, padding: 14, justifyContent: 'space-between', backgroundColor: tone === 'dark' ? colors.dark : colors.primary }}>
-      <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 15 }}>{title}</Text>
-      {value !== undefined ? <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 28 }}>{value}</Text> : null}
-      {sub ? <Text style={{ color: '#FFFFFF', opacity: 0.85, fontSize: 13 }}>{sub}</Text> : null}
-    </Pressable>
-  );
-}
-
-/** Արագ անցման փոքր կոճակ (4 հատ՝ մեկ շարքում) */
-export function QuickTile({ icon, label, count, onPress }: { icon: string; label: string; count?: number; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      style={{ flex: 1, minWidth: 0, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 2, alignItems: 'center', gap: 2 }}>
-      <Text style={{ fontSize: 20 }}>{icon}</Text>
-      <Text style={{ fontSize: 12, color: colors.text, textAlign: 'center' }} numberOfLines={2}>
-        {label}
-        {count ? ` · ${count}` : ''}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** Բաժին՝ վերնագիր + «Բոլորը →» */
-export function Section({ title, onAll, children }: { title: string; onAll?: () => void; children: ReactNode }) {
-  return (
-    <View style={{ gap: 8, marginTop: 8 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <Text style={[styles.strong, { fontSize: 17, flex: 1 }]}>{title}</Text>
-        {onAll ? (
-          <Pressable accessibilityRole="button" onPress={onAll} hitSlop={8}>
-            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Բոլորը →</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
 /** Պարզ տող-քարտ (սեղմելի) */
 export function RowCard({ title, sub, left, right, onPress }: { title: string; sub?: string; left?: ReactNode; right?: ReactNode; onPress?: () => void }) {
+  const [ic, text] = left ? [null, title] : splitIcon(title);
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
-      {left}
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={sub ? `${title}, ${sub}` : title} disabled={!onPress} onPress={onPress} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+      {left ?? (ic ? <AppIcon emoji={ic} size={24} /> : null)}
       <View style={{ flex: 1 }}>
-        <Text style={styles.strong}>{title}</Text>
+        <Text style={styles.strong}>{text}</Text>
         {sub ? <Text style={styles.muted}>{sub}</Text> : null}
       </View>
       {right ?? (onPress ? <Text style={{ color: colors.textMuted }}>›</Text> : null)}
     </Pressable>
-  );
-}
-
-export type NavItem = { key: string; icon: string; label: string; onPress: () => void; badge?: number };
-
-/** Ներքևի մշտական ընտրացանկ */
-export function BottomNav({ items, active }: { items: NavItem[]; active: string }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 8), marginHorizontal: -20 }}>
-      {items.map((it) => (
-        <Pressable key={it.key} accessibilityRole="tab" accessibilityState={{ selected: active === it.key }} accessibilityLabel={it.label} onPress={it.onPress} style={{ flex: 1, alignItems: 'center', gap: 1 }}>
-          <Text style={{ fontSize: 20 }}>
-            {it.icon}
-            {it.badge ? <Text style={{ fontSize: 11, color: colors.brandText, fontWeight: '800' }}> {it.badge}</Text> : null}
-          </Text>
-          <Text style={{ fontSize: 11, color: active === it.key ? colors.brandText : colors.textMuted, fontWeight: active === it.key ? '700' : '400' }}>{it.label}</Text>
-        </Pressable>
-      ))}
-    </View>
   );
 }
 

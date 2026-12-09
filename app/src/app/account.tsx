@@ -4,10 +4,9 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { PlatformLink } from '@/components/chat-button';
 import { RowCard } from '@/components/home-kit';
-import { InviteButton } from '@/components/invite-button';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
-import { MyCodeCard, useMyCode } from '@/components/my-code';
+import { MyCodes } from '@/components/my-code';
 import { ScoreCardView } from '@/components/score';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
@@ -18,7 +17,6 @@ const roleName: Record<string, string> = { admin: 'ղեկավար', manager: 'մ
 
 export default function Account() {
   const { session, employees, firms, signOut } = useStore();
-  const myCode = useMyCode();
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   if (!me) return <Redirect href="/" />;
   const firm = firms.find((f) => f.id === me.firmId);
@@ -34,10 +32,6 @@ export default function Account() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }}>
       <Card style={{ gap: 12 }}>
         {me.phone ? <Text style={styles.body}>📞 {me.phone}</Text> : null}
-        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-          <InviteButton />
-          <Text style={styles.muted}>Եթե ուրիշ ֆիրմա ձեզ հրավիրել է՝ գրեք նրա կոդը</Text>
-        </View>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <PlatformLink />
         </View>
@@ -45,10 +39,7 @@ export default function Account() {
       <View style={{ marginTop: 12 }}>
         {me.role === 'admin' ? <ScoreCardView kind="firm" id={me.firmId} /> : <ScoreCardView kind="user" />}
       </View>
-      <Card style={{ marginTop: 12, gap: 12 }}>
-        <MyCodeCard code={myCode} label="Ձեր կոդը" />
-        <MyCodeCard code={firm?.code} label="Ֆիրմայի կոդը" />
-      </Card>
+      <View style={{ marginTop: 12 }}><MyCodes /></View>
       <Card style={{ marginTop: 12 }}>
         <ThemeSwitch />
       </Card>
