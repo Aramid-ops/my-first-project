@@ -6,6 +6,7 @@
 //   data.ts         — բազայից բեռնում + պահում հեռախոսում (առանց ինտերնետի)
 //   mappers.ts      — բազայի տողեր → հավելվածի տիպեր
 //   actions/*.ts    — գործողություններ՝ ըստ թեմայի (պատվերներ, զամբյուղ, խանութ, ֆիրմա)
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session as AuthSession } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
@@ -14,6 +15,7 @@ import { firmActions } from './actions/firm';
 import { orderActions } from './actions/orders';
 import { shopActions } from './actions/shop';
 import { emptyData, loadData } from './data';
+import { INVITE_KEY, joinByCode } from './invites';
 import { registerPush } from './push';
 import type { ActionCtx, Cart, Data, Store } from './store-types';
 import { channelName, supabase } from './supabase';
@@ -58,6 +60,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (auth) registerPush(auth.user.id);
   }, [auth]);
 
+  // SPEC §84.6. Հրավերի հղումով եկավ, հետո գրանցվեց/մուտք գործեց → միանում է ինքնաբերաբար
+  useEffect(() => {
+    if (!auth) return;
+    AsyncStorage.getItem(INVITE_KEY).then(async (code) => {
+      if (!code) return;
+      await AsyncStorage.removeItem(INVITE_KEY);
+      if ((await joinByCode(code)).info) reload();
+    });
+  }, [auth, reload]);
+
   // Ակնթարթային թարմացում. նոր պատվեր կամ փոփոխություն → վերբեռնել
   useEffect(() => {
     if (!auth) return;
@@ -94,10 +106,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setData(emptyData);
         await supabase.auth.signOut();
       },
-      acceptInvite: async (code) => {
-        const { data: firm, error } = await supabase.rpc('accept_invite', { p_code: code });
-        await reload();
-        return error ? { error: error.message } : { firm: firm as string };
+      joinByCode: async (code) => {
+        const r = await joinByCode(code);
+        if (r.info) await reload();
+        return r;
       },
     };
   }, [data, cart, ready, auth, reload, patch]);

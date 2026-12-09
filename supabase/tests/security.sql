@@ -1961,5 +1961,61 @@ update shop_firm_links set credit_limit = null, block_over_limit = false where s
 set role authenticated;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- §84. Հրավերներ. նույն ակտիվ կոդը, P- կոդով ուղարկել, ընդունել → տեղը, մերժել, կարգավիճակ, ⇄ տեղեր
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000084', 't-inv84@demo.matakarar.com', '{"kind":"accountant","name":"Թեստ Հրավիրվող"}');
+select code as p84 from user_codes where user_id = '00000000-0000-0000-0000-000000000084' \gset
+select set_config('test.p84', :'p84', false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ֆիրմայի ղեկավար
+do $$ begin
+  assert invite_employee('Թեստ Կրկին', 'driver') = invite_employee(' թեստ կրկին ', 'driver'), 'նույն մարդուն՝ նույն կոդը';
+  assert invite_employee('Թեստ Կրկին', 'driver') <> invite_employee('Թեստ Ուրիշ', 'driver'), 'ուրիշին՝ նոր կոդ';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- բիզնեսի տնօրեն
+select business_invite(:'b81', 'worker', :'wm') as inv84 \gset
+select set_config('test.inv84', :'inv84', false), set_config('test.same', (business_invite(:'b81', 'worker', :'wm') = :'inv84')::text, false);
+select set_config('test.sent', send_code_invite(:'p84', :'inv84'), false);
+do $$ begin assert current_setting('test.same')::boolean, 'կրկին «Հրավիրել»՝ նույն ակտիվ կոդը'; end $$;
+do $$ begin
+  assert current_setting('test.sent') = 'Թեստ Հրավիրվող', 'ուղարկվեց անունով';
+  assert exists (select 1 from my_sent_invites() where code = current_setting('test.inv84') and status = 'pending' and who = 'Թեստ Հրավիրվող'), '⏳ սպասում է';
+  begin perform send_code_invite('P-0', current_setting('test.inv84')); assert false, 'սխալ P- կոդ'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- ուրիշը
+do $$ begin
+  begin perform send_code_invite(current_setting('test.p84'), current_setting('test.inv84')); assert false, 'ուրիշի կոդը չի ուղարկում'; exception when raise_exception then null; end;
+  assert (select count(*) from code_invites) = 0, 'ուրիշի հրավերները չի տեսնում';
+  assert not exists (select 1 from my_sent_invites() where code = current_setting('test.inv84')), 'ուրիշի կարգավիճակները՝ ոչ';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000084');
+do $$ declare r jsonb; begin
+  begin perform join_by_code('12'); assert false, '6 թիվ'; exception when raise_exception then assert sqlerrm like '%6 թիվ%', sqlerrm; end;
+  begin perform join_by_code('999999'); assert false, 'սխալ կոդ'; exception when raise_exception then assert sqlerrm like '%սխալ%', sqlerrm; end;
+  assert (select count(*) from code_invites where status = 'pending') = 1, '📨 տեսնում է հրավերը';
+  r := answer_code_invite((select id from code_invites where status = 'pending'), true);
+  assert r->>'place_id' = (select id::text from shops where name = 'Թեստ Պահեստ Միս') and (r->>'warehouse')::boolean, 'ընդունելուց հետո՝ պահեստը';
+  assert exists (select 1 from my_places() where kind = 'warehouse' and name = 'Թեստ Պահեստ Միս'), '⇄ տեղերում՝ պահեստը';
+  assert (select status from code_invites limit 1) = 'accepted', 'հրավերը՝ ընդունված';
+  begin perform join_by_code(current_setting('test.inv84')); assert false, 'օգտագործված կոդ'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select business_invite(:'b81', 'accountant') as inv84b \gset
+select set_config('test.inv84b', :'inv84b', false);
+do $$ begin
+  assert check_business_code(current_setting('test.inv84b')), 'գրանցումից առաջ՝ բիզնեսի կոդը գործում է';
+  assert not check_business_code('000001'), 'սխալը՝ ոչ';
+end $$;
+select send_code_invite(:'p84', :'inv84b');
+do $$ begin assert exists (select 1 from my_sent_invites() where title like '%Թեստ Պահեստ Միս%' and status = 'accepted'), '✓ միացավ'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000084');
+select answer_code_invite((select id from code_invites where status = 'pending'), false);
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin assert (select status from my_sent_invites() where title like '%հաշվետար%' order by created_at desc limit 1) = 'declined', '✕ մերժեց'; end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

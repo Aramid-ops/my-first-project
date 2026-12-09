@@ -18,6 +18,7 @@ delete from order_items where order_id in (select id from orders where shop_id i
 delete from orders where shop_id in (select id from ts) or firm_id in (select id from tf);
 delete from payments where shop_id in (select id from ts) or firm_id in (select id from tf);
 delete from job_invites where invited_by in (select id from te);
+delete from code_invites where user_id in (select id from tu) or created_by in (select id from tu);
 delete from shop_firm_links where shop_id in (select id from ts) or firm_id in (select id from tf);
 delete from deal_interests where shop_id in (select id from ts) or deal_id in (select id from supplier_deals where firm_id in (select id from tf));
 delete from supplier_deals where firm_id in (select id from tf);

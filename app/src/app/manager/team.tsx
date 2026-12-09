@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ArchiveButton } from '@/components/archive-kit';
-import { InviteHint, InviteSend } from '@/components/invite-send';
+import { InviteHint, InviteSend, SendToPerson } from '@/components/invite-send';
+import { SentInvites } from '@/components/sent-invites';
 import { directorLink, inviteLink } from '@/lib/links';
 import { firmHasAdmin, normalizePhone } from '@/lib/rules';
 import { RowCard } from '@/components/home-kit';
@@ -106,8 +107,10 @@ export default function Team() {
               <CopyRow label="Հղում" value={inviteLink(code.code)} />
               <CopyRow label="Կոդ" value={code.code} />
               <Text style={styles.muted}>Մեկ անգամյա է և գործում է 48 ժամ։</Text>
+              <SendToPerson code={code.code} />
             </View>
           ) : null}
+          <SentInvites tick={code ? 1 : 0} />
         </Card>
 
         <Text style={[styles.strong, { fontSize: 15 }]}>Թիմը · {team.length}</Text>

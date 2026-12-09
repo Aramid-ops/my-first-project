@@ -79,8 +79,16 @@ export async function loadData(uid: string): Promise<Data | null> {
   const archIds = new Set(((res[2].data ?? []) as { id: string; archived_at?: string | null }[]).filter((x) => x.archived_at).map((x) => x.id));
   const memberIds = ((res[15].data ?? []) as { shop_id: string }[]).map((r) => r.shop_id).filter((id) => !archIds.has(id));
   // ընտրվածը (նաև պահեստը՝ մատակարարներից պատվիրելու համար), այլապես՝ առաջին խանութը
-  const shopId = memberIds.includes(placePref ?? '') ? placePref! : (memberIds.find((id) => !whIds.has(id)) ?? memberIds[0]);
-  const biz = shopId ? null : (await supabase.from('business_staff').select('id').eq('user_id', uid).not('user_id', 'is', null).is('archived_at', null).limit(1)).data?.[0];
+  // ⇄ (SPEC §84.2). 'firm'՝ ֆիրմայի էջը, 'biz'՝ հաշվետար/պահեստապետ, այլապես՝ ընտրված խանութը/պահեստը
+  const meRow = res[13].data as { active?: boolean } | null;
+  const bizRow = async (office: boolean) => {
+    const q = supabase.from('business_staff').select('id').eq('user_id', uid).is('archived_at', null);
+    return (await (office ? q.in('role', ['accountant', 'storekeeper']) : q).limit(1)).data?.[0];
+  };
+  const wantBiz = placePref === 'biz' ? await bizRow(true) : null;
+  const other = (placePref === 'firm' && meRow?.active) || !!wantBiz;
+  const shopId = other ? undefined : memberIds.includes(placePref ?? '') ? placePref! : (memberIds.find((id) => !whIds.has(id)) ?? memberIds[0]);
+  const biz = wantBiz ?? (shopId ? null : await bizRow(false));
   const [f, e, s, l, p, o, ln, iss, dbt, pay, pa, cats, dp, me, free, , txt] = res;
   // ժամկետանց պարտքեր. սխալի դեպքում՝ պարզապես դատարկ (մնացածը չի տուժում)
   const overdue = ((await supabase.rpc('overdue_debts')).data ?? []) as { shop_id: string; firm_id: string; overdue: number; days_late: number }[];
@@ -93,6 +101,8 @@ export async function loadData(uid: string): Promise<Data | null> {
     ? { kind: 'deleted', until: del.purge_after }
     : shopId
     ? { kind: 'shop', shopId }
+    : wantBiz
+      ? { kind: 'biz' }
     : me.data?.active
       ? { kind: 'employee', employeeId: me.data.id, role: me.data.role }
       : me.data?.pending

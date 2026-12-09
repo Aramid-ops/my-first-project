@@ -5,6 +5,8 @@
 //   🏢 Ֆիրմա — անուն (կարող է «վերցնել» մենեջերների ստեղծածը)
 //   🚗 Վարորդ, 🧮 Հաշվետար — միայն անուն և հեռախոս
 //   🔑 Ֆիրմայի աշխատող — հրավերի կոդ (48 ժամ)
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { INVITE_KEY } from '@/lib/invites';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -262,15 +264,22 @@ export default function SignUp() {
           disabled={busy || !!problem}
           onPress={async () => {
             setBusy(true);
+            let meta: Record<string, unknown> = metadata();
             if (kind === 'employee') {
               const { data: ok } = await supabase.rpc('check_invite_code', { p_code: f.code });
-              if (!ok) {
+              // SPEC §84.6. բիզնեսի (խանութ/պահեստ) կոդ → գրանցվում է առանց աշխատավայրի, մուտքից հետո միանում է ինքնաբերաբար
+              const biz = ok ? false : (await supabase.rpc('check_business_code', { p_code: f.code })).data;
+              if (!ok && !biz) {
                 setBusy(false);
                 setMsg({ ok: false, text: 'Կոդը սխալ է կամ ժամկետն անցել է (48 ժամ). խնդրեք ղեկավարից նորը' });
                 return;
               }
+              if (biz) {
+                meta = { kind: 'accountant', name: f.name, phone: normalizePhone(f.phone) };
+                await AsyncStorage.setItem(INVITE_KEY, f.code);
+              }
             }
-            const { data: res, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password, options: { data: metadata() } });
+            const { data: res, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password, options: { data: meta } });
             setBusy(false);
             if (error) setMsg({ ok: false, text: error.message });
             else if (!res.session) setMsg({ ok: true, text: 'Գրեթե պատրաստ է. հաստատեք էլ. փոստը (նամակ ենք ուղարկել), հետո մուտք գործեք' });

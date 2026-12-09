@@ -5,6 +5,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
+import { InvitesInbox } from '@/components/invites-inbox';
+import { PlaceSwitcher } from '@/components/place-switcher';
 import { ThemeToggle } from '@/components/theme-switch';
 import { colors, radius } from '@/lib/theme';
 import { styles } from '@/lib/ui';
@@ -20,13 +22,16 @@ export function DHeader({ sub, right }: { sub?: string; right?: ReactNode }) {
   const d = new Date();
   const h = d.getHours();
   const hello = h < 12 ? 'Բարի լույս' : h < 18 ? 'Բարև' : 'Բարի երեկո';
+  // SPEC §84. ⇄ տեղերի փոխարկիչ (>1 տեղ) և «📨 Հրավերներ» քարտը՝ բոլոր գլխավոր էջերում
   return (
+    <>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }} numberOfLines={1}>{hello}</Text>
         {sub ? <Text style={styles.muted} numberOfLines={1}>{sub}</Text> : null}
       </View>
       {right}
+      <PlaceSwitcher />
       <ThemeToggle />
       <View style={{ minWidth: 48, height: 52, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
         <Text style={{ fontSize: 11, color: colors.textMuted }}>{wd[d.getDay()]}</Text>
@@ -34,6 +39,8 @@ export function DHeader({ sub, right }: { sub?: string; right?: ReactNode }) {
         <Text style={{ fontSize: 11, color: colors.textMuted }}>{mo[d.getMonth()]}</Text>
       </View>
     </View>
+    <InvitesInbox />
+    </>
   );
 }
 

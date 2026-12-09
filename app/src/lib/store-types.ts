@@ -1,6 +1,8 @@
 // Հավելվածի վիճակի տիպերը (store.tsx-ի և actions/*-ի ընդհանուր մասը)։
 import type { Dispatch, SetStateAction } from 'react';
 
+import type { JoinInfo } from './invites';
+
 import type { PaymentMethod, Perm } from './types';
 import type { Debt, DriverProfile, Employee, EmployeeRole, Firm, Issue, IssueKind, Line, Order, Payment, Product, SavedList, Shop, ShopFirmLink, TextOrder } from './types';
 
@@ -128,5 +130,6 @@ export interface Store extends Omit<Data, 'prices'>, OrderActions, CartActions, 
   signOut: () => Promise<void>;
   reload: () => Promise<void>;
   patch: Patch;
-  acceptInvite: (code: string) => Promise<{ firm?: string; error?: string }>;
+  /** SPEC §84. Հրավերի կոդով միանալ → բացվում է այդ տեղը */
+  joinByCode: (code: string) => Promise<{ info?: JoinInfo; error?: string }>;
 }

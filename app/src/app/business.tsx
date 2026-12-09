@@ -1,5 +1,10 @@
 // 🏢 Իմ բիզնեսը (SPEC §46, §76). տնօրեն + խանութներ + պահեստ, ճյուղի աշխատողներ, հաշվետար/պահեստապետ, հայտեր, ամփոփում
 // Խանութի տերը դառնում է տնօրեն «👑 Դառնալ տնօրեն»-ով։ Հաշվետարի/պահեստապետի համար՝ գլխավոր էջ։
+import { inviteLink } from '@/lib/links';
+import { InvitesInbox } from '@/components/invites-inbox';
+import { PlaceSwitcher } from '@/components/place-switcher';
+import { SendToPerson } from '@/components/invite-send';
+import { SentInvites } from '@/components/sent-invites';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
@@ -62,7 +67,7 @@ export default function Business() {
     load();
   };
   const share = async (code: string, role: Staff['role']) => {
-    const text = `Հրավեր «Մատակարար»-ում՝ ${inviteRole[role]}։ Մտեք հավելված → «🔑 Կոդ» → ${code} (48 ժամ)`;
+    const text = `Հրավեր «Մատակարար»-ում՝ ${inviteRole[role]}։ Սեղմեք հղումը (48 ժամ)՝ ${inviteLink(code)}\nԱրդեն գրանցվա՞ծ եք. «💼 Աշխատանք» → «🔑 Կոդ» → ${code}`;
     try { await Share.share({ message: text }); } catch { await Clipboard.setStringAsync(code); setMsg({ ok: true, text: `Կոդը պատճենվեց՝ ${code}` }); }
   };
   const bizSession = session?.kind === 'biz';
@@ -75,9 +80,11 @@ export default function Business() {
             <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
           </Pressable>
         ) : null}
-        <Title sub="Խանութներ, պահեստ, հաշվետար">🏢 Իմ բիզնեսը</Title>
+        <View style={{ flex: 1 }}><Title sub="Խանութներ, պահեստ, հաշվետար">🏢 Իմ բիզնեսը</Title></View>
+        <PlaceSwitcher />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+        <InvitesInbox />
         {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
 
         {incoming.map((r) => (
@@ -217,6 +224,7 @@ export default function Business() {
                         <Text style={styles.muted}>Գործում է 48 ժամ, մեկ անգամ</Text>
                       </Pressable>
                     ) : null}
+                    {owner && pending?.code ? <SendToPerson code={pending.code} onSent={load} /> : null}
                     {owner ? (
                       <View style={{ flexDirection: 'row', gap: 8 }}>
                         <Button kind="outline" label="🔗 Հրավիրել" onPress={() => invite(b, role)} style={{ flex: 1 }} />
@@ -230,6 +238,7 @@ export default function Business() {
           );
         })}
 
+        <SentInvites tick={list?.length ?? 0} />
         {bizSession ? (
           <>
             <Card style={{ gap: 10 }}>
@@ -268,6 +277,7 @@ function Workers({ staff, onInvite, onShare }: { staff: Staff[]; onInvite: () =>
           <Text style={styles.muted}>Գործում է 48 ժամ, մեկ անգամ. մարդը գրում է «🔑 Կոդ»-ում</Text>
         </Pressable>
       ) : null}
+      {pending ? <SendToPerson code={pending.code!} /> : null}
       <Button kind="outline" label="🔗 Հրավիրել աշխատող" onPress={onInvite} />
     </View>
   );

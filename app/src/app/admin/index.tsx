@@ -20,7 +20,8 @@ import { FirmProfile } from '@/components/firm-profile';
 import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
 import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
-import { InviteHint, InviteSend } from '@/components/invite-send';
+import { InviteHint, InviteSend, SendToPerson } from '@/components/invite-send';
+import { SentInvites } from '@/components/sent-invites';
 import { MergedWork } from '@/components/merged-work';
 import { ExcelImport } from '@/components/excel-import';
 import { type Col } from '@/lib/excel';
@@ -235,8 +236,10 @@ export default function Admin() {
                   <CopyRow label="Հղում" value={inviteLink(code.code)} />
                   <CopyRow label="Կոդ" value={code.code} />
                   <Text style={styles.muted}>Մեկ անգամյա է և գործում է 48 ժամ։</Text>
+                  <SendToPerson code={code.code} />
                 </View>
               ) : null}
+              <SentInvites tick={code ? 1 : 0} />
             </Card>
             <DepartmentsEditor firmId={me.firmId} />
             {[me, ...staff].map((e) => (
