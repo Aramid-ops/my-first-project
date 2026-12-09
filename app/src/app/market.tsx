@@ -200,7 +200,7 @@ export default function LiveMarket() {
             : d.mine
               ? [
                   { label: `🙋 ${d.interests ?? 0} խանութ`, onPress: () => setSheet({ kind: 'who', deal: d }), main: true },
-                  { label: 'Փակել', onPress: () => closeDeal(d) },
+                  { label: '🗑 Հանել առաջարկը', onPress: () => closeDeal(d) },
                 ]
               : []
         }
