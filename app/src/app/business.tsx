@@ -9,6 +9,7 @@ import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { PLACE_KEY } from '@/lib/data';
+import { inviteText } from '@/lib/links';
 import { useStore } from '@/lib/store';
 import { RowCard } from '@/components/home-kit';
 import { ArchiveButton } from '@/components/archive-kit';
@@ -62,7 +63,7 @@ export default function Business() {
     load();
   };
   const share = async (code: string, role: Staff['role']) => {
-    const text = `Հրավեր «Մատակարար»-ում՝ ${inviteRole[role]}։ Մտեք հավելված → «🔑 Կոդ» → ${code} (48 ժամ)`;
+    const text = inviteText(`Հրավեր՝ ${inviteRole[role]}`, code);
     try { await Share.share({ message: text }); } catch { await Clipboard.setStringAsync(code); setMsg({ ok: true, text: `Կոդը պատճենվեց՝ ${code}` }); }
   };
   const bizSession = session?.kind === 'biz';

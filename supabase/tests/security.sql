@@ -1719,8 +1719,15 @@ do $$ begin
   assert not exists (select 1 from business_overview((select business_id from shops where id = '30000000-0000-0000-0000-000000000001')) where place is null or firm is null), 'ճյուղ և մատակարար';
 end $$;
 select business_invite(:'b76', 'worker', :'br76') as winv \gset
+-- §94. կրկին «Հրավիրել»՝ նույն ակտիվ կոդը; ընդունելիս՝ վերադարձնում է ճյուղը (հավելվածը բացում է այն)
+select set_config('test.winv', :'winv', false), set_config('test.b76', :'b76', false), set_config('test.br76', :'br76', false);
+do $$ begin
+  assert business_invite(current_setting('test.b76')::uuid, 'worker', current_setting('test.br76')::uuid) = current_setting('test.winv'), 'նույն ակտիվ կոդը';
+end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000076');
-select accept_invite(:'winv');
+do $$ begin
+  assert (accept_invite_open(current_setting('test.winv')) ->> 'place')::uuid = current_setting('test.br76')::uuid, 'բացվում է իր ճյուղը';
+end $$;
 do $$ declare b jsonb := my_businesses(); begin
   assert can_use_place((select id from shops where name = 'Թեստ Ճյուղ 2')), 'աշխատողը՝ իր ճյուղում';
   assert not can_use_place('30000000-0000-0000-0000-000000000001'), 'այլ ճյուղը չի տեսնում';

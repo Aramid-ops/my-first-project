@@ -24,6 +24,7 @@ export const emptyData: Data = {
   isPlatformAdmin: false,
   prices: {},
   credit: [],
+  myPlaces: [],
   perms: [],
   categories: defaultCategories,
   departments: [],
@@ -132,6 +133,7 @@ export async function loadData(uid: string): Promise<Data | null> {
     driverProfile: dp.data ? mapDriverProfile(dp.data) : null,
     prices: {},
     credit: [],
+    myPlaces: memberIds,
   };
 
   // Աշխատողի համար՝ իր թույլտվությունները (կոճակները ցույց տալու համար. բազան էլ է ստուգում)

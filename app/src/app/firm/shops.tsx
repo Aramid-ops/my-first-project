@@ -13,7 +13,7 @@ import { colors, radius } from '@/lib/theme';
 import { Button, Chips, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
 type Row = { id: string; name: string; district: string | null; address: string | null; phone: string | null; contact_person: string | null; distance_km: number | null; is_client: boolean; logo_url?: string | null };
-/** «Ով է գնում»՝ ծավալը միայն միջակայքով, առանց մատակարարի և գնի */
+/** «Հետախույզ օգնական»՝ ծավալը միայն միջակայքով, առանց մատակարարի և գնի */
 type Demand = Row & { qty_band: string | null; unit: string | null; last_band: string | null; price_status: 'none' | 'mine' | 'cheaper' | 'pricier' | 'same' | null };
 // Համեմատությունը՝ ձեր գնի հետ (ուրիշի գինը չի երևում)
 const statusLabel = {
@@ -35,7 +35,7 @@ const MAX_OFFER = 8;
 export default function AllShops() {
   const { session, perms, offerPartnership, links, categories, shops, employees, reload } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
-  // մենեջերը սկզբից տեսնում է իր թաղամասերը (SPEC §54), «Բոլորը»՝ ամբողջ քաղաքը; ղեկավարը՝ բոլորին
+  // լռելյայն՝ «Բոլորը», մենեջերի թաղամասերի խանութները՝ վերևում ⭐-ով (SPEC §86)
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const myDistricts = me?.role === 'manager' ? (me.districts ?? []) : [];
   const [sent, setSent] = useState<Record<string, string>>({});
@@ -43,10 +43,9 @@ export default function AllShops() {
   const [pick, setPick] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [district, setDistrict] = useState(myDistricts.length ? 'mine' : 'all');
+  const [district, setDistrict] = useState('all');
   // մեկ ֆիլտր (SPEC §61). մոտիկից/շատ է գնում՝ դասավորում են, մյուսները՝ ըստ ձեր գնի համեմատության
   const [filter, setFilter] = useState<Filter>('all');
-  const [showDistricts, setShowDistricts] = useState(false);
   const [product, setProduct] = useState('');
   const [demand, setDemand] = useState<Demand[] | null>(null);
   useEffect(() => {
@@ -65,18 +64,25 @@ export default function AllShops() {
   // առանց ապրանքի՝ գնի ֆիլտրերը իմաստ չունեն
   const f: Filter = !demand && filter !== 'near' ? 'all' : filter;
   const lvl = (id: string) => badge(id)?.level ?? 1;
-  const list = ((demand ?? rows ?? []) as (Row & Partial<Demand>)[])
-    .filter((r) => (district === 'all' || (district === 'mine' ? myDistricts.includes(r.district ?? '') : r.district === district))
-      && (f === 'all' || f === 'near' || f === 'many' ? true : r.price_status === f))
-    .sort((a, b) =>
-      f === 'near' ? (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9)
+  const mine = (r: Row) => myDistricts.includes(r.district ?? '');
+  const base = ((demand ?? rows ?? []) as (Row & Partial<Demand>)[]).filter((r) => f === 'all' || f === 'near' || f === 'many' ? true : r.price_status === f);
+  // թաղամասերը՝ խանութների թվով (SPEC §88.8), շատը՝ առաջինը
+  const byDistrict = [...base.reduce((m, r) => (r.district ? m.set(r.district, (m.get(r.district) ?? 0) + 1) : m), new Map<string, number>())]
+    .filter(([d]) => districts.includes(d)).sort((a, b) => b[1] - a[1]);
+  const list = base
+    .filter((r) => district === 'all' || (district === 'mine' ? mine(r) : r.district === district))
+    .sort((a, b) => Number(mine(b)) - Number(mine(a)) ||
+      (f === 'near' ? (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9)
       : f === 'many' ? bandRank(b.qty_band) - bandRank(a.qty_band)
-      : demand ? 0 : lvl(b.id) - lvl(a.id) || a.name.localeCompare(b.name, 'hy'));   // SPEC §72. բարձր դիրքը՝ առաջինը
+      : demand ? 0 : lvl(b.id) - lvl(a.id) || a.name.localeCompare(b.name, 'hy')));   // SPEC §72. բարձր դիրքը՝ առաջինը
 
   const canOffer = (r: Row) => !r.is_client && perms.includes('shops_new') && !links.some((l) => l.shopId === r.id) && !sent[r.id];
   const offerable = list.filter(canOffer);
   const picked = pick.filter((id) => offerable.some((r) => r.id === id));
   const toggle = (id: string) => setPick(pick.includes(id) ? pick.filter((x) => x !== id) : [...pick, id]);
+  // ինչու միայն N (SPEC §88.7)
+  const clients = list.filter((r) => r.is_client).length;
+  const waiting = list.filter((r) => !r.is_client && (links.some((l) => l.shopId === r.id) || sent[r.id])).length;
   const allOn = offerable.length > 0 && offerable.slice(0, MAX_OFFER).every((r) => pick.includes(r.id));
   const sendMany = async () => {
     setBusy(true);
@@ -97,13 +103,13 @@ export default function AllShops() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={rows ? `${rows.length} խանութ, ռեստորան, սրճարան` : undefined}>Բոլոր խանութները</Title>
+        <Title sub={rows ? `${rows.length} խանութ, ռեստորան, սրճարան` : undefined}>🕵️ Հետախույզ օգնական</Title>
       </View>
       <TextInput placeholderTextColor={colors.textMuted}
         importantForAutofill="no"
         value={product}
         onChangeText={setProduct}
-        placeholder="🔎 Ով է գնում… (օր.՝ ձու, միս, ձեթ)"
+        placeholder="🔎 Ո՞վ է գնում… (օր.՝ ձու, միս, ձեթ)"
         autoFocus={fromHome === '1'}
         accessibilityLabel="Ով է գնում ապրանքը"
         autoCorrect={false}
@@ -138,19 +144,16 @@ export default function AllShops() {
           value={f}
           onChange={setFilter}
         />
-        <Pressable accessibilityRole="button" onPress={() => setShowDistricts(!showDistricts)} hitSlop={8}>
-          <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Թաղամաս՝ {district === 'all' ? 'բոլորը' : district === 'mine' ? `իմը (${myDistricts.join(', ')})` : district} {showDistricts ? '▴' : '▾'}</Text>
-        </Pressable>
-        {showDistricts ? (
-          <Chips
-            options={[...(myDistricts.length ? [{ value: 'mine', label: '⭐ Իմ թաղամասերը' }] : []), { value: 'all', label: 'Բոլորը' }, ...districts.map((d) => ({ value: d, label: d }))]}
-            value={district}
-            onChange={(v) => {
-              setDistrict(v);
-              setShowDistricts(false);
-            }}
-          />
-        ) : null}
+        {/* թաղամասեր՝ մեկ շարքում, թվով (SPEC §86, §88.8) */}
+        <Chips
+          options={[
+            { value: 'all', label: `Բոլորը · ${base.length}` },
+            ...(myDistricts.length ? [{ value: 'mine', label: `⭐ Իմ թաղամասերը · ${base.filter(mine).length}` }] : []),
+            ...byDistrict.map(([d, n]) => ({ value: d, label: `${myDistricts.includes(d) ? '⭐ ' : ''}${d} · ${n}` })),
+          ]}
+          value={district}
+          onChange={setDistrict}
+        />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {rows && list.length === 0 ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
@@ -171,7 +174,7 @@ export default function AllShops() {
               ) : null}
               <ShopLogo name={r.name} uri={r.logo_url ?? shops.find((x) => x.id === r.id)?.logoUrl} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.strong}>{r.name}</Text>
+                <Text style={styles.strong}>{mine(r) ? '⭐ ' : ''}{r.name}</Text>
                 <BadgeLine kind="shop" id={r.id} />
               </View>
               {r.is_client ? <Pill text="Ձեր հաճախորդն է" /> : null}
@@ -208,6 +211,11 @@ export default function AllShops() {
           </View>
         ))}
       </ScrollView>
+      {list.length && perms.includes('shops_new') ? (
+        <Text style={[styles.muted, { marginTop: 6 }]}>
+          {offerable.length}-ին կարող եք առաջարկել{clients ? ` · ${clients}-ը ձեր հաճախորդն է` : ''}{waiting ? ` · ${waiting}-ին արդեն առաջարկել եք` : ''}
+        </Text>
+      ) : null}
       {picked.length ? (
         <Button label={busy ? 'Ուղարկվում է…' : `🤝 Առաջարկել ընտրվածներին (${Math.min(picked.length, MAX_OFFER)})`} disabled={busy} onPress={sendMany} style={{ marginTop: 8 }} />
       ) : null}

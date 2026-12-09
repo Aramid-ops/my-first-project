@@ -146,7 +146,7 @@ export default function Inbox() {
             <Shortcuts
               items={isManager ? [
                 { icon: '🤝', label: 'Հայտեր', sub: requests.length ? `${requests.length} նոր հայտ` : 'նոր հայտ չկա', badge: requests.length, onPress: () => setTab('requests') },
-                { icon: '🔎', label: 'Ով է գնում', sub: 'խանութների պահանջարկը', onPress: () => router.push('/firm/shops?demand=1') },
+                { icon: '🕵️', label: 'Հետախույզ օգնական', onPress: () => router.push('/firm/shops?demand=1') },
                 { icon: '🟢', label: 'Live շուկա', sub: 'առաջարկ և պահանջարկ', onPress: () => router.push('/market') },
                 // 👥 Իմ թիմը՝ միայն ինքնուրույն մենեջերին (§63)
                 ...(me.role === 'manager' && !firmHasAdmin(s.employees, s.firms.find((f) => f.id === me.firmId))
@@ -329,15 +329,17 @@ export default function Inbox() {
 }
 
 function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; action: React.ReactNode; withInvoice: boolean; focus?: boolean }) {
-  const { shops, products, issues, setInvoice, perms, employees, session, reload } = useStore();
+  const { shops, products, issues, setInvoice, perms, employees, session, reload, sync, patch } = useStore();
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const flow = flowLine(o, employees);
   // SPEC §70. 📦 նշում է «Պահեստ» բաժինը, մենեջերն ու ղեկավարը
   const canPack = ['accepted', 'preparing'].includes(o.status) && hasDept(employees, o.firmId, 'Պահեստ')
     && (me?.role === 'admin' || me?.role === 'manager' || me?.department === 'Պահեստ');
   const pack = async (on: boolean) => {
-    await supabase.rpc('mark_packed', { p_order: o.id, p_on: on });
-    reload();
+    patch((d) => ({ orders: d.orders.map((x) => (x.id === o.id ? { ...x, packedAt: on ? new Date().toISOString() : undefined } : x)) }));
+    const { error } = await supabase.rpc('mark_packed', { p_order: o.id, p_on: on });
+    if (error) reload();
+    else sync();
   };
   const [inv, setInv] = useState(o.invoiceNumber ?? '');
   const [editing, setEditing] = useState(false);

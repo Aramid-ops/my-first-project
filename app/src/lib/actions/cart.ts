@@ -59,7 +59,7 @@ export function cartActions(c: ActionCtx): CartActions {
         removeItems(ids);
       }
       c.setCart({});
-      await c.reload();
+      await c.reload();   // նոր պատվերը պետք է միանգամից երևա ցանկում
       return null;
     },
   };

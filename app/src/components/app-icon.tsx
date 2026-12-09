@@ -27,6 +27,7 @@ const MAP: Record<string, Spec> = {
   '❤️': { ion: 'heart-outline', tone: 'red' },
   '🤝': { mci: 'handshake-outline', tone: 'green' },
   '🔎': { ion: 'search-outline', tone: 'blue' },
+  '🕵️': { mci: 'account-tie-hat-outline', tone: 'blue' },   // Հետախույզ օգնական (SPEC §88.6)
   '👥': { ion: 'people-outline', tone: 'truck' },
   '🏪': { ion: 'storefront-outline', tone: 'green' },
   '🏢': { ion: 'business-outline', tone: 'truck' },

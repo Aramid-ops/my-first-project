@@ -6,6 +6,7 @@
 //   data.ts         — բազայից բեռնում + պահում հեռախոսում (առանց ինտերնետի)
 //   mappers.ts      — բազայի տողեր → հավելվածի տիպեր
 //   actions/*.ts    — գործողություններ՝ ըստ թեմայի (պատվերներ, զամբյուղ, խանութ, ֆիրմա)
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session as AuthSession } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
@@ -13,7 +14,7 @@ import { cartActions } from './actions/cart';
 import { firmActions } from './actions/firm';
 import { orderActions } from './actions/orders';
 import { shopActions } from './actions/shop';
-import { emptyData, loadData } from './data';
+import { emptyData, loadData, PLACE_KEY } from './data';
 import { registerPush } from './push';
 import type { ActionCtx, Cart, Data, Store } from './store-types';
 import { channelName, supabase } from './supabase';
@@ -37,17 +38,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  // Ակնթարթային փոփոխություն (SPEC §87). patch-ը էկրանը փոխում է միանգամից, բեռնումը՝ հետին պլանում։
+  // gen. եթե բեռնման ընթացքում տեղային փոփոխություն եղավ, հին պատասխանը չի ջնջում այն (կբեռնվի կրկին)
+  const [ctl] = useState(() => {
+    let gen = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    return {
+      gen: () => gen,
+      bump: () => void gen++,
+      later: (fn: () => void) => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(fn, 400);
+      },
+    };
+  });
   const reload = useCallback(async () => {
     if (!auth) {
       setData(emptyData);
       return;
     }
+    const g = ctl.gen();
     const d = await loadData(auth.user.id);
-    if (d) setData(d);
+    if (d && g === ctl.gen()) setData(d);
     setReady(true);
-  }, [auth]);
+  }, [auth, ctl]);
+  /** մի քանի իրար հաջորդող կանչ → մեկ բեռնում */
+  const sync = useCallback(() => ctl.later(reload), [ctl, reload]);
+  const patch = useCallback((fn: (d: Data) => Partial<Data>) => {
+    ctl.bump();
+    setData((d) => ({ ...d, ...fn(d) }));
+  }, [ctl]);
 
+  // առաջին բեռնումը (մուտքից հետո). setState-ը՝ բազայի պատասխանից հետո
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     reload();
   }, [reload]);
 
@@ -60,18 +84,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!auth) return;
     const ch = supabase
       .channel(channelName('orders-live'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => reload())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'text_orders' }, () => reload())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => sync())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'text_orders' }, () => sync())
       .subscribe();
     return () => {
       supabase.removeChannel(ch);
     };
-  }, [auth, reload]);
+  }, [auth, sync]);
 
   const value = useMemo<Store>(() => {
     const s = data.session;
     const me = s?.kind === 'employee' ? data.employees.find((x) => x.id === s.employeeId) : undefined;
-    const c: ActionCtx = { ...data, me, cart, setCart, reload };
+    const c: ActionCtx = { ...data, me, cart, setCart, reload, sync, patch };
     return {
       ...data,
       ...orderActions(c),
@@ -80,6 +104,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...firmActions(c),
       ready,
       reload,
+      sync,
+      patch,
       userEmail: auth?.user.email ?? undefined,
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
@@ -90,13 +116,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setData(emptyData);
         await supabase.auth.signOut();
       },
+      // կոդն ընդունելուց հետո՝ միանգամից բացել այդ ճյուղը/պահեստը (SPEC §94)
       acceptInvite: async (code) => {
-        const { data: firm, error } = await supabase.rpc('accept_invite', { p_code: code });
+        const { data, error } = await supabase.rpc('accept_invite_open', { p_code: code.trim() });
+        const r = data as { name: string; place: string | null } | null;
+        if (r?.place) await AsyncStorage.setItem(PLACE_KEY, r.place).catch(() => {});
         await reload();
-        return error ? { error: error.message } : { firm: firm as string };
+        return error ? { error: error.message } : { firm: r?.name ?? '' };
       },
     };
-  }, [data, cart, ready, auth, reload]);
+  }, [data, cart, ready, auth, reload, sync, patch]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

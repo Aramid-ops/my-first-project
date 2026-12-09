@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text } from 'react-native';
 
 import { PlatformLink } from '@/components/chat-button';
+import { PlaceSwitcher } from '@/components/place-switcher';
 import { DHeader, FocusCards, Ring, Tiles, Today, YELLOW, type Ev, type Focus } from '@/components/d-home';
 import type { Order } from '@/lib/types';
 import { deliveryLabel, formatAmd, formatTime, toISODate } from '@/lib/rules';
@@ -94,7 +95,7 @@ export default function ShopHome() {
   return (
     <Screen>
       <DHeader sub={shops.filter((x) => x.businessId && x.businessId === shop.businessId).length > 1 ? `${shop.isWarehouse ? '📦' : '🏪'} ${shop.name}` : undefined}
-        right={<PlatformLink />} />
+        right={<><PlaceSwitcher /><PlatformLink /></>} />
 
       <ScrollView contentContainerStyle={{ gap: 6, paddingBottom: 12 }}>
         <Pressable
