@@ -8,6 +8,7 @@ import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { MyCodes } from '@/components/my-code';
 import { ScoreCardView } from '@/components/score';
+import { firmHasAdmin } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
 import { colors } from '@/lib/theme';
@@ -44,9 +45,11 @@ export default function Account() {
         <ThemeSwitch />
       </Card>
       <View style={{ marginTop: 12 }}><PasswordChange /></View>
-      {me.role === 'manager' || me.role === 'admin' ? <View style={{ marginTop: 12 }}><RowCard title="📥 Ով է ստանում ընդունված պատվերը" sub={me.role === 'admin' ? 'լռելյայն՝ բոլոր ներքին աշխատողները' : 'ձեր պատվերները՝ «Ընդունել»-ից հետո'} onPress={() => router.push('/firm/recipients')} /></View> : null}
+      {/* §101. ղեկավարին և ինքնուրույն մենեջերին՝ «Իմ թիմը» / «Իրավունքներ» էջում */}
+      {me.role === 'manager' && firmHasAdmin(employees, firms.find((f) => f.id === me.firmId)) ? <View style={{ marginTop: 12 }}><RowCard title="📥 Ով է ստանում ընդունված պատվերը" sub="ձեր պատվերները՝ «Ընդունել»-ից հետո" onPress={() => router.push('/firm/recipients')} /></View> : null}
       {me.role === 'admin' ? <View style={{ marginTop: 12 }}><RowCard title="📣 Գովազդ" sub="բալանս, միացնել, լիցքավորել" onPress={() => router.push('/firm/ads')} /></View> : null}
-      <View style={{ marginTop: 12 }}><RowCard title="📒 Մատյան" sub="ով ինչ արեց և երբ" onPress={() => router.push('/log')} /><View style={{ height: 8 }} /><RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
+      {/* 📒 Մատյան՝ ներքևի գոտում; վարորդը այնտեղ չունի */}
+      <View style={{ marginTop: 12, gap: 8 }}>{me.role === 'driver' ? <RowCard title="📒 Մատյան" sub="ով ինչ արեց և երբ" onPress={() => router.push('/log')} /> : null}<RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} style={{ marginTop: 16 }} />
       <Text style={[styles.muted, { textAlign: 'center', marginTop: 8, color: colors.textMuted }]}>Մատակարար</Text>

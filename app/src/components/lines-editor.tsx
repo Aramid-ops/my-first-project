@@ -22,9 +22,17 @@ const reminders = [
   { value: '120', label: '2 ժ առաջ' },
 ];
 /** «1730» → «17:30»; վավեր է միայն 00:00–23:59 */
+// «1800» → «18:00»; գրելիս «:»-ը ինքն է դրվում
 const toTime = (v: string) => {
   const d = v.replace(/\D/g, '').slice(0, 4);
   return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d;
+};
+// §101. պահելիս՝ կարճը լրացնում ենք. «9» → «09:00», «18» → «18:00», «930» → «09:30»
+const fullTime = (t: string) => {
+  const d = t.replace(/\D/g, '');
+  if (!d) return '';
+  const [h, m] = d.length <= 2 ? [d, '00'] : d.length === 3 ? [d.slice(0, 1), d.slice(1)] : [d.slice(0, 2), d.slice(2)];
+  return `${h.padStart(2, '0')}:${m}`;
 };
 const validTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 
@@ -196,18 +204,20 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
             ) : null}
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
               <View style={{ flex: 1 }}>
-                <Field label="Պատվերի վերջնաժամ (ժժ:րր)" value={t} onChangeText={(v) => setTimes({ ...times, [l.id]: toTime(v) })} keyboardType="number-pad" placeholder="Չկա" />
+                <Field label="Պատվերի վերջնաժամ" value={t} onChangeText={(v) => setTimes({ ...times, [l.id]: toTime(v) })} keyboardType="number-pad" placeholder="օր.՝ 18:00" />
               </View>
               {/* «Պահել»՝ միայն երբ ժամը փոխվել է */}
-              {t !== (l.orderCutoff ?? '') ? <Button label="Պահել" disabled={t !== '' && !validTime(t)} onPress={() => setLineCutoff(l.id, t || null)} /> : null}
+              {t !== (l.orderCutoff ?? '') ? <Button label="Պահել" disabled={t !== '' && !validTime(fullTime(t))} onPress={() => { const v = fullTime(t); setTimes({ ...times, [l.id]: v }); setLineCutoff(l.id, v || null); }} /> : null}
             </View>
-            <Text style={styles.muted}>
-              {t !== '' && !validTime(t)
-                ? 'Գրեք ժամը, օր.՝ 17:00 կամ 23:50'
-                : l.orderCutoff
+            {t !== '' && !validTime(fullTime(t)) ? (
+              <Text style={{ color: colors.warnText }}>Ժամը՝ 00:00-ից 23:59, օր.՝ 18 → 18:00, 1830 → 18:30</Text>
+            ) : (
+              <Text style={styles.muted}>
+                {l.orderCutoff
                   ? `✓ Խանութները պատվիրում են առաքումից նախորդ օրը՝ մինչև ${l.orderCutoff}`
-                  : '✓ Վերջնաժամ չկա՝ խանութները կարող են պատվիրել ցանկացած ժամի'}
-            </Text>
+                  : 'Գրեք ժամը, օր.՝ 18 → 18:00, 1830 → 18:30։ Դատարկ՝ խանութները կարող են պատվիրել ցանկացած ժամի'}
+              </Text>
+            )}
             <Text style={styles.muted}>Օրերը և վարորդը պահվում են ինքնաբերաբար՝ սեղմելիս։</Text>
             {l.orderCutoff ? (
               <>

@@ -13,8 +13,8 @@ import { ForwardPicker } from '@/components/forward-picker';
 import { PaymentCard } from '@/components/payment-card';
 import { deliveryLabel, firmHasAdmin, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
 import { IssueCard, RowCard } from '@/components/home-kit';
-import { Shortcuts, WaitCard } from '@/components/manager-home';
-import { DHeader, Ring, YELLOW } from '@/components/d-home';
+import { Shortcuts, StartCard, type StartStep } from '@/components/manager-home';
+import { DHeader, FocusCards, Ring, YELLOW, type Focus } from '@/components/d-home';
 import { districts } from '@/lib/districts';
 import { flowLine, hasDept, staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
@@ -24,7 +24,7 @@ import { issueLabel, type Order } from '@/lib/types';
 import { Button, Chips, CopyRow, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
-const TABS = ['home', 'orders', 'issues', 'requests', 'shops', 'line', 'payments', 'pick'] as const;
+const TABS = ['home', 'orders', 'issues', 'shops', 'line', 'payments', 'pick'] as const;
 type Tab = (typeof TABS)[number];
 
 export default function Inbox() {
@@ -82,7 +82,21 @@ export default function Inbox() {
   const todayOnWay = todayAll.filter((o) => o.status === 'on_the_way');
   const todayWaiting = todayAll.filter((o) => !['delivered', 'on_the_way'].includes(o.status));
   const total = (o: (typeof s.orders)[number]) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
-  const tabTitle: Record<Tab, string> = { home: '', orders: '🧾 Պատվերներ', issues: '⚠️ Խնդիրներ', requests: '🤝 Հայտեր', shops: '🏪 Իմ խանութները', line: '🛣 Իմ գիծը', payments: '💳 Վճարումներ', pick: '➕ Ո՞ր խանութի համար' };
+  const shopName = (id: string) => s.shops.find((x) => x.id === id)?.name ?? '';
+  // §101. 🚀 Սկսեք այստեղից (մենեջեր). քայլերն ինքն են ✓ նշվում, բոլորը՝ արված → քարտը թաքնվում է
+  const firm = s.firms.find((f) => f.id === me.firmId);
+  const solo = me.role === 'manager' && !firmHasAdmin(s.employees, firm);
+  const firmProducts = s.products.filter((p) => p.firmId === me.firmId && !p.archived).length;
+  const steps = { products: '🛒 Ավելացրեք ապրանքները', areas: '📍 Նշեք ձեր թաղամասերը', shops: '🕵️ Գտեք խանութներ', line: '🛣 Առաքման օրեր և ժամ' };
+  const firmLines = s.lines.filter((x) => x.firmId === me.firmId);
+  const startSteps: StartStep[] = [
+    { label: steps.products, done: firmProducts > 0, onPress: () => router.push(s.perms.includes('products') ? '/firm/products' : '/chats') },
+    { label: steps.areas, done: !!me.districts?.length, onPress: () => setTab('line') },
+    { label: steps.shops, done: myLinks.length > 0, onPress: () => router.push('/firm/shops?demand=1') },
+    { label: steps.line, done: firmLines.some((x) => x.deliveryDays.length > 0 || !!x.orderCutoff), onPress: () => router.push(s.perms.includes('lines') ? '/firm/lines' : '/chats') },
+  ];
+  const start = me.role === 'manager' && startSteps.some((x) => !x.done) ? startSteps : null;
+  const tabTitle: Record<Tab, string> = { home: '', orders: '🧾 Պատվերներ', issues: '⚠️ Խնդիրներ', shops: '🏪 Իմ խանութները', line: '🛣 Իմ գիծը', payments: '💳 Վճարումներ', pick: '➕ Ո՞ր խանութի համար' };
 
   return (
     <Screen>
@@ -113,47 +127,61 @@ export default function Inbox() {
                 ...(openIssues.length ? [{ icon: '⚠️', text: `${openIssues.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : []),
               ]}
             />
-            {/* Սպասող պատվերներ՝ կոմպակտ, առավելագույնը 2 (SPEC §54) */}
-            <Text style={[styles.strong, { fontSize: 16, marginTop: 4 }]}>
-              {isManager ? 'Սպասում է քեզ' : 'Պատրաստելու'} · {textOrders.length + waiting.length}
-            </Text>
-            {textOrders.length + waiting.length === 0 ? <Text style={styles.muted}>✓ Բոլոր պատվերները ընդունված են</Text> : null}
-            {[
-              ...textOrders.map((t) => {
-                const shop = s.shops.find((x) => x.id === t.shopId);
-                return (
-                  <WaitCard key={`t-${t.id}`} name={shop?.name ?? ''} logo={shop?.logoUrl} sub={`📝 գրված պատվեր · «${t.text.slice(0, 40)}${t.text.length > 40 ? '…' : ''}»`}
-                    onOpen={() => openOrder()}
-                    secondary={{ label: '✓ Արված է', onPress: () => s.finishTextOrder(t.id) }}
-                    primary={{ label: 'Ձևակերպել', kind: 'dark', onPress: () => router.push(`/manager/new-order/${t.shopId}?text=${t.id}`) }} />
-                );
-              }),
-              ...waiting.map((o) => {
-                const shop = s.shops.find((x) => x.id === o.shopId);
-                return (
-                  <WaitCard key={o.id} name={shop?.name ?? ''} logo={shop?.logoUrl}
-                    sub={`${o.items.length} ապրանք · ${formatAmd(total(o))} · ${deliveryLabel(new Date(o.deliveryDate + 'T00:00:00'))}`}
-                    onOpen={() => openOrder(o.id)}
-                    secondary={{ label: '✏️ Փոխել', onPress: () => openOrder(o.id) }}
-                    primary={isManager && o.status === 'sent'
-                      ? { label: '✓ Ընդունել', onPress: () => s.accept(o.id) }
-                      : { label: hasTeam ? '➜ Փոխանցել' : '🚚 Առաքել', onPress: () => openOrder(o.id) }} />
-                );
-              }),
-            ].slice(0, 2)}
-            {textOrders.length + waiting.length > 2 ? (
-              <Pressable accessibilityRole="button" onPress={() => setTab('orders')} hitSlop={8}>
-                <Text style={{ color: colors.primaryText, fontWeight: '700', textAlign: 'center', paddingVertical: 6 }}>Եվս {textOrders.length + waiting.length - 2} պատվեր →</Text>
-              </Pressable>
-            ) : null}
+            {/* §101. 🟢 կանաչ քարտ՝ միայն պատվերներ (ամեն մեկը՝ անմիջապես քարտից) */}
+            <FocusCards
+              empty={isManager ? undefined : '✓ Պատրաստելու պատվեր չկա'}
+              items={[
+                ...textOrders.map((t): Focus => ({
+                  key: `t-${t.id}`, tone: 'green', label: '📝 ԳՐՎԱԾ ՊԱՏՎԵՐ', title: shopName(t.shopId), sub: `«${t.text.slice(0, 80)}${t.text.length > 80 ? '…' : ''}»`,
+                  secondary: { label: '✓ Արված է', onPress: () => s.finishTextOrder(t.id) },
+                  primary: { label: 'Ձևակերպել', onPress: () => router.push(`/manager/new-order/${t.shopId}?text=${t.id}`) },
+                })),
+                ...waiting.map((o): Focus => ({
+                  key: o.id, tone: 'green', label: o.status === 'sent' ? '🧾 ՆՈՐ ՊԱՏՎԵՐ' : isManager ? '🧾 ԸՆԴՈՒՆՎԱԾ' : '📦 ՊԱՏՐԱՍՏԵԼՈՒ',
+                  title: shopName(o.shopId), sub: `Առաքում՝ ${deliveryLabel(new Date(o.deliveryDate + 'T00:00:00')).toLowerCase()}`,
+                  chips: [...o.items.slice(0, 3).map((i) => `${s.products.find((x) => x.id === i.productId)?.name ?? ''} ×${i.qty}`), ...(o.items.length > 3 ? [`+${o.items.length - 3}`] : [])],
+                  sum: `Ընդամենը՝ ${formatAmd(total(o))}`,
+                  onPress: () => openOrder(o.id),
+                  secondary: { label: '✏️ Փոխել', onPress: () => openOrder(o.id) },
+                  primary: isManager && o.status === 'sent'
+                    ? { label: '✓ Ընդունել', onPress: () => s.accept(o.id) }
+                    : { label: hasTeam ? '➜ Փոխանցել' : '🚚 Առաքել', onPress: () => openOrder(o.id) },
+                })),
+              ]}
+            />
+            {/* §101. 🟥 բորդո քարտ՝ մնացած ամեն նոր բան (հայտ, խնդիր, վճարում) */}
+            {isManager && !start ? <FocusCards items={[
+              ...requests.map((l): Focus => ({
+                key: `r-${l.shopId}`, label: '🤝 ՀԱՄԱԳՈՐԾԱԿՑՈՒԹՅԱՆ ՀԱՅՏ', title: shopName(l.shopId),
+                sub: placeLine(s.shops.find((x) => x.id === l.shopId)?.district, s.shops.find((x) => x.id === l.shopId)?.address, ' · '),
+                onPress: () => setTab('shops'),
+                secondary: { label: '👁 Նայել', onPress: () => setTab('shops') },
+                primary: s.perms.includes('shops_new') ? { label: '✓ Ընդունել', onPress: () => void s.acceptRequest(l.shopId, null) } : undefined,
+              })),
+              ...openIssues.map((i): Focus => ({
+                key: `i-${i.id}`, label: '⚠️ ԽՆԴԻՐ', title: shopName(s.orders.find((o) => o.id === i.orderId)?.shopId ?? ''),
+                sub: `${issueLabel[i.kind]} · ${s.products.find((x) => x.id === i.productId)?.name ?? ''}`,
+                primary: { label: 'Բացել', onPress: () => setTab('issues') },
+              })),
+              ...pendingPayments.map((p): Focus => ({
+                key: `p-${p.id}`, label: '💳 ՎՃԱՐՈՒՄ', title: shopName(p.shopId), sum: formatAmd(p.amount),
+                primary: { label: 'Բացել', onPress: () => setTab('payments') },
+              })),
+            ]} /> : null}
+            {start ? <StartCard steps={start} action={start.find((x) => !x.done)?.label === steps.products ? '+ Ավելացնել առաջին ապրանքը' : 'Շարունակել'} /> : null}
             <Shortcuts
               items={isManager ? [
-                { icon: '🤝', label: 'Հայտեր', sub: requests.length ? `${requests.length} նոր հայտ` : 'նոր հայտ չկա', badge: requests.length, onPress: () => setTab('requests') },
-                { icon: '🕵️', label: 'Հետախույզ օգնական', onPress: () => router.push('/firm/shops?demand=1') },
-                { icon: '🟢', label: 'Live շուկա', sub: 'առաջարկ և պահանջարկ', onPress: () => router.push('/market') },
-                // 👥 Իմ թիմը՝ միայն ինքնուրույն մենեջերին (§63)
-                ...(me.role === 'manager' && !firmHasAdmin(s.employees, s.firms.find((f) => f.id === me.firmId))
-                  ? [{ icon: '👥', label: 'Իմ թիմը', sub: 'աշխատակիցներ, հրավեր', onPress: () => router.push('/manager/team') }] : []),
+                { icon: '🏪', label: 'Իմ խանութները', sub: `${myLinks.length ? `${myLinks.length} խանութ` : 'դեռ չկա'}${requests.length ? ` · ${requests.length} հայտ` : ''}`, badge: requests.length, onPress: () => setTab('shops') },
+                ...(start ? [] : [
+                  { icon: '🕵️', label: 'Հետախույզ օգնական', sub: 'նոր խանութներ', onPress: () => router.push('/firm/shops?demand=1') },
+                  { icon: '🟢', label: 'Live շուկա', sub: 'առաջարկ և պահանջարկ', onPress: () => router.push('/market') },
+                ]),
+                // 4-րդը. թիմ ունի՝ 👥 Իմ թիմը, չունի՝ 🛒 Իմ ապրանքները (թիմը՝ ներքևի գոտում)
+                ...(solo && hasTeam && !start
+                  ? [{ icon: '👥', label: 'Իմ թիմը', sub: 'աշխատակիցներ, հրավեր', onPress: () => router.push('/manager/team') }]
+                  : s.perms.includes('products')
+                    ? [{ icon: '🛒', label: 'Իմ ապրանքները', sub: firmProducts ? `${firmProducts} ապրանք` : '+ Ավելացնել', onPress: () => router.push('/firm/products') }]
+                    : [{ icon: '🛣', label: 'Իմ գիծը', sub: 'թաղամասեր, առաքման օրեր', onPress: () => setTab('line') }]),
               ] : [
                 // §74. պահեստի աշխատողը վճարումներ չի տեսնում
                 ...(s.perms.includes('payments_view') && staffKind(me.department) !== 'warehouse' ? [{ icon: '💳', label: 'Վճարումներ', sub: pendingPayments.length ? `${pendingPayments.length} սպասում է` : 'նոր վճարում չկա', badge: pendingPayments.length, onPress: () => setTab('payments') }] : []),
@@ -231,14 +259,9 @@ export default function Inbox() {
           </>
         ) : null}
 
-        {tab === 'requests'
-          ? requests.length === 0
-            ? <Text style={styles.muted}>Նոր հայտ չկա</Text>
-            : requests.map((l) => <JoinRequest key={l.shopId} shopId={l.shopId} />)
-          : null}
-
         {tab === 'shops' ? (
           <>
+            {requests.map((l) => <JoinRequest key={l.shopId} shopId={l.shopId} />)}
             <TextInput accessibilityLabel="Փնտրել խանութ" value={shopQ} onChangeText={setShopQ} placeholder="🔎 Փնտրել խանութ…" placeholderTextColor={colors.textMuted} importantForAutofill="no"
               style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
             {myLinks.length === 0 ? <Text style={styles.muted}>Դեռ խանութ չունեք։ Գտեք նոր հաճախորդներ ներքևի կոճակով</Text> : null}

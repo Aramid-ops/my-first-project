@@ -1,33 +1,39 @@
-// Մենեջերի գլխավոր էջի թեթև մասերը (SPEC §54). սպասող պատվերի կոմպակտ քարտ և 3 փոքր կոճակ
+// Մենեջերի գլխավոր էջի մասերը (SPEC §54, §101). «🚀 Սկսեք այստեղից» և մեծ քառակուսիներ
 import { Pressable, Text, View } from 'react-native';
 
 import { Tiles } from '@/components/d-home';
-import { colors } from '@/lib/theme';
-import { Button, ShopLogo, styles } from '@/lib/ui';
+import { colors, radius } from '@/lib/theme';
 
-type Act = { label: string; onPress: () => void; kind?: 'primary' | 'dark' };
+export type StartStep = { label: string; done: boolean; onPress: () => void };
 
-/** Խանութի լոգո, անուն, մեկ տող մանրամասն և 2 կոճակ. քարտը սեղմելիս՝ բացվում է պատվերը */
-export function WaitCard({ name, logo, sub, onOpen, secondary, primary }: { name: string; logo?: string | null; sub: string; onOpen: () => void; secondary: Act; primary: Act }) {
+/** §101. Նորեկի բորդո քարտ. քայլերը, «2 / 4 արված», կանաչ կոճակ՝ առաջին չարվածին */
+export function StartCard({ steps, action }: { steps: StartStep[]; action: string }) {
+  const done = steps.filter((x) => x.done).length;
+  const next = steps.find((x) => !x.done);
   return (
-    <View style={[styles.card, { gap: 10, paddingVertical: 12 }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${name}՝ բացել պատվերը`} onPress={onOpen} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <ShopLogo name={name} uri={logo ?? undefined} size={38} />
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.strong, { fontSize: 15 }]} numberOfLines={1}>{name}</Text>
-          <Text style={styles.muted} numberOfLines={1}>{sub}</Text>
-        </View>
-        <Text style={{ fontSize: 22, color: colors.textMuted }}>›</Text>
-      </Pressable>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button kind="outline" label={secondary.label} onPress={secondary.onPress} style={{ flex: 1 }} />
-        <Button kind={primary.kind ?? 'primary'} label={primary.label} onPress={primary.onPress} style={{ flex: 1 }} />
+    <View style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 16, gap: 6, marginVertical: 6 }}>
+      <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>🚀 Սկսեք այստեղից</Text>
+      <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>{done} / {steps.length} արված</Text>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)' }}>
+        <View style={{ height: 6, borderRadius: 3, width: `${(done / steps.length) * 100}%`, backgroundColor: colors.primary }} />
       </View>
+      {steps.map((x, i) => (
+        <Pressable key={x.label} accessibilityRole="button" onPress={x.onPress} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)' }}>
+          <Text style={{ color: x.done ? colors.onDarkMuted : '#FFFFFF', fontSize: 15, fontWeight: x === next ? '800' : '400' }}>
+            {x.done ? '✓' : `${i + 1}.`} {x.label}{x.done ? '' : ' ›'}
+          </Text>
+        </Pressable>
+      ))}
+      {next ? (
+        <Pressable accessibilityRole="button" onPress={next.onPress} style={{ minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 6 }}>
+          <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{action}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
-/** Մեծ քառակուսիներ 2 շարքով (SPEC §74. փոքր կոճակների փոխարեն, որ էջը դատարկ չլինի) */
+/** Մեծ քառակուսիներ 2 շարքով (SPEC §74) */
 export function Shortcuts({ items }: { items: { icon: string; label: string; sub?: string; badge?: number; onPress: () => void }[] }) {
   return <Tiles items={items.map((it) => ({ icon: it.icon, title: it.label, sub: it.sub, badge: it.badge, onPress: it.onPress }))} />;
 }
