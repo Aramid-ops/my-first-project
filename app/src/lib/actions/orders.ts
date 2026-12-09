@@ -2,14 +2,17 @@
 import { nextDeliveryDate, toISODate } from '../rules';
 import type { ActionCtx, OrderActions } from '../store-types';
 import { supabase } from '../supabase';
-import { addEvent, run } from './common';
+import { addEvent, local, run } from './common';
 
 export function orderActions(c: ActionCtx): OrderActions {
   const lineOf = (lineId?: string) => c.lines.find((x) => x.id === lineId);
+  // էկրանը՝ միանգամից, սերվերը՝ հետին պլանում (SPEC §87)
   const move = async (orderId: string, patch: Record<string, unknown>, text: string) => {
+    c.patch(local('orders', (o) => o.id === orderId, patch));
     const { error } = await supabase.from('orders').update(patch).eq('id', orderId);
     if (!error) await addEvent(orderId, text);
-    await c.reload();
+    if (error) await c.reload();
+    else c.sync();
     return error?.message ?? null;
   };
 

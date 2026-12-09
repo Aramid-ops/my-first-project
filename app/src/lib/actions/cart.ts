@@ -59,7 +59,7 @@ export function cartActions(c: ActionCtx): CartActions {
         removeItems(ids);
       }
       c.setCart({});
-      await c.reload();
+      c.sync();
       return null;
     },
   };

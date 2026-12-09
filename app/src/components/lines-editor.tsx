@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
 
 import { useStore } from '@/lib/store';
+import { local } from '@/lib/actions/common';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { Line, Weekday } from '@/lib/types';
@@ -44,17 +45,20 @@ function confirm(question: string, onYes: () => void) {
 
 /** `shopIds`՝ որ խանութները կարող է դնել գծի վրա (ղեկավար՝ բոլորը, մենեջեր՝ իրենը) */
 export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line[]; firmId: string; canCreate: boolean; shopIds: string[] }) {
-  const { employees, links, shops, setLineDriver, setLineCutoff, setLineReminder, setLinkLine, reload } = useStore();
+  const { employees, links, shops, setLineDriver, setLineCutoff, setLineReminder, setLinkLine, reload, sync, patch: patchData } = useStore();
   const [times, setTimes] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [shopsOf, setShopsOf] = useState<string | null>(null);
   const drivers = employees.filter((e) => e.firmId === firmId && e.role === 'driver');
+  // էկրանը՝ միանգամից, սերվերը՝ հետին պլանում (SPEC §87)
   const update = async (id: string, patch: Record<string, unknown>) => {
+    patchData(local('lines', (x) => x.id === id, patch));
     const { error } = await supabase.from('lines').update(patch).eq('id', id);
     setMsg(error?.message ?? null);
-    reload();
+    if (error) reload();
+    else sync();
   };
 
   return (
@@ -167,9 +171,11 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                         return (
                           <Pressable key={d.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`👥 ${d.name}`}
                             onPress={async () => {
+                              patchData((s) => ({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, crew: on ? x.crew.filter((y) => y !== d.id) : [...x.crew, d.id] } : x)) }));
                               const { error } = await supabase.rpc('set_line_crew', { p_line: l.id, p_employee: d.id, p_on: !on });
                               setMsg(error?.message ?? null);
-                              reload();
+                              if (error) reload();
+                              else sync();
                             }}
                             style={{ paddingHorizontal: 12, minHeight: 36, justifyContent: 'center', borderRadius: 18, borderWidth: 1, borderColor: on ? colors.primary : colors.borderStrong, backgroundColor: on ? colors.primary : colors.card }}>
                             <Text style={{ color: on ? '#FFFFFF' : colors.text }}>{on ? '✓ ' : ''}{d.name} · {crewTitle(d)}</Text>

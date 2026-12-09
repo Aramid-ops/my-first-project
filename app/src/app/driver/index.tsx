@@ -22,7 +22,7 @@ import type { Shop } from '@/lib/types';
 import { Button, Screen, ShopLogo, styles } from '@/lib/ui';
 
 export default function DriverStops() {
-  const { session, employees, orders, shops, products, firms, reload } = useStore();
+  const { session, employees, orders, shops, products, firms, reload, sync: refresh, patch } = useStore();
   const [uid, setUid] = useState<string | null>(null);
   const [outbox, setOutbox] = useState<DriverAction[]>([]);
   const [online, setOnline] = useState(true);
@@ -122,10 +122,15 @@ export default function DriverStops() {
     : [];
   const partDone = async (on: boolean) => {
     if (!current) return;
-    const { error } = await supabase.rpc('crew_mark_done', { p_order: current.id, p_on: on });
-    if (error) return Alert.alert(error.message);
+    const id = current.id;
     if (on) setPickedId(null);
-    reload();
+    patch((d) => ({ orders: d.orders.map((o) => (o.id === id ? { ...o, crewDone: on ? [...o.crewDone, me.id] : o.crewDone.filter((x) => x !== me.id) } : o)) }));
+    const { error } = await supabase.rpc('crew_mark_done', { p_order: id, p_on: on });
+    if (error) {
+      reload();
+      return Alert.alert(error.message);
+    }
+    refresh();
   };
 
   const act = async (status: 'on_the_way' | 'delivered') => {

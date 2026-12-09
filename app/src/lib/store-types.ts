@@ -55,6 +55,10 @@ export interface ActionCtx extends Data {
   cart: Cart;
   setCart: Dispatch<SetStateAction<Cart>>;
   reload: () => Promise<void>;
+  /** հետին պլանում թարմացնել (մի քանի կանչ → մեկ բեռնում), չսպասել */
+  sync: () => void;
+  /** փոխել էկրանը միանգամից (մինչ սերվերը կպատասխանի) */
+  patch: (fn: (d: Data) => Partial<Data>) => void;
 }
 
 type Result = Promise<string | null>; // null = հաջողվեց, այլապես՝ սխալի տեքստը
@@ -122,5 +126,9 @@ export interface Store extends Omit<Data, 'prices'>, OrderActions, CartActions, 
   signIn: (email: string, password: string) => Result;
   signOut: () => Promise<void>;
   reload: () => Promise<void>;
+  /** հետին պլանում թարմացնել (մի քանի կանչ → մեկ բեռնում), չսպասել */
+  sync: () => void;
+  /** փոխել էկրանը միանգամից (մինչ սերվերը կպատասխանի) */
+  patch: (fn: (d: Data) => Partial<Data>) => void;
   acceptInvite: (code: string) => Promise<{ firm?: string; error?: string }>;
 }

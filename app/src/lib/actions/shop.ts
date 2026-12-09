@@ -1,7 +1,7 @@
 // Խանութի գործողություններ՝ միանալ մատակարարին, տվյալներ, վճարում։
 import type { ActionCtx, ShopActions } from '../store-types';
 import { supabase } from '../supabase';
-import { run } from './common';
+import { local, run } from './common';
 
 export function shopActions(c: ActionCtx): ShopActions {
   const shopId = c.session?.kind === 'shop' ? c.session.shopId : null;
@@ -9,7 +9,7 @@ export function shopActions(c: ActionCtx): ShopActions {
   return {
     answerPartnership: (firmId, accept) => run(c, supabase.rpc('answer_partnership', { p_firm: firmId, p_accept: accept })),
     requestJoin: (firmId) => run(c, supabase.rpc('request_join', { p_firm: firmId })),
-    updateShop: (patch) => (shopId ? run(c, supabase.from('shops').update(patch).eq('id', shopId)) : notShop()),
+    updateShop: (patch) => (shopId ? run(c, supabase.from('shops').update(patch).eq('id', shopId), local('shops', (x) => x.id === shopId, patch)) : notShop()),
     sendTextOrder: (firmId, text) => run(c, supabase.rpc('send_text_order', { p_firm: firmId, p_text: text })),
     markPaid: (firmId, amount, note, method, receiptPath) =>
       shopId

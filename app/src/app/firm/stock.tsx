@@ -27,7 +27,7 @@ const n = (v: number) => String(Number(v));
 const num = (v: string) => Number(v.replace(',', '.'));
 
 export default function Stock() {
-  const { session, employees, products, perms, reload } = useStore();
+  const { session, employees, products, perms, reload, sync, patch } = useStore();
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const [bal, setBal] = useState<Record<string, Bal>>({});
   const [filter, setFilter] = useState('');
@@ -105,9 +105,11 @@ export default function Stock() {
 
   const saveLow = async (p: Product) => {
     const v = low.trim() ? num(low) : null;
+    patch((d) => ({ products: d.products.map((x) => (x.id === p.id ? { ...x, lowStock: v ?? undefined } : x)) }));
     const { error } = await supabase.from('products').update({ low_stock: v }).eq('id', p.id);
     setMsg(error ? error.message : '✓ Սահմանը պահված է');
-    if (!error) reload();
+    if (error) reload();
+    else sync();
   };
 
   return (

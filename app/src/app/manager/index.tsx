@@ -329,15 +329,17 @@ export default function Inbox() {
 }
 
 function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; action: React.ReactNode; withInvoice: boolean; focus?: boolean }) {
-  const { shops, products, issues, setInvoice, perms, employees, session, reload } = useStore();
+  const { shops, products, issues, setInvoice, perms, employees, session, reload, sync, patch } = useStore();
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const flow = flowLine(o, employees);
   // SPEC §70. 📦 նշում է «Պահեստ» բաժինը, մենեջերն ու ղեկավարը
   const canPack = ['accepted', 'preparing'].includes(o.status) && hasDept(employees, o.firmId, 'Պահեստ')
     && (me?.role === 'admin' || me?.role === 'manager' || me?.department === 'Պահեստ');
   const pack = async (on: boolean) => {
-    await supabase.rpc('mark_packed', { p_order: o.id, p_on: on });
-    reload();
+    patch((d) => ({ orders: d.orders.map((x) => (x.id === o.id ? { ...x, packedAt: on ? new Date().toISOString() : undefined } : x)) }));
+    const { error } = await supabase.rpc('mark_packed', { p_order: o.id, p_on: on });
+    if (error) reload();
+    else sync();
   };
   const [inv, setInv] = useState(o.invoiceNumber ?? '');
   const [editing, setEditing] = useState(false);
