@@ -1,0 +1,125 @@
+<!doctype html><html lang="hy"><head><meta charset="utf-8"><title>Կատեգորիաների ընտրիչ (առաջարկ)</title>
+<style>
+body{margin:0;background:#E9E4DB;font:14px/1.3 "Noto Sans Armenian",system-ui,sans-serif;color:#17201C}
+#sheet{display:flex;gap:30px;padding:28px;width:max-content;align-items:flex-start}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.col>b{font-size:16px}
+.note{width:360px;font-size:12.5px;line-height:1.45;background:#fff;border-radius:14px;padding:12px 14px;border:1px solid #DDD6CA}
+.ph{width:360px;height:780px;border-radius:34px;border:7px solid #17201C;overflow:hidden;position:relative;background:#F6F3EE}
+.pg{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.h{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800}.h i{font-style:normal;font-size:22px;color:#6B716D}
+.card{background:#fff;border:1px solid #E7E2D9;border-radius:16px;padding:12px}
+.mu{color:#6B716D;font-size:12px}
+.search{border:1.5px solid #CFC7BA;border-radius:12px;padding:11px 12px;background:#fff;font-size:14px;color:#6B716D}
+.sel{display:flex;align-items:center;gap:8px;border:1.5px solid #4F1C27;border-radius:12px;padding:11px 12px;background:#fff;font-weight:700}
+.sel span{flex:1}.sel small{color:#6B716D;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:#fff;border:1.5px solid #E7E2D9;border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:4px;position:relative}
+.tile .e{font-size:28px}.tile b{font-size:13px;line-height:1.2}
+.tile.on{border-color:#1A8456;background:#EAF6EF}
+.tile.on:after{content:"✓";position:absolute;right:8px;top:6px;color:#1A8456;font-weight:900}
+.panel{position:absolute;left:0;right:0;top:0;background:#F6F3EE;border-bottom-left-radius:22px;border-bottom-right-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.btn{display:block;text-align:center;border-radius:12px;padding:11px;font-weight:700;font-size:14px}
+.green{background:#1A8456;color:#fff}
+.tag{display:inline-flex;gap:6px;align-items:center;background:#4F1C27;color:#fff;border-radius:16px;padding:6px 12px;font-weight:700;font-size:13px}
+.firms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f{background:#fff;border:1px solid #E7E2D9;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:4px}
+.lg{width:42px;height:42px;border-radius:12px;background:#E3ECF7;color:#2A4D8F;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px}
+.ok{color:#1A8456;font-size:11.5px;font-weight:800}
+.ad{font-size:10px;font-weight:800;color:#B4690E;background:#FDF0D9;border-radius:8px;padding:2px 6px;align-self:flex-start}
+.tabs{position:absolute;bottom:0;left:0;right:0;height:56px;background:#fff;border-top:1px solid #E7E2D9;display:flex;justify-content:space-around;align-items:center;font-size:10px;color:#6B716D}
+.tabs .a{color:#4F1C27;font-weight:800}
+.tiles2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.big{background:#fff;border:1px solid #E7E2D9;border-radius:16px;padding:14px;font-weight:800;font-size:15px}
+.ads{display:flex;gap:8px;overflow:hidden}
+.adc{min-width:150px;background:#fff;border:1px solid #E7E2D9;border-radius:16px;padding:10px;font-size:12px}
+.sum{display:flex;gap:6px}.sum div{flex:1;background:#fff;border:1px solid #E7E2D9;border-radius:12px;padding:8px;text-align:center;font-size:11px;color:#6B716D}.sum b{display:block;font-size:17px;color:#17201C}
+</style></head><body><div id="sheet">
+
+<div class="col"><b>1. «Մատակարարներ»՝ փակ</b>
+<div class="ph"><div class="pg">
+  <div class="h"><i>‹</i>Մատակարարներ <small class="mu" style="font-weight:600">· 7</small></div>
+  <div class="search">🔍 Ընտրեք մատակարարին</div>
+  <div class="sel">📂 <span>Կատեգորիա <small>· բոլորը</small></span>▾</div>
+  <div class="firms">
+    <div class="f"><span class="ad">📣 Գովազդ</span><div class="lg" style="background:#F6E7DA">🍢</div><b>Աթենք</b><span class="ok">✓ Ստուգված</span><span class="mu">🥤 Ըմպելիք</span></div>
+    <div class="f"><div class="lg">Կ</div><b>Կաթնաշխարհ</b><span class="ok">✓ Ստուգված</span><span class="mu">🥛 Կաթնամթերք</span></div>
+    <div class="f"><div class="lg" style="background:#E2F0EC;color:#1E6B57">Հ</div><b>Հացատուն</b><span class="ok">✓ Ստուգված</span><span class="mu">🍞 Հաց</span></div>
+    <div class="f"><div class="lg">Վ</div><b>վիռ</b><span class="mu">Իմ մատակարարը →</span></div>
+  </div>
+</div><div class="tabs"><span>💬 Չաթ</span><span>👤 Ես</span><span class="a">🚚 Մատակարարներ</span><span>💳 Հաշիվներ</span></div></div>
+<div class="note">Վերևում՝ միայն 🔍 և մեկ տող «📂 Կատեգորիա ▾»։ Կոճակների կույտ չկա։ Քարտի տակ՝ կատեգորիան իկոնով։</div></div>
+
+<div class="col"><b>2. Սեղմեց «📂» → պանելը վերևից</b>
+<div class="ph"><div class="pg" style="opacity:.4">
+  <div class="h"><i>‹</i>Մատակարարներ</div><div class="search">🔍 Ընտրեք մատակարարին</div>
+  <div class="firms"><div class="f" style="height:150px"></div><div class="f" style="height:150px"></div></div></div>
+  <div class="dim"></div>
+  <div class="panel">
+    <div style="display:flex;align-items:center"><b style="flex:1;font-size:17px">📂 Կատեգորիա</b><span style="font-size:20px">✕</span></div>
+    <div class="search">🔍 Գրեք (օր.՝ կաթ)</div>
+    <div class="grid">
+      <div class="tile"><span class="e">🗂</span><b>Բոլորը</b></div>
+      <div class="tile on"><span class="e">🥛</span><b>Կաթնամթերք</b><span class="mu">3 մատակարար</span></div>
+      <div class="tile"><span class="e">🍞</span><b>Հաց և խմորեղեն</b><span class="mu">2</span></div>
+      <div class="tile"><span class="e">🥤</span><b>Ըմպելիք</b><span class="mu">4</span></div>
+      <div class="tile"><span class="e">🧴</span><b>Տնտեսական</b><span class="mu">1</span></div>
+      <div class="tile"><span class="e">🥩</span><b>Միս և երշիկ</b><span class="mu">2</span></div>
+      <div class="tile"><span class="e">🚗</span><b>Ավտոպահեստամասեր</b><span class="mu">1</span></div>
+      <div class="tile"><span class="e">📦</span><b>Այլ</b></div>
+    </div>
+  </div>
+</div>
+<div class="note">2 սյուն սալիկներ՝ մեծ իկոնով, անունով, քանի մատակարար։ Վերևում՝ խելացի 🔍 (տառասխալով)։ Ընտրեց → պանելը փակվում է։ Իկոնը դնում է ադմինը։</div></div>
+
+<div class="col"><b>3. Ընտրված է «Կաթնամթերք»</b>
+<div class="ph"><div class="pg">
+  <div class="h"><i>‹</i>Մատակարարներ</div>
+  <div class="search">🔍 Ընտրեք մատակարարին</div>
+  <div class="sel" style="background:#4F1C27;color:#fff;border-color:#4F1C27">🥛 <span>Կաթնամթերք</span>✕</div>
+  <div class="mu">3 մատակարար · լավագույնները՝ վերևում</div>
+  <div class="firms">
+    <div class="f"><span class="ad">📣 Գովազդ</span><div class="lg">Կ</div><b>Կաթնաշխարհ</b><span class="ok">✓ Ստուգված</span><span class="mu">Դիրք 2 · 👍 98%</span></div>
+    <div class="f"><div class="lg" style="background:#F1E4F5;color:#6B2C7F">Ա</div><b>Աշտարակ կաթ</b><span class="ok">✓ Ստուգված</span><span class="mu">Դիրք 1</span></div>
+    <div class="f"><div class="lg" style="background:#FDF0D9;color:#B4690E">Մ</div><b>Մարգարիտ</b><span class="mu">📍 Ձեր թաղամասում</span></div>
+  </div>
+</div><div class="tabs"><span>💬 Չաթ</span><span>👤 Ես</span><span class="a">🚚 Մատակարարներ</span><span>💳 Հաշիվներ</span></div></div>
+<div class="note">Կարգը՝ 📣 գովազդ → ✓ ստուգված → դիրք / 👍 → մոտիկ թաղամաս։ ✕՝ հանել ֆիլտրը։</div></div>
+
+<div class="col"><b>4. Մատակարարի գրանցում / պրոֆիլ</b>
+<div class="ph"><div class="pg">
+  <div class="h"><i>‹</i>Նոր ֆիրմա</div>
+  <div class="mu">Ֆիրմայի անունը</div><div class="search" style="color:#17201C">Կաթնաշխարհ</div>
+  <div class="mu">Ինչ եք մատակարարում (մեկ կամ մի քանի)</div>
+  <div class="sel">📂 <span>🥛 Կաթնամթերք <small>· առաջարկ</small></span>▾</div>
+  <div class="card mu" style="background:#FDF6EA;border-color:#F3DFBE">Չգտա՞ք ձերը՝ ընտրեք «📦 Այլ», և մենք կավելացնենք նոր կատեգորիա։ Ձեռքով գրել չի կարելի։</div>
+  <div class="btn green" style="margin-top:8px">Շարունակել</div>
+</div></div>
+<div class="note">Նույն ընտրիչը՝ ամենուր (գրանցում, ճյուղ, պրոֆիլ, ապրանք, պահեստ, 🕵️)։ Անունից՝ առաջարկ։ Ձեռքով գրելու դաշտ չկա։</div></div>
+
+<div class="col"><b>5. Գնորդի գլխավոր էջ</b>
+<div class="ph"><div class="pg">
+  <div class="h">Բարի երեկո</div>
+  <div class="search">🔍 Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)</div>
+  <div class="tiles2"><div class="big">🚚 Մատակարարներ<div class="mu">1 իմ մատակարար</div></div><div class="big">🟢 Live շուկա<div class="mu">թարմ առաջարկներ</div></div></div>
+  <b style="margin-top:6px">📣 Առաջարկվող</b>
+  <div class="ads"><div class="adc">🍢 <b>Աթենք</b><br><span class="mu">Ըմպելիք</span></div><div class="adc">🥛 <b>Կաթնաշխարհ</b><br><span class="mu">−10% կաթ</span></div></div>
+  <div class="ads"><div class="adc">🍞 <b>Հացատուն</b></div><div class="adc">🧴 <b>…</b></div></div>
+  <div class="mu" style="text-align:center">(գովազդի տեղ՝ 2–4 և ավելի, թերթվում է)</div>
+</div><div class="tabs"><span class="a">🏠 Գլխավոր</span><span>🧾 Պատվերներ</span><span>🛒</span><span>💬 Չաթ</span><span>👤 Ես</span></div></div>
+<div class="note">Հանված՝ շրջանակը թվերով և «Այսօր» ցանկը → «Պատվերներ» էջի վերև (նկար 6)։</div></div>
+
+<div class="col"><b>6. «Պատվերներ» (գնորդ)</b>
+<div class="ph"><div class="pg">
+  <div class="h"><i>‹</i>Պատվերներ</div>
+  <div class="sum"><div><b>0</b>ընթացքում</div><div><b>0</b>🚚 ճանապարհին</div><div><b>2</b>✓ այսօր</div></div>
+  <div class="card" style="display:flex;align-items:center"><span style="flex:1;color:#8E2A3B;font-weight:800">💳 150 000 ֏ պարտք</span><span class="mu">Հաշիվներ ›</span></div>
+  <b>Այսօր</b>
+  <div class="card"><b>վիռ · № 12</b><div class="mu">✓ Առաքված · 16:23 · 75 000 ֏</div></div>
+  <div class="card"><b>վիռ · № 11</b><div class="mu">✓ Առաքված · 16:21 · 75 000 ֏</div></div>
+  <div class="card"><b>📒 Հին պատվերները ›</b><div class="mu">Մատակարարի «Հաշվի պատմություն»-ում</div></div>
+</div><div class="tabs"><span>🏠 Գլխավոր</span><span class="a">🧾 Պատվերներ</span><span>🛒</span><span>💬 Չաթ</span><span>👤 Ես</span></div></div>
+<div class="note">Թվերն ու «Այսօր»-ը՝ այստեղ։ Պարտք → Հաշիվներ։</div></div>
+
+</div></body></html>
