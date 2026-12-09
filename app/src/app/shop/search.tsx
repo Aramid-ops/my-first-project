@@ -1,11 +1,12 @@
 // Որոնում բոլոր մատակարարների մոտ. հայերեն / ռուսերեն / լատինատառ կամ արտիկուլ (օր.՝ AT0012)
-// Դասավորել՝ համապատասխան / էժանից / թանկից / մոտիկից / շատ վաճառվող
+// Դասավորել՝ համապատասխան / էժանից / թանկից / մոտիկից / շատ վաճառվող; «❤ Առողջ սնունդ»՝ որակի թղթով ապրանքները (§106)
 import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { HeartMark } from '@/components/score';
 import { formatAmd } from '@/lib/rules';
-import { startsWithWord } from '@/lib/search';
+import { matches, startsWithWord } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -20,6 +21,7 @@ const sorts: { value: Sort; label: string }[] = [
   { value: 'popular', label: '🔥 Շատ վաճառվող' },
 ];
 
+type Healthy = { product_id: string; name: string; sku: string | null; unit: string; price: number; firm_id: string; firm_name: string };
 type Hit = {
   product_id: string;
   firm_id: string;
@@ -46,6 +48,12 @@ export default function Search() {
   const [hits, setHits] = useState<Hit[]>([]);
   const [loading, setLoading] = useState(false);
   const seq = useRef(0);
+  const [heart, setHeart] = useState(false);
+  const [healthy, setHealthy] = useState<Healthy[] | null>(null);
+  useEffect(() => {
+    if (!heart || healthy) return;
+    supabase.rpc('healthy_products').then(({ data }) => setHealthy((data ?? []) as Healthy[]));
+  }, [heart, healthy]);
 
   // Ապրանքներ՝ բազայից (փոքր դադարով, որ ամեն տառի վրա չծանրաբեռնենք)
   useEffect(() => {
@@ -93,8 +101,12 @@ export default function Search() {
           style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 16, backgroundColor: colors.card, color: colors.text }}
         />
       </View>
-      <View style={{ marginBottom: 10 }}>
-        <Chips options={sorts} value={sort} onChange={setSort} />
+      <View style={{ marginBottom: 10, gap: 8 }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: heart }} onPress={() => setHeart(!heart)}
+          style={{ alignSelf: 'flex-start', paddingHorizontal: 14, minHeight: 36, justifyContent: 'center', borderRadius: 999, borderWidth: 1.5, borderColor: heart ? colors.brandText : colors.borderStrong, backgroundColor: heart ? colors.brandText : colors.card }}>
+          <Text style={{ fontWeight: '700', color: heart ? '#FFFFFF' : colors.text }}>❤️ Առողջ սնունդ</Text>
+        </Pressable>
+        {!heart ? <Chips options={sorts} value={sort} onChange={setSort} /> : null}
       </View>
       {sort === 'near' && shop && shop.lat == null ? (
         <Pressable accessibilityRole="button" onPress={() => router.push('/shop/profile')} style={{ marginBottom: 8 }}>
@@ -102,6 +114,22 @@ export default function Search() {
         </Pressable>
       ) : null}
 
+      {heart ? (
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
+          <Text style={styles.muted}>Որակի (լաբորատոր) թղթով ապրանքներ, ստուգված մեր կողմից</Text>
+          {healthy === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
+          {(healthy ?? []).filter((h) => !q.trim() || matches(`${h.name} ${h.firm_name} ${h.sku ?? ''}`, q)).map((h) => (
+            <Pressable key={h.product_id} accessibilityRole="button" onPress={() => open(h.firm_id)} style={[styles.card, { gap: 4 }]}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                <Text style={[styles.strong, { flex: 1 }]}>{h.name} <HeartMark size={13} /></Text>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{formatAmd(Number(h.price))}</Text>
+              </View>
+              <Text style={styles.muted}>{h.unit}{h.sku ? ` · ${h.sku}` : ''} · {h.firm_name}</Text>
+            </Pressable>
+          ))}
+          {healthy && !healthy.length ? <Text style={styles.muted}>Դեռ ❤ ապրանք չկա</Text> : null}
+        </ScrollView>
+      ) : (
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
         {!q.trim() ? (
           <Text style={styles.muted}>Գրեք ապրանքը, և կտեսնեք բոլոր մատակարարներին, ովքեր ունեն այն։ Կարող եք գրել հայերեն, ռուսերեն, լատինատառ կամ արտիկուլ։</Text>
@@ -180,6 +208,7 @@ export default function Search() {
           </Pressable>
         ) : null}
       </ScrollView>
+      )}
     </Screen>
   );
 }

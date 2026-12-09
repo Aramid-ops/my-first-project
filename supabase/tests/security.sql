@@ -757,19 +757,33 @@ do $$ begin
   assert (select valid_until from health_certs where status = 'approved') = (current_date + interval '12 months')::date, 'ժամկետ՝ 1 տարի';
   assert (select heart from public_badges('firm', array['10000000-0000-0000-0000-000000000001'::uuid])), 'ֆիրման էլ ❤';
 end $$;
--- բողոք արտիկուլով (ցանկացած օգտատեր), տեսնում են միայն ինքը և ադմինը
-select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
-select submit_health_complaint((select sku from products where id = '40000000-0000-0000-0000-000000000002'), 'Որակը վատ է');
+-- §106. 🚩 բողոք. միայն գնորդը և միայն ստացած ապրանքից, նկարով; տեսնում են ինքը և ադմինը
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր՝ չի կարող
 do $$ begin
-  begin perform submit_health_complaint('ZZ99999', 'x'); raise exception 'պետք է մերժվեր';
-  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform submit_complaint('40000000-0000-0000-0000-000000000002', 'x', 'https://x/p.jpg'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise 'մենեջերը չպետք է բողոքեր'; end if; end;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select i.product_id as p106 from orders o join order_items i on i.order_id = o.id
+  where o.status = 'delivered' and o.shop_id = (select shop_id from shop_members where user_id = '00000000-0000-0000-0000-000000000001' limit 1) limit 1 \gset
+select set_config('test.p106', :'p106', false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert exists (select 1 from my_received_products() where product_id = current_setting('test.p106')::uuid), 'ստացածների ցանկում է';
+  begin perform submit_complaint(current_setting('test.p106')::uuid, 'Որակը վատ է', ''); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise 'առանց նկարի'; end if; end;
+  perform submit_complaint(current_setting('test.p106')::uuid, 'Որակը վատ է', 'https://x/p.jpg');
+  begin perform submit_complaint(current_setting('test.p106')::uuid, 'Նորից', 'https://x/p.jpg'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise 'կրկնակի բաց բողոք'; end if; end;
   assert (select count(*) from health_complaints) = 1, 'իր բողոքը տեսնում է';
   assert admin_health_queue() is null, 'ադմինի ցանկը փակ է';
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
 do $$ begin assert (select count(*) from health_complaints) = 0, 'ուրիշի բողոքը չի տեսնում'; end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
-do $$ begin assert jsonb_array_length(admin_health_queue()->'complaints') = 1, 'ադմինը տեսնում է բողոքը'; end $$;
+do $$ begin assert jsonb_array_length(admin_health_queue()->'complaints') = 1 and admin_health_queue()->'complaints'->0->>'shop' is not null, 'ադմինը տեսնում է բողոքը և գնորդին'; end $$;
 select revoke_health('40000000-0000-0000-0000-000000000002', 'Բողոքներ որակից');
 do $$ begin assert not is_healthy('40000000-0000-0000-0000-000000000002'), '❤ հանված'; end $$;
 -- ադմին. կոդով գտնել, միավոր փոխել, վահան տալ
