@@ -1,7 +1,7 @@
 // Մենեջեր և ներքին աշխատողներ (օֆիս, առաքման բաժին, պահեստ, հաշվապահ)
 // Մենեջեր՝ Պատվերներ · Հայտեր · Իմ խանութները
 // Ներքին աշխատող՝ Պատվերներ · Վճարումներ
-import { useMyLevelText } from '@/components/score';
+import { useMyLevel } from '@/components/score';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -42,7 +42,7 @@ export default function Inbox() {
   const [shopQ, setShopQ] = useState('');
   const [openLine, setOpenLine] = useState<string | null>(null);
   const low = useLowStock();
-  const level = useMyLevelText('user');
+  const level = useMyLevel('user');
   // ծանուցումից եկած, արդեն ավարտված պատվեր → դիտման էջ (միայն բացելիս, ոչ թե «✅ Առաքված» սեղմելուց հետո)
   const [openWasDone] = useState(() => !!openId && s.orders.some((o) => o.id === openId && !['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status)));
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
@@ -134,14 +134,13 @@ export default function Inbox() {
           <>
             <Ring
               segments={[{ value: todayDelivered.length, color: colors.primary }, { value: todayOnWay.length, color: YELLOW }, { value: todayWaiting.length, color: colors.borderStrong }]}
-              center={todayAll.length}
-              sub={'պատվեր\nայսօր'}
+              center={!todayAll.length && level ? `🏅 ${level}` : todayAll.length}
+              sub={!todayAll.length && level ? 'դիրք' : 'պատվեր\nայսօր'}
               onPress={() => setTab('orders')}
               legend={[
                 { color: colors.primary, text: `${todayDelivered.length} առաքված` },
                 { color: YELLOW, text: `${todayOnWay.length} ճանապարհին` },
                 { color: colors.borderStrong, text: `${todayWaiting.length} սպասում է${isManager ? ' քեզ' : ''}`, onPress: () => setTab('orders') },
-                ...(level ? [{ icon: '🏅', text: level, onPress: () => router.push('/account') }] : []),
                 ...(openIssues.length + low.length ? [{ icon: '⚠️', text: `${openIssues.length + low.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : []),
               ]}
             />

@@ -29,24 +29,21 @@ export function HeartMark({ size = 14 }: { size?: number }) {
   );
 }
 
-/** §112. Իմ դիրքը՝ գլխավոր էջի օղակի կողքին. «🏅 Դիրք 3 · 👍 92% ›» (user-ի համար id-ն՝ մուտքից) */
-export function useMyLevelText(kind: ScoreKind, id?: string) {
-  const [text, setText] = useState<string | null>(null);
+/** §112. Իմ դիրքը (թիվը)՝ գլխավոր էջի օղակի մեջ, երբ այսօր պատվեր չկա (user-ի համար id-ն՝ մուտքից) */
+export function useMyLevel(kind: ScoreKind, id?: string) {
+  const [level, setLevel] = useState<number | null>(null);
   useEffect(() => {
     let off = false;
     (async () => {
       const sid = id ?? (kind === 'user' ? (await supabase.auth.getSession()).data.session?.user.id : undefined);
       if (!sid) return;
       const { data } = await supabase.rpc('public_badges', { p_kind: kind, p_ids: [sid] });
-      const b = ((data ?? []) as { level: number; up: number; down: number }[])[0];
-      if (!off && b) {
-        const p = pct(b);
-        setText(`Դիրք ${b.level}${p != null ? ` · 👍 ${p}%` : ''} ›`);
-      }
+      const b = ((data ?? []) as { level: number }[])[0];
+      if (!off && b) setLevel(b.level);
     })();
     return () => { off = true; };
   }, [kind, id]);
-  return text;
+  return level;
 }
 
 /** «Դիրք 4 · 👍 97% ✓ ❤» */
