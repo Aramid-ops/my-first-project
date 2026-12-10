@@ -2122,5 +2122,15 @@ do $$ declare c text := 'Ձեթ, համեմունք, սոուս'; fid uuid; begi
   delete from firms where id = fid;
 end $$;
 
+-- §114. մենեջերը կարող է հրավիրել ցանկացած դեր (ոչ միայն վարորդ)
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000000114', 't-114@demo.matakarar.com');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin assert (my_employee()).role = 'manager', 'Կարենը մենեջեր է'; end $$;
+select invite_user('00000000-0000-0000-0000-000000000114', 'staff', 'Բանվոր');
+do $$ begin assert exists (select 1 from job_invites where user_id = '00000000-0000-0000-0000-000000000114' and department = 'Բանվոր'), 'մենեջերի հրավերը՝ բանվոր'; end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

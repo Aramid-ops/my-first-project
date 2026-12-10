@@ -33,7 +33,7 @@ export default function ChatThread() {
       </View>
       <View style={{ flex: 1 }}>
         <ScrollView ref={scroll as never} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ gap: 6, paddingVertical: 8 }}>
-          <JobOffers other={other} />
+          <JobOffers other={other} title={title} />
           {id ? <CoopCard conversationId={id} /> : null}
           {messages.map((m) => {
             const mine = m.sender === me;
