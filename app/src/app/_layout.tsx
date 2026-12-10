@@ -6,13 +6,15 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppNav } from '@/components/app-nav';
 import { BrandSplash } from '@/components/brand-splash';
+import { usePushTap } from '@/lib/push';
 import { StoreProvider, useStore } from '@/lib/store';
 import { applyTheme, colors, themeIsDark } from '@/lib/theme';
 import { rebuildStyles } from '@/lib/ui';
 
 /** Բացելիս բրենդի էկրանը մնում է առնվազն 1.2 վրկ կամ մինչև տվյալները բեռնվեն */
 function App() {
-  const { ready } = useStore();
+  const { ready, session } = useStore();
+  usePushTap(ready ? session?.kind : undefined);
   const [minDone, setMinDone] = useState(false);
   const [themed, setThemed] = useState(false);
   // թեման՝ մինչ էջերը կնկարվեն (գույներ + ընդհանուր ոճեր)

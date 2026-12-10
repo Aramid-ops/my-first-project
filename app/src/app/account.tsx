@@ -11,6 +11,7 @@ import { ScoreCardView } from '@/components/score';
 import { firmHasAdmin } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
+import { ShopHistory } from '@/components/empty-account';
 import { colors } from '@/lib/theme';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
 
@@ -41,6 +42,7 @@ export default function Account() {
         {me.role === 'admin' ? <ScoreCardView kind="firm" id={me.firmId} /> : <ScoreCardView kind="user" />}
       </View>
       <View style={{ marginTop: 12 }}><MyCodes /></View>
+      {me.role === 'manager' ? <View style={{ marginTop: 12 }}><ShopHistory /></View> : null}
       <Card style={{ marginTop: 12 }}>
         <ThemeSwitch />
       </Card>

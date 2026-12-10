@@ -19,6 +19,7 @@ import { LinesEditor, LinesExplainer } from '@/components/lines-editor';
 import { ActivationCard } from '@/components/activation-card';
 import { PaymentCard } from '@/components/payment-card';
 import { FirmProfile } from '@/components/firm-profile';
+import { FirmClosed } from '@/components/firm-closed';
 import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
 import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
@@ -282,6 +283,8 @@ export default function Admin() {
             <Button kind="outline" label="📦 Պահեստ →" onPress={() => router.push('/firm/stock')} />
           </Card>
         ) : null}
+
+        {tab === 'firm' ? <FirmClosed firm={firm} /> : null}
 
         {tab === 'lines' ? (
           <>

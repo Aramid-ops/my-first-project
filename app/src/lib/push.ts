@@ -3,6 +3,8 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
@@ -26,4 +28,20 @@ export async function registerPush(userId: string) {
   } catch {
     // ծանուցումները պարտադիր չեն հավելվածի աշխատանքի համար
   }
+}
+
+/** §120. ծանուցման վրա սեղմելիս՝ ճիշտ էջը ({tab:'items'} → «📋 Իմ ապրանքները»). կայքում՝ ոչինչ */
+export function usePushTap(kind: string | undefined) {
+  useEffect(() => {
+    if (Platform.OS === 'web' || !kind) return;
+    const open = (r: Notifications.NotificationResponse | null) => {
+      const data = r?.notification.request.content.data as { tab?: string } | undefined;
+      if (data?.tab !== 'items') return;
+      router.push(kind === 'shop' ? '/shop/orders?tab=items' : '/manager?tab=orders&sub=items');
+      void Notifications.clearLastNotificationResponseAsync();
+    };
+    void Notifications.getLastNotificationResponseAsync().then(open);
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
+    return () => sub.remove();
+  }, [kind]);
 }

@@ -2240,5 +2240,67 @@ update products set category = 'Կաթնամթերք', category_auto = false whe
 update products set price = 300 where name = 'Թեստ նոր ապրանք';
 do $$ begin assert (select in_stock from products where name = 'Թեստ նոր ապրանք'), 'գինը դնելիս՝ երևում է'; end $$;
 
+-- §120. դատարկ հաշիվ → ➕ իմ ֆիրման; միակ մենեջերը դուրս չի գալիս, փակում է; պատմություն; 🔒 փակել; ⛔ ապրանք; ⏸ ֆիրմա; 🚫 գրանցում
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users values ('00000000-0000-0000-0000-0000000000e0','t-empty@demo.matakarar.com','{}');
+select code as c120 from user_codes where user_id = '00000000-0000-0000-0000-0000000000e0' \gset
+select set_config('test.c120', :'c120', false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e0');
+select start_my_place('firm', 'Թեստ իմ ֆիրմա');
+do $$ begin
+  begin perform start_my_place('shop', 'Թեստ 2'); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform leave_firm(current_setting('test.c120')); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform close_my_firm('XXXX'); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  perform close_my_firm(current_setting('test.c120'));
+  assert not exists (select 1 from employees where user_id = auth.uid() and active), 'հաշիվը դատարկ է';
+  perform start_my_place('shop', 'Թեստ իմ խանութ');
+  assert exists (select 1 from shop_members where user_id = auth.uid()), 'խանութ բացեց';
+  assert (select count(*) from manager_shop_history) = 0, 'ուրիշի պատմությունը չի տեսնում';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin
+  assert (select archived_at is not null from firms where name = 'Թեստ իմ ֆիրմա'), 'ֆիրման փակվեց';
+  assert exists (select 1 from manager_shop_history), 'պատմությունը լրացվեց';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն
+do $$ begin
+  assert (select count(*) from manager_shop_history where user_id <> auth.uid()) = 0, 'միայն իրենը';
+  perform * from my_shop_history();
+  begin perform set_firm_closed('warehouse_count', true); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform admin_block_product('40000000-0000-0000-0000-000000000002', true, 'x'); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform admin_suspend_firm('10000000-0000-0000-0000-000000000001', 3, 'x'); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  assert (select count(*) from signup_blocks) = 0, 'արգելքները՝ միայն ադմինին';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update firms set closed = '{warehouse_new_product}', suspended_until = now() + interval '1 day' where id = '10000000-0000-0000-0000-000000000001';
+update products set blocked_at = now() where id = '40000000-0000-0000-0000-000000000002';
+do $$ begin assert not (select in_stock from products where id = '40000000-0000-0000-0000-000000000002'), 'արգելափակվածը չի երևում'; end $$;
+update products set in_stock = true where id = '40000000-0000-0000-0000-000000000002';
+do $$ begin assert not (select in_stock from products where id = '40000000-0000-0000-0000-000000000002'), 'չի միացվում'; end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- Անի (📦)
+do $$ begin
+  begin perform warehouse_new_product('Թեստ 3', 'հատ', 1); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ
+do $$ begin
+  begin perform place_order('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','2030-01-01','[{"product_id":"40000000-0000-0000-0000-000000000001","qty":1}]');
+    raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update firms set closed = '{}', suspended_until = null where id = '10000000-0000-0000-0000-000000000001';
+update products set blocked_at = null where id = '40000000-0000-0000-0000-000000000002';
+insert into signup_blocks (email, until) values ('t-blocked@demo.matakarar.com', now() + interval '1 day');
+do $$ begin
+  begin insert into auth.users values ('00000000-0000-0000-0000-0000000000e1','t-blocked@demo.matakarar.com','{"kind":"shop","name":"Թեստ"}'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

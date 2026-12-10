@@ -1,14 +1,15 @@
-// «🚪 Դուրս գալ ֆիրմայից» և «🗑 Ջնջել հաշիվը» (SPEC §55). զգուշացում + հաստատում՝ մարդու սեփական կոդով (P-…)
+// «🚪 Դուրս գալ ֆիրմայից» / «🗄 Փակել ֆիրման» (§120) և «🗑 Ջնջել հաշիվը» (SPEC §55). զգուշացում + հաստատում՝ մարդու սեփական կոդով (P-…)
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
+import { firmHasAdmin } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Button, Field, styles } from '@/lib/ui';
 
-type Mode = 'leave' | 'delete';
+type Mode = 'leave' | 'close' | 'delete';
 
 /** օր.ամիս.տարի (03.06.2027) */
 const fmt = (d: Date) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
@@ -19,12 +20,17 @@ const sixMonths = () => {
 };
 
 export function DangerZone() {
-  const { session, reload } = useStore();
+  const { session, reload, employees, firms } = useStore();
   const [mode, setMode] = useState<Mode | null>(null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const employee = session?.kind === 'employee';
+  const me = employee ? employees.find((e) => e.id === session.employeeId) : undefined;
+  // ինքը բացած ֆիրմայի միակ մենեջերը կամ ղեկավարը՝ դուրս գալու փոխարեն փակում է ֆիրման
+  const canClose = !!me && (me.role === 'admin'
+    || (me.role === 'manager' && !firmHasAdmin(employees, firms.find((f) => f.id === me.firmId))));
+  const solo = canClose && !employees.some((e) => e.firmId === me?.firmId && e.id !== me?.id && e.active !== false && (e.role === 'admin' || e.role === 'manager'));
 
   const warn: Record<Mode, { title: string; lines: string[]; btn: string }> = {
     leave: {
@@ -37,6 +43,16 @@ export function DangerZone() {
         'Նորից միանալու համար՝ ֆիրմայի նոր հրավերի կոդով',
       ],
       btn: 'Դուրս գալ',
+    },
+    close: {
+      title: '🗄 Փակել ֆիրման',
+      lines: [
+        'Ֆիրման կփակվի. խանութները պատվեր տալ չեն կարողանա',
+        'Բոլոր աշխատողների հաշիվները մնում են (դատարկ). կարող են միանալ ուրիշ ֆիրմայի',
+        'Ձեր խանութների ցուցակը (անուն, կոդ) մնում է ձեզ մոտ',
+        'Պատմությունն ու պարտքերը մնում են խանութների մոտ',
+      ],
+      btn: 'Փակել ֆիրման',
     },
     delete: {
       title: '🗑 Ջնջել հաշիվը',
@@ -55,7 +71,8 @@ export function DangerZone() {
     if (!mode) return;
     setBusy(true);
     setErr(null);
-    const { error } = await supabase.rpc(mode === 'leave' ? 'leave_firm' : 'delete_my_account', { p_code: code.trim() });
+    const fn = { leave: 'leave_firm', close: 'close_my_firm', delete: 'delete_my_account' }[mode];
+    const { error } = await supabase.rpc(fn, { p_code: code.trim() });
     setBusy(false);
     if (error) return setErr(error.message);
     setMode(null);
@@ -67,7 +84,8 @@ export function DangerZone() {
   const w = mode ? warn[mode] : null;
   return (
     <View style={{ gap: 8, marginTop: 16 }}>
-      {employee ? <Button kind="outline" label="🚪 Դուրս գալ ֆիրմայից" onPress={() => setMode('leave')} /> : null}
+      {employee && !solo ? <Button kind="outline" label="🚪 Դուրս գալ ֆիրմայից" onPress={() => setMode('leave')} /> : null}
+      {canClose ? <Button kind="outline" label="🗄 Փակել ֆիրման" onPress={() => setMode('close')} /> : null}
       <Pressable accessibilityRole="button" onPress={() => setMode('delete')} hitSlop={8}>
         <Text style={{ color: colors.danger, textAlign: 'center', fontWeight: '600', paddingVertical: 8 }}>🗑 Ջնջել հաշիվը</Text>
       </Pressable>

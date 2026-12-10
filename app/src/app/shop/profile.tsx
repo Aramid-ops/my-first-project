@@ -44,7 +44,8 @@ export default function ShopProfile() {
         </Pressable>
         <Title sub="Մատակարարները տեսնում են սրանք միանալու հայտում">Իմ տվյալները</Title>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
+      {/* §120. flex:1, որ էջը թերթվի և վերնագրի տակ չկտրվի */}
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         <ScoreCardView key={`${shop.taxId}${shop.phone}${shop.lat}${shop.legalName}${shop.logoUrl}`} kind="shop" id={shop.id} />
         <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

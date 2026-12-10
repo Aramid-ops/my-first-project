@@ -1,4 +1,4 @@
-// Աշխատավայր չունեցող (ազատ հաշվետար) կամ ղեկավարի հաստատմանը սպասող մենեջեր — SPEC §39, §41
+// Աշխատավայր չունեցող (ազատ հաշվետար, դատարկ հաշիվ) կամ ղեկավարի հաստատմանը սպասող մենեջեր — SPEC §39, §41, §120
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -10,6 +10,7 @@ import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
+import { ShopHistory, StartPlace } from '@/components/empty-account';
 import { supabase } from '@/lib/supabase';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
 
@@ -25,25 +26,27 @@ export default function NoWork() {
   useEffect(() => {
     load();
   }, [load]);
-  if (session?.kind !== 'free' && session?.kind !== 'pending') return <Redirect href="/" />;
+  if (session?.kind !== 'free' && session?.kind !== 'pending' && session?.kind !== 'none') return <Redirect href="/" />;
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         {session.kind === 'pending' ? (
           <Title sub="Մենեջեր">⏳ Սպասում է հաստատման</Title>
         ) : (
-          <Title sub="Հաշվետար">Դեռ աշխատավայր չունեք</Title>
+          <Title sub={session.kind === 'free' ? 'Հաշվետար' : 'Դատարկ հաշիվ'}>Դեռ աշխատավայր չունեք</Title>
         )}
         <Card style={{ gap: 12 }}>
           <Text style={styles.body}>
             {session.kind === 'pending'
               ? `Ձեր հայտը ուղարկված է${waitFirm ? ` «${waitFirm}»-ի` : ''} ղեկավարին։ Հաստատելուց հետո կբացվի ձեր էջը։`
-              : 'Ուղարկեք ձեր կոդը գործատուին։ Նա կգտնի ձեզ «💼 Աշխատանք» բաժնում և կառաջարկի աշխատանք չաթում։'}
+              : 'Ուղարկեք ձեր կոդը գործատուին կամ գրեք հրավերի կոդը։ Կարող եք նաև բացել ձեր ֆիրման կամ խանութը։'}
           </Text>
           <MyCodeCard code={code} big />
         </Card>
         <InvitesCard />
         <InviteCodeCard />
+        {session.kind === 'none' ? <StartPlace /> : null}
+        <ShopHistory />
         <Button kind="outline" label="Թարմացնել" onPress={() => { load(); reload(); }} />
         <Card>
           <ThemeSwitch />
