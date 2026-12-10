@@ -4,6 +4,8 @@ export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7; // 1 = երկուշաբթի
 
 export interface Firm {
   id: string;
+  /** §117. «📋 Իմ ապրանքները». N օր մուտք չի եղել → կարմիր */
+  staleDays?: number;
   name: string;
   code?: string; // F-12345
   /** Լոգո չլինելու դեպքում՝ գունավոր տառ */

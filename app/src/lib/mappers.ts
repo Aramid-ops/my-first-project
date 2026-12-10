@@ -20,6 +20,7 @@ const num = (v: any) => (v == null ? undefined : Number(v));
 
 export const mapFirm = (r: any): Firm => ({
   id: r.id,
+  staleDays: r.stale_days ?? 20,
   code: r.code ?? undefined,
   name: r.name,
   category: r.category ?? '',
