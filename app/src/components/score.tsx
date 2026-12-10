@@ -31,15 +31,22 @@ export function HeartMark({ size = 14 }: { size?: number }) {
 
 /** §112. Իմ դիրքը՝ գլխավոր էջի օղակի կողքին. «🏅 Դիրք 3 · 👍 92% ›» (user-ի համար id-ն՝ մուտքից) */
 export function useMyLevelText(kind: ScoreKind, id?: string) {
-  const [uid, setUid] = useState<string | undefined>();
+  const [text, setText] = useState<string | null>(null);
   useEffect(() => {
-    if (kind === 'user' && !id) supabase.auth.getSession().then(({ data }) => setUid(data.session?.user.id));
+    let off = false;
+    (async () => {
+      const sid = id ?? (kind === 'user' ? (await supabase.auth.getSession()).data.session?.user.id : undefined);
+      if (!sid) return;
+      const { data } = await supabase.rpc('public_badges', { p_kind: kind, p_ids: [sid] });
+      const b = ((data ?? []) as { level: number; up: number; down: number }[])[0];
+      if (!off && b) {
+        const p = pct(b);
+        setText(`Դիրք ${b.level}${p != null ? ` · 👍 ${p}%` : ''} ›`);
+      }
+    })();
+    return () => { off = true; };
   }, [kind, id]);
-  const sid = id ?? uid;
-  const b = useBadges(kind, sid ? [sid] : [])(sid);
-  if (!b) return null;
-  const p = pct(b);
-  return `Դիրք ${b.level}${p != null ? ` · 👍 ${p}%` : ''} ›`;
+  return text;
 }
 
 /** «Դիրք 4 · 👍 97% ✓ ❤» */
