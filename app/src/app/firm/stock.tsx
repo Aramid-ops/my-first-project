@@ -160,6 +160,8 @@ export default function Stock() {
                   </Text>
                 </View>
                 {isLow(p) ? <Pill text="🔴 Պակասում է" tone="warn" /> : b && !p.inStock ? <Pill text="Չկա" tone="warn" /> : null}
+                {/* §119. սլաք՝ որ պարզ լինի. սեղմելիս կբացվի (մուտք, դուրսգրում, պատմություն) */}
+                <Text style={{ fontSize: 20, color: colors.textMuted, width: 18, textAlign: 'center' }}>{open === p.id ? '⌄' : '›'}</Text>
               </Pressable>
               {open === p.id ? (
                 <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }}>
