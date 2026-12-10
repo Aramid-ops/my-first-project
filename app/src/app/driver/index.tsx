@@ -14,7 +14,7 @@ import { currentPoint } from '@/lib/geo';
 import { orderByNearest } from '@/lib/route';
 import { formatQty, formatTime, toISODate, placeLine } from '@/lib/rules';
 import { PlatformLink } from '@/components/chat-button';
-import { DHeader, Ring } from '@/components/d-home';
+import { DHeader, monthCount, MonthRing, YELLOW } from '@/components/d-home';
 import { VerificationBanner } from '@/components/verification-banner';
 import { crewTitle } from '@/lib/flow';
 import { useStore } from '@/lib/store';
@@ -151,13 +151,13 @@ export default function DriverStops() {
       <DHeader
         right={<PlatformLink />} />
       <PickupsCard />
-      <Ring
-        segments={[{ value: done.length, color: colors.primary }, { value: open.length, color: colors.borderStrong }]}
-        center={`${done.length}/${done.length + open.length}`}
-        sub={'կանգառ\nայսօր'}
-        legend={[
+      {/* §116. վարորդ, առաքիչ, բանվոր՝ նույնը. ամսվա առաքվածների թիվը (առանց գումարի) */}
+      <MonthRing countLabel="առաքված"
+        stats={monthCount(withOutbox.filter((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered').map((o) => o.events[o.events.length - 1]?.at))}
+        today={[
+          { color: colors.borderStrong, text: `${open.filter((o) => o.status !== 'on_the_way').length} սպասում է` },
+          { color: YELLOW, text: `${open.filter((o) => o.status === 'on_the_way').length} ճանապարհին` },
           { color: colors.primary, text: `${done.length} առաքված` },
-          { color: colors.borderStrong, text: `${open.length} մնացել է` },
           ...(today.finishedAt && vsUsual && vsUsual >= 10 ? [{ icon: '⏱', text: `${vsUsual} ր շուտ, քան սովորաբար` }] : []),
         ]}
       />

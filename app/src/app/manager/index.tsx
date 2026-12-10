@@ -16,7 +16,7 @@ import { LowStockRow, lowText, refill, useLowStock } from '@/components/low-stoc
 import { firmHasAdmin, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
 import { IssueCard, RowCard } from '@/components/home-kit';
 import { Shortcuts, StartCard, type StartStep } from '@/components/manager-home';
-import { DHeader, FocusCards, MonthRing, useMonthStats, YELLOW, type Focus } from '@/components/d-home';
+import { DHeader, FocusCards, monthCount, MonthRing, useMonthStats, YELLOW, type Focus } from '@/components/d-home';
 import { districts } from '@/lib/districts';
 import { flowLine, hasDept, staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
@@ -101,6 +101,11 @@ export default function Inbox() {
   const todayAll = s.orders.filter((o) => mine(o) && o.status !== 'returned' && (o.status === 'delivered'
     ? dayOf(o.events[o.events.length - 1]?.at) === today
     : o.deliveryDate === today || dayOf(o.createdAt) === today));
+  // §116. փողը՝ մենեջեր, ղեկավար, հաշվապահ; պահեստն ու մյուսները՝ թվեր
+  const money = isManager || staffKind(me.department) === 'accounting';
+  const firmOrders = s.orders.filter((o) => o.firmId === me.firmId);
+  const noInvoice = firmOrders.filter((o) => ['accepted', 'preparing', 'on_the_way'].includes(o.status) && !o.invoiceNumber);
+  const issueLine = openIssues.length + low.length ? [{ icon: '⚠️', text: `${openIssues.length + low.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : [];
   const todayDelivered = todayAll.filter((o) => o.status === 'delivered');
   const todayOnWay = todayAll.filter((o) => o.status === 'on_the_way');
   const todayWaiting = todayAll.filter((o) => !['delivered', 'on_the_way'].includes(o.status));
@@ -168,14 +173,30 @@ export default function Inbox() {
         <InvitesCard />
         {tab === 'home' ? (
           <>
-            <MonthRing stats={month} moneyHidden={s.moneyHidden} onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
-              today={[
-                { color: colors.primary, text: `${todayDelivered.length} առաքված` },
-                { color: YELLOW, text: `${todayOnWay.length} ճանապարհին` },
-                { color: colors.borderStrong, text: `${todayWaiting.length} սպասում է${isManager ? ' քեզ' : ''}`, onPress: () => setTab('orders') },
-                ...(openIssues.length + low.length ? [{ icon: '⚠️', text: `${openIssues.length + low.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : []),
-              ]}
-            />
+            {/* §116. գումարը՝ միայն մենեջեր, ղեկավար, հաշվապահ. պահեստը՝ հավաքված պատվերների թիվը */}
+            {money ? (
+              <MonthRing stats={month} moneyHidden={s.moneyHidden} onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
+                today={isManager ? [
+                  { color: colors.primary, text: `${todayDelivered.length} առաքված` },
+                  { color: YELLOW, text: `${todayOnWay.length} ճանապարհին` },
+                  { color: colors.borderStrong, text: `${todayWaiting.length} սպասում է քեզ`, onPress: () => setTab('orders') },
+                  ...issueLine,
+                ] : [
+                  { color: colors.dark, text: `${pendingPayments.length} վճարում հաստատելու`, onPress: () => setTab('payments') },
+                  { color: colors.borderStrong, text: `${noInvoice.length} առանց ֆակտուրայի`, onPress: () => setTab('orders') },
+                  ...issueLine,
+                ]}
+              />
+            ) : (
+              <MonthRing stats={monthCount(firmOrders.map((o) => o.packedAt))} countLabel="հավաքված" onPress={() => setTab('orders')}
+                today={[
+                  { color: colors.primary, text: `${waiting.length} պատրաստելու`, onPress: () => setTab('orders') },
+                  { color: YELLOW, text: `${firmOrders.filter((o) => dayOf(o.packedAt) === today).length} հավաքված` },
+                  { color: colors.borderStrong, text: `${handled.filter((o) => o.packState === 'review').length} սպասում է մենեջերին`, onPress: () => setTab('orders') },
+                  ...issueLine,
+                ]}
+              />
+            )}
             {/* §115. 🔵 պահեստի փոփոխությունը՝ մենեջերին */}
             <FocusCards items={reviewCards} />
             {backPanel}
