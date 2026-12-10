@@ -38,52 +38,8 @@ export function DHeader({ sub, right }: { sub?: string; right?: ReactNode }) {
   );
 }
 
-export type Segment = { value: number; color: string };
-export type Legend = { icon?: string; color?: string; text: string; warn?: boolean; onPress?: () => void };
-
-/** 2. Կլոր դիագրամ՝ նուրբ (90 բարակ գծիկ, առանց SVG, SPEC §52 կետ 12) + կողքի թվեր */
-export function Ring({ segments, center, sub, legend, onPress }: { segments: Segment[]; center: string | number; sub: string; legend: Legend[]; onPress?: () => void }) {
-  const N = 90;
-  const size = 124;
-  const total = segments.reduce((s, x) => s + Math.max(0, x.value), 0);
-  // ամեն գծիկի գույնը՝ ըստ հատվածների համամասնության
-  const tick = (i: number) => {
-    if (!total) return colors.border;
-    let acc = 0;
-    for (const sg of segments) {
-      acc += (Math.max(0, sg.value) / total) * N;
-      // դեղինը օղակում՝ մեղմ ոսկեգույն (ոչ կոպիտ)
-      if (i < Math.round(acc)) return sg.color === colors.yellow ? colors.gold : sg.color;
-    }
-    return colors.border;
-  };
-  return (
-    // §112. երկու հավասար սյուն՝ ներքևի սալիկների պես. օղակը՝ ձախ սյան մեջտեղում, թվերը՝ աջ սյունում
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 8 }}>
-      <View style={{ flex: 1, alignItems: 'center' }}>
-      <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} style={{ width: size, height: size }}>
-        {Array.from({ length: N }, (_, i) => (
-          <View key={i} style={{ position: 'absolute', left: size / 2 - 1.5, top: 0, width: 3, height: size, alignItems: 'center', transform: [{ rotate: `${(i * 360) / N}deg` }] }}>
-            <View style={{ width: 2.5, height: 9, borderRadius: 1.5, backgroundColor: tick(i), opacity: total ? 1 : 0.7 }} />
-          </View>
-        ))}
-        <View style={{ position: 'absolute', left: 20, top: 20, right: 20, bottom: 20, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: String(center).length > 5 ? 18 : 26, fontWeight: '800', color: colors.text }} numberOfLines={1} adjustsFontSizeToFit>{center}</Text>
-          <Text style={{ fontSize: 11, color: colors.textMuted, textAlign: 'center' }} numberOfLines={2}>{sub}</Text>
-        </View>
-      </Pressable>
-      </View>
-      <View style={{ flex: 1, gap: 6, paddingLeft: 4 }}>
-        {legend.map((l, i) => (
-          <Pressable key={i} accessibilityRole={l.onPress ? 'button' : undefined} disabled={!l.onPress} onPress={l.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {l.color ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: l.color }} /> : <Text style={{ fontSize: 14 }}>{l.icon}</Text>}
-            <Text style={{ flexShrink: 1, fontSize: 14, color: l.warn ? colors.warnText : colors.text, fontWeight: l.warn ? '700' : '400' }}>{l.text}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
+/** todo՝ «ԱՅՍՕՐ»-ում նարնջագույն սալիկ (անելու), color = primary՝ կանաչ (արված) */
+export type Legend = { icon?: string; color?: string; text: string; warn?: boolean; todo?: boolean; onPress?: () => void };
 
 export type Focus = {
   key: string;
@@ -262,50 +218,81 @@ function Arrows({ up, color }: { up: boolean; color: string }) {
   );
 }
 
-/** countLabel՝ գումարի փոխարեն թիվ (§116. պահեստ «հավաքված», վարորդ «առաքված»). փողը տեսնում են միայն մենեջերը, ղեկավարը, հաշվապահը */
+const months = ['Հունվար', 'Փետրվար', 'Մարտ', 'Ապրիլ', 'Մայիս', 'Հունիս', 'Հուլիս', 'Օգոստոս', 'Սեպտեմբեր', 'Հոկտեմբեր', 'Նոյեմբեր', 'Դեկտեմբեր'];
+const ON_DARK_GREEN = '#7BE0A6';
+
+/** §121. Բոլոր դերերում նույնը. բորդո քարտ (օղակ + ամսվա թիվ/գումար, ↑↓ նախորդ ամսվա նույն օրերից) + «ԱՅՍՕՐ» սալիկներ
+ * (նարնջագույն՝ անելու, սպիտակ՝ ընթացքում, կանաչ՝ արված)։ countLabel՝ գումարի փոխարեն թիվ (§116)։ */
 export function MonthRing({ stats, moneyHidden: hide, today, onPress, countLabel }: { stats: ReturnType<typeof useMonthStats>; moneyHidden?: boolean; today: Legend[]; onPress?: () => void; countLabel?: string }) {
   const moneyHidden = hide || !!countLabel;
-  const N = 90;
-  const size = 132;
+  const N = 72;
+  const size = 112;
   const val = moneyHidden ? stats?.count ?? 0 : stats?.amount ?? 0;
   const prev = moneyHidden ? stats?.prevCount ?? 0 : stats?.prev ?? 0;
   const pctv = prev > 0 ? Math.round(((val - prev) / prev) * 100) : null;
   const down = pctv != null && pctv < 0;
-  const color = down ? colors.accent : colors.primary;
+  const tickOn = down ? colors.accent : ON_DARK_GREEN;
   const avg = stats && stats.count ? stats.amount / stats.count : 0;
+  const big = stats ? (moneyHidden ? String(val) : short(val)) : '…';
+  const unit = countLabel ?? (moneyHidden ? 'պատվեր' : 'առաքված');
+  const parse = (l: Legend) => {
+    const [num, ...rest] = l.text.split(' ');
+    return /^\d+$/.test(num) ? { n: Number(num), label: rest.join(' ') } : null;
+  };
+  const tiles = today.filter((l) => parse(l));
+  const rows = today.filter((l) => !parse(l));
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 8 }}>
-      <View style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-        <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={countLabel ? 'Պատվերներ' : 'Այս ամսվա հաշվետվություն'} disabled={!onPress} onPress={onPress} style={{ width: size, height: size }}>
+    <View style={{ gap: 8, marginVertical: 8 }}>
+      <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={countLabel ? 'Պատվերներ' : 'Այս ամսվա հաշվետվություն'} disabled={!onPress} onPress={onPress}
+        style={{ backgroundColor: colors.dark, borderRadius: 22, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ width: size, height: size }}>
           {Array.from({ length: N }, (_, i) => (
             <View key={i} style={{ position: 'absolute', left: size / 2 - 1.5, top: 0, width: 3, height: size, alignItems: 'center', transform: [{ rotate: `${(i * 360) / N}deg` }] }}>
-              <View style={{ width: 2.5, height: 9, borderRadius: 1.5, backgroundColor: stats && val ? color : colors.border }} />
+              <View style={{ width: 2.5, height: 9, borderRadius: 1.5, backgroundColor: stats && val ? tickOn : 'rgba(255,255,255,0.18)' }} />
             </View>
           ))}
-          <View style={{ position: 'absolute', left: 18, top: 18, right: 18, bottom: 18, alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-            {pctv != null && pctv !== 0 ? <Arrows up={!down} color={color} /> : null}
-            <Text style={{ fontSize: 19, fontWeight: '800', color: colors.text }} numberOfLines={1} adjustsFontSizeToFit>{stats ? (moneyHidden ? val : short(val)) : '…'}</Text>
-            <Text style={{ fontSize: 11, color: colors.textMuted, textAlign: 'center' }} numberOfLines={2}>
-              {countLabel ? `${countLabel} ` : moneyHidden ? 'պատվեր ' : ''}այս ամիս{pctv != null && pctv !== 0 ? <Text style={{ color: down ? colors.warnText : colors.primaryText, fontWeight: '800' }}> · {pctv > 0 ? '+' : '−'}{Math.abs(pctv)}%</Text> : null}
-            </Text>
+          <View style={{ position: 'absolute', left: 16, top: 16, right: 16, bottom: 16, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 22, fontWeight: '800', color: '#fff' }} numberOfLines={1} adjustsFontSizeToFit>{big}</Text>
+            <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.75)' }} numberOfLines={1}>{unit}</Text>
           </View>
-        </Pressable>
-        {!moneyHidden && avg ? <Text style={{ fontSize: 12, color: colors.textMuted }}>միջին պատվեր՝ <Text style={{ fontWeight: '800', color: colors.text }}>{formatAmdShort(avg)}</Text></Text> : null}
-      </View>
-      <View style={{ flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12, gap: 6 }}>
-        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.3 }}>ԱՅՍՕՐ</Text>
-        {today.map((l, i) => {
-          const [num, ...rest] = l.text.split(' ');
-          const isNum = /^\d+$/.test(num);
+        </View>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>{months[new Date().getMonth()]}</Text>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: '#fff' }} numberOfLines={1} adjustsFontSizeToFit>
+            {stats ? (moneyHidden ? `${val} ${unit}` : `${Math.round(val).toLocaleString('en-US').replace(/,/g, ' ')} ֏`) : '…'}
+          </Text>
+          {pctv != null && pctv !== 0 ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Arrows up={!down} color={tickOn} />
+              <Text style={{ fontSize: 13, fontWeight: '700', color: tickOn }}>{Math.abs(pctv)}% նախորդ ամսից</Text>
+            </View>
+          ) : <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>{prev ? 'նույնը, ինչ նախորդ ամիս' : 'նախորդ ամսվա տվյալ չկա'}</Text>}
+          {!moneyHidden && avg ? <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>միջին պատվեր՝ {formatAmdShort(avg)}</Text> : null}
+        </View>
+      </Pressable>
+      <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.5, marginTop: 4 }}>ԱՅՍՕՐ</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {tiles.map((l, i) => {
+          const x = parse(l)!;
+          const tone = (l.todo || l.warn) && x.n > 0 ? 'warn' : l.color === colors.primary ? 'ok' : 'none';
+          const bg = tone === 'warn' ? colors.warnBg : tone === 'ok' ? colors.primarySoft : colors.card;
+          const fg = tone === 'warn' ? colors.warnText : tone === 'ok' ? colors.primaryText : colors.text;
           return (
-            <Pressable key={i} accessibilityRole={l.onPress ? 'button' : undefined} disabled={!l.onPress} onPress={l.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {l.color ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: l.color }} /> : <Text style={{ fontSize: 13 }}>{l.icon}</Text>}
-              {isNum ? <Text style={{ fontSize: 17, fontWeight: '800', minWidth: 18, color: l.warn ? colors.warnText : colors.text }}>{num}</Text> : null}
-              <Text style={{ flexShrink: 1, fontSize: 13, color: l.warn ? colors.warnText : colors.text, fontWeight: l.warn ? '700' : '400' }}>{isNum ? rest.join(' ') : l.text}</Text>
+            <Pressable key={i} accessibilityRole={l.onPress ? 'button' : undefined} accessibilityLabel={l.text} disabled={!l.onPress} onPress={l.onPress}
+              style={{ flexGrow: 1, flexBasis: '30%', backgroundColor: bg, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', borderWidth: tone === 'none' ? 1 : 0, borderColor: colors.border }}>
+              <Text style={{ fontSize: 24, fontWeight: '800', color: fg }}>{x.n}</Text>
+              <Text style={{ fontSize: 12, color: tone === 'none' ? colors.textMuted : fg, textAlign: 'center' }} numberOfLines={2}>{x.label}</Text>
             </Pressable>
           );
         })}
       </View>
+      {rows.map((l, i) => (
+        <Pressable key={i} accessibilityRole={l.onPress ? 'button' : undefined} disabled={!l.onPress} onPress={l.onPress}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: l.warn ? colors.warnBg : colors.card, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, borderWidth: l.warn ? 0 : 1, borderColor: colors.border }}>
+          <Text style={{ fontSize: 14 }}>{l.icon ?? '•'}</Text>
+          <Text style={{ flexShrink: 1, fontSize: 14, color: l.warn ? colors.warnText : colors.text, fontWeight: l.warn ? '700' : '400' }}>{l.text}</Text>
+        </Pressable>
+      ))}
     </View>
   );
 }

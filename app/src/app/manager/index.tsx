@@ -182,12 +182,12 @@ export default function Inbox() {
             {money ? (
               <MonthRing stats={month} moneyHidden={s.moneyHidden} onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
                 today={isManager ? [
-                  { color: colors.primary, text: `${todayDelivered.length} առաքված` },
+                  { todo: true, text: `${todayWaiting.length} սպասում է քեզ`, onPress: () => setTab('orders') },
                   { color: YELLOW, text: `${todayOnWay.length} ճանապարհին` },
-                  { color: colors.borderStrong, text: `${todayWaiting.length} սպասում է քեզ`, onPress: () => setTab('orders') },
+                  { color: colors.primary, text: `${todayDelivered.length} առաքված` },
                   ...issueLine,
                 ] : [
-                  { color: colors.dark, text: `${pendingPayments.length} վճարում հաստատելու`, onPress: () => setTab('payments') },
+                  { todo: true, text: `${pendingPayments.length} վճարում հաստատելու`, onPress: () => setTab('payments') },
                   { color: colors.borderStrong, text: `${noInvoice.length} առանց ֆակտուրայի`, onPress: () => setTab('orders') },
                   ...issueLine,
                 ]}
@@ -195,9 +195,9 @@ export default function Inbox() {
             ) : (
               <MonthRing stats={monthCount(firmOrders.map((o) => o.packedAt))} countLabel="հավաքված" onPress={() => setTab('orders')}
                 today={[
-                  { color: colors.primary, text: `${waiting.length} պատրաստելու`, onPress: () => setTab('orders') },
-                  { color: YELLOW, text: `${firmOrders.filter((o) => dayOf(o.packedAt) === today).length} հավաքված` },
-                  { color: colors.borderStrong, text: `${handled.filter((o) => o.packState === 'review').length} սպասում է մենեջերին`, onPress: () => setTab('orders') },
+                  { todo: true, text: `${waiting.length} պատրաստելու`, onPress: () => setTab('orders') },
+                  { color: colors.borderStrong, text: `${handled.filter((o) => o.packState === 'review').length} մենեջերին`, onPress: () => setTab('orders') },
+                  { color: colors.primary, text: `${firmOrders.filter((o) => dayOf(o.packedAt) === today).length} հավաքված` },
                   ...issueLine,
                 ]}
               />
