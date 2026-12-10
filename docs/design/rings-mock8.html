@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="hy"><meta charset="utf-8"><title>Քարտ v8</title>
+<style>
+body{margin:0;background:#EEF0F3;font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:20px}
+h2{margin:4px 0 12px;font-size:16px;color:#374151}.wrap{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.k{width:330px;height:170px;box-sizing:border-box;border-radius:28px;position:relative;overflow:hidden;color:#fff;padding:18px;box-shadow:0 14px 28px -12px rgba(0,0,0,.4)}
+.g{background:radial-gradient(circle at 85% 10%,#7BE3A9 0,transparent 45%),radial-gradient(circle at 10% 100%,#0F5235 0,transparent 55%),#228E5C}
+.b{background:radial-gradient(circle at 85% 10%,#B5566B 0,transparent 45%),radial-gradient(circle at 10% 100%,#26080F 0,transparent 55%),#4F1C27}
+.y{background:radial-gradient(circle at 85% 10%,#FFE6A6 0,transparent 45%),radial-gradient(circle at 10% 100%,#C98510 0,transparent 55%),#F2B33D;color:#3B2A08}
+.ill{position:absolute;right:-8px;top:-14px;font-size:120px;opacity:.18;transform:rotate(-10deg)}
+.t{font-size:12px;opacity:.85;position:relative}.big{font-size:30px;font-weight:800;letter-spacing:-.5px;margin:4px 0;position:relative;display:flex;align-items:center;gap:10px}
+.pill{font-size:13px;font-weight:800;background:rgba(255,255,255,.25);border-radius:999px;padding:3px 9px}.y .pill{background:rgba(255,255,255,.55)}
+/* 1՝ երկու բարակ գիծ */
+.lines{position:relative;margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:11px}
+.ln{display:flex;align-items:center;gap:8px}.ln span{width:26px;opacity:.85}.ln em{font-style:normal;font-weight:700;min-width:52px;text-align:right}
+.tr{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}.tr i{display:block;height:100%;border-radius:3px;background:rgba(255,255,255,.5)}.ln.now .tr i{background:#fff}
+.y .tr{background:rgba(59,42,8,.15)}.y .tr i{background:rgba(59,42,8,.35)}.y .ln.now .tr i{background:#fff}
+/* 2՝ մեկ գիծ + նախորդ ամսվա նշիչ */
+.one{position:relative;margin-top:16px}
+.one .tr{height:10px;border-radius:5px;overflow:visible;position:relative}.one .tr i{background:#fff;border-radius:5px}
+.mark{position:absolute;top:-6px;width:2px;height:22px;background:rgba(255,255,255,.9);border-radius:1px}
+.y .mark{background:#3B2A08}
+.one .lab{display:flex;justify-content:space-between;font-size:11px;margin-top:8px;opacity:.9}
+/* 3՝ երկու կլոր պղպջակ */
+.bub{position:absolute;right:18px;bottom:16px;display:flex;align-items:flex-end;gap:-10px}
+.bub div{border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;line-height:1.2;text-align:center}
+.bub .p{width:62px;height:62px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35)}
+.bub .n{width:74px;height:74px;background:rgba(255,255,255,.95);color:#111827;margin-left:-14px;box-shadow:0 6px 14px rgba(0,0,0,.18)}
+.bub b{font-size:12px}
+.y .bub .p{background:rgba(255,255,255,.35);border-color:rgba(59,42,8,.2)}
+</style>
+<h2>1՝ երկու բարակ գիծ՝ նոյ / դեկ (նույն օրերով)</h2><div class="wrap">
+<div class="k g"><span class="ill">🛒</span><div class="t">Գնումներ · դեկտեմբեր</div><div class="big">420 000 ֏ <span class="pill">↑ 12%</span></div><div class="lines"><div class="ln"><span>նոյ</span><div class="tr"><i style="width:80%"></i></div><em>375 000</em></div><div class="ln now"><span>դեկ</span><div class="tr"><i style="width:90%"></i></div><em>420 000</em></div></div></div>
+<div class="k b"><span class="ill">📈</span><div class="t">Վաճառք · դեկտեմբեր</div><div class="big">4,8 մլն ֏ <span class="pill">↑ 12%</span></div><div class="lines"><div class="ln"><span>նոյ</span><div class="tr"><i style="width:80%"></i></div><em>4,3 մլն</em></div><div class="ln now"><span>դեկ</span><div class="tr"><i style="width:90%"></i></div><em>4,8 մլն</em></div></div></div>
+<div class="k y"><span class="ill">🚚</span><div class="t">Կիլոմետր · դեկտեմբեր</div><div class="big">1 240 կմ <span class="pill">↑ 5%</span></div><div class="lines"><div class="ln"><span>նոյ</span><div class="tr"><i style="width:85%"></i></div><em>1 180</em></div><div class="ln now"><span>դեկ</span><div class="tr"><i style="width:90%"></i></div><em>1 240</em></div></div></div></div>
+
+<h2>2՝ մեկ գիծ, վրան նշիչ «│ նոյեմբերը»՝ անցե՞լ ենք, թե ոչ</h2><div class="wrap">
+<div class="k g"><span class="ill">🛒</span><div class="t">Գնումներ · դեկտեմբեր</div><div class="big">420 000 ֏ <span class="pill">↑ 12%</span></div><div class="one"><div class="tr"><i style="width:92%"></i><span class="mark" style="left:82%"></span></div><div class="lab"><span>դեկ՝ 420 000</span><span>│ նոյ՝ 375 000</span></div></div></div>
+<div class="k b"><span class="ill">📈</span><div class="t">Վաճառք · դեկտեմբեր</div><div class="big">4,8 մլն ֏ <span class="pill">↑ 12%</span></div><div class="one"><div class="tr"><i style="width:92%"></i><span class="mark" style="left:82%"></span></div><div class="lab"><span>դեկ՝ 4,8 մլն</span><span>│ նոյ՝ 4,3 մլն</span></div></div></div>
+<div class="k y"><span class="ill">🚚</span><div class="t">Կիլոմետր · դեկտեմբեր</div><div class="big">1 240 կմ <span class="pill">↑ 5%</span></div><div class="one"><div class="tr"><i style="width:90%"></i><span class="mark" style="left:86%"></span></div><div class="lab"><span>դեկ՝ 1 240</span><span>│ նոյ՝ 1 180</span></div></div></div></div>
+
+<h2>3՝ երկու պղպջակ՝ փոքրը նոյ, մեծը դեկ (չափը՝ ըստ թվի)</h2><div class="wrap">
+<div class="k g"><span class="ill" style="left:-14px;right:auto;top:auto;bottom:-30px">🛒</span><div class="t">Գնումներ · դեկտեմբեր</div><div class="big">420 000 ֏</div><span class="pill" style="position:relative">↑ 12%</span><div class="bub"><div class="p"><span>նոյ</span><b>375 հզ</b></div><div class="n"><span>դեկ</span><b>420 հզ</b></div></div></div>
+<div class="k b"><span class="ill" style="left:-14px;right:auto;top:auto;bottom:-30px">📈</span><div class="t">Վաճառք · դեկտեմբեր</div><div class="big">4,8 մլն ֏</div><span class="pill" style="position:relative">↑ 12%</span><div class="bub"><div class="p"><span>նոյ</span><b>4,3 մլն</b></div><div class="n"><span>դեկ</span><b>4,8 մլն</b></div></div></div>
+<div class="k y"><span class="ill" style="left:-14px;right:auto;top:auto;bottom:-30px">🚚</span><div class="t">Կիլոմետր · դեկտեմբեր</div><div class="big">1 240 կմ</div><span class="pill" style="position:relative">↑ 5%</span><div class="bub"><div class="p"><span>նոյ</span><b>1 180</b></div><div class="n"><span>դեկ</span><b>1 240</b></div></div></div></div>
+</html>

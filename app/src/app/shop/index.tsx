@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Text } from 'react-native';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PlatformLink } from '@/components/chat-button';
-import { DHeader, FocusCards, MonthRing, useMonthStats, Tiles, YELLOW, type Focus } from '@/components/d-home';
+import { avgOrder, DHeader, FocusCards, monthDistinct, MonthRing, useMonthStats, Tiles, YELLOW, type Focus } from '@/components/d-home';
 import type { Order } from '@/lib/types';
 import { formatAmd, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -104,7 +104,13 @@ export default function ShopHome() {
           <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)</Text>
         </Pressable>
 
-        <MonthRing stats={month} moneyHidden={moneyHidden} onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
+        <MonthRing tone="shop" title="Գնումներ" stats={month} moneyHidden={moneyHidden}
+          chips={[
+            { value: month?.count ?? 0, label: 'պատվեր' },
+            ...(moneyHidden ? [] : [{ value: avgOrder(month), label: 'միջին պատվեր' }]),
+            { value: monthDistinct(orders.filter((o) => o.shopId === shop.id), (o) => o.createdAt, (o) => o.firmId), label: 'մատակարար' },
+          ]}
+          onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
           today={[
             ...(soon ? [{ icon: '⏱', text: `մնաց ${Math.floor((soon.left ?? 0) / 60)}:${String((soon.left ?? 0) % 60).padStart(2, '0')} պատվիրելու · ${soon.f?.name ?? ''}`, warn: true, onPress: () => router.push('/shop/orders') }] : []),
             { color: colors.borderStrong, text: `${active.length - onTheWay} ընթացքում`, onPress: () => router.push('/shop/orders') },

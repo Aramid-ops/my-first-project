@@ -31,7 +31,7 @@ import { exportCsv } from '@/lib/export';
 import { ArchiveButton } from '@/components/archive-kit';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { RowCard } from '@/components/home-kit';
-import { DHeader, FocusCards, MonthRing, Tiles, useMonthStats, YELLOW } from '@/components/d-home';
+import { avgOrder, DHeader, FocusCards, monthDistinct, MonthRing, Tiles, useMonthStats, YELLOW } from '@/components/d-home';
 
 
 const ADMIN_TABS = ['today', 'lines', 'shops', 'people', 'firm'] as const;
@@ -130,7 +130,13 @@ export default function Admin() {
             const totalDebt = debts.filter((d) => d.firmId === me.firmId).reduce((a, d) => a + d.debt, 0);
             return (
               <>
-                <MonthRing stats={month} onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
+                <MonthRing tone="firm" title="Վաճառք" stats={month}
+                  chips={[
+                    { value: month?.count ?? 0, label: 'պատվեր' },
+                    { value: avgOrder(month), label: 'միջին պատվեր' },
+                    { value: monthDistinct(fo, (o) => o.createdAt, (o) => o.shopId), label: 'խանութ' },
+                  ]}
+                  onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
                   today={[
                     { todo: true, text: `${waitingMgr} սպասում են մենեջերին`, onPress: () => router.push('/manager?tab=orders') },
                     { color: YELLOW, text: `${inWork} ընթացքում` },

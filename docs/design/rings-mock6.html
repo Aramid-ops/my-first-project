@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="hy"><meta charset="utf-8"><title>Քարտ v6</title>
+<style>
+body{margin:0;background:#EEF0F3;font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:20px}
+h2{margin:4px 0 12px;font-size:16px;color:#374151}.wrap{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:26px}
+.k{width:330px;box-sizing:border-box;border-radius:28px;position:relative;overflow:hidden;color:#fff}
+/* A՝ mesh լույս + մեծ թիվ + շաբաթվա սյուներ */
+.A{padding:18px;height:170px}
+.A.g{background:radial-gradient(circle at 85% 10%,#7BE3A9 0,transparent 45%),radial-gradient(circle at 10% 100%,#0F5235 0,transparent 55%),#228E5C}
+.A.b{background:radial-gradient(circle at 85% 10%,#B5566B 0,transparent 45%),radial-gradient(circle at 10% 100%,#26080F 0,transparent 55%),#4F1C27}
+.A .t{font-size:12px;opacity:.85}.A .big{font-size:34px;font-weight:800;letter-spacing:-.5px;margin:6px 0 8px}
+.pill{display:inline-block;background:rgba(255,255,255,.22);backdrop-filter:blur(6px);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800}
+.bars{position:absolute;right:18px;bottom:18px;display:flex;gap:5px;align-items:flex-end;height:70px}
+.bars i{width:9px;border-radius:5px;background:rgba(255,255,255,.35)}.bars i:last-child{background:#fff}
+.A .sub{position:absolute;left:18px;bottom:18px;font-size:12px;opacity:.85}
+/* B՝ bento (երեք մաս) */
+.B{display:grid;grid-template-columns:1.4fr 1fr;grid-template-rows:1fr 1fr;gap:8px;width:330px}
+.B>div{border-radius:22px;padding:14px;color:#fff;position:relative;overflow:hidden}
+.B .m1{grid-row:1/3;display:flex;flex-direction:column;justify-content:space-between;min-height:150px}
+.B.g .m1{background:linear-gradient(160deg,#3CC07F,#16613F)}.B.b .m1{background:linear-gradient(160deg,#8C3A4C,#2E0E15)}
+.B .m1 .big{font-size:28px;font-weight:800}.B .m1 small{opacity:.85;font-size:12px}
+.B .m2{background:#fff;color:#111827;border:1px solid #E5E7EB}.B .m2 b{font-size:24px}.B .m2 small{display:block;color:#6B7280;font-size:11px}
+.B.g .m2 b{color:#228E5C}.B.b .m2 b{color:#228E5C}
+.B .m3{background:#fff;border:1px solid #E5E7EB;color:#111827}.B .m3 small{color:#6B7280;font-size:11px}
+.spark{display:flex;gap:3px;align-items:flex-end;height:34px;margin-top:6px}.spark i{flex:1;border-radius:3px}
+.B.g .spark i{background:#B9E6CC}.B.g .spark i:last-child{background:#228E5C}.B.b .spark i{background:#E9C9D0}.B.b .spark i:last-child{background:#4F1C27}
+/* C՝ հարթ աղեղ (առաջընթաց նախորդ ամսի նկատմամբ) */
+.C{padding:16px;height:170px;display:flex;align-items:center;gap:16px;background:#fff;color:#111827;border:1px solid #E5E7EB;box-shadow:0 14px 30px -14px rgba(0,0,0,.25)}
+.arc{width:128px;height:128px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.C.g .arc{background:conic-gradient(#228E5C 0 78%,#E3F1E9 0)}.C.b .arc{background:conic-gradient(#4F1C27 0 112%,#F3E4E7 0)}
+.arc>div{width:104px;height:104px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.arc b{font-size:20px}.arc .p{font-size:20px;font-weight:900;color:#228E5C}
+.C .side{font-size:12px;color:#6B7280;display:flex;flex-direction:column;gap:5px}.C .side b{color:#111827;font-size:14px}
+.C .tag{display:inline-block;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;color:#fff}
+.C.g .tag{background:#228E5C}.C.b .tag{background:#4F1C27}
+</style>
+<h2>A՝ «լույսով» գրադիենտ, մեծ թիվ, % պիտակ, վերջին 7 օրվա սյուներ</h2><div class="wrap">
+<div class="k A g"><div class="t">Դեկտեմբեր · գնումներ</div><div class="big">420 000 ֏</div><span class="pill">↑ 12%</span><div class="bars"><i style="height:30%"></i><i style="height:55%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:100%"></i></div><div class="sub">նախորդ ամիս՝ 375 000 ֏</div></div>
+<div class="k A b"><div class="t">Դեկտեմբեր · վաճառք</div><div class="big">4,8 մլն ֏</div><span class="pill">↑ 12%</span><div class="bars"><i style="height:45%"></i><i style="height:60%"></i><i style="height:35%"></i><i style="height:75%"></i><i style="height:65%"></i><i style="height:90%"></i><i style="height:100%"></i></div><div class="sub">նախորդ ամիս՝ 4,3 մլն ֏</div></div></div>
+
+<h2>B՝ «Bento» (մեծ քարտ + երկու փոքր)</h2><div class="wrap">
+<div class="B g"><div class="m1"><small>Դեկտեմբեր · գնումներ</small><div class="big">420 000 ֏</div><small>նախորդ՝ 375 000 ֏</small></div><div class="m2"><b>↑ 12%</b><small>նախորդ ամսից</small></div><div class="m3"><small>վերջին 7 օր</small><div class="spark"><i style="height:30%"></i><i style="height:55%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:100%"></i></div></div></div>
+<div class="B b"><div class="m1"><small>Դեկտեմբեր · վաճառք</small><div class="big">4,8 մլն ֏</div><small>միջին պատվեր՝ 38 000 ֏</small></div><div class="m2"><b>↑ 12%</b><small>նախորդ ամսից</small></div><div class="m3"><small>վերջին 7 օր</small><div class="spark"><i style="height:45%"></i><i style="height:60%"></i><i style="height:35%"></i><i style="height:75%"></i><i style="height:65%"></i><i style="height:90%"></i><i style="height:100%"></i></div></div></div></div>
+
+<h2>C՝ սպիտակ քարտ, հարթ աղեղ՝ «որքան է հասել նախորդ ամսին»</h2><div class="wrap">
+<div class="k C g"><div class="arc"><div><b>420 հզ ֏</b><span class="p">78%</span></div></div><div class="side"><span class="tag">🏪 Դեկտեմբեր</span><span>նախորդ ամսվա <b>78%</b>-ն եք արդեն գնել</span><span>նախորդ՝ 375 000 ֏ (այս օրերին՝ <b style="color:#228E5C">↑ 12%</b>)</span></div></div>
+<div class="k C b"><div class="arc"><div><b>4,8 մլն ֏</b><span class="p">112%</span></div></div><div class="side"><span class="tag">🧑‍💼 Դեկտեմբեր</span><span>նախորդ ամիսն արդեն <b>անցել եք</b> 🎉</span><span>միջին պատվեր՝ 38 000 ֏</span></div></div></div>
+</html>
