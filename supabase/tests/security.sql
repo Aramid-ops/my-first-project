@@ -2209,5 +2209,36 @@ do $$ begin
   begin perform warehouse_new_product('Թեստ 2', 'հատ', 1, 100); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
 end $$;
 
+-- §115 ուղղումներ. հավաքվածից հետո staff-ը չի փոխում; փոփոխված չհավաքվածը չի փոխանցում; գինը դնելիս՝ ապրանքը երևում է
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
+do $$ begin
+  begin perform edit_order_item((select id from order_items where order_id = current_setting('test.o115')::uuid limit 1), 8, null); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select place_order('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','2030-01-01',
+  '[{"product_id":"40000000-0000-0000-0000-000000000002","qty":12}]') as o116 \gset
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update orders set status = 'preparing', assignee_id = (select id from employees where user_id = '00000000-0000-0000-0000-000000000003') where id = :'o116';
+select set_config('test.o116', :'o116', false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
+select edit_order_item((select id from order_items where order_id = :'o116' limit 1), 10, null);
+do $$ begin
+  begin update orders set assignee_id = '20000000-0000-0000-0000-000000000004' where id = current_setting('test.o116')::uuid; raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update products set category = 'Կաթնամթերք', category_auto = false where name = 'Թեստ նոր ապրանք';
+update products set price = 300 where name = 'Թեստ նոր ապրանք';
+do $$ begin assert (select in_stock from products where name = 'Թեստ նոր ապրանք'), 'գինը դնելիս՝ երևում է'; end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

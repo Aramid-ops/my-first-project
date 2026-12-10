@@ -17,7 +17,7 @@ import { exportCsv } from '@/lib/export';
 import { CategorySelect } from '@/components/category-select';
 import { Button, Chips, Field, Pill, Screen, styles, Title } from '@/lib/ui';
 
-type Bal = { product_id: string; balance: number; reserved: number; last_in: string | null };
+type Bal = { product_id: string; balance: number; reserved: number };
 type Move = { id: string; qty: number; kind: 'in' | 'out' | 'writeoff' | 'adjust'; note: string | null; created_at: string; order_id: string | null; undone_at: string | null };
 type Action = 'in' | 'writeoff' | 'adjust';
 const kindLabel: Record<Move['kind'], string> = { in: '📥 Մուտք', out: '🚚 Առաքում', writeoff: '🗑 Դուրսգրում', adjust: '📝 Գույքագրում' };
@@ -250,10 +250,14 @@ function NewProduct({ onDone }: { onDone: () => void }) {
   const save = async () => {
     setBusy(true);
     const price = num(f.price);
-    const { error } = await supabase.rpc('warehouse_new_product', { p_name: f.name.trim(), p_unit: f.unit, p_qty: num(f.qty), p_price: price > 0 ? price : null, p_category: f.category[0] ?? null });
+    const { data: pid, error } = await supabase.rpc('warehouse_new_product', { p_name: f.name.trim(), p_unit: f.unit, p_qty: num(f.qty), p_price: price > 0 ? price : null, p_category: f.category[0] ?? null });
     setBusy(false);
     if (error) return setMsg(error.message);
-    setMsg(price > 0 ? '✓ Մուտք է արված · ապրանքը կերևա խանութներին' : '✓ Մուտք է արված · մենեջերը կդնի գինը, հետո խանութները կտեսնեն');
+    // երևո՞ւմ է խանութներին. առանց գնի՝ մենեջերը կդնի, կատեգորիա չկա՝ ընտրել 🏷
+    const { data: p } = await supabase.from('products').select('in_stock').eq('id', pid as string).maybeSingle();
+    setMsg(p?.in_stock ? '✓ Մուտք է արված · ապրանքը երևում է խանութներին'
+      : !(price > 0) ? '✓ Մուտք է արված · մենեջերը կդնի գինը, հետո խանութները կտեսնեն'
+      : '✓ Մուտք է արված · ընտրեք կատեգորիան 🏷 (ապրանքի վրա), որ խանութները տեսնեն');
     setF({ name: '', unit: 'հատ', qty: '', price: '', category: [] });
     onDone();
   };

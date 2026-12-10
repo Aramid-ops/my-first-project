@@ -46,7 +46,8 @@ export default function Inbox() {
   // §115. «↩ Հետ պահեստ»՝ որ պատվերի համար է բաց պատճառի դաշտը
   const [back, setBack] = useState<{ id: string; note: string } | null>(null);
   const low = useLowStock();
-  const month = useMonthStats();
+  const meEmp = s.session?.kind === 'employee' ? s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId) : undefined;
+  const month = useMonthStats(!!meEmp && (meEmp.role !== 'staff' || staffKind(meEmp.department) === 'accounting'));
   // ծանուցումից եկած, արդեն ավարտված պատվեր → դիտման էջ (միայն բացելիս, ոչ թե «✅ Առաքված» սեղմելուց հետո)
   const [openWasDone] = useState(() => !!openId && s.orders.some((o) => o.id === openId && !['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status)));
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
@@ -331,7 +332,9 @@ export default function Inbox() {
                   isManager && o.status === 'sent' ? (
                     <Button label="Ընդունել" onPress={() => s.accept(o.id)} />
                   ) : !isManager ? (
-                    hasDrivers ? <ForwardPicker order={o} /> : null
+                    !hasTeam ? null : changes(o).length && !o.packedAt ? (
+                      <Text style={[styles.muted, { fontSize: 13 }]}>✏️ Քանակը փոխված է. նախ «✓ Հավաքված է», մենեջերը կհաստատի, հետո՝ փոխանցել</Text>
+                    ) : <ForwardPicker order={o} />
                   ) : hasTeam ? (
                     <ForwardPicker order={o} />
                   ) : (
@@ -506,10 +509,12 @@ function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; act
   const flow = flowLine(o, employees);
   // SPEC §70, §115. 📦 նշում է պահեստը (իրեն փոխանցվածը), մենեջերն ու ղեկավարը (եթե ֆիրման «Պահեստ» բաժին ունի)
   const canPack = ['accepted', 'preparing'].includes(o.status) && o.packState !== 'review'
-    && (me?.role === 'staff' || ((me?.role === 'admin' || me?.role === 'manager') && hasDept(employees, o.firmId, 'Պահեստ')));
+    && ((me?.role === 'staff' && staffKind(me.department) !== 'accounting') || ((me?.role === 'admin' || me?.role === 'manager') && hasDept(employees, o.firmId, 'Պահեստ')));
   const [inv, setInv] = useState(o.invoiceNumber ?? '');
   const [editing, setEditing] = useState(false);
-  const canEdit = perms.includes('order_edit') && ['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status) && o.items.every((i) => i.id);
+  // §115. պահեստը հավաքելուց հետո (կամ մենեջերին սպասելիս) չի փոխում
+  const staffLocked = me?.role === 'staff' && (!!o.packedAt || o.packState === 'review');
+  const canEdit = perms.includes('order_edit') && !staffLocked && ['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status) && o.items.every((i) => i.id);
   const shop = shops.find((x) => x.id === o.shopId);
   const orderIssues = issues.filter((i) => i.orderId === o.id);
   return (

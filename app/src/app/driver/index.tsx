@@ -153,7 +153,7 @@ export default function DriverStops() {
       <PickupsCard />
       {/* §116. վարորդ, առաքիչ, բանվոր՝ նույնը. ամսվա առաքվածների թիվը (առանց գումարի) */}
       <MonthRing countLabel="առաքված"
-        stats={monthCount(withOutbox.filter((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered').map((o) => o.events[o.events.length - 1]?.at))}
+        stats={monthCount(withOutbox.filter((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered').map((o) => [...o.events].reverse().find((e) => e.text === 'Առաքեց' || e.text === '📥 Ստացա')?.at ?? o.events[o.events.length - 1]?.at))}
         today={[
           { color: colors.borderStrong, text: `${open.filter((o) => o.status !== 'on_the_way').length} սպասում է` },
           { color: YELLOW, text: `${open.filter((o) => o.status === 'on_the_way').length} ճանապարհին` },

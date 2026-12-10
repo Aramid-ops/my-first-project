@@ -34,7 +34,7 @@
 - Տոկենները սուղ են. մեծ գործը՝ մեկ անգամով, ավելորդ ստուգումներ/նկարներ չանել։
 
 ## 2. Նախագիծ
-- Expo SDK 58 + Supabase (`wtramatlfdxbxakaoyyq`)։ Կոդ՝ `app/src/`, բազա՝ `supabase/migrations/` (**վերջինը՝ 0115**, կիրառված)։
+- Expo SDK 58 + Supabase (`wtramatlfdxbxakaoyyq`)։ Կոդ՝ `app/src/`, բազա՝ `supabase/migrations/` (**վերջինը՝ 0116**, կիրառված)։
 - Կայք՝ https://aramid-ops.github.io/my-first-project/ · ադմին՝ `/platform`։
 - Git. աշխատանքային ճյուղ՝ `ccr-…` (սկզբում `git fetch origin main && git merge origin/main`), PR → `main` միացնում է օգտատերը։
 - Դերեր. խանութ, մենեջեր, ֆիրմա (մատակարար), վարորդ, հաշվետար, բիզնես (տնօրեն → ճյուղեր, պահեստներ, 🗝 գլխավոր պահեստապետ, աշխատողներ)։

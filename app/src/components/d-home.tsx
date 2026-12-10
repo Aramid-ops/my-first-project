@@ -214,9 +214,11 @@ export function Tiles({ items }: { items: TileItem[] }) {
 
 
 /** §113. Ամսվա գումար (թիվը՝ փողը թաքցվածին) նախորդ ամսվա նույն օրերի համեմատ՝ լոգոյի սլաքներով ↑/↓ */
-export function useMonthStats() {
+/** enabled = false՝ չբեռնել (պահեստ / վարորդ՝ գումար չեն տեսնում, §116) */
+export function useMonthStats(enabled = true) {
   const [st, setSt] = useState<{ amount: number; count: number; prev: number; prevCount: number } | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     const d = new Date();
     const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
     const from = new Date(d.getFullYear(), d.getMonth(), 1);
@@ -231,7 +233,7 @@ export function useMonthStats() {
       const y = (b.data as T)?.totals;
       setSt({ amount: x?.delivered ?? 0, count: x?.delivered_count ?? 0, prev: y?.delivered ?? 0, prevCount: y?.delivered_count ?? 0 });
     });
-  }, []);
+  }, [enabled]);
   return st;
 }
 
