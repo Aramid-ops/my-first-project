@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text } from 'react-native';
 
 import { RefreshScroll } from '@/components/refresh-scroll';
-import { useMyLevelText } from '@/components/score';
+import { useMyLevel } from '@/components/score';
 import { InvitesCard } from '@/components/invites-card';
 import { PlatformLink } from '@/components/chat-button';
 import { DHeader, FocusCards, Ring, Tiles, YELLOW, type Focus } from '@/components/d-home';
@@ -19,7 +19,7 @@ import { Logo, Screen, styles } from '@/lib/ui';
 export default function ShopHome() {
   const { session, shops, links, firms, orders, debts, products, deliveryDate, deliveryText, cutoffOf, repeatOrder, answerPartnership, moneyHidden } = useStore();
   const [liveNew, setLiveNew] = useState(0);
-  const level = useMyLevelText('shop', session?.kind === 'shop' ? session.shopId : undefined);
+  const level = useMyLevel('shop', session?.kind === 'shop' ? session.shopId : undefined);
   // Live շուկայի թարմ առաջարկներ՝ ամեն անգամ էջ վերադառնալիս
   useFocusEffect(
     useCallback(() => {
@@ -107,14 +107,13 @@ export default function ShopHome() {
 
         <Ring
           segments={soon ? [{ value: Math.max(1, 600 - (soon.left ?? 0)), color: YELLOW }, { value: soon.left ?? 0, color: colors.border }] : [{ value: onTheWay, color: YELLOW }, { value: deliveredToday.length, color: colors.primary }, { value: active.length - onTheWay, color: colors.borderStrong }]}
-          center={soon ? `${Math.floor((soon.left ?? 0) / 60)}:${String((soon.left ?? 0) % 60).padStart(2, '0')}` : active.length}
-          sub={soon ? `մնաց պատվիրելու\n${soon.f?.name ?? ''}` : 'պատվեր\nընթացքում'}
+          center={soon ? `${Math.floor((soon.left ?? 0) / 60)}:${String((soon.left ?? 0) % 60).padStart(2, '0')}` : !active.length && level ? `🏅 ${level}` : active.length}
+          sub={soon ? `մնաց պատվիրելու\n${soon.f?.name ?? ''}` : !active.length && level ? 'դիրք' : 'պատվեր\nընթացքում'}
           onPress={() => router.push('/shop/orders')}
           legend={[
             { icon: '🚚', text: `${onTheWay} պատվեր ճանապարհին`, onPress: () => router.push('/shop/orders') },
             { icon: '📦', text: `${deliveredToday.length} առաքված այսօր` },
             ...(liveNew ? [{ icon: '💼', text: `${liveNew} նոր առաջարկ`, onPress: () => router.push('/market') }] : []),
-            ...(level ? [{ icon: '🏅', text: level, onPress: () => router.push('/shop/profile') }] : []),
             ...(moneyHidden ? [] : [{ icon: '💳', text: debt > 0 ? `${formatAmd(debt)} պարտք` : debt < 0 ? `կանխավճար՝ ${formatAmd(-debt)}` : 'Պարտք չկա', warn: debt > 0, onPress: () => router.push('/shop/debts') }]),
           ]}
         />
