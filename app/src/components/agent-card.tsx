@@ -2,8 +2,9 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { formatAmd, formatQty } from '@/lib/rules';
+import { decQty, formatAmd, formatQty, incQty } from '@/lib/rules';
 import { useStore } from '@/lib/store';
+import type { Product } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, styles } from '@/lib/ui';
@@ -25,10 +26,10 @@ export function AgentCard({ shopId }: { shopId: string }) {
     setSt(data as State);
     if (!(data as State)?.enabled) return setItems([]);
     const { data: b } = await supabase.rpc('agent_basket', { p_shop: shopId });
-    const list = ((b ?? []) as Item[]).filter((x) => products.some((p) => p.id === x.product_id));
+    const list = ((b ?? []) as Item[]).filter((x) => products.some((p) => p.id === x.product_id) && !cart[x.product_id]);
     setItems(list);
     setQ(Object.fromEntries(list.map((x) => [x.product_id, Number(x.qty)])));
-  }, [shopId, products]);
+  }, [shopId, products, cart]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
@@ -53,6 +54,11 @@ export function AgentCard({ shopId }: { shopId: string }) {
           🔒 Կբացվի {st.need_level}-րդ դիրքից{st.level < st.need_level ? ` (հիմա՝ ${st.level})` : ''}
           {left ? ` · մնաց ${left} պատվեր (28 օրում)` : ''}
         </Text>
+        {st.enabled ? (
+          <Pressable accessibilityRole="button" onPress={() => void toggle(false)}>
+            <Text style={[styles.muted, { fontSize: 12, textAlign: 'center' }]}>Անջատել օգնականը</Text>
+          </Pressable>
+        ) : null}
       </View>
     );
   }
@@ -75,14 +81,14 @@ export function AgentCard({ shopId }: { shopId: string }) {
   }, 0);
   const add = async () => {
     for (const x of rows) setQty(x.product_id, (cart[x.product_id] ?? 0) + qty[x.product_id]);
-    await supabase.rpc('agent_feedback_add', {
+    const { error } = await supabase.rpc('agent_feedback_add', {
       p_shop: shopId,
       p_items: items.map((x) => ({ product_id: x.product_id, suggested: Number(x.qty), final: qty[x.product_id] ?? 0 })),
     });
     setItems([]);
-    setMsg('✓ Ավելացվեց զամբյուղ');
+    setMsg(error ? error.message : '✓ Ավելացվեց զամբյուղ');
   };
-  const step = (pid: string, d: number) => setQ((q) => ({ ...q, [pid]: Math.max(0, (q[pid] ?? 0) + d) }));
+  const step = (p: Product, up: boolean) => setQ((q) => ({ ...q, [p.id]: up ? incQty(p, q[p.id] ?? 0) : decQty(p, q[p.id] ?? 0) }));
 
   const row = (x: Item) => {
     const p = products.find((q) => q.id === x.product_id)!;
@@ -95,11 +101,11 @@ export function AgentCard({ shopId }: { shopId: string }) {
             սովորաբար {x.gap} օրը մեկ · վերջինը՝ {x.since} օր առաջ
           </Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Պակասեցնել" hitSlop={8} onPress={() => step(x.product_id, -1)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Պակասեցնել" hitSlop={8} onPress={() => step(p, false)}>
           <Text style={{ fontSize: 20, color: colors.text }}>−</Text>
         </Pressable>
         <Text style={[styles.body, { minWidth: 56, textAlign: 'center' }]}>{formatQty(p, n)}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Ավելացնել" hitSlop={8} onPress={() => step(x.product_id, 1)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Ավելացնել" hitSlop={8} onPress={() => step(p, true)}>
           <Text style={{ fontSize: 20, color: colors.text }}>+</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Հանել" hitSlop={8} onPress={() => setQ((q) => ({ ...q, [x.product_id]: 0 }))}>

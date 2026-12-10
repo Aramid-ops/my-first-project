@@ -2341,13 +2341,35 @@ insert into shop_agent (shop_id, enabled) values ('30000000-0000-0000-0000-00000
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 do $$ begin
-  assert exists (select 1 from agent_basket('30000000-0000-0000-0000-000000000001') b where b->>'product_id' = '40000000-0000-0000-0000-0000000000a9'), 'միացված՝ զամբյուղը կա';
-  perform agent_feedback_add('30000000-0000-0000-0000-000000000001', '[{"product_id":"40000000-0000-0000-0000-0000000000a9","suggested":10,"final":20}]');
+  assert (select count(*) from agent_basket('30000000-0000-0000-0000-000000000001')) = 0, 'միացված, բայց կողպված՝ դատարկ';
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
+-- բացել. 2-րդ դիրք + 28 օրում 8 պատվեր
+insert into scores (kind, id, points) values ('shop', '30000000-0000-0000-0000-000000000001', 1600)
+  on conflict (kind, id) do update set points = 1600;
+insert into orders (shop_id, firm_id, manager_id, status, delivery_date, created_at)
+  select '30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
+    (select manager_id from shop_firm_links where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001'),
+    'delivered', current_date - 20, now() - interval '20 days' from generate_series(1, 8);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 do $$ begin
-  assert (select qty from _agent_basket('30000000-0000-0000-0000-000000000001', (now() at time zone 'Asia/Yerevan')::date + 1) where product_id = '40000000-0000-0000-0000-0000000000a9') = 20, 'սովորեց՝ 20';
+  assert exists (select 1 from agent_basket('30000000-0000-0000-0000-000000000001') b where b->>'product_id' = '40000000-0000-0000-0000-0000000000a9'), 'բացված՝ զամբյուղը կա';
+  perform agent_feedback_add('30000000-0000-0000-0000-000000000001', '[{"product_id":"40000000-0000-0000-0000-0000000000a9","suggested":10,"final":20}]');
+  assert not exists (select 1 from agent_basket('30000000-0000-0000-0000-000000000001') b where b->>'product_id' = '40000000-0000-0000-0000-0000000000a9'), 'այսօր ավելացրած՝ կրկին չի առաջարկվում';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ declare d date := (now() at time zone 'Asia/Yerevan')::date; begin
+  -- 2 անգամ հանել է → այլևս չի առաջարկվում
+  update agent_feedback set created_at = now() - interval '3 days' where product_id = '40000000-0000-0000-0000-0000000000a9';
+  update products set min_qty = 5, step = 5 where id = '40000000-0000-0000-0000-0000000000a9';
+  assert (select qty from _agent_basket('30000000-0000-0000-0000-000000000001', d + 1) where product_id = '40000000-0000-0000-0000-0000000000a9') = 10, 'կլորացում՝ ըստ քայլի (5)';
+  insert into agent_feedback (shop_id, product_id, suggested, final, created_at) values
+    ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-0000000000a9', 10, 0, now() - interval '3 days'),
+    ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-0000000000a9', 10, 0, now() - interval '2 days');
+  assert not exists (select 1 from _agent_basket('30000000-0000-0000-0000-000000000001', d + 1) where product_id = '40000000-0000-0000-0000-0000000000a9'), 'հանել է 2 անգամ';
   perform agent_push();
 end $$;
 set role authenticated;

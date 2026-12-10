@@ -115,16 +115,18 @@ export default function InventoryCount() {
     if (!error) await load();
   };
 
-  const saveOne = async (p: Product) => {
-    if (!open) return;
+  /** Պահում է մեկ տողը. սխալի դեպքում վերադարձնում է տեքստը (և ցույց տալիս) */
+  const saveOne = async (p: Product): Promise<string | null> => {
+    if (!open) return null;
     const v = (vals[p.id] ?? '').trim();
     const before = items.find((i) => i.count_id === open.id && i.product_id === p.id);
-    if (!v && !before) return;
-    if (v && !(num(v) >= 0)) return setMsg('Գրեք ճիշտ քանակ');
-    if (before && v && num(v) === Number(before.actual)) return;
+    if (!v && !before) return null;
+    if (v && !(num(v) >= 0)) { setMsg(`Գրեք ճիշտ քանակ՝ ${p.name}`); return `Գրեք ճիշտ քանակ՝ ${p.name}`; }
+    if (before && v && num(v) === Number(before.actual)) return null;
     const { error } = await supabase.rpc('save_count_item', { p_count: open.id, p_product: p.id, p_actual: v ? num(v) : null });
-    if (error) return setMsg(error.message);
+    if (error) { setMsg(error.message); return error.message; }
     setItems((xs) => [...xs.filter((i) => !(i.count_id === open.id && i.product_id === p.id)), ...(v ? [{ count_id: open.id, product_id: p.id, actual: num(v), expected: null }] : [])]);
+    return null;
   };
 
   return (
@@ -194,7 +196,10 @@ export default function InventoryCount() {
                   disabled={busy || !filled}
                   onPress={() => run(async () => {
                     // նախ՝ գրված, բայց դեռ չպահված թվերը
-                    for (const p of mine) await saveOne(p);
+                    for (const p of mine) {
+                      const err = await saveOne(p);
+                      if (err) return { error: { message: err } };
+                    }
                     return supabase.rpc('send_stock_count', { p_count: open.id });
                   }, '✓ Ուղարկված է. մնացորդը ուղղվեց իրականին')}
                 />
