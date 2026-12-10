@@ -147,7 +147,8 @@ export function AppNav() {
         // §74. ներքին աշխատողը տեսնում է միայն իր գործը. պահեստ՝ առանց 💳/📊, հաշվապահ՝ 💳 📊 📒
         ...(manager || kind !== 'warehouse' ? [{ key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' }] : []),
         { key: 'issues', icon: '⚠️', label: 'Խնդիրներ', href: '/manager?tab=issues' },
-        ...(perms.includes('products') ? [{ key: 'prod', icon: '🛒', label: 'Ապրանքներ', href: '/firm/products' }] : []),
+        // §119. պահեստին «🛒 Ապրանքներ» պետք չէ. նոր ապրանքը՝ «📦 Պահեստ» → «➕ Նոր ապրանք»
+        ...(perms.includes('products') && (manager || kind !== 'warehouse') ? [{ key: 'prod', icon: '🛒', label: 'Ապրանքներ', href: '/firm/products' }] : []),
         { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
         ...(manager || kind === 'accounting' ? [{ key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' }] : []),
         ...(manager ? [{ key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' }] : []),
