@@ -18,7 +18,7 @@ import { Logo, Screen, styles } from '@/lib/ui';
 
 
 export default function ShopHome() {
-  const { session, shops, links, lines, firms, orders, debts, products, deliveryText, cutoffOf, repeatOrder, setQty, cart, answerPartnership, moneyHidden } = useStore();
+  const { session, shops, links, lines, firms, orders, debts, products, deliveryDate, deliveryText, cutoffOf, repeatOrder, setQty, cart, answerPartnership, moneyHidden } = useStore();
   const shut = useDismissed(session?.kind === 'shop' ? session.shopId : '-');
   const [ownItems, setOwnItems] = useState<{ id: string; name: string; created_at: string }[]>([]);
   const [liveNew, setLiveNew] = useState(0);
@@ -92,8 +92,10 @@ export default function ShopHome() {
         primary: canOrder ? { label: '🔁 Կրկնել', onPress: () => { setQty(pid, (cart[pid] ?? 0) + x.qty); router.push('/shop/cart'); } } : undefined,
       });
     }
-    // ինքն ավելացրածը (առանց մատակարարի)՝ ավելացնելու օրից
+    // ինքն ավելացրածը (առանց մատակարարի)՝ ավելացնելու օրից; արդեն մատակարարից պատվիրվողը՝ բաց թողնել (ինչպես «Իմ ապրանքները»)
+    const ordered = [...byProduct.keys()].map((pid) => (products.find((y) => y.id === pid)?.name ?? '').toLowerCase());
     for (const it of ownItems) {
+      if (ordered.some((n) => n.includes(it.name.toLowerCase()))) continue;
       const since = Math.floor((now.getTime() - new Date(it.created_at).getTime()) / 86400000);
       const usual = fixed || 20;
       const k = `si-${it.id}`;
@@ -120,7 +122,10 @@ export default function ShopHome() {
       .filter(({ l, left }) => {
         const remind = lines.find((x) => x.id === l.lineId)?.reminderMinutes;
         if (left === null || !remind || left > remind || shut.has(`dl-${l.firmId}-${today}`)) return false;
-        return !orders.some((o) => o.shopId === shop.id && o.firmId === l.firmId && o.status !== 'returned' && now.getTime() - new Date(o.createdAt).getTime() < 86400000);
+        // արդեն պատվիրված է հաջորդ առաքման համար կամ վերջին 24 ժամում
+        const next = toISODate(deliveryDate(l));
+        return !orders.some((o) => o.shopId === shop.id && o.firmId === l.firmId && o.status !== 'returned'
+          && ((['sent', 'accepted', 'preparing'].includes(o.status) && o.deliveryDate >= next) || now.getTime() - new Date(o.createdAt).getTime() < 86400000));
       })
       .map(({ l, f, cut }) => {
         const last = orders.filter((o) => o.shopId === shop.id && o.firmId === l.firmId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
