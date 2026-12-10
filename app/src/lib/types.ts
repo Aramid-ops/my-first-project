@@ -318,6 +318,9 @@ export interface Order {
   /** SPEC §70. 📦 հավաքված (auto՝ ⏱ ինքնաբերաբար) */
   packedAt?: string;
   packedAuto?: boolean;
+  /** SPEC §115. 🔵 պահեստը փոխել է՝ սպասում է մենեջերին / ↩ մենեջերը վերադարձրել է (packNote՝ պատճառը) */
+  packState?: 'review' | 'returned';
+  packNote?: string;
   invoicedAt?: string;
   /** Առաքման խումբը (վարորդ, առաքիչ, բանվոր) և ով է նշել «✓ Իմ մասը» */
   crew: string[];

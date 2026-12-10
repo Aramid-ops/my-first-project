@@ -69,6 +69,10 @@ export interface OrderActions {
   setInvoice: (orderId: string, num: string) => Result;
   /** Մենեջերը ինքն է առաքում (երբ ֆիրման վարորդներ չունի հավելվածում) */
   setStatus: (orderId: string, status: 'on_the_way' | 'delivered') => Result;
+  /** SPEC §115. 📦 Հավաքված է. պահեստի փոփոխությունը՝ նախ մենեջերին (🔵) */
+  packOrder: (orderId: string) => Result;
+  /** SPEC §115. մենեջեր՝ ✓ Ընդունել / ↩ Հետ պահեստ (պատճառով) */
+  reviewPack: (orderId: string, accept: boolean, note?: string) => Result;
   placeOrderForShop: (shopId: string, items: { productId: string; qty: number }[]) => Result;
   reportIssue: (orderId: string, productId: string, kind: IssueKind, qty: number | null, note: string, photoUrl?: string) => Result;
   /** Առաքման հաջորդ օրը՝ գծի օրերով և վերջնաժամով */

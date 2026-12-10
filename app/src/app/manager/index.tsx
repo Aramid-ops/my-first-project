@@ -40,6 +40,8 @@ export default function Inbox() {
   const openOrder = (id?: string) => router.setParams({ tab: 'orders', open: id ?? '' });
   const [shopQ, setShopQ] = useState('');
   const [openLine, setOpenLine] = useState<string | null>(null);
+  // §115. «↩ Հետ պահեստ»՝ որ պատվերի համար է բաց պատճառի դաշտը
+  const [back, setBack] = useState<{ id: string; note: string } | null>(null);
   const low = useLowStock();
   const month = useMonthStats();
   // ծանուցումից եկած, արդեն ավարտված պատվեր → դիտման էջ (միայն բացելիս, ոչ թե «✅ Առաքված» սեղմելուց հետո)
@@ -52,13 +54,16 @@ export default function Inbox() {
   const isManager = me.role === 'manager' || seesAll;
   // Ունի՞ ֆիրման ուրիշ աշխատողներ / վարորդներ, որոնց կարելի է փոխանցել
   const hasTeam = s.employees.some((e) => e.firmId === me.firmId && e.id !== me.id && (e.role === 'staff' || e.role === 'driver'));
+  const hasDrivers = s.employees.some((e) => e.firmId === me.firmId && e.role === 'driver');
   if (seesAll && tab === 'home') return <Redirect href="/admin" />;
 
   // Մենեջեր՝ իր խանութների նոր պատվերները; ներքին աշխատող՝ իրեն փոխանցվածները
   const open = (st: string) => st === 'sent' || st === 'accepted' || (!hasTeam && (st === 'preparing' || st === 'on_the_way'));
   const waiting = isManager
     ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && open(o.status))
-    : s.orders.filter((o) => (o.assigneeId === me.id || o.recipients.includes(me.id)) && o.status === 'preparing');
+    : s.orders.filter((o) => (o.assigneeId === me.id || o.recipients.includes(me.id)) && o.status === 'preparing' && !o.packedAt && o.packState !== 'review');
+  // §115. 🔵 պահեստը փոխել է քանակը → մենեջերը՝ ✓ Ընդունել / ↩ Հետ պահեստ
+  const reviews = isManager ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && o.packState === 'review') : [];
   // ընթացքում (փոխանցված, դեռ չառաքված). մենեջերը կարող է ավարտել (SPEC §70)
   const inProgress = isManager
     ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && !open(o.status) && ['accepted', 'preparing', 'on_the_way'].includes(o.status))
@@ -91,6 +96,8 @@ export default function Inbox() {
   const mine = (o: Order) => o.firmId === me.firmId && (isManager ? (seesAll || o.managerId === me.id) : o.assigneeId === me.id || o.recipients.includes(me.id) || o.events.some((ev) => ev.byName === me.name));
   // §112. առաքվածը՝ միայն առաքման օրը (ոչ թե «առաքման ամսաթվով»), մնացածը՝ այսօր ստեղծված կամ այսօր առաքվելիք
   const dayOf = (at?: string) => (at ? toISODate(new Date(at)) : '');
+  // §115. պահեստ՝ հավաքված / փոխանցված / մենեջերին սպասող (կանաչ քարտից հետո)
+  const handled = isManager ? [] : s.orders.filter((o) => mine(o) && ['accepted', 'preparing', 'on_the_way'].includes(o.status) && !waiting.includes(o));
   const todayAll = s.orders.filter((o) => mine(o) && o.status !== 'returned' && (o.status === 'delivered'
     ? dayOf(o.events[o.events.length - 1]?.at) === today
     : o.deliveryDate === today || dayOf(o.createdAt) === today));
@@ -99,6 +106,36 @@ export default function Inbox() {
   const todayWaiting = todayAll.filter((o) => !['delivered', 'on_the_way'].includes(o.status));
   const total = (o: (typeof s.orders)[number]) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
   const shopName = (id: string) => s.shops.find((x) => x.id === id)?.name ?? '';
+  const oldTotal = (o: Order) => o.items.reduce((sum, i) => sum + i.qty * (i.price ?? 0), 0);
+  const changes = (o: Order) => o.items.filter((i) => i.sentQty != null && i.sentQty !== i.qty)
+    .map((i) => `${s.products.find((x) => x.id === i.productId)?.name ?? ''} ${i.qty} → ${i.sentQty}`);
+  const packTag = (o: Order) => {
+    if (o.packState === 'review') return isManager ? '🔵 պահեստը փոխել է' : '⏳ սպասում է մենեջերին (փոփոխված)';
+    if (o.packState === 'returned') return '↩ վերադարձված է պահեստ';
+    const to = s.employees.find((e) => e.id === o.assigneeId);
+    if (!isManager && to && to.id !== me.id && to.role === 'driver') return `➜ փոխանցված է · ${to.name}`;
+    if (o.status === 'on_the_way') return '🚚 ճանապարհին';
+    return o.packedAt ? '📦 հավաքված է' : '';
+  };
+  const reviewCards = reviews.map((o): Focus => ({
+    key: `p-${o.id}`, tone: 'blue', label: '🔵 ՊԱՀԵՍՏՈՒՄ ՓՈՓՈԽՎԵԼ Է', title: `№ ${o.orderNo} · ${shopName(o.shopId)}`,
+    chips: changes(o), sum: `Ընդամենը՝ ${formatAmd(oldTotal(o))} → ${formatAmd(total(o))}`,
+    onPress: () => router.push(`/firm/order/${o.id}`),
+    secondary: { label: '↩ Հետ պահեստ', onPress: () => setBack({ id: o.id, note: '' }) },
+    primary: { label: '✓ Ընդունել', onPress: () => void s.reviewPack(o.id, true) },
+  }));
+  // «↩ Հետ պահեստ»՝ պատճառը պարտադիր
+  const backPanel = back && reviews.some((o) => o.id === back.id) ? (
+    <View style={{ borderRadius: radius.xl, padding: 14, gap: 8, backgroundColor: colors.focusBlue }}>
+      <Text style={{ color: colors.focusBlueLabel, fontSize: 12, fontWeight: '800' }}>↩ ՀԵՏ ՊԱՀԵՍՏ · № {reviews.find((o) => o.id === back.id)?.orderNo}</Text>
+      <TextInput accessibilityLabel="Պատճառը" value={back.note} onChangeText={(note) => setBack({ ...back, note })} placeholder="Պատճառը (օր.՝ ստուգիր, 6 հատ կա)" placeholderTextColor={colors.textMuted} autoFocus
+        style={{ minHeight: 44, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: '#FFFFFF', color: '#17201C', fontSize: 15 }} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Button kind="outline" label="Չեղարկել" onPress={() => setBack(null)} style={{ flex: 1 }} />
+        <Button label="↩ Ուղարկել" disabled={!back.note.trim()} onPress={() => { void s.reviewPack(back.id, false, back.note.trim()); setBack(null); }} style={{ flex: 1 }} />
+      </View>
+    </View>
+  ) : null;
   // §101. 🚀 Սկսեք այստեղից (մենեջեր). քայլերն ինքն են ✓ նշվում, բոլորը՝ արված → քարտը թաքնվում է
   const firm = s.firms.find((f) => f.id === me.firmId);
   const solo = me.role === 'manager' && !firmHasAdmin(s.employees, firm);
@@ -139,6 +176,9 @@ export default function Inbox() {
                 ...(openIssues.length + low.length ? [{ icon: '⚠️', text: `${openIssues.length + low.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : []),
               ]}
             />
+            {/* §115. 🔵 պահեստի փոփոխությունը՝ մենեջերին */}
+            <FocusCards items={reviewCards} />
+            {backPanel}
             {/* §101. 🟢 կանաչ քարտ՝ միայն պատվերներ (ամեն մեկը՝ անմիջապես քարտից) */}
             <FocusCards
               empty={isManager ? undefined : '✓ Պատրաստելու պատվեր չկա'}
@@ -149,15 +189,18 @@ export default function Inbox() {
                   primary: { label: 'Ձևակերպել', onPress: () => router.push(`/manager/new-order/${t.shopId}?text=${t.id}`) },
                 })),
                 ...waiting.map((o): Focus => ({
-                  key: o.id, tone: 'green', label: o.status === 'sent' ? '🧾 ՆՈՐ ՊԱՏՎԵՐ' : isManager ? '🧾 ԸՆԴՈՒՆՎԱԾ' : '📦 ՊԱՏՐԱՍՏԵԼՈՒ',
-                  title: shopName(o.shopId), sub: `Առաքում՝ ${s.deliveryText(o.shopId, o.firmId, o.deliveryDate).toLowerCase()}`,
+                  key: o.id, tone: 'green', label: o.status === 'sent' ? '🧾 ՆՈՐ ՊԱՏՎԵՐ' : isManager ? '🧾 ԸՆԴՈՒՆՎԱԾ' : o.packState === 'returned' ? '↩ ՄԵՆԵՋԵՐԻՑ' : '📦 ՊԱՏՐԱՍՏԵԼՈՒ',
+                  title: shopName(o.shopId), sub: o.packNote ? `💬 ${o.packNote}` : `Առաքում՝ ${s.deliveryText(o.shopId, o.firmId, o.deliveryDate).toLowerCase()}`,
                   chips: [...o.items.slice(0, 3).map((i) => `${s.products.find((x) => x.id === i.productId)?.name ?? ''} ×${i.qty}`), ...(o.items.length > 3 ? [`+${o.items.length - 3}`] : [])],
                   sum: `Ընդամենը՝ ${formatAmd(total(o))}`,
                   onPress: () => openOrder(o.id),
-                  secondary: { label: '✏️ Փոխել', onPress: () => openOrder(o.id) },
-                  primary: isManager && o.status === 'sent'
-                    ? { label: '✓ Ընդունել', onPress: () => s.accept(o.id) }
-                    : { label: hasTeam ? '➜ Փոխանցել' : '🚚 Առաքել', onPress: () => openOrder(o.id) },
+                  // §115. պահեստ՝ ✓ Հավաքված է (վարորդ ունենալիս՝ նաև «➜ Փոխանցել» պատվերի էջում)
+                  secondary: { label: !isManager && hasDrivers ? '➜ Փոխանցել' : '✏️ Փոխել', onPress: () => openOrder(o.id) },
+                  primary: !isManager
+                    ? { label: '✓ Հավաքված է', onPress: () => void s.packOrder(o.id) }
+                    : o.status === 'sent'
+                      ? { label: '✓ Ընդունել', onPress: () => s.accept(o.id) }
+                      : { label: hasTeam ? '➜ Փոխանցել' : '🚚 Առաքել', onPress: () => openOrder(o.id) },
                 })),
               ]}
             />
@@ -242,6 +285,8 @@ export default function Inbox() {
                 </View>
               </View>
             ))}
+            {reviewCards.length ? <FocusCards items={reviewCards} /> : null}
+            {backPanel}
             <Text style={[styles.strong, { fontSize: 15 }]}>Նոր պատվերներ · {waiting.length}</Text>
             {waiting.length === 0 ? <Text style={styles.muted}>Նոր պատվեր չկա</Text> : null}
             {[...waiting].sort((a, b) => Number(b.id === openId) - Number(a.id === openId)).map((o) => (
@@ -253,6 +298,8 @@ export default function Inbox() {
                 action={
                   isManager && o.status === 'sent' ? (
                     <Button label="Ընդունել" onPress={() => s.accept(o.id)} />
+                  ) : !isManager ? (
+                    hasDrivers ? <ForwardPicker order={o} /> : null
                   ) : hasTeam ? (
                     <ForwardPicker order={o} />
                   ) : (
@@ -273,7 +320,21 @@ export default function Inbox() {
                   <Text style={styles.strong}>{formatAmd(total(o))}</Text>
                 </View>
                 <Text style={styles.muted}>{formatDayTime(o.createdAt)} · {flowLine(o, s.employees)}</Text>
-                <Button kind="outline" label="✅ Առաքված" onPress={() => s.setStatus(o.id, 'delivered')} />
+                {packTag(o) ? <Pill tone={o.packState ? 'info' : 'ok'} text={packTag(o)} /> : null}
+                <DeliverButtons order={o} />
+              </Pressable>
+            ))}
+            {/* §115. պահեստ՝ հավաքված / փոխանցված / մենեջերին սպասող */}
+            {handled.length > 0 ? <Text style={[styles.strong, { fontSize: 15, marginTop: 8 }]}>Պատվերներ · {handled.length}</Text> : null}
+            {handled.map((o) => (
+              <Pressable key={o.id} accessibilityRole="button" onPress={() => router.push(`/firm/order/${o.id}`)} style={[styles.card, { gap: 6 }]}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                  <Text style={[styles.strong, { flex: 1 }]}>№ {o.orderNo} · {shopName(o.shopId)}</Text>
+                  <Text style={styles.strong}>{formatAmd(total(o))}</Text>
+                </View>
+                <Text style={styles.muted} numberOfLines={1}>{changes(o).join(', ') || o.items.map((i) => `${s.products.find((x) => x.id === i.productId)?.name ?? ''} ×${i.qty}`).join(', ')}</Text>
+                {packTag(o) ? <Pill tone={o.packState ? 'info' : 'ok'} text={packTag(o)} /> : null}
+                {o.assigneeId === me.id && o.packedAt ? <DeliverButtons order={o} /> : null}
               </Pressable>
             ))}
             {/* §104. այսօր առաքվածները՝ մինչև 00:00, հետո՝ միայն խանութի «📒 Հաշվի պատմություն»-ում */}
@@ -387,19 +448,24 @@ export default function Inbox() {
   );
 }
 
+// §115. հավաքվածից հետո՝ «🚚 Ճանապարհին» / «✓ Առաքված» (մենեջեր և պահեստ)
+function DeliverButtons({ order: o }: { order: Order }) {
+  const { setStatus } = useStore();
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      {o.status !== 'on_the_way' && o.packedAt ? <Button kind="outline" label="🚚 Ճանապարհին" onPress={() => setStatus(o.id, 'on_the_way')} style={{ flex: 1 }} /> : null}
+      <Button kind="outline" label="✅ Առաքված" onPress={() => setStatus(o.id, 'delivered')} style={{ flex: 1 }} />
+    </View>
+  );
+}
+
 function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; action: React.ReactNode; withInvoice: boolean; focus?: boolean }) {
-  const { shops, products, issues, setInvoice, deliveryText, perms, employees, session, reload, sync, patch } = useStore();
+  const { shops, products, issues, setInvoice, deliveryText, perms, employees, session, packOrder } = useStore();
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const flow = flowLine(o, employees);
-  // SPEC §70. 📦 նշում է «Պահեստ» բաժինը, մենեջերն ու ղեկավարը
-  const canPack = ['accepted', 'preparing'].includes(o.status) && hasDept(employees, o.firmId, 'Պահեստ')
-    && (me?.role === 'admin' || me?.role === 'manager' || me?.department === 'Պահեստ');
-  const pack = async (on: boolean) => {
-    patch((d) => ({ orders: d.orders.map((x) => (x.id === o.id ? { ...x, packedAt: on ? new Date().toISOString() : undefined } : x)) }));
-    const { error } = await supabase.rpc('mark_packed', { p_order: o.id, p_on: on });
-    if (error) reload();
-    else sync();
-  };
+  // SPEC §70, §115. 📦 նշում է պահեստը (իրեն փոխանցվածը), մենեջերն ու ղեկավարը (եթե ֆիրման «Պահեստ» բաժին ունի)
+  const canPack = ['accepted', 'preparing'].includes(o.status) && o.packState !== 'review'
+    && (me?.role === 'staff' || ((me?.role === 'admin' || me?.role === 'manager') && hasDept(employees, o.firmId, 'Պահեստ')));
   const [inv, setInv] = useState(o.invoiceNumber ?? '');
   const [editing, setEditing] = useState(false);
   const canEdit = perms.includes('order_edit') && ['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status) && o.items.every((i) => i.id);
@@ -441,13 +507,12 @@ function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; act
         <Pill key={i.id} tone="warn" text={`${issueLabel[i.kind]}${i.qty ? ` · ${i.qty}` : ''}`} />
       ))}
       {flow && o.status !== 'sent' ? <Text style={styles.muted}>{flow}</Text> : null}
+      {o.packNote ? <Text style={{ color: colors.infoText, fontSize: 13 }}>↩ Մենեջերից․ 💬 {o.packNote}</Text> : null}
       {canPack ? (
         o.packedAt ? (
-          <Pressable accessibilityRole="button" onPress={() => pack(false)} hitSlop={8}>
-            <Text style={{ color: colors.textMuted, fontSize: 13 }}>📦 Հավաքված է{o.packedAuto ? ' · ⏱ ինքնաբերաբար' : ''} · ↺ հանել</Text>
-          </Pressable>
+          <Text style={{ color: colors.textMuted, fontSize: 13 }}>📦 Հավաքված է{o.packedAuto ? ' · ⏱ ինքնաբերաբար' : ''}</Text>
         ) : (
-          <Button label="📦 ✓ Հավաքված է" onPress={() => pack(true)} />
+          <Button label="📦 ✓ Հավաքված է" onPress={() => void packOrder(o.id)} />
         )
       ) : null}
       {withInvoice ? (

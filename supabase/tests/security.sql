@@ -1482,7 +1482,7 @@ end $$;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր՝ 📦
 do $$ begin
-  perform mark_packed(current_setting('test.o70')::uuid);
+  perform pack_order(current_setting('test.o70')::uuid);
   assert (select packed_at is not null and not packed_auto from orders where id = current_setting('test.o70')::uuid), '📦 նշված է';
   update orders set invoice_number = 'Թ-70' where id = current_setting('test.o70')::uuid;
   assert (select invoiced_at is not null from orders where id = current_setting('test.o70')::uuid), '🧾 ժամը';
@@ -1544,11 +1544,10 @@ end $$;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր՝ «Ընդունել»
 update orders set status = 'accepted' where id = current_setting('test.o71')::uuid;
-select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- Անի (staff)՝ 📦, հանել, նորից
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- Անի (staff)՝ 📦 երկու անգամ
 do $$ begin
-  perform mark_packed(current_setting('test.o71')::uuid);
-  perform mark_packed(current_setting('test.o71')::uuid, false);
-  perform mark_packed(current_setting('test.o71')::uuid);
+  perform pack_order(current_setting('test.o71')::uuid);
+  perform pack_order(current_setting('test.o71')::uuid);
   assert (score_card('user', '00000000-0000-0000-0000-000000000003') ->> 'role') = 'staff', 'staff-ը ունի դիրք';
 end $$;
 reset role;
@@ -2131,6 +2130,35 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
 do $$ begin assert (my_employee()).role = 'manager', 'Կարենը մենեջեր է'; end $$;
 select invite_user('00000000-0000-0000-0000-000000000114', 'staff', 'Բանվոր');
 do $$ begin assert exists (select 1 from job_invites where user_id = '00000000-0000-0000-0000-000000000114' and department = 'Բանվոր'), 'մենեջերի հրավերը՝ բանվոր'; end $$;
+
+-- §115. պահեստ՝ «Հավաքված է» → փոփոխված՝ մենեջերին → ↩ / ✓
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select place_order('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','2030-01-01',
+  '[{"product_id":"40000000-0000-0000-0000-000000000002","qty":12}]') as o115 \gset
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update orders set status = 'preparing', assignee_id = (select id from employees where user_id = '00000000-0000-0000-0000-000000000003') where id = :'o115';
+select e.user_id as mgr115 from orders o join employees e on e.id = o.manager_id where o.id = :'o115' \gset
+select set_config('test.o115', :'o115', false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
+do $$ begin
+  begin update orders set pack_state = 'review' where id = current_setting('test.o115')::uuid; raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select edit_order_item((select id from order_items where order_id = :'o115' limit 1), 10, null);
+do $$ begin assert pack_order(current_setting('test.o115')::uuid) = 'review', 'փոփոխված՝ մենեջերին'; end $$;
+select pg_temp.as_user(:'mgr115');
+do $$ begin
+  begin perform review_pack(current_setting('test.o115')::uuid, false, ' '); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select review_pack(:'o115'::uuid, false, 'ստուգիր');
+do $$ begin assert (select pack_state from orders where id = current_setting('test.o115')::uuid) = 'returned', 'վերադարձավ պահեստ'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
+do $$ begin assert pack_order(current_setting('test.o115')::uuid) = 'review', 'նորից՝ մենեջերին'; end $$;
+select pg_temp.as_user(:'mgr115');
+select review_pack(:'o115'::uuid, true);
+do $$ begin assert (select pack_state is null and packed_at is not null from orders where id = current_setting('test.o115')::uuid), 'ընդունված՝ հավաքված'; end $$;
 
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
