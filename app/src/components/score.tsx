@@ -29,6 +29,19 @@ export function HeartMark({ size = 14 }: { size?: number }) {
   );
 }
 
+/** §112. Իմ դիրքը՝ գլխավոր էջի օղակի կողքին. «🏅 Դիրք 3 · 👍 92% ›» (user-ի համար id-ն՝ մուտքից) */
+export function useMyLevelText(kind: ScoreKind, id?: string) {
+  const [uid, setUid] = useState<string | undefined>();
+  useEffect(() => {
+    if (kind === 'user' && !id) supabase.auth.getSession().then(({ data }) => setUid(data.session?.user.id));
+  }, [kind, id]);
+  const sid = id ?? uid;
+  const b = useBadges(kind, sid ? [sid] : [])(sid);
+  if (!b) return null;
+  const p = pct(b);
+  return `Դիրք ${b.level}${p != null ? ` · 👍 ${p}%` : ''} ›`;
+}
+
 /** «Դիրք 4 · 👍 97% ✓ ❤» */
 export function BadgeLine({ kind, id }: { kind: ScoreKind; id: string | undefined }) {
   const get = useBadges(kind, id ? [id] : []);
