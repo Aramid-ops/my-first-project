@@ -1,5 +1,5 @@
 // SPEC §66. 📋 Գույքագրում և 📊 պահեստի շարժ։
-// Ղեկավարը (առանց ղեկավարի՝ մենեջերը) պահանջում է → պահեստի աշխատողը լրացնում է իրական քանակը, երբ հարմար է
+// Ղեկավարը (առանց ղեկավարի՝ մենեջերը) պահանջում է կամ պահեստը ինքն է սկսում (§120) → պահեստի աշխատողը լրացնում է իրական քանակը, երբ հարմար է
 // (հաշվով մնացորդը չի տեսնում) → «📤 Ուղարկել» կամ «🖨 Տպել» դատարկ ցուցակ։ Արդյունքը՝ տարբերությամբ, ղեկավարին և հաշվապահին։
 import { Redirect, router } from 'expo-router';
 import { ExcelImport } from '@/components/excel-import';
@@ -95,6 +95,8 @@ export default function InventoryCount() {
   const hasAdmin = employees.some((e) => e.firmId === me.firmId && e.role === 'admin');
   const canRequest = me.role === 'admin' || (me.role === 'manager' && !hasAdmin);
   const canFill = perms.includes('stock');
+  // §120. պահեստը ինքն էլ է սկսում, եթե ղեկավարը չի փակել
+  const selfStart = !canRequest && canFill && !firms.find((f) => f.id === me.firmId)?.closed?.includes('warehouse_count');
   const open = counts.find((c) => c.status === 'open');
   const sent = counts.filter((c) => c.status === 'sent');
   const who = (id: string | null) => employees.find((e) => e.id === id)?.name ?? '';
@@ -135,19 +137,18 @@ export default function InventoryCount() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
 
-        {!open && canRequest ? (
+        {!open && (canRequest || selfStart) ? (
           <Card style={{ gap: 10 }}>
-            <Text style={styles.strong}>📋 Պահանջել գույքագրում</Text>
-            <Text style={styles.muted}>Պահեստը կստանա ծանուցում և կլրացնի, երբ հարմար լինի։ Արդյունքը կտեսնեք այստեղ՝ տարբերությամբ։</Text>
+            <Text style={styles.strong}>{selfStart ? '📋 Նոր գույքագրում' : '📋 Պահանջել գույքագրում'}</Text>
+            <Text style={styles.muted}>{selfStart ? 'Սկսեք, հաշվեք և լրացրեք։ Արդյունքը՝ տարբերությամբ, կգնա ղեկավարին և հաշվապահին։' : 'Պահեստը կստանա ծանուցում և կլրացնի, երբ հարմար լինի։ Արդյունքը կտեսնեք այստեղ՝ տարբերությամբ։'}</Text>
             <Field label="Նշում (ըստ ցանկության)" value={note} onChangeText={setNote} placeholder="Օր.՝ մինչև ուրբաթ" />
             <Button
-              label={busy ? 'Ուղարկվում է…' : '📋 Պահանջել գույքագրում'}
+              label={busy ? '…' : selfStart ? '📋 Սկսել' : '📋 Պահանջել գույքագրում'}
               disabled={busy}
-              onPress={() => run(() => supabase.rpc('request_stock_count', { p_note: note.trim() || null }), '✓ Պահանջը ուղարկված է պահեստին')}
+              onPress={() => run(() => supabase.rpc('request_stock_count', { p_note: note.trim() || null }), selfStart ? '✓ Սկսված է. լրացրեք ներքևում' : '✓ Պահանջը ուղարկված է պահեստին')}
             />
           </Card>
         ) : null}
-        {!open && !canRequest && canFill ? <Text style={styles.muted}>Հիմա գույքագրման պահանջ չկա։</Text> : null}
 
         {open ? (
           <Card style={{ gap: 10 }}>

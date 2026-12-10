@@ -224,16 +224,19 @@ export function AdminPeople() {
 }
 
 type Cert = { id: string; product: string; sku: string | null; firm: string; photo: string; at: string };
-type Complaint = { id: string; product_id: string; product: string; sku: string | null; firm: string; shop: string | null; reason: string; photo: string | null; at: string; healthy: boolean; count: number };
+type Complaint = { id: string; product_id: string; product: string; sku: string | null; firm: string; firm_id: string; shop: string | null; reason: string; photo: string | null; at: string; healthy: boolean; blocked: boolean; count: number };
+type Blocked = { id: string; product: string; firm: string; note: string | null; at: string };
+type Suspended = { id: string; firm: string; note: string | null; until: string };
+type Queue = { certs: Cert[]; complaints: Complaint[]; blocked: Blocked[]; suspended: Suspended[] };
 
 /** ❤ Որակի թղթեր (հաստատել) և բողոքներ (ընթացք տալ) */
 export function AdminHealth({ onCount }: { onCount?: (n: number) => void }) {
-  const [q, setQ] = useState<{ certs: Cert[]; complaints: Complaint[] } | null>(null);
+  const [q, setQ] = useState<Queue | null>(null);
   const [note, setNote] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(async () => {
     const { data } = await supabase.rpc('admin_health_queue');
-    const v = (data ?? { certs: [], complaints: [] }) as { certs: Cert[]; complaints: Complaint[] };
+    const v = { certs: [], complaints: [], blocked: [], suspended: [], ...(data ?? {}) } as Queue;
     setQ(v);
     onCount?.(v.certs.length + v.complaints.length);
   }, [onCount]);
@@ -267,23 +270,64 @@ export function AdminHealth({ onCount }: { onCount?: (n: number) => void }) {
       ))}
       <Text style={[styles.strong, { marginTop: 8 }]}>⚠️ Բողոքներ որակից · {q.complaints.length}</Text>
       {!q.complaints.length ? <Text style={styles.muted}>Բաց բողոք չկա</Text> : null}
-      {q.complaints.map((c) => (
-        <Card key={c.id} style={{ gap: 8 }}>
-          <Text style={[styles.strong, { fontSize: 17 }]}>{c.product} {c.healthy ? '❤️' : ''}</Text>
-          <Text style={styles.muted}>{c.firm}{c.sku ? ` · ${c.sku}` : ''} · {formatTime(c.at)} · ընդամենը {c.count} բողոք{c.shop ? ` · գնորդ՝ ${c.shop}` : ''}</Text>
-          <Text style={styles.body}>«{c.reason}»</Text>
-          {c.photo ? <Image source={{ uri: c.photo }} style={{ width: '100%', height: 180, borderRadius: radius.sm }} contentFit="contain" accessibilityLabel="Բողոքի նկար" /> : null}
-          <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Նշում" placeholder="Նշում / ❤ հանելու պատճառ" value={note[c.id] ?? ''} onChangeText={(t) => setNote({ ...note, [c.id]: t })} style={inputStyle()} />
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button kind="outline" label="Փակել" onPress={() => run(supabase.rpc('close_health_complaint', { p_id: c.id, p_note: note[c.id] || null }))} style={{ flex: 1 }} />
-            {c.healthy ? (
-              <Button kind="dark" label="Հանել ❤" disabled={!note[c.id]?.trim()}
-                onPress={async () => {
-                  await run(supabase.rpc('revoke_health', { p_product: c.product_id, p_note: note[c.id] }));
-                  await run(supabase.rpc('close_health_complaint', { p_id: c.id, p_note: note[c.id] }));
-                }} style={{ flex: 1 }} />
-            ) : null}
+      {/* §120. ըստ մատակարարի. ⛔ ապրանքը, ⏸ ֆիրման */}
+      {[...new Set(q.complaints.map((c) => c.firm_id))].map((fid) => {
+        const list = q.complaints.filter((c) => c.firm_id === fid);
+        const fk = `f-${fid}`;
+        return (
+          <View key={fid} style={{ gap: 8 }}>
+            <Text style={[styles.strong, { fontSize: 17 }]}>🏭 {list[0].firm} · {list.length} բողոք</Text>
+            {list.map((c) => (
+              <Card key={c.id} style={{ gap: 8 }}>
+                <Text style={styles.strong}>{c.product} {c.healthy ? '❤️' : ''}{c.blocked ? ' ⛔' : ''}</Text>
+                <Text style={styles.muted}>{c.sku ? `${c.sku} · ` : ''}{formatTime(c.at)} · ընդամենը {c.count} բողոք{c.shop ? ` · գնորդ՝ ${c.shop}` : ''}</Text>
+                <Text style={styles.body}>«{c.reason}»</Text>
+                {c.photo ? <Image source={{ uri: c.photo }} style={{ width: '100%', height: 180, borderRadius: radius.sm }} contentFit="contain" accessibilityLabel="Բողոքի նկար" /> : null}
+                <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Նշում" placeholder="Նշում / պատճառ" value={note[c.id] ?? ''} onChangeText={(t) => setNote({ ...note, [c.id]: t })} style={inputStyle()} />
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  <Button kind="outline" label="Փակել" onPress={() => run(supabase.rpc('close_health_complaint', { p_id: c.id, p_note: note[c.id] || null }))} style={{ flex: 1 }} />
+                  {c.healthy ? (
+                    <Button kind="dark" label="Հանել ❤" disabled={!note[c.id]?.trim()}
+                      onPress={async () => {
+                        await run(supabase.rpc('revoke_health', { p_product: c.product_id, p_note: note[c.id] }));
+                        await run(supabase.rpc('close_health_complaint', { p_id: c.id, p_note: note[c.id] }));
+                      }} style={{ flex: 1 }} />
+                  ) : null}
+                  {c.blocked ? null : (
+                    <Button kind="dark" label="⛔ Արգելափակել" disabled={!note[c.id]?.trim()}
+                      onPress={() => run(supabase.rpc('admin_block_product', { p_product: c.product_id, p_block: true, p_note: note[c.id] }))} style={{ flex: 1 }} />
+                  )}
+                </View>
+              </Card>
+            ))}
+            <Card style={{ gap: 8 }}>
+              <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Ֆիրման փակելու պատճառ" placeholder="Ֆիրման փակելու պատճառ" value={note[fk] ?? ''} onChangeText={(t) => setNote({ ...note, [fk]: t })} style={inputStyle()} />
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                {[3, 7, 30].map((d) => (
+                  <Button key={d} kind="outline" label={`⏸ ${d} օր`} disabled={!note[fk]?.trim()}
+                    onPress={() => run(supabase.rpc('admin_suspend_firm', { p_firm: fid, p_days: d, p_note: note[fk] }))} style={{ flex: 1 }} />
+                ))}
+                <Button kind="dark" label="⏸ 30 օր + 🚫 գրանցում" disabled={!note[fk]?.trim()}
+                  onPress={() => run(supabase.rpc('admin_suspend_firm', { p_firm: fid, p_days: 30, p_note: note[fk], p_block_signup: true }))} style={{ flex: 1 }} />
+              </View>
+            </Card>
           </View>
+        );
+      })}
+      {q.blocked.length ? <Text style={[styles.strong, { marginTop: 8 }]}>⛔ Արգելափակված ապրանքներ · {q.blocked.length}</Text> : null}
+      {q.blocked.map((b) => (
+        <Card key={b.id} style={{ gap: 6 }}>
+          <Text style={styles.strong}>{b.product}</Text>
+          <Text style={styles.muted}>{b.firm} · {formatTime(b.at)}{b.note ? ` · ${b.note}` : ''}</Text>
+          <Button kind="outline" label="✓ Վերականգնել" onPress={() => run(supabase.rpc('admin_block_product', { p_product: b.id, p_block: false }))} />
+        </Card>
+      ))}
+      {q.suspended.length ? <Text style={[styles.strong, { marginTop: 8 }]}>⏸ Ժամանակավոր փակ ֆիրմաներ · {q.suspended.length}</Text> : null}
+      {q.suspended.map((f) => (
+        <Card key={f.id} style={{ gap: 6 }}>
+          <Text style={styles.strong}>{f.firm}</Text>
+          <Text style={styles.muted}>մինչև {formatTime(f.until)}{f.note ? ` · ${f.note}` : ''}</Text>
+          <Button kind="outline" label="✓ Բացել հիմա" onPress={() => run(supabase.rpc('admin_suspend_firm', { p_firm: f.id, p_days: 0 }))} />
         </Card>
       ))}
     </View>

@@ -144,6 +144,8 @@ export function AppNav() {
         ...(manager ? [{ key: 'shops', icon: '🏪', label: 'Խանութներ', href: '/manager?tab=shops' }, { key: 'line', icon: '🛣', label: 'Իմ գիծը', href: '/manager?tab=line' }] : []),
         // §101. ինքնուրույն մենեջեր՝ թիմ դեռ չունի → «Իմ թիմը»՝ այստեղ (թիմ ունենալուց հետո՝ գլխավոր էջի քառակուսի)
         ...(manager && !hasTeam && !firmHasAdmin(employees, firms.find((f) => f.id === me?.firmId)) ? [{ key: 'team', icon: '👥', label: 'Իմ թիմը', href: '/manager/team' }] : []),
+        // §120. ղեկավար չունեցող մենեջերը՝ «📦 Պահեստ» (գույքագրում, մուտք)
+        ...(manager && !firmHasAdmin(employees, firms.find((f) => f.id === me?.firmId)) ? [{ key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock' }] : []),
         // §74. ներքին աշխատողը տեսնում է միայն իր գործը. պահեստ՝ առանց 💳/📊, հաշվապահ՝ 💳 📊 📒
         ...(manager || kind !== 'warehouse' ? [{ key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' }] : []),
         { key: 'issues', icon: '⚠️', label: 'Խնդիրներ', href: '/manager?tab=issues' },

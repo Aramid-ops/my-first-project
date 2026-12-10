@@ -30,7 +30,7 @@ const n = (v: number) => String(Number(v));
 const num = (v: string) => Number(v.replace(',', '.'));
 
 export default function Stock() {
-  const { session, employees, products, perms, reload, sync, patch } = useStore();
+  const { session, employees, products, firms, perms, reload, sync, patch } = useStore();
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const [bal, setBal] = useState<Record<string, Bal>>({});
   const [filter, setFilter] = useState('');
@@ -69,6 +69,8 @@ export default function Stock() {
 
   if (!me || me.role === 'driver') return <Redirect href="/" />;
   const canEdit = perms.includes('stock');
+  // §120. ղեկավարը կարող է փակել պահեստի աշխատողի համար
+  const shut = (k: string) => me?.role === 'staff' && !!firms.find((f) => f.id === me.firmId)?.closed?.includes(k);
   const mine = products.filter((p) => p.firmId === me.firmId && !p.archived && matches(p.name, filter));
   // հաշվառվողները՝ վերևում, «քիչ է մնացել»-ը՝ ամենավերևում
   const isLow = (p: Product) => !!bal[p.id] && stockLow(p, Number(bal[p.id].balance)) === 'low';
@@ -141,7 +143,7 @@ export default function Stock() {
       {canEdit ? <ReturnsPanel onDone={() => { sync(); return load(); }} /> : null}
       {lowCount ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>🔴 {lowCount} ապրանք պակասում է (≤10%)</Text> : null}
       <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
-        {canEdit ? <NewProduct onDone={() => { void load(); sync(); }} /> : null}
+        {canEdit && !shut('warehouse_new_product') ? <NewProduct onDone={() => { void load(); sync(); }} /> : null}
         {!Object.keys(bal).length ? (
           <Text style={styles.muted}>Պահեստը դեռ չի հաշվառվում։ Ընտրեք ապրանքը և գրանցեք առաջին մուտքը. դրանից հետո առաքված պատվերները ինքնաբերաբար կհանվեն, իսկ 0-ի դեպքում ապրանքը կդառնա «Չկա»։</Text>
         ) : null}
@@ -219,7 +221,7 @@ export default function Stock() {
                         {n(m.qty)}
                       </Text>
                       <Text style={styles.muted}>{formatDayTime(m.created_at)}</Text>
-                      {canEdit && (m.kind === 'in' || m.kind === 'writeoff') && !m.undone_at && Date.now() - new Date(m.created_at).getTime() < 48 * 3600000 ? (
+                      {canEdit && !shut('warehouse_undo') && (m.kind === 'in' || m.kind === 'writeoff') && !m.undone_at && Date.now() - new Date(m.created_at).getTime() < 48 * 3600000 ? (
                         <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '600' }} onPress={() => void undo(m, p)}>↺</Text>
                       ) : m.undone_at ? <Text style={styles.muted}>չեղարկված</Text> : null}
                     </View>

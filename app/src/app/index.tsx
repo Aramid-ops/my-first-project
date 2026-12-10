@@ -24,6 +24,7 @@ export default function SignIn() {
   const [forgot, setForgot] = useState(false);
   const [sent, setSent] = useState(false);
   const [claim, setClaim] = useState<{ verification_code: string; paid_at: string | null } | null>(null);
+  const [noneChecked, setNoneChecked] = useState(false);
   // եթե վերականգնման հղումը բացվել է գլխավոր էջով (#…type=recovery)՝ տեղափոխում ենք /reset (հասցեի #-ը պահելով)
   useEffect(() => {
     if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location.hash.includes('type=recovery')) window.location.replace(resetLink + window.location.hash);
@@ -34,9 +35,15 @@ export default function SignIn() {
   }, [session]);
   useEffect(() => {
     if (session?.kind !== 'none') return;
-    supabase.from('firm_claims').select('verification_code, paid_at').eq('status', 'pending').maybeSingle().then(({ data }) => setClaim(data));
-    // հարթակի ադմին → ստուգումների էջ
-    supabase.from('platform_admins').select('user_id').maybeSingle().then(({ data }) => { if (data) router.replace('/platform'); });
+    // հարթակի ադմին → ստուգումների էջ; ֆիրմայի փոխանցում՝ այստեղ; մնացածը՝ դատարկ հաշվի էջ (/nowork)
+    Promise.all([
+      supabase.from('firm_claims').select('verification_code, paid_at').eq('status', 'pending').maybeSingle(),
+      supabase.from('platform_admins').select('user_id').maybeSingle(),
+    ]).then(([c, a]) => {
+      setClaim(c.data);
+      if (a.data) router.replace('/platform');
+      else setNoneChecked(true);
+    });
   }, [session]);
 
   // բեռնվելիս և մուտք գործելիս՝ բրենդի էկրանը
@@ -44,7 +51,7 @@ export default function SignIn() {
   if (session?.kind === 'shop') return <Redirect href="/shop" />;
   if (session?.kind === 'driverSelf') return <Redirect href="/me" />;
   if (session?.kind === 'biz') return <Redirect href="/business" />;
-  if (session?.kind === 'free' || session?.kind === 'pending') return <Redirect href="/nowork" />;
+  if (session?.kind === 'free' || session?.kind === 'pending' || (session?.kind === 'none' && noneChecked && !claim)) return <Redirect href="/nowork" />;
   if (session?.kind === 'employee')
     return <Redirect href={session.role === 'driver' ? '/driver' : session.role === 'admin' ? '/admin' : '/manager'} />;
 
@@ -68,9 +75,7 @@ export default function SignIn() {
           <RestoreAccount until={session.until} />
         ) : session?.kind === 'none' ? (
           <Card style={{ gap: 12 }}>
-            <Text style={styles.body}>
-              {claim ? 'Ֆիրման ձեզ կփոխանցվի բանկային ստուգումից հետո։' : `${userEmail} հաշիվը դեռ կցված չէ որևէ խանութի կամ ֆիրմայի։`}
-            </Text>
+            <Text style={styles.body}>{claim ? 'Ֆիրման ձեզ կփոխանցվի բանկային ստուգումից հետո։' : `${userEmail}`}</Text>
             {claim ? <ActivationCard code={claim.verification_code} paidAt={claim.paid_at} onPaid={() => setClaim({ ...claim, paid_at: new Date().toISOString() })} /> : null}
             <Button label="Թարմացնել" onPress={reload} />
             <Button kind="outline" label="Դուրս գալ" onPress={signOut} />
