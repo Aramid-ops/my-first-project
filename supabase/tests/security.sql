@@ -2185,5 +2185,29 @@ end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ՝ չի տեսնում
 do $$ begin assert (select count(*) from firm_items) = 0, 'խանութը չի տեսնում'; end $$;
 
+-- §118. 🤖 Ինքը (սովորական պարբերականություն), ⏰ հիշեցում, պահեստ՝ ➕ Նոր ապրանք
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin
+  assert usual_gap(array['2030-01-01', '2030-01-08', '2030-01-15']::date[], 0) = 7, 'սովորաբար՝ 7 օր';
+  assert usual_gap(array['2030-01-01']::date[], 0) = 20, 'քիչ տվյալ՝ 20';
+  assert usual_gap(array['2030-01-01', '2030-01-08']::date[], 3) = 3, 'ֆիքսված';
+  perform stale_reminders();
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- Անի (📦)
+select warehouse_new_product('Թեստ նոր ապրանք', 'հատ', 10) as np118 \gset
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ declare p products := (select p from products p where name = 'Թեստ նոր ապրանք'); begin
+  assert p.price = 0 and not p.in_stock, 'առանց գնի՝ չի երևում';
+  assert (select sum(qty) from stock_moves where product_id = p.id) = 10, 'մուտքը նստեց';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (մենեջեր)՝ ➕ չի կարող (առանց 📦)
+do $$ begin
+  begin perform warehouse_new_product('Թեստ 2', 'հատ', 1, 100); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

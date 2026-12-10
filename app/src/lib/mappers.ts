@@ -20,7 +20,7 @@ const num = (v: any) => (v == null ? undefined : Number(v));
 
 export const mapFirm = (r: any): Firm => ({
   id: r.id,
-  staleDays: r.stale_days ?? 20,
+  staleDays: r.stale_days ?? 0,
   code: r.code ?? undefined,
   name: r.name,
   category: r.category ?? '',
@@ -81,7 +81,7 @@ export const mapShop = (r: any): Shop => ({
   businessId: r.business_id ?? undefined,
   isWarehouse: !!r.is_warehouse,
   listed: r.listed ?? true,
-  staleDays: r.stale_days ?? 20,
+  staleDays: r.stale_days ?? 0,
 });
 
 export const mapLink = (r: any): ShopFirmLink => ({

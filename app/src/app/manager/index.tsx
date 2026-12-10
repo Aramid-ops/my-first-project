@@ -10,6 +10,8 @@ import { InvitesCard } from '@/components/invites-card';
 import { ItemChange, OrderEdit } from '@/components/order-edit';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { ForwardPicker } from '@/components/forward-picker';
+import { ItemsTabs } from '@/components/items-tabs';
+import { MyItems } from '@/components/my-items';
 import { PaymentCard } from '@/components/payment-card';
 import { UndoPanel } from '@/components/undo-panel';
 import { LowStockRow, lowText, refill, useLowStock } from '@/components/low-stock';
@@ -37,7 +39,7 @@ export default function Inbox() {
   const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : 'home';
   const setTab = (t: Tab) => router.setParams({ tab: t });
   // «✏️ Փոխել» (կամ քարտի սեղմում)՝ «Պատվերներ» ներդիրը, տվյալ պատվերը՝ վերևում և ընդգծված
-  const { open: openId } = useLocalSearchParams<{ open?: string }>();
+  const { open: openId, sub } = useLocalSearchParams<{ open?: string; sub?: string }>();
   const openOrder = (id?: string) => router.setParams({ tab: 'orders', open: id ?? '' });
   const [shopQ, setShopQ] = useState('');
   const [openLine, setOpenLine] = useState<string | null>(null);
@@ -104,6 +106,7 @@ export default function Inbox() {
     : o.deliveryDate === today || dayOf(o.createdAt) === today));
   // §116. փողը՝ մենեջեր, ղեկավար, հաշվապահ; պահեստն ու մյուսները՝ թվեր
   const money = isManager || staffKind(me.department) === 'accounting';
+  const warehouse = !money;
   const firmOrders = s.orders.filter((o) => o.firmId === me.firmId);
   const noInvoice = firmOrders.filter((o) => ['accepted', 'preparing', 'on_the_way'].includes(o.status) && !o.invoiceNumber);
   const issueLine = openIssues.length + low.length ? [{ icon: '⚠️', text: `${openIssues.length + low.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : [];
@@ -292,7 +295,12 @@ export default function Inbox() {
           </>
         ) : null}
 
-        {tab === 'orders' ? (
+        {/* §118. պահեստ՝ [Պատվերներ | 📋 Իմ ապրանքները], ինչպես խանութում */}
+        {tab === 'orders' && warehouse ? <ItemsTabs items={sub === 'items'} onChange={(v) => router.setParams({ sub: v ? 'items' : '' })} /> : null}
+        {tab === 'orders' && warehouse && sub === 'items' ? (
+          <MyItems firm={{ id: me.firmId, canEdit: s.perms.includes('stock'), onPick: (pid) => router.push({ pathname: '/firm/stock', params: { product: pid } }) }} />
+        ) : null}
+        {tab === 'orders' && !(warehouse && sub === 'items') ? (
           <>
             {textOrders.map((t) => (
               <View key={t.id} style={[styles.card, { gap: 8, borderColor: colors.primary }]}>
