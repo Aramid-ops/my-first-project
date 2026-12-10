@@ -13,8 +13,8 @@ import type { Product } from '@/lib/types';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { CategoryPicker } from '@/components/category-picker';
 import { ReturnsPanel } from '@/components/returns-panel';
-import { MyItems } from '@/components/my-items';
 import { exportCsv } from '@/lib/export';
+import { CategorySelect } from '@/components/category-select';
 import { Button, Chips, Field, Pill, Screen, styles, Title } from '@/lib/ui';
 
 type Bal = { product_id: string; balance: number; reserved: number; last_in: string | null };
@@ -75,8 +75,6 @@ export default function Stock() {
   // ապրանքների էջի 📦-ից եկած ապրանքը՝ ամենավերևում
   const list = [...mine].sort((a, b) => Number(b.id === product) - Number(a.id === product) || Number(isLow(b)) - Number(isLow(a)) || Number(!!bal[b.id]) - Number(!!bal[a.id]));
   const lowCount = mine.filter(isLow).length;
-  // §117. «📋 Իմ ապրանքները»՝ վերջին 📥 մուտքից
-  const lastIn = Object.fromEntries(Object.values(bal).filter((b) => b.last_in).map((b) => [b.product_id, b.last_in as string]));
   const undo = async (m: Move, p: Product) => {
     const { error } = await supabase.rpc('undo_stock_move', { p_id: m.id });
     setMsg(error ? error.message : '✓ Չեղարկված է');
@@ -143,11 +141,7 @@ export default function Stock() {
       {canEdit ? <ReturnsPanel onDone={() => { sync(); return load(); }} /> : null}
       {lowCount ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>🔴 {lowCount} ապրանք պակասում է (≤10%)</Text> : null}
       <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
-        {!filter ? <MyItems firm={{ id: me.firmId, lastIn, canEdit, onPick: (pid) => { const p = mine.find((x) => x.id === pid); if (p && open !== pid) toggle(p); } }} titled /> : null}
-        {Object.keys(bal).length ? (
-          <Button kind="outline" icon="⬇️" label="Excel՝ մնացորդ"
-            onPress={() => exportCsv('Պահեստի-մնացորդ', [['Ապրանք', 'Մնացորդ', 'Պատվիրված', 'Միավոր'], ...mine.filter((p) => bal[p.id]).map((p) => [p.name, Number(bal[p.id].balance), Number(bal[p.id].reserved), p.unit])])} />
-        ) : null}
+        {canEdit ? <NewProduct onDone={() => { void load(); sync(); }} /> : null}
         {!Object.keys(bal).length ? (
           <Text style={styles.muted}>Պահեստը դեռ չի հաշվառվում։ Ընտրեք ապրանքը և գրանցեք առաջին մուտքը. դրանից հետո առաքված պատվերները ինքնաբերաբար կհանվեն, իսկ 0-ի դեպքում ապրանքը կդառնա «Չկա»։</Text>
         ) : null}
@@ -233,7 +227,48 @@ export default function Stock() {
             </View>
           );
         })}
+        {Object.keys(bal).length ? (
+          <Button kind="outline" icon="⬇️" label="Excel՝ մնացորդ"
+            onPress={() => exportCsv('Պահեստի-մնացորդ', [['Ապրանք', 'Մնացորդ', 'Պատվիրված', 'Միավոր'], ...mine.filter((p) => bal[p.id]).map((p) => [p.name, Number(bal[p.id].balance), Number(bal[p.id].reserved), p.unit])])} />
+        ) : null}
       </RefreshScroll>
     </Screen>
+  );
+}
+
+const UNITS = ['հատ', 'կգ', 'լ', 'տուփ'] as const;
+
+/** §118. ➕ Նոր ապրանք՝ պահեստից (ապրանք + 📥 մուտք մեկ քայլով). առանց գնի՝ խանութները չեն տեսնում, մենեջերին՝ «դրեք գինը» */
+function NewProduct({ onDone }: { onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ name: '', unit: 'հատ' as string, qty: '', price: '', category: [] as string[] });
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!open) return <Button kind="outline" icon="➕" label="Նոր ապրանք" onPress={() => { setOpen(true); setMsg(null); }} />;
+  const save = async () => {
+    setBusy(true);
+    const price = num(f.price);
+    const { error } = await supabase.rpc('warehouse_new_product', { p_name: f.name.trim(), p_unit: f.unit, p_qty: num(f.qty), p_price: price > 0 ? price : null, p_category: f.category[0] ?? null });
+    setBusy(false);
+    if (error) return setMsg(error.message);
+    setMsg(price > 0 ? '✓ Մուտք է արված · ապրանքը կերևա խանութներին' : '✓ Մուտք է արված · մենեջերը կդնի գինը, հետո խանութները կտեսնեն');
+    setF({ name: '', unit: 'հատ', qty: '', price: '', category: [] });
+    onDone();
+  };
+  return (
+    <View style={[styles.card, { gap: 8 }]}>
+      <Text style={styles.strong}>➕ Նոր ապրանք</Text>
+      <Field label="Անվանում" value={f.name} onChangeText={(name) => setF({ ...f, name })} placeholder="օր.՝ Կաթ 3.2%, 1 լ" />
+      <Chips options={UNITS.map((u) => ({ value: u, label: u }))} value={f.unit} onChange={(unit) => setF({ ...f, unit })} />
+      <Field label={`Քանակ, ${f.unit}`} value={f.qty} onChangeText={(v) => setF({ ...f, qty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
+      <Field label="Գին, ֏ (ըստ ցանկության)" value={f.price} onChangeText={(v) => setF({ ...f, price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
+      <CategorySelect value={f.category} onChange={(category) => setF({ ...f, category })} clearable />
+      <Text style={[styles.muted, { fontSize: 12 }]}>Առանց գնի ապրանքը խանութները չեն տեսնի, մինչև մենեջերը գինը չդնի (նրան կգա ծանուցում)։</Text>
+      {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button kind="outline" label="Փակել" onPress={() => setOpen(false)} style={{ flex: 1 }} />
+        <Button label={busy ? 'Պահվում է…' : '✓ Մուտք'} disabled={busy || !f.name.trim() || !(num(f.qty) > 0)} onPress={save} style={{ flex: 1 }} />
+      </View>
+    </View>
   );
 }

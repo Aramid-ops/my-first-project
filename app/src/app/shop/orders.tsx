@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { MyItems } from '@/components/my-items';
+import { ItemsTabs } from '@/components/items-tabs';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { formatTime, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -58,14 +59,7 @@ export default function ShopOrders() {
         </Pressable>
         <Title>Պատվերներ</Title>
       </View>
-      <View style={{ flexDirection: 'row', backgroundColor: colors.border, borderRadius: radius.md, padding: 4, marginVertical: 6 }}>
-        {[['', 'Պատվերներ'], ['items', '📋 Իմ ապրանքները']].map(([k, label]) => (
-          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: (tab ?? '') === k }} onPress={() => router.setParams({ tab: k })}
-            style={{ flex: 1, minHeight: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: (tab ?? '') === k ? colors.card : 'transparent' }}>
-            <Text style={{ fontWeight: '700', color: (tab ?? '') === k ? colors.text : colors.textMuted }}>{label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <ItemsTabs items={items} onChange={(v) => router.setParams({ tab: v ? 'items' : '' })} />
 
       <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {items ? <MyItems shopId={session.shopId} /> : null}

@@ -151,3 +151,15 @@ test('պահեստի առաջարկ ըստ կատեգորիայի (SPEC §81)', 
   assert.equal(suggestWarehouse([whs[1], whs[2]], ['Այլ'])?.id, '2');
   assert.equal(whCatsLabel(['Մսամթերք', 'Սառեցված']), '🥩 Մսամթերք · ❄️ Սառեցված');
 });
+
+import { staleOf } from '../src/lib/stale';
+test('§118 Իմ ապրանքները՝ հիշեցում օր առաջ', () => {
+  const now = new Date(2030, 0, 21, 10);
+  const week = ['2030-01-01T09:00:00', '2030-01-08T09:00:00', '2030-01-15T09:00:00'];
+  assert.equal(staleOf(week, 0, now).usual, 7);
+  assert.equal(staleOf(week, 0, now).state, 'soon');               // 6-րդ օրը
+  assert.equal(staleOf(week, 0, new Date(2030, 0, 22, 10)).state, 'late');
+  assert.equal(staleOf(week, 0, new Date(2030, 0, 19, 10)).state, 'ok');
+  assert.equal(staleOf(['2030-01-01T09:00:00'], 0, now).usual, 20); // քիչ տվյալ
+  assert.equal(staleOf(week, 2, now).state, 'late');                // ֆիքսված
+});
