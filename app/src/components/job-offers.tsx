@@ -1,4 +1,4 @@
-// 💼 Աշխատանքի առաջարկ չաթում (SPEC §39). ղեկավարը (ցանկացած դեր) կամ մենեջերը (վարորդ) առաջարկում է,
+// 💼 Աշխատանքի առաջարկ չաթում (SPEC §39, §114). ղեկավարը կամ ցանկացած մենեջեր՝ ցանկացած դեր,
 // ստացողը քարտում սեղմում է «✓ Ընդունել»։ Մեկ անգամյա։
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -13,7 +13,7 @@ type Offer = { id: string; firm_name: string; role: string; department: string |
 const roleName: Record<string, string> = { manager: 'Մենեջեր', staff: 'Աշխատող', driver: 'Վարորդ' };
 const statusText: Record<string, string> = { pending: 'Սպասում է պատասխանի', accepted: '✓ Ընդունված է', declined: '✕ Մերժված է' };
 
-export function JobOffers({ other }: { other: string }) {
+export function JobOffers({ other, title }: { other: string; title?: string }) {
   const { session, employees, departments, reload } = useStore();
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const canOffer = me?.role === 'admin' || me?.role === 'manager';
@@ -30,13 +30,13 @@ export function JobOffers({ other }: { other: string }) {
     load();
   }, [load]);
   if (!other) return null;
-  // ինչ կարելի է առաջարկել. մենեջեր՝ միայն վարորդ; ղեկավար՝ մենեջեր, վարորդ, ֆիրմայի բաժիններ
-  const choices = me?.role === 'manager'
-    ? [{ value: 'driver|', label: 'Վարորդ' }]
-    : [{ value: 'manager|', label: 'Մենեջեր' }, { value: 'driver|', label: 'Վարորդ' },
-       ...[...new Set(['Պահեստ', 'Հաշվապահություն', ...departments])].map((d) => ({ value: `staff|${d}`, label: d }))];
+  // §114. բոլոր դերերը (ղեկավարը հետո կարող է մենեջերի համար փակել)
+  const choices = [{ value: 'manager|', label: 'Մենեջեր' }, { value: 'driver|', label: 'Վարորդ' },
+    ...[...new Set(['Հաշվապահություն', 'Պահեստ', 'Բանվոր', 'Առաքիչ', ...departments])].map((d) => ({ value: `staff|${d}`, label: d }))];
+  // հաշվետարին՝ «Հաշվապահություն» միանգամից ընտրված
+  const value = pick || (title?.includes('հաշվետար') ? 'staff|Հաշվապահություն' : '');
   const send = async () => {
-    const [role, dept] = pick.split('|');
+    const [role, dept] = value.split('|');
     const { error } = await supabase.rpc('invite_user', { p_user: other, p_role: role, p_department: dept || null });
     if (error) setMsg(error.message);
     else { setOpen(false); setPick(''); setMsg(null); load(); }
@@ -65,10 +65,10 @@ export function JobOffers({ other }: { other: string }) {
         open ? (
           <View style={[styles.card, { gap: 10 }]}>
             <Text style={styles.strong}>💼 Առաջարկել աշխատանք</Text>
-            <Chips options={choices} value={pick} onChange={setPick} />
+            <Chips options={choices} value={value} onChange={setPick} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Button kind="outline" label="Չեղարկել" onPress={() => setOpen(false)} style={{ flex: 1 }} />
-              <Button label="Ուղարկել" disabled={!pick} onPress={send} style={{ flex: 1 }} />
+              <Button label="Ուղարկել" disabled={!value} onPress={send} style={{ flex: 1 }} />
             </View>
           </View>
         ) : (
