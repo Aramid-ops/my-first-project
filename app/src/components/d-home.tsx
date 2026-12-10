@@ -235,6 +235,16 @@ export function useMonthStats() {
   return st;
 }
 
+/** §116. պատվերների թիվը՝ այս ամիս (1-ից մինչև հիմա) և նախորդ ամսվա նույն օրերին (պահեստ՝ հավաքված, վարորդ՝ առաքված) */
+export function monthCount(dates: (string | undefined)[]): NonNullable<ReturnType<typeof useMonthStats>> {
+  const d = new Date();
+  const from = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  const pFrom = new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime();
+  const pTo = new Date(d.getFullYear(), d.getMonth() - 1, d.getDate(), 23, 59, 59).getTime();
+  const ts = dates.filter((x): x is string => !!x).map((x) => new Date(x).getTime());
+  return { amount: 0, count: ts.filter((t) => t >= from).length, prev: 0, prevCount: ts.filter((t) => t >= pFrom && t <= Math.min(pTo, from - 1)).length };
+}
+
 const short = (n: number) => (n >= 1e6 ? `${(Math.round(n / 1e5) / 10).toString().replace('.', ',')} մլն ֏` : n >= 1e4 ? `${Math.round(n / 1e3)} հզ ֏` : `${Math.round(n)} ֏`);
 
 /** Լոգոյի երկու սլաքը՝ դեպի վեր (աճ) կամ վար (նվազում) */
@@ -250,7 +260,9 @@ function Arrows({ up, color }: { up: boolean; color: string }) {
   );
 }
 
-export function MonthRing({ stats, moneyHidden, today, onPress }: { stats: ReturnType<typeof useMonthStats>; moneyHidden?: boolean; today: Legend[]; onPress?: () => void }) {
+/** countLabel՝ գումարի փոխարեն թիվ (§116. պահեստ «հավաքված», վարորդ «առաքված»). փողը տեսնում են միայն մենեջերը, ղեկավարը, հաշվապահը */
+export function MonthRing({ stats, moneyHidden: hide, today, onPress, countLabel }: { stats: ReturnType<typeof useMonthStats>; moneyHidden?: boolean; today: Legend[]; onPress?: () => void; countLabel?: string }) {
+  const moneyHidden = hide || !!countLabel;
   const N = 90;
   const size = 132;
   const val = moneyHidden ? stats?.count ?? 0 : stats?.amount ?? 0;
@@ -262,7 +274,7 @@ export function MonthRing({ stats, moneyHidden, today, onPress }: { stats: Retur
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 8 }}>
       <View style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-        <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel="Այս ամսվա հաշվետվություն" disabled={!onPress} onPress={onPress} style={{ width: size, height: size }}>
+        <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={countLabel ? 'Պատվերներ' : 'Այս ամսվա հաշվետվություն'} disabled={!onPress} onPress={onPress} style={{ width: size, height: size }}>
           {Array.from({ length: N }, (_, i) => (
             <View key={i} style={{ position: 'absolute', left: size / 2 - 1.5, top: 0, width: 3, height: size, alignItems: 'center', transform: [{ rotate: `${(i * 360) / N}deg` }] }}>
               <View style={{ width: 2.5, height: 9, borderRadius: 1.5, backgroundColor: stats && val ? color : colors.border }} />
@@ -272,7 +284,7 @@ export function MonthRing({ stats, moneyHidden, today, onPress }: { stats: Retur
             {pctv != null && pctv !== 0 ? <Arrows up={!down} color={color} /> : null}
             <Text style={{ fontSize: 19, fontWeight: '800', color: colors.text }} numberOfLines={1} adjustsFontSizeToFit>{stats ? (moneyHidden ? val : short(val)) : '…'}</Text>
             <Text style={{ fontSize: 11, color: colors.textMuted, textAlign: 'center' }} numberOfLines={2}>
-              {moneyHidden ? 'պատվեր ' : ''}այս ամիս{pctv != null && pctv !== 0 ? <Text style={{ color: down ? colors.warnText : colors.primaryText, fontWeight: '800' }}> · {pctv > 0 ? '+' : '−'}{Math.abs(pctv)}%</Text> : null}
+              {countLabel ? `${countLabel} ` : moneyHidden ? 'պատվեր ' : ''}այս ամիս{pctv != null && pctv !== 0 ? <Text style={{ color: down ? colors.warnText : colors.primaryText, fontWeight: '800' }}> · {pctv > 0 ? '+' : '−'}{Math.abs(pctv)}%</Text> : null}
             </Text>
           </View>
         </Pressable>
