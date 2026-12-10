@@ -13,6 +13,7 @@ import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components
 import { PLACE_KEY } from '@/lib/data';
 import { xnum, type Col } from '@/lib/excel';
 import { exportCsv } from '@/lib/export';
+import { MyItems } from '@/components/my-items';
 import { formatAmd, formatTime } from '@/lib/rules';
 import { printInternalOrders } from '@/lib/print';
 import { useStore } from '@/lib/store';
@@ -214,7 +215,11 @@ export default function PlacePage() {
             ) : <Text style={styles.muted}>🔒 Մուտքը, դուրսգրումը և շարժը այս պահեստում անում է գլխավոր պահեստապետը</Text>}
             {/* §76. պահեստը պատվիրում է մատակարարներից (մուտքը նստում է այստեղ ինքնաբերաբար) */}
             {wh && session?.kind === 'shop' ? (
-              <Button kind="dark" icon="🏭" label="Պատվիրել մատակարարից" onPress={orderForWarehouse} />
+              <>
+                <Button kind="dark" icon="🏭" label="Պատվիրել մատակարարից" onPress={orderForWarehouse} />
+                {/* §117. ամեն պահեստում՝ «📋 Իմ ապրանքները» (N օր չեք պատվիրել → կարմիր) */}
+                <MyItems shopId={id} titled />
+              </>
             ) : null}
 
             {canManage && (form === 'manual_in' || form === 'waste') ? (

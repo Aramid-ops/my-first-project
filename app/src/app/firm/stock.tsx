@@ -13,10 +13,12 @@ import type { Product } from '@/lib/types';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { CategoryPicker } from '@/components/category-picker';
 import { ReturnsPanel } from '@/components/returns-panel';
+import { MyItems } from '@/components/my-items';
+import { exportCsv } from '@/lib/export';
 import { Button, Chips, Field, Pill, Screen, styles, Title } from '@/lib/ui';
 
 type Bal = { product_id: string; balance: number; reserved: number; last_in: string | null };
-type Move = { id: string; qty: number; kind: 'in' | 'out' | 'writeoff' | 'adjust'; note: string | null; created_at: string; order_id: string | null };
+type Move = { id: string; qty: number; kind: 'in' | 'out' | 'writeoff' | 'adjust'; note: string | null; created_at: string; order_id: string | null; undone_at: string | null };
 type Action = 'in' | 'writeoff' | 'adjust';
 const kindLabel: Record<Move['kind'], string> = { in: '📥 Մուտք', out: '🚚 Առաքում', writeoff: '🗑 Դուրսգրում', adjust: '📝 Գույքագրում' };
 const actions: { value: Action; label: string }[] = [
@@ -48,7 +50,7 @@ export default function Stock() {
     setBal(Object.fromEntries(((data ?? []) as Bal[]).map((b) => [b.product_id, b])));
   }, []);
   const loadMoves = useCallback(async (id: string) => {
-    const { data } = await supabase.from('stock_moves').select('id, qty, kind, note, created_at, order_id').eq('product_id', id).order('created_at', { ascending: false }).limit(30);
+    const { data } = await supabase.from('stock_moves').select('id, qty, kind, note, created_at, order_id, undone_at').eq('product_id', id).order('created_at', { ascending: false }).limit(30);
     setMoves((data ?? []) as Move[]);
   }, []);
   useEffect(() => {
@@ -73,6 +75,14 @@ export default function Stock() {
   // ապրանքների էջի 📦-ից եկած ապրանքը՝ ամենավերևում
   const list = [...mine].sort((a, b) => Number(b.id === product) - Number(a.id === product) || Number(isLow(b)) - Number(isLow(a)) || Number(!!bal[b.id]) - Number(!!bal[a.id]));
   const lowCount = mine.filter(isLow).length;
+  // §117. «📋 Իմ ապրանքները»՝ վերջին 📥 մուտքից
+  const lastIn = Object.fromEntries(Object.values(bal).filter((b) => b.last_in).map((b) => [b.product_id, b.last_in as string]));
+  const undo = async (m: Move, p: Product) => {
+    const { error } = await supabase.rpc('undo_stock_move', { p_id: m.id });
+    setMsg(error ? error.message : '✓ Չեղարկված է');
+    await Promise.all([load(), loadMoves(p.id)]);
+    sync();
+  };
 
   const toggle = (p: Product) => {
     setMsg(null);
@@ -133,6 +143,11 @@ export default function Stock() {
       {canEdit ? <ReturnsPanel onDone={() => { sync(); return load(); }} /> : null}
       {lowCount ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>🔴 {lowCount} ապրանք պակասում է (≤10%)</Text> : null}
       <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
+        {!filter ? <MyItems firm={{ id: me.firmId, lastIn, canEdit, onPick: (pid) => { const p = mine.find((x) => x.id === pid); if (p && open !== pid) toggle(p); } }} titled /> : null}
+        {Object.keys(bal).length ? (
+          <Button kind="outline" icon="⬇️" label="Excel՝ մնացորդ"
+            onPress={() => exportCsv('Պահեստի-մնացորդ', [['Ապրանք', 'Մնացորդ', 'Պատվիրված', 'Միավոր'], ...mine.filter((p) => bal[p.id]).map((p) => [p.name, Number(bal[p.id].balance), Number(bal[p.id].reserved), p.unit])])} />
+        ) : null}
         {!Object.keys(bal).length ? (
           <Text style={styles.muted}>Պահեստը դեռ չի հաշվառվում։ Ընտրեք ապրանքը և գրանցեք առաջին մուտքը. դրանից հետո առաքված պատվերները ինքնաբերաբար կհանվեն, իսկ 0-ի դեպքում ապրանքը կդառնա «Չկա»։</Text>
         ) : null}
@@ -208,6 +223,9 @@ export default function Stock() {
                         {n(m.qty)}
                       </Text>
                       <Text style={styles.muted}>{formatDayTime(m.created_at)}</Text>
+                      {canEdit && (m.kind === 'in' || m.kind === 'writeoff') && !m.undone_at && Date.now() - new Date(m.created_at).getTime() < 48 * 3600000 ? (
+                        <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '600' }} onPress={() => void undo(m, p)}>↺</Text>
+                      ) : m.undone_at ? <Text style={styles.muted}>չեղարկված</Text> : null}
                     </View>
                   ))}
                 </View>

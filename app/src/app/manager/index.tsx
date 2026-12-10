@@ -21,6 +21,7 @@ import { districts } from '@/lib/districts';
 import { flowLine, hasDept, staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import { printInternalOrders } from '@/lib/print';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Order } from '@/lib/types';
 import { Button, Chips, CopyRow, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
@@ -309,6 +310,8 @@ export default function Inbox() {
             {reviewCards.length ? <FocusCards items={reviewCards} /> : null}
             {backPanel}
             <Text style={[styles.strong, { fontSize: 15 }]}>Նոր պատվերներ · {waiting.length}</Text>
+            {/* §117. պահեստ՝ 🖨 տպել բոլորը (ինչպես խանութի պահեստում) */}
+            {waiting.length > 1 ? <Button kind="outline" icon="🖨" label={`Տպել բոլոր պատվերները (${waiting.length})`} onPress={() => void printOrders(waiting, s)} /> : null}
             {waiting.length === 0 ? <Text style={styles.muted}>Նոր պատվեր չկա</Text> : null}
             {[...waiting].sort((a, b) => Number(b.id === openId) - Number(a.id === openId)).map((o) => (
               <OrderCard
@@ -469,6 +472,14 @@ export default function Inbox() {
   );
 }
 
+// §117. 🖨 պատվերի թերթիկ՝ «Տրված» դատարկ սյունով (նույնը, ինչ խանութի պահեստում)
+function printOrders(list: Order[], s: ReturnType<typeof useStore>) {
+  return printInternalOrders(list.map((o) => ({
+    shop: s.shops.find((x) => x.id === o.shopId)?.name ?? '', warehouse: s.firms.find((f) => f.id === o.firmId)?.name ?? '', created_at: o.createdAt,
+    items: o.items.map((i) => { const p = s.products.find((x) => x.id === i.productId); return { name: p?.name ?? '', unit: p?.unit ?? null, qty: i.sentQty ?? i.qty }; }),
+  })));
+}
+
 // §115. հավաքվածից հետո՝ «🚚 Ճանապարհին» / «✓ Առաքված» (մենեջեր և պահեստ)
 function DeliverButtons({ order: o }: { order: Order }) {
   const { setStatus } = useStore();
@@ -481,7 +492,8 @@ function DeliverButtons({ order: o }: { order: Order }) {
 }
 
 function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; action: React.ReactNode; withInvoice: boolean; focus?: boolean }) {
-  const { shops, products, issues, setInvoice, deliveryText, perms, employees, session, packOrder } = useStore();
+  const store = useStore();
+  const { shops, products, issues, setInvoice, deliveryText, perms, employees, session, packOrder } = store;
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const flow = flowLine(o, employees);
   // SPEC §70, §115. 📦 նշում է պահեստը (իրեն փոխանցվածը), մենեջերն ու ղեկավարը (եթե ֆիրման «Պահեստ» բաժին ունի)
@@ -528,6 +540,9 @@ function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; act
         <Pill key={i.id} tone="warn" text={`${issueLabel[i.kind]}${i.qty ? ` · ${i.qty}` : ''}`} />
       ))}
       {flow && o.status !== 'sent' ? <Text style={styles.muted}>{flow}</Text> : null}
+      <Pressable accessibilityRole="button" onPress={() => void printOrders([o], store)} hitSlop={8}>
+        <Text style={{ color: colors.primaryText, fontWeight: '600' }}>🖨 Տպել</Text>
+      </Pressable>
       {o.packNote ? <Text style={{ color: colors.infoText, fontSize: 13 }}>↩ Մենեջերից․ 💬 {o.packNote}</Text> : null}
       {canPack ? (
         o.packedAt ? (

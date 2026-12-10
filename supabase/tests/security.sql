@@ -2160,5 +2160,30 @@ select pg_temp.as_user(:'mgr115');
 select review_pack(:'o115'::uuid, true);
 do $$ begin assert (select pack_state is null and packed_at is not null from orders where id = current_setting('test.o115')::uuid), 'ընդունված՝ հավաքված'; end $$;
 
+-- §117. մատակարարի պահեստ՝ «📋 Իմ ապրանքները» և ↺ մուտք 48 ժամում
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- Անի (staff, 📦)
+insert into firm_items (firm_id, name) values ('10000000-0000-0000-0000-000000000001', 'Թեստ ձու');
+select set_firm_stale_days(7);
+insert into stock_moves (firm_id, product_id, qty, kind, employee_id)
+  values ('10000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000003', 5, 'in', (my_employee()).id);
+do $$ declare m uuid := (select id from stock_moves where firm_id = '10000000-0000-0000-0000-000000000001' and kind = 'in' and qty = 5 order by created_at desc limit 1);
+begin
+  perform undo_stock_move(m);
+  assert (select undone_at is not null from stock_moves where id = m), '↺ նշված է';
+  begin perform undo_stock_move(m); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (մենեջեր, առանց 📦)
+do $$ begin
+  begin insert into firm_items (firm_id, name) values ('10000000-0000-0000-0000-000000000001', 'Թեստ 2'); raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;
+  begin perform set_firm_stale_days(3); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  assert (select count(*) from firm_items where name = 'Թեստ ձու') = 1, 'ֆիրմայինը տեսնում է';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ՝ չի տեսնում
+do $$ begin assert (select count(*) from firm_items) = 0, 'խանութը չի տեսնում'; end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

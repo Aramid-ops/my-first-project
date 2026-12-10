@@ -1,4 +1,4 @@
-// §102, §103. 📋 Խանութի «Իմ ապրանքները». պատվիրածները (գնով, փոխել չի կարող) + ինքն ավելացրածները; N օր չպատվիրված՝ կարմիր,
+// §102, §103, §117. 📋 «Իմ ապրանքները»՝ խանութ և ամեն պահեստ (մատակարարի պահեստում՝ վերջին 📥 մուտքից). պատվիրածները (գնով, փոխել չի կարող) + ինքն ավելացրածները; N օր չպատվիրված՝ կարմիր,
 // նոր ավելացրածը՝ մոխրագույն «📝 ՓՆՏՐՈՒՄ ԵՄ» (կարմիր՝ N օր անց), Live շուկայում՝ «📣 · ✕ Հանել»
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -19,8 +19,11 @@ const ago = (iso: string) => {
   return d === 0 ? 'այսօր' : d === 1 ? 'երեկ' : `${d} օր առաջ`;
 };
 
-export function MyItems({ shopId }: { shopId: string }) {
-  const { orders, products, firms, shops, updateShop } = useStore();
+/** shopId՝ խանութ / խանութի պահեստ (պատվերներից); firm՝ մատակարարի պահեստ (lastIn՝ ապրանք → վերջին մուտք) */
+export function MyItems({ shopId, firm, titled }: { shopId?: string; firm?: { id: string; lastIn: Record<string, string>; canEdit: boolean; onPick: (productId: string) => void }; titled?: boolean }) {
+  const { orders, products, firms, shops, sync } = useStore();
+  const table = firm ? 'firm_items' : 'shop_items';
+  const owner = firm ? { firm_id: firm.id } : { shop_id: shopId };
   const [mine, setMine] = useState<Mine[]>([]);
   const [adding, setAdding] = useState<string | null>(null);
   const [share, setShare] = useState(true);
@@ -28,12 +31,18 @@ export function MyItems({ shopId }: { shopId: string }) {
   const [live, setLive] = useState<{ id: string; text: string }[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(() => {
-    supabase.from('shop_items').select('id, name, created_at').eq('shop_id', shopId).order('name').then(({ data }) => setMine((data ?? []) as Mine[]));
-    supabase.from('supply_requests').select('id, text').eq('shop_id', shopId).eq('status', 'open').then(({ data }) => setLive((data ?? []) as { id: string; text: string }[]));
-  }, [shopId]);
+    const q = supabase.from(firm ? 'firm_items' : 'shop_items').select('id, name, created_at');
+    (firm ? q.eq('firm_id', firm.id) : q.eq('shop_id', shopId ?? '')).order('name').then(({ data }) => setMine((data ?? []) as Mine[]));
+    if (!firm) supabase.from('supply_requests').select('id, text').eq('shop_id', shopId ?? '').eq('status', 'open').then(({ data }) => setLive((data ?? []) as { id: string; text: string }[]));
+  }, [shopId, firm?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(load, [load]);
 
-  const days = shops.find((x) => x.id === shopId)?.staleDays ?? 20;
+  const days = (firm ? firms.find((x) => x.id === firm.id)?.staleDays : shops.find((x) => x.id === shopId)?.staleDays) ?? 20;
+  const setDays = async (d: number) => {
+    const { error } = firm ? await supabase.rpc('set_firm_stale_days', { p_days: d }) : await supabase.from('shops').update({ stale_days: d }).eq('id', shopId ?? '');
+    if (error) setMsg(error.message);
+    sync();
+  };
   const nowMs = Date.now();
   // ամեն ապրանքի վերջին պատվերը (վերադարձվածները՝ ոչ)
   const last = new Map<string, { at: string; price: number; firmId: string }>();
@@ -44,7 +53,11 @@ export function MyItems({ shopId }: { shopId: string }) {
       if (!prev || prev.at < o.createdAt) last.set(i.productId, { at: o.createdAt, price: linePrice(i), firmId: o.firmId });
     }
   }
-  const ordered: Row[] = [...last].map(([pid, l]) => {
+  const ordered: Row[] = firm ? Object.entries(firm.lastIn).map(([pid, at]) => {
+    const p = products.find((x) => x.id === pid);
+    const red = nowMs - new Date(at).getTime() > days * DAY;
+    return { key: pid, name: p?.name ?? '', red, price: '📥', sub: `վերջին մուտքը՝ ${ago(at)}`, hint: red ? 'վաղուց մուտք չի եղել ›' : undefined, onPress: () => firm.onPick(pid) };
+  }) : [...last].map(([pid, l]) => {
     const name = products.find((x) => x.id === pid)?.name ?? '';
     const red = nowMs - new Date(l.at).getTime() > days * DAY;
     return {
@@ -60,10 +73,10 @@ export function MyItems({ shopId }: { shopId: string }) {
       const req = live.find((r) => r.text.trim().toLowerCase() === m.name.trim().toLowerCase());
       const red = nowMs - new Date(m.created_at).getTime() > days * DAY;
       return {
-      key: m.id, name: m.name, red, sub: `📝 ինքս ավելացրի ${ago(m.created_at)} · դեռ չեմ պատվիրել`, hint: red ? 'գտնել մատակարար ›' : undefined,
+      key: m.id, name: m.name, red, sub: `📝 ինքս ավելացրի ${ago(m.created_at)} · ${firm ? 'դեռ մուտք չի եղել' : 'դեռ չեմ պատվիրել'}`, hint: red ? (firm ? 'վաղուց է սպասում ›' : 'գտնել մատակարար ›') : undefined,
       live: req ? async () => { await supabase.from('supply_requests').update({ status: 'closed' }).eq('id', req.id); load(); } : undefined,
-      onPress: () => router.push('/shop/search'),
-      onDelete: async () => { await supabase.from('shop_items').delete().eq('id', m.id); load(); },
+      onPress: firm ? undefined : () => router.push('/shop/search'),
+      onDelete: firm && !firm.canEdit ? undefined : async () => { await supabase.from(table).delete().eq('id', m.id); load(); },
       };
     });
   const rows = [...ordered, ...own];
@@ -74,13 +87,14 @@ export function MyItems({ shopId }: { shopId: string }) {
   const add = async () => {
     const name = (adding ?? '').trim();
     if (!name) return;
-    const { error } = await supabase.from('shop_items').insert({ shop_id: shopId, name });
+    const { error } = await supabase.from(table).insert({ ...owner, name });
     if (error) return setMsg(error.code === '23505' ? 'Արդեն ցուցակում է' : error.message);
     // խանութն ինքն է որոշում՝ հայտնե՞լ մատակարարներին (Live շուկա), անունով թե առանց
-    if (share) await supabase.from('supply_requests').insert({ shop_id: shopId, text: name, hidden: hide });
+    const shared = share && !firm;
+    if (shared) await supabase.from('supply_requests').insert({ shop_id: shopId, text: name, hidden: hide });
     setShare(true);
     setHide(false);
-    setMsg(share ? '✓ Ավելացվեց և հայտնվեց Live շուկայում' : '✓ Ավելացվեց');
+    setMsg(shared ? '✓ Ավելացվեց և հայտնվեց Live շուկայում' : '✓ Ավելացվեց');
     setAdding(null);
     load();
   };
@@ -106,28 +120,29 @@ export function MyItems({ shopId }: { shopId: string }) {
   return (
     <View style={{ gap: 8 }}>
       <View style={[styles.card, { gap: 6 }]}>
-        <Text style={[styles.muted, { fontSize: 12 }]}>Ավելացրեք օրը 1–2 ապրանք։ Այստեղ կտեսնեք՝ որ ապրանքը քանի օր չեք պատվիրել։ Այդքան օր չպատվիրվածը՝ կարմիր</Text>
-        <Text style={styles.body}>🔴 Կարմիր, եթե չեմ պատվիրել</Text>
-        <Chips options={[7, 14, 20, 30].map((d) => ({ value: String(d), label: `${d} օր` }))} value={String(days)} onChange={(v) => updateShop({ stale_days: Number(v) })} />
+        {titled ? <Text style={[styles.strong, { fontSize: 15 }]}>📋 Իմ ապրանքները</Text> : null}
+        <Text style={[styles.muted, { fontSize: 12 }]}>Ավելացրեք օրը 1–2 ապրանք։ Այստեղ կտեսնեք՝ որ ապրանքը քանի օր {firm ? 'մուտք չի եղել' : 'չեք պատվիրել'}։ Այդքան օրից՝ կարմիր</Text>
+        <Text style={styles.body}>🔴 Կարմիր, եթե {firm ? 'մուտք չի եղել' : 'չեմ պատվիրել'}</Text>
+        <Chips options={[7, 14, 20, 30].map((d) => ({ value: String(d), label: `${d} օր` }))} value={String(days)} onChange={(v) => void setDays(Number(v))} />
       </View>
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
-      {red.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>🔴 ՎԱՂՈՒՑ ՉԵՔ ՊԱՏՎԻՐԵԼ · {red.length}</Text> : null}
+      {red.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>🔴 {firm ? 'ՎԱՂՈՒՑ ՄՈՒՏՔ ՉԻ ԵՂԵԼ' : 'ՎԱՂՈՒՑ ՉԵՔ ՊԱՏՎԻՐԵԼ'} · {red.length}</Text> : null}
       {red.map(item)}
-      {ok.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>✓ ՊԱՏՎԻՐՈՒՄ ԵՄ · {ok.length}</Text> : null}
+      {ok.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>✓ {firm ? 'ՄՈՒՏՔ ԵՂԵԼ Է' : 'ՊԱՏՎԻՐՈՒՄ ԵՄ'} · {ok.length}</Text> : null}
       {ok.map(item)}
       {looking.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>📝 ՓՆՏՐՈՒՄ ԵՄ · {looking.length}</Text> : null}
       {looking.map(item)}
-      {!rows.length ? <Text style={styles.muted}>Պատվիրած ապրանքները կհայտնվեն այստեղ՝ գնով։ Կարող եք ավելացնել նաև նրանք, որ օգտագործում եք։</Text> : null}
-      {adding === null ? (
+      {!rows.length ? <Text style={styles.muted}>{firm ? 'Մուտք եղած ապրանքները կհայտնվեն այստեղ։' : 'Պատվիրած ապրանքները կհայտնվեն այստեղ՝ գնով։'} Կարող եք ավելացնել նաև նրանք, որ օգտագործում եք։</Text> : null}
+      {firm && !firm.canEdit ? null : adding === null ? (
         <Button kind="outline" label="+ Ավելացնել ապրանք, որ օգտագործում եմ" onPress={() => { setMsg(null); setAdding(''); }} />
       ) : (
         <View style={[styles.card, { gap: 8 }]}>
-          <Text style={styles.muted}>Գրեք այն, ինչ օգտագործում եք, բայց դեռ հավելվածով չեք պատվիրում։ Երբ պատվիրեք, գինն ինքը կհայտնվի։</Text>
+          <Text style={styles.muted}>{firm ? 'Գրեք այն, ինչ սպասում եք պահեստում։' : 'Գրեք այն, ինչ օգտագործում եք, բայց դեռ հավելվածով չեք պատվիրում։ Երբ պատվիրեք, գինն ինքը կհայտնվի։'}</Text>
           <Field label="Անվանում" value={adding} onChangeText={setAdding} placeholder="օր.՝ Ձու, 10 հատ" />
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: share }} onPress={() => setShare(!share)}>
+          {firm ? null : <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: share }} onPress={() => setShare(!share)}>
             <Text style={styles.body}>{share ? '☑' : '☐'} 📣 Թող մատակարարները տեսնեն, որ սա փնտրում եմ (Live շուկա)</Text>
-          </Pressable>
-          {share ? (
+          </Pressable>}
+          {share && !firm ? (
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: hide }} onPress={() => setHide(!hide)} style={{ paddingLeft: 22 }}>
               <Text style={styles.body}>{hide ? '☑' : '☐'} 🙈 Առանց իմ խանութի անվան</Text>
             </Pressable>
