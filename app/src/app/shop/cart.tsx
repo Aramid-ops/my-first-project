@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { formatAmd, formatQty } from '@/lib/rules';
+import { AgentCard } from '@/components/agent-card';
 import { CreditBar } from '@/components/credit-bar';
 import { useStore } from '@/lib/store';
 import { colors, radius } from '@/lib/theme';
@@ -35,6 +36,9 @@ export default function Cart() {
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Title>Զամբյուղ</Title>
+      </View>
+      <View style={{ marginBottom: 10 }}>
+        <AgentCard shopId={session.shopId} />
       </View>
       {/* Պահված ցուցակներ՝ մեկ սեղմումով լցնել զամբյուղը */}
       {savedLists.length ? (

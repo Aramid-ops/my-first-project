@@ -36,8 +36,9 @@ export function usePushTap(kind: string | undefined) {
     if (Platform.OS === 'web' || !kind) return;
     const open = (r: Notifications.NotificationResponse | null) => {
       const data = r?.notification.request.content.data as { tab?: string } | undefined;
-      if (data?.tab !== 'items') return;
-      router.push(kind === 'shop' ? '/shop/orders?tab=items' : '/manager?tab=orders&sub=items');
+      if (data?.tab === 'agent' && kind === 'shop') router.push('/shop/cart');
+      else if (data?.tab === 'items') router.push(kind === 'shop' ? '/shop/orders?tab=items' : '/manager?tab=orders&sub=items');
+      else return;
       void Notifications.clearLastNotificationResponseAsync();
     };
     void Notifications.getLastNotificationResponseAsync().then(open);

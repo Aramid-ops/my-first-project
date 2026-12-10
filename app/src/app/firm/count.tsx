@@ -102,7 +102,8 @@ export default function InventoryCount() {
   const who = (id: string | null) => employees.find((e) => e.id === id)?.name ?? '';
   const mine = products.filter((p) => p.firmId === me.firmId && !p.archived).sort((a, b) => a.name.localeCompare(b.name, 'hy'));
   const shown = mine.filter((p) => matches(p.name, filter));
-  const filled = open ? items.filter((i) => i.count_id === open.id).length : 0;
+  // §123. «Լրացված» և «📤 Ուղարկել»՝ ըստ գրածի (միանգամից), ոչ թե սերվերում պահվածի
+  const filled = open ? mine.filter((p) => (vals[p.id] ?? '').trim() !== '').length : 0;
   const find = (r: XRow) => mine.find((p) => (r.sku && p.sku === r.sku) || p.name.toLowerCase() === r.name.toLowerCase());
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, ok: string) => {
@@ -191,7 +192,11 @@ export default function InventoryCount() {
                 <Button
                   label={busy ? 'Ուղարկվում է…' : '📤 Ուղարկել'}
                   disabled={busy || !filled}
-                  onPress={() => run(() => supabase.rpc('send_stock_count', { p_count: open.id }), '✓ Ուղարկված է. մնացորդը ուղղվեց իրականին')}
+                  onPress={() => run(async () => {
+                    // նախ՝ գրված, բայց դեռ չպահված թվերը
+                    for (const p of mine) await saveOne(p);
+                    return supabase.rpc('send_stock_count', { p_count: open.id });
+                  }, '✓ Ուղարկված է. մնացորդը ուղղվեց իրականին')}
                 />
               </>
             ) : (
