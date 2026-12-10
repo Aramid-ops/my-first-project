@@ -155,7 +155,7 @@ export default function DriverStops() {
       <MonthRing countLabel="առաքված"
         stats={monthCount(withOutbox.filter((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered').map((o) => [...o.events].reverse().find((e) => e.text === 'Առաքեց' || e.text === '📥 Ստացա')?.at ?? o.events[o.events.length - 1]?.at))}
         today={[
-          { color: colors.borderStrong, text: `${open.filter((o) => o.status !== 'on_the_way').length} սպասում է` },
+          { todo: true, text: `${open.filter((o) => o.status !== 'on_the_way').length} սպասում է` },
           { color: YELLOW, text: `${open.filter((o) => o.status === 'on_the_way').length} ճանապարհին` },
           { color: colors.primary, text: `${done.length} առաքված` },
           ...(today.finishedAt && vsUsual && vsUsual >= 10 ? [{ icon: '⏱', text: `${vsUsual} ր շուտ, քան սովորաբար` }] : []),

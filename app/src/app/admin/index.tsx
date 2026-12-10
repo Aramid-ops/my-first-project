@@ -31,7 +31,7 @@ import { exportCsv } from '@/lib/export';
 import { ArchiveButton } from '@/components/archive-kit';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { RowCard } from '@/components/home-kit';
-import { DHeader, FocusCards, Ring, Tiles, YELLOW } from '@/components/d-home';
+import { DHeader, FocusCards, MonthRing, Tiles, useMonthStats, YELLOW } from '@/components/d-home';
 
 
 const ADMIN_TABS = ['today', 'lines', 'shops', 'people', 'firm'] as const;
@@ -51,6 +51,7 @@ const ROLE_OF: Record<string, ['manager' | 'staff' | 'driver', string]> = {
 export default function Admin() {
   const codes = useRef<string[][]>([]);
   const { session, employees, firms, shops, links, lines, orders, issues, debts, payments, inviteEmployee, updateFirm, signOut, reload, departments } = useStore();
+  const month = useMonthStats();
   // ներդիրը պահվում է հասցեում (?tab=…), որ ներքևի գոտին և էջի կոճակները համաձայն լինեն (SPEC §52)
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const tab: AdminTab = ADMIN_TABS.includes(tabParam as AdminTab) ? (tabParam as AdminTab) : 'today';
@@ -129,14 +130,11 @@ export default function Admin() {
             const totalDebt = debts.filter((d) => d.firmId === me.firmId).reduce((a, d) => a + d.debt, 0);
             return (
               <>
-                <Ring
-                  segments={[{ value: deliveredToday, color: colors.primary }, { value: inWork, color: YELLOW }, { value: waitingMgr, color: colors.borderStrong }]}
-                  center={todayOrders.length}
-                  sub={'պատվեր\nայսօր'}
-                  legend={[
-                    { color: colors.primary, text: `${deliveredToday} առաքված` },
+                <MonthRing stats={month} onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
+                  today={[
+                    { todo: true, text: `${waitingMgr} սպասում են մենեջերին`, onPress: () => router.push('/manager?tab=orders') },
                     { color: YELLOW, text: `${inWork} ընթացքում` },
-                    { color: colors.borderStrong, text: `${waitingMgr} սպասում են մենեջերին` },
+                    { color: colors.primary, text: `${deliveredToday} առաքված` },
                     ...(issues3 ? [{ icon: '⚠️', text: `${issues3} խնդիր (3 օր)`, warn: true }] : []),
                   ]}
                 />
