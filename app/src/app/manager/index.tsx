@@ -1,6 +1,7 @@
 // Մենեջեր և ներքին աշխատողներ (օֆիս, առաքման բաժին, պահեստ, հաշվապահ)
 // Մենեջեր՝ Պատվերներ · Հայտեր · Իմ խանութները
 // Ներքին աշխատող՝ Պատվերներ · Վճարումներ
+import { useMyLevelText } from '@/components/score';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -41,6 +42,7 @@ export default function Inbox() {
   const [shopQ, setShopQ] = useState('');
   const [openLine, setOpenLine] = useState<string | null>(null);
   const low = useLowStock();
+  const level = useMyLevelText('user');
   // ծանուցումից եկած, արդեն ավարտված պատվեր → դիտման էջ (միայն բացելիս, ոչ թե «✅ Առաքված» սեղմելուց հետո)
   const [openWasDone] = useState(() => !!openId && s.orders.some((o) => o.id === openId && !['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status)));
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
@@ -88,7 +90,11 @@ export default function Inbox() {
   const openIssues = issues.filter((i) => !i.resolvedAt);
   const today = toISODate(new Date());
   const mine = (o: Order) => o.firmId === me.firmId && (isManager ? (seesAll || o.managerId === me.id) : o.assigneeId === me.id || o.recipients.includes(me.id) || o.events.some((ev) => ev.byName === me.name));
-  const todayAll = s.orders.filter((o) => mine(o) && (o.deliveryDate === today || toISODate(new Date(o.createdAt)) === today));
+  // §112. առաքվածը՝ միայն առաքման օրը (ոչ թե «առաքման ամսաթվով»), մնացածը՝ այսօր ստեղծված կամ այսօր առաքվելիք
+  const dayOf = (at?: string) => (at ? toISODate(new Date(at)) : '');
+  const todayAll = s.orders.filter((o) => mine(o) && o.status !== 'returned' && (o.status === 'delivered'
+    ? dayOf(o.events[o.events.length - 1]?.at) === today
+    : o.deliveryDate === today || dayOf(o.createdAt) === today));
   const todayDelivered = todayAll.filter((o) => o.status === 'delivered');
   const todayOnWay = todayAll.filter((o) => o.status === 'on_the_way');
   const todayWaiting = todayAll.filter((o) => !['delivered', 'on_the_way'].includes(o.status));
@@ -135,6 +141,7 @@ export default function Inbox() {
                 { color: colors.primary, text: `${todayDelivered.length} առաքված` },
                 { color: YELLOW, text: `${todayOnWay.length} ճանապարհին` },
                 { color: colors.borderStrong, text: `${todayWaiting.length} սպասում է${isManager ? ' քեզ' : ''}`, onPress: () => setTab('orders') },
+                ...(level ? [{ icon: '🏅', text: level, onPress: () => router.push('/account') }] : []),
                 ...(openIssues.length + low.length ? [{ icon: '⚠️', text: `${openIssues.length + low.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : []),
               ]}
             />

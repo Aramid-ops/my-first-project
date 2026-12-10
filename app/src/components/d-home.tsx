@@ -57,7 +57,7 @@ export function Ring({ segments, center, sub, legend, onPress }: { segments: Seg
     return colors.border;
   };
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginVertical: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20, marginVertical: 8 }}>
       <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} style={{ width: size, height: size }}>
         {Array.from({ length: N }, (_, i) => (
           <View key={i} style={{ position: 'absolute', left: size / 2 - 1.5, top: 0, width: 3, height: size, alignItems: 'center', transform: [{ rotate: `${(i * 360) / N}deg` }] }}>
@@ -69,11 +69,11 @@ export function Ring({ segments, center, sub, legend, onPress }: { segments: Seg
           <Text style={{ fontSize: 11, color: colors.textMuted, textAlign: 'center' }} numberOfLines={2}>{sub}</Text>
         </View>
       </Pressable>
-      <View style={{ flex: 1, gap: 6 }}>
+      <View style={{ flexShrink: 1, gap: 6 }}>
         {legend.map((l, i) => (
           <Pressable key={i} accessibilityRole={l.onPress ? 'button' : undefined} disabled={!l.onPress} onPress={l.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {l.color ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: l.color }} /> : <Text style={{ fontSize: 14 }}>{l.icon}</Text>}
-            <Text style={{ flex: 1, fontSize: 14, color: l.warn ? colors.warnText : colors.text, fontWeight: l.warn ? '700' : '400' }}>{l.text}</Text>
+            <Text style={{ flexShrink: 1, fontSize: 14, color: l.warn ? colors.warnText : colors.text, fontWeight: l.warn ? '700' : '400' }}>{l.text}</Text>
           </Pressable>
         ))}
       </View>
