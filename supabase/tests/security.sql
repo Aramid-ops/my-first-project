@@ -2277,15 +2277,23 @@ do $$ begin
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
-update firms set closed = '{warehouse_new_product}', suspended_until = now() + interval '1 day' where id = '10000000-0000-0000-0000-000000000001';
+update firms set closed = '{warehouse_new_product,manager_invite}', suspended_until = now() + interval '1 day' where id = '10000000-0000-0000-0000-000000000001';
 update products set blocked_at = now() where id = '40000000-0000-0000-0000-000000000002';
 do $$ begin assert not (select in_stock from products where id = '40000000-0000-0000-0000-000000000002'), 'արգելափակվածը չի երևում'; end $$;
 update products set in_stock = true where id = '40000000-0000-0000-0000-000000000002';
 do $$ begin assert not (select in_stock from products where id = '40000000-0000-0000-0000-000000000002'), 'չի միացվում'; end $$;
 set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ՝ տեքստով պատվեր էլ չի անցնում
+do $$ begin
+  begin perform send_text_order('10000000-0000-0000-0000-000000000001', 'Թեստ 2 կաթ'); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- Անի (📦)
 do $$ begin
   begin perform warehouse_new_product('Թեստ 3', 'հատ', 1); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն՝ հրավերը փակ
+do $$ begin
+  begin perform invite_employee('Թեստ աշխատող', 'staff', null, null); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ
 do $$ begin
