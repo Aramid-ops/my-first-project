@@ -18,6 +18,8 @@ export function orderActions(c: ActionCtx): OrderActions {
 
   return {
     setStatus: (orderId, status) => move(orderId, { status }, status === 'delivered' ? 'Առաքեց' : 'Մեկնեց'),
+    packOrder: (orderId) => run(c, supabase.rpc('pack_order', { p_order: orderId })),
+    reviewPack: (orderId, accept, note) => run(c, supabase.rpc('review_pack', { p_order: orderId, p_accept: accept, p_note: note ?? null })),
     setInvoice: (orderId, num) => move(orderId, { invoice_number: num || null }, `Ֆակտուրա № ${num}`),
     accept: async (orderId) => {
       await move(orderId, { status: 'accepted' }, 'Ընդունեց');

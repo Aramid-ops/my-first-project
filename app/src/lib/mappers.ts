@@ -141,6 +141,8 @@ export const mapOrder = (r: any): Order => ({
   recipients: r.recipients ?? [],
   packedAt: r.packed_at ?? undefined,
   packedAuto: !!r.packed_auto,
+  packState: r.pack_state ?? undefined,
+  packNote: r.pack_state ? r.pack_note ?? undefined : undefined,
   invoicedAt: r.invoiced_at ?? undefined,
   crew: r.crew ?? [],
   crewDone: r.crew_done ?? [],
