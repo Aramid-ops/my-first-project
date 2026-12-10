@@ -18,7 +18,7 @@ import { LowStockRow, lowText, refill, useLowStock } from '@/components/low-stoc
 import { firmHasAdmin, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
 import { IssueCard, RowCard } from '@/components/home-kit';
 import { Shortcuts, StartCard, type StartStep } from '@/components/manager-home';
-import { DHeader, FocusCards, monthCount, MonthRing, useMonthStats, YELLOW, type Focus } from '@/components/d-home';
+import { avgOrder, DHeader, FocusCards, monthCount, monthDistinct, MonthRing, useMonthStats, YELLOW, type Focus } from '@/components/d-home';
 import { districts } from '@/lib/districts';
 import { flowLine, hasDept, staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
@@ -180,7 +180,13 @@ export default function Inbox() {
           <>
             {/* §116. գումարը՝ միայն մենեջեր, ղեկավար, հաշվապահ. պահեստը՝ հավաքված պատվերների թիվը */}
             {money ? (
-              <MonthRing stats={month} moneyHidden={s.moneyHidden} onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
+              <MonthRing tone={isManager ? 'firm' : 'account'} title="Վաճառք" stats={month} moneyHidden={s.moneyHidden}
+                chips={[
+                  { value: month?.count ?? 0, label: 'պատվեր' },
+                  ...(s.moneyHidden ? [] : [{ value: avgOrder(month), label: 'միջին պատվեր' }]),
+                  { value: monthDistinct(firmOrders.filter((o) => !isManager || seesAll || o.managerId === me.id), (o) => o.createdAt, (o) => o.shopId), label: 'խանութ' },
+                ]}
+                onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
                 today={isManager ? [
                   { todo: true, text: `${todayWaiting.length} սպասում է քեզ`, onPress: () => setTab('orders') },
                   { color: YELLOW, text: `${todayOnWay.length} ճանապարհին` },
@@ -193,7 +199,12 @@ export default function Inbox() {
                 ]}
               />
             ) : (
-              <MonthRing stats={monthCount(firmOrders.map((o) => o.packedAt))} countLabel="հավաքված" onPress={() => setTab('orders')}
+              <MonthRing tone="warehouse" title="Հավաքված" stats={monthCount(firmOrders.map((o) => o.packedAt))} countLabel="հավաքված" onPress={() => setTab('orders')}
+                chips={[
+                  { value: firmOrders.filter((o) => dayOf(o.packedAt) === today).length, label: 'այսօր' },
+                  { value: firmOrders.filter((o) => o.packedAt && o.packedAt.slice(0, 7) === today.slice(0, 7)).reduce((a, o) => a + o.items.length, 0), label: 'ապրանք' },
+                  { value: monthDistinct(firmOrders, (o) => o.packedAt, (o) => o.shopId), label: 'խանութ' },
+                ]}
                 today={[
                   { todo: true, text: `${waiting.length} պատրաստելու`, onPress: () => setTab('orders') },
                   { color: colors.borderStrong, text: `${handled.filter((o) => o.packState === 'review').length} մենեջերին`, onPress: () => setTab('orders') },

@@ -32,6 +32,13 @@ export default function DriverStops() {
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [finishedRows, setFinishedRows] = useState<FinishedDayRow[]>([]);
   const [checkedInServer, setCheckedInServer] = useState(false);
+  // §121. ամսվա կմ (այս ամիս և նախորդ ամսվա նույն օրերը)՝ օրական «մոտ N կմ»-ից
+  const [kmRows, setKmRows] = useState<{ day: string; km_estimate: number | null }[]>([]);
+  useEffect(() => {
+    const d = new Date();
+    const from = toISODate(new Date(d.getFullYear(), d.getMonth() - 1, 1));
+    supabase.from('driver_days').select('day, km_estimate').gte('day', from).then(({ data }) => setKmRows((data ?? []) as typeof kmRows));
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -152,8 +159,20 @@ export default function DriverStops() {
         right={<PlatformLink />} />
       <PickupsCard />
       {/* §116. վարորդ, առաքիչ, բանվոր՝ նույնը. ամսվա առաքվածների թիվը (առանց գումարի) */}
-      <MonthRing countLabel="առաքված"
-        stats={monthCount(withOutbox.filter((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered').map((o) => [...o.events].reverse().find((e) => e.text === 'Առաքեց' || e.text === '📥 Ստացա')?.at ?? o.events[o.events.length - 1]?.at))}
+      {(() => {
+        const delivered = monthCount(withOutbox.filter((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered').map((o) => [...o.events].reverse().find((e) => e.text === 'Առաքեց' || e.text === '📥 Ստացա')?.at ?? o.events[o.events.length - 1]?.at));
+        const d = new Date();
+        const ym = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`;
+        const cur = kmRows.filter((r) => r.day.startsWith(ym(d)));
+        const prevMonth = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+        const prev = kmRows.filter((r) => r.day.startsWith(ym(prevMonth)) && Number(r.day.slice(8)) <= d.getDate());
+        const sum = (rs: typeof kmRows) => rs.reduce((a, r) => a + (r.km_estimate ?? 0), 0);
+        const km = sum(cur);
+        const worked = cur.filter((r) => (r.km_estimate ?? 0) > 0).length;
+        return (
+      <MonthRing tone="driver" title="Կիլոմետր" countLabel="կմ"
+        stats={{ amount: 0, count: km, prev: 0, prevCount: sum(prev) }}
+        chips={[{ value: delivered.count, label: 'առաքում' }, { value: worked, label: 'օր աշխատանք' }, { value: worked ? `${Math.round(km / worked)} կմ` : '—', label: 'միջինը օրը' }]}
         today={[
           { todo: true, text: `${open.filter((o) => o.status !== 'on_the_way').length} սպասում է` },
           { color: YELLOW, text: `${open.filter((o) => o.status === 'on_the_way').length} ճանապարհին` },
@@ -161,6 +180,8 @@ export default function DriverStops() {
           ...(today.finishedAt && vsUsual && vsUsual >= 10 ? [{ icon: '⏱', text: `${vsUsual} ր շուտ, քան սովորաբար` }] : []),
         ]}
       />
+        );
+      })()}
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 12 }}>
         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: online ? colors.primary : colors.accent }} />
         <Text style={styles.muted}>
