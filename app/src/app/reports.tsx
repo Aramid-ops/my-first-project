@@ -140,6 +140,7 @@ export default function Reports() {
               {[
                 { l: 'Պատվիրված', v: formatAmd(n(T.ordered)) },
                 { l: 'Առաքված', v: formatAmd(n(T.delivered)) },
+                ...(n(T.delivered_count) ? [{ l: 'Միջին պատվեր', v: formatAmd(n(T.delivered) / n(T.delivered_count)) }] : []),
                 ...(rep.scope !== 'driver' ? [{ l: 'Վճարված', v: formatAmd(n(T.paid)) }, { l: 'Պարտք (հիմա)', v: formatAmd(n(T.debt)) }] : []),
               ].map((x) => (
                 <View key={x.l} style={[styles.card, { flexGrow: 1, minWidth: '30%', gap: 2, padding: 12 }]}>

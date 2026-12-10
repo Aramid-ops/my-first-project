@@ -4,10 +4,9 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text } from 'react-native';
 
 import { RefreshScroll } from '@/components/refresh-scroll';
-import { useMyLevel } from '@/components/score';
 import { InvitesCard } from '@/components/invites-card';
 import { PlatformLink } from '@/components/chat-button';
-import { DHeader, FocusCards, Ring, Tiles, YELLOW, type Focus } from '@/components/d-home';
+import { DHeader, FocusCards, MonthRing, useMonthStats, Tiles, YELLOW, type Focus } from '@/components/d-home';
 import type { Order } from '@/lib/types';
 import { formatAmd, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -19,7 +18,7 @@ import { Logo, Screen, styles } from '@/lib/ui';
 export default function ShopHome() {
   const { session, shops, links, firms, orders, debts, products, deliveryDate, deliveryText, cutoffOf, repeatOrder, answerPartnership, moneyHidden } = useStore();
   const [liveNew, setLiveNew] = useState(0);
-  const level = useMyLevel('shop', session?.kind === 'shop' ? session.shopId : undefined);
+  const month = useMonthStats();
   // Live շուկայի թարմ առաջարկներ՝ ամեն անգամ էջ վերադառնալիս
   useFocusEffect(
     useCallback(() => {
@@ -105,14 +104,12 @@ export default function ShopHome() {
           <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)</Text>
         </Pressable>
 
-        <Ring
-          segments={soon ? [{ value: Math.max(1, 600 - (soon.left ?? 0)), color: YELLOW }, { value: soon.left ?? 0, color: colors.border }] : [{ value: onTheWay, color: YELLOW }, { value: deliveredToday.length, color: colors.primary }, { value: active.length - onTheWay, color: colors.borderStrong }]}
-          center={soon ? `${Math.floor((soon.left ?? 0) / 60)}:${String((soon.left ?? 0) % 60).padStart(2, '0')}` : !active.length && level ? `🏅 ${level}` : active.length}
-          sub={soon ? `մնաց պատվիրելու\n${soon.f?.name ?? ''}` : !active.length && level ? 'դիրք' : 'պատվեր\nընթացքում'}
-          onPress={() => router.push('/shop/orders')}
-          legend={[
-            { icon: '🚚', text: `${onTheWay} պատվեր ճանապարհին`, onPress: () => router.push('/shop/orders') },
-            { icon: '📦', text: `${deliveredToday.length} առաքված այսօր` },
+        <MonthRing stats={month} moneyHidden={moneyHidden} onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
+          today={[
+            ...(soon ? [{ icon: '⏱', text: `մնաց ${Math.floor((soon.left ?? 0) / 60)}:${String((soon.left ?? 0) % 60).padStart(2, '0')} պատվիրելու · ${soon.f?.name ?? ''}`, warn: true, onPress: () => router.push('/shop/orders') }] : []),
+            { color: colors.borderStrong, text: `${active.length - onTheWay} ընթացքում`, onPress: () => router.push('/shop/orders') },
+            { color: YELLOW, text: `${onTheWay} ճանապարհին`, onPress: () => router.push('/shop/orders') },
+            { color: colors.primary, text: `${deliveredToday.length} առաքված` },
             ...(liveNew ? [{ icon: '💼', text: `${liveNew} նոր առաջարկ`, onPress: () => router.push('/market') }] : []),
             ...(moneyHidden ? [] : [{ icon: '💳', text: debt > 0 ? `${formatAmd(debt)} պարտք` : debt < 0 ? `կանխավճար՝ ${formatAmd(-debt)}` : 'Պարտք չկա', warn: debt > 0, onPress: () => router.push('/shop/debts') }]),
           ]}

@@ -1,13 +1,14 @@
 // «Դ» գլխավոր էջի ընդհանուր մասեր (SPEC §37, docs/design/*.png).
 // Վերնագիր (անուն/դեր, ☀️/🌙, ամսաթիվ) → կլոր դիագրամ + թվեր → բորդո «հաջորդ գործ» քարտ (սահեցվող, շրջանաձև)
 // → մեծ սալիկներ 2×N → «Այսօր» → լողացող ընտրացանկ՝ մեջտեղում գլխավոր գործողությամբ։
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { ThemeToggle } from '@/components/theme-switch';
 import { colors, radius } from '@/lib/theme';
 import { styles } from '@/lib/ui';
+import { supabase } from '@/lib/supabase';
 
 const wd = ['կիր', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ'];
 const mo = ['հուն', 'փետ', 'մար', 'ապր', 'մայ', 'հուն', 'հուլ', 'օգս', 'սեպ', 'հոկ', 'նոյ', 'դեկ'];
@@ -211,3 +212,88 @@ export function Tiles({ items }: { items: TileItem[] }) {
 }
 
 
+
+/** §113. Ամսվա գումար (թիվը՝ փողը թաքցվածին) նախորդ ամսվա նույն օրերի համեմատ՝ լոգոյի սլաքներով ↑/↓ */
+export function useMonthStats() {
+  const [st, setSt] = useState<{ amount: number; count: number; prev: number; prevCount: number } | null>(null);
+  useEffect(() => {
+    const d = new Date();
+    const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    const from = new Date(d.getFullYear(), d.getMonth(), 1);
+    const pFrom = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+    const pTo = new Date(d.getFullYear(), d.getMonth() - 1, Math.min(d.getDate(), new Date(d.getFullYear(), d.getMonth(), 0).getDate()));
+    type T = { totals?: { delivered?: number; delivered_count?: number } } | null;
+    Promise.all([
+      supabase.rpc('report_summary', { p_from: iso(from), p_to: iso(d) }),
+      supabase.rpc('report_summary', { p_from: iso(pFrom), p_to: iso(pTo) }),
+    ]).then(([a, b]) => {
+      const x = (a.data as T)?.totals;
+      const y = (b.data as T)?.totals;
+      setSt({ amount: x?.delivered ?? 0, count: x?.delivered_count ?? 0, prev: y?.delivered ?? 0, prevCount: y?.delivered_count ?? 0 });
+    });
+  }, []);
+  return st;
+}
+
+const short = (n: number) => (n >= 1e6 ? `${(Math.round(n / 1e5) / 10).toString().replace('.', ',')} մլն ֏` : n >= 1e4 ? `${Math.round(n / 1e3)} հզ ֏` : `${Math.round(n)} ֏`);
+
+/** Լոգոյի երկու սլաքը՝ դեպի վեր (աճ) կամ վար (նվազում) */
+function Arrows({ up, color }: { up: boolean; color: string }) {
+  const bar = (rot: string, c: string, dy: number) => (
+    <View style={{ position: 'absolute', left: 4, top: 3 + dy, width: 14, height: 14, borderTopWidth: 3.5, borderLeftWidth: 3.5, borderColor: c, borderRadius: 2, transform: [{ rotate: rot }] }} />
+  );
+  return (
+    <View style={{ width: 22, height: 22 }}>
+      {up ? bar('45deg', colors.dark, 2) : bar('225deg', colors.dark, -6)}
+      {up ? bar('45deg', color, -4) : bar('225deg', color, 0)}
+    </View>
+  );
+}
+
+export function MonthRing({ stats, moneyHidden, today, onPress }: { stats: ReturnType<typeof useMonthStats>; moneyHidden?: boolean; today: Legend[]; onPress?: () => void }) {
+  const N = 90;
+  const size = 132;
+  const val = moneyHidden ? stats?.count ?? 0 : stats?.amount ?? 0;
+  const prev = moneyHidden ? stats?.prevCount ?? 0 : stats?.prev ?? 0;
+  const pctv = prev > 0 ? Math.round(((val - prev) / prev) * 100) : null;
+  const down = pctv != null && pctv < 0;
+  const color = down ? colors.accent : colors.primary;
+  const avg = stats && stats.count ? stats.amount / stats.count : 0;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 8 }}>
+      <View style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+        <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel="Այս ամսվա հաշվետվություն" disabled={!onPress} onPress={onPress} style={{ width: size, height: size }}>
+          {Array.from({ length: N }, (_, i) => (
+            <View key={i} style={{ position: 'absolute', left: size / 2 - 1.5, top: 0, width: 3, height: size, alignItems: 'center', transform: [{ rotate: `${(i * 360) / N}deg` }] }}>
+              <View style={{ width: 2.5, height: 9, borderRadius: 1.5, backgroundColor: stats && val ? color : colors.border }} />
+            </View>
+          ))}
+          <View style={{ position: 'absolute', left: 18, top: 18, right: 18, bottom: 18, alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+            {pctv != null && pctv !== 0 ? <Arrows up={!down} color={color} /> : null}
+            <Text style={{ fontSize: 19, fontWeight: '800', color: colors.text }} numberOfLines={1} adjustsFontSizeToFit>{stats ? (moneyHidden ? val : short(val)) : '…'}</Text>
+            <Text style={{ fontSize: 11, color: colors.textMuted, textAlign: 'center' }} numberOfLines={2}>
+              {moneyHidden ? 'պատվեր ' : ''}այս ամիս{pctv != null && pctv !== 0 ? <Text style={{ color: down ? colors.warnText : colors.primaryText, fontWeight: '800' }}> · {pctv > 0 ? '+' : '−'}{Math.abs(pctv)}%</Text> : null}
+            </Text>
+          </View>
+        </Pressable>
+        {!moneyHidden && avg ? <Text style={{ fontSize: 12, color: colors.textMuted }}>միջին պատվեր՝ <Text style={{ fontWeight: '800', color: colors.text }}>{formatAmdShort(avg)}</Text></Text> : null}
+      </View>
+      <View style={{ flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12, gap: 6 }}>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.3 }}>ԱՅՍՕՐ</Text>
+        {today.map((l, i) => {
+          const [num, ...rest] = l.text.split(' ');
+          const isNum = /^\d+$/.test(num);
+          return (
+            <Pressable key={i} accessibilityRole={l.onPress ? 'button' : undefined} disabled={!l.onPress} onPress={l.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {l.color ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: l.color }} /> : <Text style={{ fontSize: 13 }}>{l.icon}</Text>}
+              {isNum ? <Text style={{ fontSize: 17, fontWeight: '800', minWidth: 18, color: l.warn ? colors.warnText : colors.text }}>{num}</Text> : null}
+              <Text style={{ flexShrink: 1, fontSize: 13, color: l.warn ? colors.warnText : colors.text, fontWeight: l.warn ? '700' : '400' }}>{isNum ? rest.join(' ') : l.text}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const formatAmdShort = (n: number) => `${Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')} ֏`;

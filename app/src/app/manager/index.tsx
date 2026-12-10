@@ -1,7 +1,6 @@
 // Մենեջեր և ներքին աշխատողներ (օֆիս, առաքման բաժին, պահեստ, հաշվապահ)
 // Մենեջեր՝ Պատվերներ · Հայտեր · Իմ խանութները
 // Ներքին աշխատող՝ Պատվերներ · Վճարումներ
-import { useMyLevel } from '@/components/score';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -17,7 +16,7 @@ import { LowStockRow, lowText, refill, useLowStock } from '@/components/low-stoc
 import { firmHasAdmin, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
 import { IssueCard, RowCard } from '@/components/home-kit';
 import { Shortcuts, StartCard, type StartStep } from '@/components/manager-home';
-import { DHeader, FocusCards, Ring, YELLOW, type Focus } from '@/components/d-home';
+import { DHeader, FocusCards, MonthRing, useMonthStats, YELLOW, type Focus } from '@/components/d-home';
 import { districts } from '@/lib/districts';
 import { flowLine, hasDept, staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
@@ -42,7 +41,7 @@ export default function Inbox() {
   const [shopQ, setShopQ] = useState('');
   const [openLine, setOpenLine] = useState<string | null>(null);
   const low = useLowStock();
-  const level = useMyLevel('user');
+  const month = useMonthStats();
   // ծանուցումից եկած, արդեն ավարտված պատվեր → դիտման էջ (միայն բացելիս, ոչ թե «✅ Առաքված» սեղմելուց հետո)
   const [openWasDone] = useState(() => !!openId && s.orders.some((o) => o.id === openId && !['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status)));
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
@@ -132,12 +131,8 @@ export default function Inbox() {
         <InvitesCard />
         {tab === 'home' ? (
           <>
-            <Ring
-              segments={[{ value: todayDelivered.length, color: colors.primary }, { value: todayOnWay.length, color: YELLOW }, { value: todayWaiting.length, color: colors.borderStrong }]}
-              center={!todayAll.length && level ? `🏅 ${level}` : todayAll.length}
-              sub={!todayAll.length && level ? 'դիրք' : 'պատվեր\nայսօր'}
-              onPress={() => setTab('orders')}
-              legend={[
+            <MonthRing stats={month} moneyHidden={s.moneyHidden} onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
+              today={[
                 { color: colors.primary, text: `${todayDelivered.length} առաքված` },
                 { color: YELLOW, text: `${todayOnWay.length} ճանապարհին` },
                 { color: colors.borderStrong, text: `${todayWaiting.length} սպասում է${isManager ? ' քեզ' : ''}`, onPress: () => setTab('orders') },

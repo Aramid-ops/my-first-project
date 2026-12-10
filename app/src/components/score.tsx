@@ -29,23 +29,6 @@ export function HeartMark({ size = 14 }: { size?: number }) {
   );
 }
 
-/** §112. Իմ դիրքը (թիվը)՝ գլխավոր էջի օղակի մեջ, երբ այսօր պատվեր չկա (user-ի համար id-ն՝ մուտքից) */
-export function useMyLevel(kind: ScoreKind, id?: string) {
-  const [level, setLevel] = useState<number | null>(null);
-  useEffect(() => {
-    let off = false;
-    (async () => {
-      const sid = id ?? (kind === 'user' ? (await supabase.auth.getSession()).data.session?.user.id : undefined);
-      if (!sid) return;
-      const { data } = await supabase.rpc('public_badges', { p_kind: kind, p_ids: [sid] });
-      const b = ((data ?? []) as { level: number }[])[0];
-      if (!off && b) setLevel(b.level);
-    })();
-    return () => { off = true; };
-  }, [kind, id]);
-  return level;
-}
-
 /** «Դիրք 4 · 👍 97% ✓ ❤» */
 export function BadgeLine({ kind, id }: { kind: ScoreKind; id: string | undefined }) {
   const get = useBadges(kind, id ? [id] : []);
