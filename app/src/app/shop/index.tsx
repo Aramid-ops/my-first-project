@@ -9,6 +9,8 @@ import { PlatformLink } from '@/components/chat-button';
 import { avgOrder, DHeader, FocusCards, monthDistinct, MonthRing, useMonthStats, Tiles, YELLOW, type Focus } from '@/components/d-home';
 import type { Order } from '@/lib/types';
 import { formatAmd, toISODate } from '@/lib/rules';
+import { useDismissed } from '@/lib/dismiss';
+import { staleOf } from '@/lib/stale';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -16,7 +18,9 @@ import { Logo, Screen, styles } from '@/lib/ui';
 
 
 export default function ShopHome() {
-  const { session, shops, links, firms, orders, debts, products, deliveryDate, deliveryText, cutoffOf, repeatOrder, answerPartnership, moneyHidden } = useStore();
+  const { session, shops, links, lines, firms, orders, debts, products, deliveryText, cutoffOf, repeatOrder, setQty, cart, answerPartnership, moneyHidden } = useStore();
+  const shut = useDismissed(session?.kind === 'shop' ? session.shopId : '-');
+  const [ownItems, setOwnItems] = useState<{ id: string; name: string; created_at: string }[]>([]);
   const [liveNew, setLiveNew] = useState(0);
   const month = useMonthStats();
   // Live շուկայի թարմ առաջարկներ՝ ամեն անգամ էջ վերադառնալիս
@@ -25,7 +29,9 @@ export default function ShopHome() {
       supabase.rpc('live_deals').then(({ data }) =>
         setLiveNew(((data ?? []) as { created_at: string }[]).filter((d) => Date.now() - new Date(d.created_at).getTime() < 86400000).length),
       );
-    }, []),
+      // §123. «📝 ինքն ավելացրած» ապրանքները՝ հիշեցման համար
+      if (session?.kind === 'shop') supabase.from('shop_items').select('id, name, created_at').eq('shop_id', session.shopId).then(({ data }) => setOwnItems((data ?? []) as typeof ownItems));
+    }, [session]),
   );
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   const shop = shops.find((s) => s.id === session.shopId);
@@ -58,34 +64,78 @@ export default function ShopHome() {
     .map((l) => ({ l, f: firms.find((x) => x.id === l.firmId), cut: cutoffOf(l), left: minsLeft(cutoffOf(l)) }))
     .sort((a, b) => (a.left ?? 1e9) - (b.left ?? 1e9));
   const soon = deadlines.find((d) => d.left !== null);
+  // §123. ապրանքների հիշեցում
+  const reminders: Focus[] = (() => {
+    const byProduct = new Map<string, { dates: string[]; last: Order; qty: number }>();
+    for (const o of orders) {
+      if (o.shopId !== shop.id || o.status === 'returned') continue;
+      for (const it of o.items) {
+        const x = byProduct.get(it.productId);
+        const newer = !x || o.createdAt > x.last.createdAt;
+        byProduct.set(it.productId, { dates: [...(x?.dates ?? []), o.createdAt], last: newer ? o : x!.last, qty: newer ? it.actualQty ?? it.sentQty ?? it.qty : x!.qty });
+      }
+    }
+    const fixed = shop.staleDays ?? 0;
+    const out: (Focus & { over: number })[] = [];
+    for (const [pid, x] of byProduct) {
+      const st = staleOf(x.dates, fixed);
+      const k = `st-${pid}-${x.last.createdAt.slice(0, 10)}`;
+      if (st.state !== 'late' || shut.has(k)) continue;
+      const p = products.find((y) => y.id === pid);
+      const f = firms.find((y) => y.id === x.last.firmId);
+      const canOrder = !!p && !p.archived && myLinks.some((l) => l.firmId === x.last.firmId);
+      out.push({
+        over: st.since - st.usual, key: k, label: `⏰ ՀԻՇԵՑՈՒՄ · ${st.since} ՕՐ Է ՉԵՔ ՊԱՏՎԻՐԵԼ`, title: p?.name ?? '',
+        sub: `Վերջին անգամ՝ ${x.qty} ${p?.unit ?? ''}${f ? ` · ${f.name}` : ''}`,
+        onPress: canOrder ? () => router.push(`/shop/supplier/${x.last.firmId}`) : undefined,
+        onClose: () => shut.dismiss(k),
+        primary: canOrder ? { label: '🔁 Կրկնել', onPress: () => { setQty(pid, (cart[pid] ?? 0) + x.qty); router.push('/shop/cart'); } } : undefined,
+      });
+    }
+    // ինքն ավելացրածը (առանց մատակարարի)՝ ավելացնելու օրից
+    for (const it of ownItems) {
+      const since = Math.floor((now.getTime() - new Date(it.created_at).getTime()) / 86400000);
+      const usual = fixed || 20;
+      const k = `si-${it.id}`;
+      if (since < usual || shut.has(k)) continue;
+      out.push({ over: since - usual, key: k, label: `⏰ ՀԻՇԵՑՈՒՄ · ${since} ՕՐ Է ՉԵՔ ՊԱՏՎԻՐԵԼ`, title: it.name, sub: 'Ձեր ցուցակից («📋 Իմ ապրանքները»)', onClose: () => shut.dismiss(k) });
+    }
+    return out.sort((a, b) => b.over - a.over);
+  })();
+
   const focus: Focus[] = [
-    ...offers.map((l) => {
+    ...offers.filter((l) => !shut.has(`o-${l.firmId}`)).map((l) => {
       const f = firms.find((x) => x.id === l.firmId);
       return {
         key: `o-${l.firmId}`, label: '🤝 ՈՒԶՈՒՄ Է ԼԻՆԵԼ ՁԵՐ ՄԱՏԱԿԱՐԱՐԸ', title: f?.name ?? '', sub: [f?.categories?.length ? f.categories.join(', ') : f?.category, 'սեղմեք անվան վրա՝ դիտելու'].filter(Boolean).join(' · '),
         onPress: () => router.push(`/shop/firm/${l.firmId}`),
+        onClose: () => shut.dismiss(`o-${l.firmId}`),
         secondary: { label: '✕ Մերժել', onPress: () => answerPartnership(l.firmId, false) },
         primary: { label: '✓ Ընդունել', onPress: () => answerPartnership(l.firmId, true) },
       };
     }),
+    // §123. «Պատվիրելու ժամն է»՝ միայն մենեջերի հիշեցման ժամին (վերջնաժամից N րոպե առաջ, գծի կարգավորում);
+    // վերջին 24 ժամում այդ մատակարարից պատվիրել է կամ «✕»՝ չի գալիս
     ...deadlines
-      // արդեն պատվիրված է հաջորդ առաքման համար → քարտ պետք չէ
-      .filter(({ l }) => !orders.some((o) => o.shopId === shop.id && o.firmId === l.firmId && ['sent', 'accepted', 'preparing'].includes(o.status) && o.deliveryDate >= toISODate(deliveryDate(l))))
-      .flatMap(({ l, f, cut, left }) => {
-      const last = orders.filter((o) => o.shopId === shop.id && o.firmId === l.firmId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-      // §103. քարտը՝ միայն այսօրվա վերջնաժամից առաջ կամ N օր (shops.stale_days) չպատվիրելու դեպքում
-      const days = last ? Math.floor((now.getTime() - new Date(last.createdAt).getTime()) / 86400000) : 0;
-      const stale = !!last && days >= (shop.staleDays ?? 20);
-      if (left === null && !stale) return [];
-      return [{
-        key: l.firmId, label: left !== null ? 'ՊԱՏՎԻՐԵԼՈՒ ԺԱՄՆ Է' : `🔴 ${days} ՕՐ Է ՉԵՔ ՊԱՏՎԻՐԵԼ`, title: f?.name ?? '',
-        sub: cut && left !== null ? `Պատվիրեք մինչև ${cut} → կբերեն ${deliveryText(l.shopId, l.firmId).toLowerCase()}` : `Վերջին պատվերը՝ ${days} օր առաջ`,
-        chips: last ? itemLine(last) : undefined,
-        sum: last ? `Վերջին պատվեր՝ ${formatAmd(total(last))}` : undefined,
-        secondary: { label: '✏️ Փոխել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
-        primary: last ? { label: '🔁 Կրկնել', onPress: () => { repeatOrder(last); router.push('/shop/cart'); } } : { label: '🛒 Պատվիրել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
-      }];
-    }),
+      .filter(({ l, left }) => {
+        const remind = lines.find((x) => x.id === l.lineId)?.reminderMinutes;
+        if (left === null || !remind || left > remind || shut.has(`dl-${l.firmId}-${today}`)) return false;
+        return !orders.some((o) => o.shopId === shop.id && o.firmId === l.firmId && o.status !== 'returned' && now.getTime() - new Date(o.createdAt).getTime() < 86400000);
+      })
+      .map(({ l, f, cut }) => {
+        const last = orders.filter((o) => o.shopId === shop.id && o.firmId === l.firmId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+        return {
+          key: l.firmId, label: 'ՊԱՏՎԻՐԵԼՈՒ ԺԱՄՆ Է', title: f?.name ?? '',
+          sub: cut ? `Պատվիրեք մինչև ${cut} → կբերեն ${deliveryText(l.shopId, l.firmId).toLowerCase()}` : undefined,
+          chips: last ? itemLine(last) : undefined,
+          sum: last ? `Վերջին պատվեր՝ ${formatAmd(total(last))}` : undefined,
+          onClose: () => shut.dismiss(`dl-${l.firmId}-${today}`),
+          secondary: { label: '✏️ Փոխել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
+          primary: last ? { label: '🔁 Կրկնել', onPress: () => { repeatOrder(last); router.push('/shop/cart'); } } : { label: '🛒 Պատվիրել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
+        } as Focus;
+      }),
+    // §123. ⏰ Հիշեցում «📋 Իմ ապրանքները»-ից (խանութի նշած օրերով կամ 🤖). միանգամից մեկը՝ ամենաուշացածը; «✕»՝ մինչև հաջորդ պատվերը
+    ...reminders.slice(0, 1),
   ];
 
   return (

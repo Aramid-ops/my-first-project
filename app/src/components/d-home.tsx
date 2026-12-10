@@ -52,6 +52,8 @@ export type Focus = {
   onPress?: () => void; // քարտի վրա սեղմելիս (օր.՝ դիտել)
   secondary?: { label: string; onPress: () => void };
   primary?: { label: string; onPress: () => void };
+  /** §123. «✕»՝ փակել քարտը */
+  onClose?: () => void;
 };
 
 /** 3. Բորդո «հաջորդ գործ» քարտ. մի քանիսը՝ սահեցնել ձախ/աջ, «1 / 3 ▸»-ով՝ շրջանաձև */
@@ -88,6 +90,11 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
                   {items.length > 1 ? (
                     <Pressable accessibilityRole="button" accessibilityLabel="Հաջորդը" onPress={() => go(cur + 1)} hitSlop={10}>
                       <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{cur + 1} / {items.length} ▸</Text>
+                    </Pressable>
+                  ) : null}
+                  {f.onClose ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel="Փակել" onPress={f.onClose} hitSlop={12} style={{ marginLeft: 12, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 14 }}>✕</Text>
                     </Pressable>
                   ) : null}
                 </View>

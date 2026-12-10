@@ -2310,5 +2310,52 @@ do $$ begin
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
 end $$;
 
+-- §122. 🤖 ԱԲ օգնական. հաշվարկ (7 օրը մեկ → վաղը), կողպեք, միայն իր խանութը, ուղղումներից սովորում է
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into products (id, firm_id, name, unit, price, min_qty, step, category, category_auto, in_stock)
+  values ('40000000-0000-0000-0000-0000000000a9', '10000000-0000-0000-0000-000000000001', 'Թեստ ԱԲ ձու', 'հատ', 60, 1, 1, 'Կաթնամթերք', false, true);
+update products set in_stock = true where id = '40000000-0000-0000-0000-0000000000a9';
+do $$ declare d date := (now() at time zone 'Asia/Yerevan')::date; o uuid; k int; q int; begin
+  foreach k in array array[22, 15, 8] loop
+    q := case k when 15 then 12 else 10 end;
+    insert into orders (shop_id, firm_id, manager_id, status, delivery_date, created_at)
+      values ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
+        (select manager_id from shop_firm_links where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001'),
+        'delivered', d - k + 1, now() - make_interval(days => k)) returning id into o;
+    insert into order_items (order_id, product_id, qty, price) values (o, '40000000-0000-0000-0000-0000000000a9', q, 60);
+  end loop;
+  assert (select qty from _agent_basket('30000000-0000-0000-0000-000000000001', d + 1) where product_id = '40000000-0000-0000-0000-0000000000a9') = 10, 'ԱԲ. 7 օրը մեկ, միջինը՝ 10';
+  assert not exists (select 1 from _agent_basket('30000000-0000-0000-0000-000000000001', d - 3) where product_id = '40000000-0000-0000-0000-0000000000a9'), 'ԱԲ. դեռ շուտ է';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- Կետ
+do $$ begin
+  assert (agent_state('30000000-0000-0000-0000-000000000001')->>'unlocked')::boolean is false, 'կողպված է (1-ին դիրք)';
+  begin perform set_agent('30000000-0000-0000-0000-000000000001', true); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  assert (select count(*) from agent_basket('30000000-0000-0000-0000-000000000001')) = 0, 'անջատված՝ դատարկ';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into shop_agent (shop_id, enabled) values ('30000000-0000-0000-0000-000000000001', true);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert exists (select 1 from agent_basket('30000000-0000-0000-0000-000000000001') b where b->>'product_id' = '40000000-0000-0000-0000-0000000000a9'), 'միացված՝ զամբյուղը կա';
+  perform agent_feedback_add('30000000-0000-0000-0000-000000000001', '[{"product_id":"40000000-0000-0000-0000-0000000000a9","suggested":10,"final":20}]');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin
+  assert (select qty from _agent_basket('30000000-0000-0000-0000-000000000001', (now() at time zone 'Asia/Yerevan')::date + 1) where product_id = '40000000-0000-0000-0000-0000000000a9') = 20, 'սովորեց՝ 20';
+  perform agent_push();
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն՝ ուրիշի խանութը չի տեսնում
+do $$ begin
+  assert (select count(*) from shop_agent) = 0 and (select count(*) from agent_feedback) = 0, 'ԱԲ. միայն իր խանութը';
+  begin perform agent_state('30000000-0000-0000-0000-000000000001'); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

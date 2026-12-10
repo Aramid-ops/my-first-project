@@ -1,0 +1,150 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { formatAmd, formatQty } from '@/lib/rules';
+import { useStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
+import { colors, radius } from '@/lib/theme';
+import { Button, styles } from '@/lib/ui';
+
+/** ԱԲ խելացի օգնական՝ վաղվա զամբյուղի առաջարկ (SPEC §122)։ Ինքը երբեք չի ուղարկում։ */
+type State = { level: number; need_level: number; orders: number; need_orders: number; unlocked: boolean; enabled: boolean; accuracy: number | null };
+type Item = { product_id: string; firm_id: string; qty: number; last_qty: number; gap: number; since: number; sure: boolean };
+
+export function AgentCard({ shopId }: { shopId: string }) {
+  const { products, firms, priceOf, setQty, cart, moneyHidden } = useStore();
+  const [st, setSt] = useState<State | null>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [qty, setQ] = useState<Record<string, number>>({});
+  const [open, setOpen] = useState(true);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const { data } = await supabase.rpc('agent_state', { p_shop: shopId });
+    setSt(data as State);
+    if (!(data as State)?.enabled) return setItems([]);
+    const { data: b } = await supabase.rpc('agent_basket', { p_shop: shopId });
+    const list = ((b ?? []) as Item[]).filter((x) => products.some((p) => p.id === x.product_id));
+    setItems(list);
+    setQ(Object.fromEntries(list.map((x) => [x.product_id, Number(x.qty)])));
+  }, [shopId, products]);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  const toggle = async (on: boolean) => {
+    const { error } = await supabase.rpc('set_agent', { p_shop: shopId, p_on: on });
+    if (error) return setMsg(error.message);
+    setMsg(null);
+    await load();
+  };
+
+  if (!st) return null;
+
+  const box = [styles.card, { gap: 8, borderColor: colors.primary, borderWidth: 1 }];
+  const head = <Text style={[styles.body, { fontWeight: '800' }]}>🤖 ԱԲ խելացի օգնական</Text>;
+
+  if (!st.unlocked) {
+    const left = Math.max(0, st.need_orders - st.orders);
+    return (
+      <View style={box}>
+        {head}
+        <Text style={styles.muted}>
+          🔒 Կբացվի {st.need_level}-րդ դիրքից{st.level < st.need_level ? ` (հիմա՝ ${st.level})` : ''}
+          {left ? ` · մնաց ${left} պատվեր (28 օրում)` : ''}
+        </Text>
+      </View>
+    );
+  }
+
+  if (!st.enabled) {
+    return (
+      <View style={box}>
+        {head}
+        <Text style={styles.muted}>Սովորում է ձեր պատվերներից և ամեն երեկո հավաքում է վաղվա զամբյուղը։ Դուք նայում եք, փոխում և ինքներդ ուղարկում։</Text>
+        {msg ? <Text style={{ color: colors.danger }}>{msg}</Text> : null}
+        <Button label="✨ Միացնել" onPress={() => void toggle(true)} />
+      </View>
+    );
+  }
+
+  const rows = items.filter((x) => (qty[x.product_id] ?? 0) > 0);
+  const total = rows.reduce((s, x) => {
+    const p = products.find((q) => q.id === x.product_id);
+    return s + (p ? priceOf(p) * qty[x.product_id] : 0);
+  }, 0);
+  const add = async () => {
+    for (const x of rows) setQty(x.product_id, (cart[x.product_id] ?? 0) + qty[x.product_id]);
+    await supabase.rpc('agent_feedback_add', {
+      p_shop: shopId,
+      p_items: items.map((x) => ({ product_id: x.product_id, suggested: Number(x.qty), final: qty[x.product_id] ?? 0 })),
+    });
+    setItems([]);
+    setMsg('✓ Ավելացվեց զամբյուղ');
+  };
+  const step = (pid: string, d: number) => setQ((q) => ({ ...q, [pid]: Math.max(0, (q[pid] ?? 0) + d) }));
+
+  const row = (x: Item) => {
+    const p = products.find((q) => q.id === x.product_id)!;
+    const n = qty[x.product_id] ?? 0;
+    return (
+      <View key={x.product_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: n ? 1 : 0.45 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.body}>{p.name}</Text>
+          <Text style={[styles.muted, { fontSize: 12 }]}>
+            սովորաբար {x.gap} օրը մեկ · վերջինը՝ {x.since} օր առաջ
+          </Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Պակասեցնել" hitSlop={8} onPress={() => step(x.product_id, -1)}>
+          <Text style={{ fontSize: 20, color: colors.text }}>−</Text>
+        </Pressable>
+        <Text style={[styles.body, { minWidth: 56, textAlign: 'center' }]}>{formatQty(p, n)}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Ավելացնել" hitSlop={8} onPress={() => step(x.product_id, 1)}>
+          <Text style={{ fontSize: 20, color: colors.text }}>+</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Հանել" hitSlop={8} onPress={() => setQ((q) => ({ ...q, [x.product_id]: 0 }))}>
+          <Text style={{ color: colors.textMuted }}>✕</Text>
+        </Pressable>
+      </View>
+    );
+  };
+
+  const byFirm = firms.filter((f) => items.some((x) => x.sure && x.firm_id === f.id));
+  const maybe = items.filter((x) => !x.sure);
+
+  return (
+    <View style={box}>
+      <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1 }}>{head}</View>
+        {st.accuracy != null ? <Text style={[styles.muted, { fontSize: 12 }]}>🎯 Ճշգրտություն՝ {st.accuracy}%</Text> : null}
+        <Text style={{ color: colors.textMuted }}>{open ? '▴' : '▾'}</Text>
+      </Pressable>
+      {!open ? null : items.length === 0 ? (
+        <Text style={styles.muted}>{msg ?? 'Վաղվա համար առաջարկ չկա։ Կհավաքեմ, երբ ժամանակը գա։'}</Text>
+      ) : (
+        <>
+          <Text style={styles.muted}>Վաղվա զամբյուղը՝ ձեր սովորությամբ։ Ստուգեք և ավելացրեք։</Text>
+          {byFirm.map((f) => (
+            <View key={f.id} style={{ gap: 6, borderRadius: radius.md, padding: 8, backgroundColor: colors.greenSoft }}>
+              <Text style={[styles.body, { fontWeight: '700' }]}>{f.name}</Text>
+              {items.filter((x) => x.firm_id === f.id && x.sure).map(row)}
+            </View>
+          ))}
+          {maybe.length ? (
+            <View style={{ gap: 6 }}>
+              <Text style={[styles.muted, { fontWeight: '700' }]}>🤔 Գուցե նաև…</Text>
+              {maybe.map(row)}
+            </View>
+          ) : null}
+          {!moneyHidden ? <Text style={[styles.body, { fontWeight: '700' }]}>Ընդամենը՝ {formatAmd(total)}</Text> : null}
+          <Button label="✓ Ավելացնել զամբյուղ" disabled={!rows.length} onPress={() => void add()} />
+        </>
+      )}
+      {open ? (
+        <Pressable accessibilityRole="button" onPress={() => void toggle(false)}>
+          <Text style={[styles.muted, { fontSize: 12, textAlign: 'center' }]}>Անջատել օգնականը</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
