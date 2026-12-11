@@ -109,6 +109,7 @@ export default function AllShops() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
+        <HelpBox id="scout" />
         <Card style={{ gap: 8, alignItems: 'center', paddingVertical: 24 }}>
           <Text style={{ fontSize: 40 }}>🔒</Text>
           <Text style={[styles.strong, { fontSize: 18, textAlign: 'center' }]}>Հետախույզը՝ թիմով ընկերությունների համար</Text>

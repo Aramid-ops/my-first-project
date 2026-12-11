@@ -8,41 +8,49 @@ import { Pressable, Text, View } from 'react-native';
 
 import { GUIDE, type GuideId, type TourGroup } from '@/lib/guide';
 import { colors, radius } from '@/lib/theme';
+import { useStore } from '@/lib/store';
 import { styles } from '@/lib/ui';
 
-const KEY = 'guide:seen';
-type Snap = { seen: Set<string>; ready: boolean };
-let snap: Snap = { seen: new Set(), ready: false };
-/** այս անգամ առաջին անգամ բացված էջերը (դրանց «ⓘ»-ն՝ բաց) */
-const fresh = new Set<string>();
-let loaded = false;
+// Ամեն օգտատիրոջն՝ իրենը (մեկ հեռախոսով մի քանի աշխատող)
+/** fresh՝ առաջին անգամ բացված էջերը. «ⓘ»-ն բաց է, մինչև մարդը դուրս գա էջից (կարճ վերահավաքումը՝ հաշվի չի առնվում) */
+type Snap = { uid: string; seen: Set<string>; fresh: Set<string>; ready: boolean };
+let snap: Snap = { uid: '', seen: new Set(), fresh: new Set(), ready: false };
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
-const load = () => {
-  if (loaded) return;
-  loaded = true;
-  const done = (ids: string[]) => { snap = { seen: new Set([...snap.seen, ...ids]), ready: true }; emit(); };
-  AsyncStorage.getItem(KEY).then((v) => done(v ? (JSON.parse(v) as string[]) : [])).catch(() => done([]));
+const key = (uid: string) => `guide:seen:${uid}`;
+const load = (uid: string) => {
+  if (!uid || snap.uid === uid) return;
+  snap = { uid, seen: new Set(), fresh: new Set(), ready: false };
+  emit();
+  const done = (ids: string[]) => { if (snap.uid === uid) { snap = { ...snap, seen: new Set([...snap.seen, ...ids]), ready: true }; emit(); } };
+  AsyncStorage.getItem(key(uid)).then((v) => done(v ? (JSON.parse(v) as string[]) : [])).catch(() => done([]));
 };
 const markSeen = (id: string) => {
   if (!snap.ready || snap.seen.has(id)) return;
-  fresh.add(id);
-  snap = { ...snap, seen: new Set(snap.seen).add(id) };
+  snap = { ...snap, seen: new Set(snap.seen).add(id), fresh: new Set(snap.fresh).add(id) };
   emit();
-  AsyncStorage.setItem(KEY, JSON.stringify([...snap.seen])).catch(() => {});
+  AsyncStorage.setItem(key(snap.uid), JSON.stringify([...snap.seen])).catch(() => {});
 };
 function useSeen() {
-  useEffect(load, []);
+  const { userId } = useStore();
+  const uid = userId ?? '';
+  useEffect(() => load(uid), [uid]);
   return useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => snap);
 }
 
 /** «ⓘ Ինչպես է աշխատում». id-ն՝ `lib/guide.ts`-ից */
-export function HelpBox({ id }: { id: GuideId }) {
-  const { ready } = useSeen();
+export function HelpBox({ id, closed }: { id: GuideId; /** միշտ ծալված սկսի (օր.՝ Live շուկայի ժապավենում) */ closed?: boolean }) {
+  const { ready, fresh } = useSeen();
   const [open, setOpen] = useState<boolean | null>(null);
   useEffect(() => { markSeen(id); }, [id, ready]);
+  useEffect(() => {
+    const t0 = Date.now();
+    return () => {
+      if (Date.now() - t0 > 1500 && snap.fresh.has(id)) { const f = new Set(snap.fresh); f.delete(id); snap = { ...snap, fresh: f }; emit(); }
+    };
+  }, [id]);
   const g = GUIDE[id];
-  const shown = open ?? fresh.has(id);
+  const shown = open ?? (!closed && fresh.has(id));
   return (
     <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: 12, gap: 6, marginBottom: 8 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: shown }} onPress={() => setOpen(!shown)} style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -62,8 +70,8 @@ export function HelpBox({ id }: { id: GuideId }) {
 
 /** «🧭 Ծանոթացեք հնարավորություններին». always՝ «Ես» → «🧭 Ուղեցույց» էջում (✕ չկա, չի անհետանում) */
 export function TourCard({ who, groups, always }: { who: string; groups: TourGroup[]; always?: boolean }) {
-  const { seen: all, ready } = useSeen();
-  const hideKey = `guide:hidden:${who}`;
+  const { seen: all, ready, uid } = useSeen();
+  const hideKey = `guide:hidden:${who}:${uid}`;
   const [hidden, setHidden] = useState<boolean | null>(always ? false : null);
   useEffect(() => {
     if (!always) AsyncStorage.getItem(hideKey).then((v) => setHidden(v === '1')).catch(() => setHidden(false));

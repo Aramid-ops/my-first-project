@@ -194,7 +194,6 @@ export default function FirmProducts() {
 
       {preview ? (
         <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 40 }}>
-          <HelpBox id="products" />
           <Card style={{ gap: 6 }}>
             <Text style={styles.strong}>Նախադիտում</Text>
             <Text style={styles.body}>🆕 Նոր ապրանք՝ {preview.added.length}</Text>
@@ -294,6 +293,7 @@ export default function FirmProducts() {
         </ScrollView>
       ) : (
         <>
+          <HelpBox id="products" />
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
             <Button label="+ Նոր ապրանք" onPress={() => { setMsg(null); setNewCat(null); setDraft({ ...empty }); }} style={{ flex: 1 }} />
             <Button kind="outline" label="📊 Ներմուծել Excel-ից" onPress={pickFile} style={{ flex: 1 }} />

@@ -29,7 +29,7 @@ import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Order } from '@/lib/types';
 import { Button, Chips, CopyRow, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 import { HelpBox, TourCard } from '@/components/guide';
-import { bossTour, managerTour } from '@/lib/guide';
+import { managerTour } from '@/lib/guide';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 const TABS = ['home', 'orders', 'issues', 'shops', 'line', 'payments', 'pick'] as const;

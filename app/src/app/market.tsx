@@ -257,7 +257,7 @@ export default function LiveMarket() {
         {toast ? <Text style={{ color: '#fff', backgroundColor: 'rgba(255,255,255,0.12)', marginHorizontal: 14, marginTop: 8, padding: 10, borderRadius: 12 }}>{toast}</Text> : null}
 
         {/* Ժապավեն. մեկ գրառում = մեկ էկրան */}
-        <View style={{ paddingHorizontal: 14, paddingTop: 10 }}><HelpBox id="market" /></View>
+        <View style={{ paddingHorizontal: 14, paddingTop: 10 }}><HelpBox id="market" closed /></View>
         <View style={{ flex: 1 }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
           {reqs === null ? <Text style={{ color: MUTED, textAlign: 'center', marginTop: 40 }}>Բեռնվում է…</Text> : null}
           {reqs !== null && !items.length ? (
