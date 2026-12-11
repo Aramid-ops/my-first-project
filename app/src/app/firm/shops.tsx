@@ -13,6 +13,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 type Row = { id: string; name: string; district: string | null; address: string | null; phone: string | null; contact_person: string | null; distance_km: number | null; is_client: boolean; logo_url?: string | null };
 /** «Հետախույզ օգնական»՝ ծավալը միայն միջակայքով, առանց մատակարարի և գնի */
@@ -172,6 +173,7 @@ export default function AllShops() {
         />
       </View>
       <RefreshScroll onRefresh={loadDirectory} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+        <HelpBox id="scout" />
         {rows && list.length === 0 ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
         {offerable.length > 1 ? (
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: allOn }} onPress={() => setPick(allOn ? [] : offerable.slice(0, MAX_OFFER).map((r) => r.id))}

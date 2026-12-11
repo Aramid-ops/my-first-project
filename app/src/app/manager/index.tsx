@@ -28,6 +28,8 @@ import { printInternalOrders } from '@/lib/print';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Order } from '@/lib/types';
 import { Button, Chips, CopyRow, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { HelpBox, TourCard } from '@/components/guide';
+import { bossTour, managerTour } from '@/lib/guide';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 const TABS = ['home', 'orders', 'issues', 'shops', 'line', 'payments', 'pick'] as const;
@@ -277,6 +279,8 @@ export default function Inbox() {
                 primary: { label: 'Բացել', onPress: () => setTab('payments') },
               })),
             ]} /> : null}
+            {/* §130. «Սկսեք այստեղից»-ից հետո՝ ծանոթացում */}
+            {me.role === 'manager' && !start ? <TourCard who="manager" groups={managerTour(!firmHasAdmin(s.employees, firm))} /> : null}
             {start ? <StartCard steps={start} action={start.find((x) => !x.done)?.label === steps.products ? '+ Ավելացնել առաջին ապրանքը' : 'Շարունակել'} /> : null}
             <Shortcuts
               items={isManager ? [
@@ -429,6 +433,7 @@ export default function Inbox() {
           </>
         ) : null}
 
+        {tab === 'shops' ? <HelpBox id="shops" /> : null}
         {tab === 'shops' ? (
           <>
             {requests.map((l) => <JoinRequest key={l.shopId} shopId={l.shopId} />)}
@@ -450,6 +455,7 @@ export default function Inbox() {
           </>
         ) : null}
 
+        {tab === 'line' ? <HelpBox id="areas" /> : null}
         {tab === 'line' ? (
           <View style={[styles.card, { gap: 8 }]}>
             <Text style={styles.strong}>Իմ թաղամասերը</Text>
@@ -514,6 +520,7 @@ export default function Inbox() {
           : null}
         {tab === 'line' && !s.lines.some((x) => x.firmId === me.firmId) ? <Text style={styles.muted}>Գծեր դեռ չկան. ստեղծեք «⚙️ Գծեր»-ում</Text> : null}
 
+        {tab === 'payments' ? <HelpBox id="debts" /> : null}
         {tab === 'payments' ? (
           <>
             {pendingPayments.length === 0 ? <Text style={styles.muted}>Հաստատման սպասող վճարում չկա</Text> : null}

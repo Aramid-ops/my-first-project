@@ -9,6 +9,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Button, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 type Row = { id: string; kind: ArchiveKind; label: string; firm_id: string | null; archived_at: string };
 
@@ -45,6 +46,7 @@ export default function Archive() {
         <Title sub="Թաքցված է, կարելի է վերականգնել">🗄 Արխիվ</Title>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
+        <HelpBox id="archive" />
         {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
         {rows === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
         {rows && !rows.length ? <Text style={styles.muted}>Արխիվը դատարկ է</Text> : null}

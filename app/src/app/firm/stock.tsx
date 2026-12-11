@@ -16,6 +16,7 @@ import { ReturnsPanel } from '@/components/returns-panel';
 import { exportCsv } from '@/lib/export';
 import { CategorySelect } from '@/components/category-select';
 import { Button, Chips, Field, Pill, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 type Bal = { product_id: string; balance: number; reserved: number };
 type Move = { id: string; qty: number; kind: 'in' | 'out' | 'writeoff' | 'adjust'; note: string | null; created_at: string; order_id: string | null; undone_at: string | null };
@@ -143,6 +144,7 @@ export default function Stock() {
       {canEdit ? <ReturnsPanel onDone={() => { sync(); return load(); }} /> : null}
       {lowCount ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>🔴 {lowCount} ապրանք պակասում է (≤10%)</Text> : null}
       <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
+        <HelpBox id="stock" />
         {canEdit && !shut('warehouse_new_product') ? <NewProduct onDone={() => { void load(); sync(); }} /> : null}
         {!Object.keys(bal).length ? (
           <Text style={styles.muted}>Պահեստը դեռ չի հաշվառվում։ Ընտրեք ապրանքը և գրանցեք առաջին մուտքը. դրանից հետո առաքված պատվերները ինքնաբերաբար կհանվեն, իսկ 0-ի դեպքում ապրանքը կդառնա «Չկա»։</Text>

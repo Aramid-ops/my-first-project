@@ -144,18 +144,9 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
         <Text style={[styles.muted, { fontSize: 12 }]}>Ավելացրեք օրը 1–2 ապրանք։ Ծրագիրը օր առաջ կհիշեցնի ⏰, որ վաղը {what} օրն է (նաև push-ով)։ Օրը եկավ՝ 🔴 կարմիր</Text>
         <Chips options={DAYS.map((d) => ({ value: String(d), label: d ? `${d} օր` : '🤖 Ինքը' }))} value={String(days)} onChange={(v) => void setDays(Number(v))} />
       </View>
-      {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
-      {late.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>🔴 {what.toUpperCase()} ՕՐՆ Է · {late.length}</Text> : null}
-      {late.map(item)}
-      {soon.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>⏰ ՎԱՂԸ · {soon.length}</Text> : null}
-      {soon.map(item)}
-      {ok.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>✓ {firm ? 'ՄՈՒՏՔ ԵՂԵԼ Է' : 'ՊԱՏՎԻՐՈՒՄ ԵՄ'} · {ok.length}</Text> : null}
-      {ok.map(item)}
-      {looking.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>📝 ՓՆՏՐՈՒՄ ԵՄ · {looking.length}</Text> : null}
-      {looking.map(item)}
-      {!rows.length ? <Text style={styles.muted}>{firm ? 'Մուտք եղած ապրանքները կհայտնվեն այստեղ։' : 'Պատվիրած ապրանքները կհայտնվեն այստեղ՝ գնով։'} Կարող եք ավելացնել նաև նրանք, որ օգտագործում եք։</Text> : null}
+      {/* §130. «+ Ավելացնել»՝ վերևում, կանաչ, որ երկար ցուցակում չկորի */}
       {firm && !firm.canEdit ? null : adding === null ? (
-        <Button kind="outline" label="+ Ավելացնել ապրանք, որ օգտագործում եմ" onPress={() => { setMsg(null); setAdding(''); }} />
+        <Button label="+ Ավելացնել ապրանք, որ օգտագործում եմ" onPress={() => { setMsg(null); setAdding(''); }} />
       ) : (
         <View style={[styles.card, { gap: 8 }]}>
           <Text style={styles.muted}>{firm ? 'Գրեք այն, ինչ սպասում եք պահեստում։' : 'Գրեք այն, ինչ օգտագործում եք, բայց դեռ հավելվածով չեք պատվիրում։ Երբ պատվիրեք, գինն ինքը կհայտնվի։'}</Text>
@@ -176,6 +167,16 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
           </View>
         </View>
       )}
+      {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
+      {late.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>🔴 {what.toUpperCase()} ՕՐՆ Է · {late.length}</Text> : null}
+      {late.map(item)}
+      {soon.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>⏰ ՎԱՂԸ · {soon.length}</Text> : null}
+      {soon.map(item)}
+      {ok.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>✓ {firm ? 'ՄՈՒՏՔ ԵՂԵԼ Է' : 'ՊԱՏՎԻՐՈՒՄ ԵՄ'} · {ok.length}</Text> : null}
+      {ok.map(item)}
+      {looking.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>📝 ՓՆՏՐՈՒՄ ԵՄ · {looking.length}</Text> : null}
+      {looking.map(item)}
+      {!rows.length ? <Text style={styles.muted}>{firm ? 'Մուտք եղած ապրանքները կհայտնվեն այստեղ։' : 'Պատվիրած ապրանքները կհայտնվեն այստեղ՝ գնով։'} Կարող եք ավելացնել նաև նրանք, որ օգտագործում եք։</Text> : null}
     </View>
   );
 }

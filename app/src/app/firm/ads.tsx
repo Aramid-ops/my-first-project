@@ -11,6 +11,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Button, Card, Chips, CopyRow, Field, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 type Move = { id: string; delta: number; reason: 'activation' | 'topup' | 'ad'; days: number | null; created_at: string };
 type Topup = { id: string; amount: number; status: 'pending' | 'approved' | 'rejected'; created_at: string };
@@ -89,6 +90,7 @@ export default function Ads() {
         <Title sub={firm.name}>📣 Գովազդ</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
+        <HelpBox id="ads" />
         {msg ? <Text style={{ color: msg.startsWith('✓') || msg.startsWith('⏳') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
 
         <Card style={{ gap: 6 }}>

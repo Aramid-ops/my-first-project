@@ -7,6 +7,7 @@ import { firmHasAdmin } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { Screen, Title } from '@/lib/ui';
 import { colors } from '@/lib/theme';
+import { HelpBox } from '@/components/guide';
 
 export default function ManagerLines() {
   const { session, employees, links, lines, firms, perms } = useStore();
@@ -25,6 +26,7 @@ export default function ManagerLines() {
         <Title>Գծեր և վերջնաժամ</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
+        <HelpBox id="lines" />
         <LinesExplainer />
         <LinesEditor lines={mine} firmId={me.firmId} canCreate={perms.includes('lines')} shopIds={shopIds} />
       </ScrollView>

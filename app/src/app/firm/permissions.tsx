@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { permLabel, type Employee, type Perm } from '@/lib/types';
 import { Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 type Row = { target: string; perm: Perm; allowed: boolean };
 const perms = Object.keys(permLabel) as Perm[];
@@ -94,6 +95,7 @@ export default function Permissions() {
         <Title sub="Ում ինչ կարելի է">🔐 Թույլտվություններ</Title>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+        <HelpBox id="permissions" />
         <Text style={styles.muted}>Նշեք ամբողջ խմբի համար։ Եթե մեկին պետք է այլ կերպ, սեղմեք նրա անունը և փոխեք միայն նրա համար։ Մենեջերը աշխատում է իր խանութների վրա, ներքին աշխատողը՝ բոլորի։</Text>
         <RowCard title="📥 Ով է ստանում ընդունված պատվերը" sub="լռելյայն՝ բոլոր ներքին աշխատողները" onPress={() => router.push('/firm/recipients')} />
         <View style={[styles.card, { gap: 10 }]}>

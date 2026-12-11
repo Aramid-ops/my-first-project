@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { EmployeeRole } from '@/lib/types';
 import { Button, Card, Chips, CopyRow, Field, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 // §127. «🚚 Առաքման բաժին»-ը խումբ է (առանձին ղեկավար չունի). բացվում են վարորդ / առաքիչ / բանվոր
 type Who = 'store' | 'accountant' | 'driver' | 'courier' | 'loader';
@@ -88,6 +89,7 @@ export default function Team() {
         <Title sub={firm.name}>👥 Իմ թիմը</Title>
       </View>
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+        <HelpBox id="team" />
         <Card style={{ gap: 8 }}>
           <Text style={styles.strong}>Ինչ է տալիս թիմը</Text>
           {BENEFITS.map((b) => <Text key={b} style={styles.body}>{b}</Text>)}

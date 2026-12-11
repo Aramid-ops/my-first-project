@@ -12,6 +12,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 type Row = { id?: string; name: string; last_pay?: { at: string; amount: number } | null; orders: number; ordered: number; delivered: number; paid?: number; debt?: number };
 type Group = { title: string; money: boolean; rows: Row[] };
@@ -124,6 +125,7 @@ export default function Reports() {
         <Title sub={rep?.title}>📊 Հաշվետվություն</Title>
       </View>
       <RefreshScroll onRefresh={() => setTick((x) => x + 1)} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+        <HelpBox id="reports" />
         <PeriodPicker value={range} onChange={setRange} />
         {rep === undefined ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
         {rep === null ? <Text style={styles.muted}>Հաշվետվություն չկա</Text> : null}

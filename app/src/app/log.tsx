@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Chips, Screen, styles, Title } from '@/lib/ui';
 import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
+import { HelpBox } from '@/components/guide';
 
 type Kind = 'order' | 'pay' | 'issue' | 'archive' | 'staff';
 type Row = { at: string; kind: Kind; icon: string; who: string | null; what: string; shop: string | null; firm: string | null; order_id: string | null };
@@ -99,6 +100,7 @@ export default function Log() {
         </Pressable>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
+        <HelpBox id="log" />
         <PeriodPicker value={range} onChange={setRange} />
         <Chips<Kind | 'all'> value={kind} onChange={setKind} options={isAdmin ? KINDS : KINDS.filter((k) => k.value !== 'staff')} />
         <TextInput accessibilityLabel="Որոնել մատյանում" value={q} onChangeText={setQ} placeholder="🔎 Որոնել՝ խանութ, անուն, պատվեր…" placeholderTextColor={colors.textMuted}

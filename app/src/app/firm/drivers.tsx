@@ -8,6 +8,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Button, Chips, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 type Driver = { user_id: string; name: string; phone: string | null; license_categories: string[]; vehicle_type: string | null; vehicle_model: string | null; capacity_kg: number | null; refrigerated: boolean; district: string | null };
 const vehicleLabel: Record<string, string> = { car: 'Մարդատար', van: 'Ֆուրգոն', truck: 'Բեռնատար' };
@@ -38,6 +39,7 @@ export default function FindDrivers() {
         <Chips options={[{ value: 'any', label: 'Բոլորը' }, { value: 'yes', label: '❄️ Սառնարանային' }]} value={fridge} onChange={setFridge} />
       </View>
       <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+        <HelpBox id="drivers" />
         {shown.length === 0 ? <Text style={styles.muted}>Այս պահին համապատասխան վարորդ չկա</Text> : null}
         {shown.map((d) => (
           <View key={d.user_id} style={[styles.card, { gap: 6 }]}>

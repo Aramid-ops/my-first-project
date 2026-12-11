@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { colors } from '@/lib/theme';
 import { Card, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 const levels: { mark: string; name: string; bg: string; how: string; gives: string[] }[] = [
   { mark: '🔒', name: 'Չստուգված', bg: '#B3261E', how: 'Գրանցվելուց հետո', gives: ['Կարող եք միայն դիտել', 'Պատվեր, առաջարկ, միանալու հայտ՝ փակ է', 'Լրացրեք «👤 Ես» էջի կետերը (ժամկետ չկա)'] },
@@ -28,6 +29,7 @@ export default function Rules() {
         <Title>📜 Կանոնադրություն</Title>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
+        <HelpBox id="rules" />
         {levels.map((l) => (
           <Card key={l.name} style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

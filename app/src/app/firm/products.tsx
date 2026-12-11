@@ -19,6 +19,7 @@ import { ArchiveButton } from '@/components/archive-kit';
 import { colors, radius } from '@/lib/theme';
 import { units, type Product, type Unit } from '@/lib/types';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 // Նմուշը դրված է կայքում (public/products-template.xlsx)
 const TEMPLATE_URL = 'https://aramid-ops.github.io/my-first-project/products-template.xlsx';
@@ -193,6 +194,7 @@ export default function FirmProducts() {
 
       {preview ? (
         <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 40 }}>
+          <HelpBox id="products" />
           <Card style={{ gap: 6 }}>
             <Text style={styles.strong}>Նախադիտում</Text>
             <Text style={styles.body}>🆕 Նոր ապրանք՝ {preview.added.length}</Text>

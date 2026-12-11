@@ -49,6 +49,8 @@ export default function Account() {
       <View style={{ marginTop: 12 }}><PasswordChange /></View>
       {/* §101. ղեկավարին և ինքնուրույն մենեջերին՝ «Իմ թիմը» / «Իրավունքներ» էջում */}
       {me.role === 'manager' && firmHasAdmin(employees, firms.find((f) => f.id === me.firmId)) ? <View style={{ marginTop: 12 }}><RowCard title="📥 Ով է ստանում ընդունված պատվերը" sub="ձեր պատվերները՝ «Ընդունել»-ից հետո" onPress={() => router.push('/firm/recipients')} /></View> : null}
+      {/* §130 */}
+      {me.role === 'admin' || me.role === 'manager' ? <View style={{ marginTop: 12 }}><RowCard title="🧭 Ուղեցույց" sub="ինչ կարող եք անել և ինչպես" onPress={() => router.push('/guide')} /></View> : null}
       {me.role === 'admin' ? <View style={{ marginTop: 12 }}><RowCard title="📣 Գովազդ" sub="բալանս, միացնել, լիցքավորել" onPress={() => router.push('/firm/ads')} /></View> : null}
       {/* 📒 Մատյան՝ ներքևի գոտում; վարորդը այնտեղ չունի */}
       <View style={{ marginTop: 12, gap: 8 }}>{me.role === 'driver' ? <RowCard title="📒 Մատյան" sub="ով ինչ արեց և երբ" onPress={() => router.push('/log')} /> : null}<RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>

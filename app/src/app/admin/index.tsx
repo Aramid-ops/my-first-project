@@ -33,6 +33,8 @@ import { BranchSwitcher } from '@/components/branch-switcher';
 import { RowCard } from '@/components/home-kit';
 import { DHeader, FocusCards, monthDistinct, Tiles, useMonthStats } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
+import { HelpBox, TourCard } from '@/components/guide';
+import { bossTour } from '@/lib/guide';
 
 
 const ADMIN_TABS = ['today', 'lines', 'shops', 'people', 'firm'] as const;
@@ -110,6 +112,7 @@ export default function Admin() {
 
       <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {tab === 'today' ? <InvitesCard /> : null}
+        {tab === 'today' ? <TourCard who="boss" groups={bossTour} /> : null}
         {/* Հիշեցում. պահեստի տեղը (հեռավորության համար) */}
         {tab === 'today' && firm.baseLat == null ? (
           <Pressable accessibilityRole="button" onPress={() => setTab('firm')} style={[styles.card, { backgroundColor: colors.warmBg, borderColor: colors.warmBg }]}>
@@ -175,6 +178,7 @@ export default function Admin() {
           })()
         ) : null}
 
+        {tab === 'people' ? <HelpBox id="team" /> : null}
         {tab === 'people' ? (
           <>
             <Card style={{ gap: 10 }}>
@@ -256,6 +260,7 @@ export default function Admin() {
           </>
         ) : null}
 
+        {tab === 'firm' ? <HelpBox id="firm" /> : null}
         {tab === 'firm' ? <RowCard title="📣 Գովազդ" sub="ձեր ֆիրման՝ առաջինը ցանկում և որոնման մեջ" onPress={() => router.push('/firm/ads')} /> : null}
         {tab === 'firm' ? (
           <Card style={{ gap: 12 }}>
@@ -281,6 +286,7 @@ export default function Admin() {
 
         {tab === 'firm' ? <FirmClosed firm={firm} /> : null}
 
+        {tab === 'lines' ? <HelpBox id="lines" /> : null}
         {tab === 'lines' ? (
           <>
             <LinesExplainer />
@@ -288,6 +294,7 @@ export default function Admin() {
           </>
         ) : null}
 
+        {tab === 'shops' ? <HelpBox id="territories" /> : null}
         {tab === 'shops' ? <Button kind="dark" label="🏪 Բոլոր խանութները (նոր հաճախորդներ)" onPress={() => router.push('/firm/shops')} /> : null}
         {tab === 'shops' ? <Territories firmId={me.firmId} /> : null}
         {tab === 'shops'

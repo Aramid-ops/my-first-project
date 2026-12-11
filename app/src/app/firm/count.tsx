@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import type { Product } from '@/lib/types';
 import { Button, Card, Field, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 type Count = { id: string; status: 'open' | 'sent' | 'cancelled'; note: string | null; requested_by: string | null; sent_by: string | null; sent_at: string | null; created_at: string };
 const COUNT_COLS: Col[] = [
@@ -138,6 +139,7 @@ export default function InventoryCount() {
         <Title sub={open ? 'Բաց պահանջ կա' : 'Պահեստի հաշվում և շարժ'}>📋 Գույքագրում</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+        <HelpBox id="count" />
         {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
 
         {!open && (canRequest || selfStart) ? (
