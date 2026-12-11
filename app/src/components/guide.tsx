@@ -32,6 +32,11 @@ const markSeen = (id: string) => {
   emit();
   AsyncStorage.setItem(key(snap.uid), JSON.stringify([...snap.seen])).catch(() => {});
 };
+/** Ուղեցույցից բացելիս՝ «ⓘ»-ն բաց լինի նաև արդեն ✓ կետի համար */
+const openFromGuide = (id: string) => {
+  snap = { ...snap, fresh: new Set(snap.fresh).add(id) };
+  emit();
+};
 function useSeen() {
   const { userId } = useStore();
   const uid = userId ?? '';
@@ -102,7 +107,7 @@ export function TourCard({ who, groups, always }: { who: string; groups: TourGro
             const p = GUIDE[x.id];
             const ok = all.has(x.id);
             return (
-              <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${p.title}. ${p.sub}`} onPress={() => router.push(x.route as Href)}
+              <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${p.title}. ${p.sub}`} onPress={() => { openFromGuide(x.id); router.push(x.route as Href); }}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
                 <Text style={{ fontSize: 20, width: 28, textAlign: 'center' }}>{p.icon}</Text>
                 <View style={{ flex: 1 }}>
