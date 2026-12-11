@@ -211,7 +211,3 @@ export function monthDistinct<T>(rows: T[], at: (r: T) => string | undefined, ke
   const from = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
   return new Set(rows.filter((r) => { const a = at(r); return !!a && new Date(a).getTime() >= from; }).map(key)).size;
 }
-/** միջին պատվեր՝ «38 000 ֏» */
-export const avgOrder = (st: ReturnType<typeof useMonthStats>) => (st && st.count ? formatAmdShort(st.amount / st.count) : '—');
-
-const formatAmdShort = (n: number) => `${Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')} ֏`;

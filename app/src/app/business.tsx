@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Share, Text, TextInput, View } from 'react-native';
 
-import { avgOrder, monthDistinct, useMonthStats } from '@/components/d-home';
+import { monthDistinct, useMonthStats } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
@@ -129,14 +129,12 @@ export default function Business() {
                 const ids = b.places.filter((p) => !p.warehouse).map((p) => p.id);
                 const debt = debts.filter((d) => ids.includes(d.shopId)).reduce((a, d) => a + Math.max(0, d.debt), 0);
                 return (
-                  <MonthRing tone="business" crown title="Բոլոր ճյուղերի գնումներ" stats={month} goldLabel="Ոսկե գնորդ"
+                  <MonthRing tone="ceoShop" title="Բոլոր ճյուղերի գնումներ" stats={month} goldLabel="Ոսկե գնորդ"
                     subject={{ kind: 'shop', id: ids[0], fix: () => router.push('/shop/profile') }}
                     chips={[
                       { value: shopCount, label: 'ճյուղ', onPress: () => router.push('/business-overview') },
-                      { value: monthDistinct(orders.filter((o) => ids.includes(o.shopId)), (o) => o.createdAt, (o) => o.firmId), label: 'մատակարար', onPress: () => router.push('/shop/suppliers') },
-                      debt > 0
-                        ? { value: formatAmd(debt), label: 'պարտք', warn: true, onPress: () => router.push('/shop/debts') }
-                        : { value: avgOrder(month), label: 'միջին պատվեր', onPress: () => router.push('/business-overview') },
+                      { value: monthDistinct(orders.filter((o) => ids.includes(o.shopId)), (o) => o.createdAt, (o) => o.firmId), label: 'մատակարար', onPress: () => router.push(`/lists?kind=suppliers&scope=biz&ids=${ids.join(',')}`) },
+                      { value: formatAmd(debt), label: 'պարտք', warn: debt > 0, onPress: () => router.push(`/lists?kind=debts&scope=biz&ids=${ids.join(',')}`) },
                     ]}
                     onPress={() => router.push('/business-overview')}
                   />
