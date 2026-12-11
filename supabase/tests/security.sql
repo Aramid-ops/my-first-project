@@ -2522,5 +2522,18 @@ do $$ begin
   assert not (invite_preview(current_setting('test.inv')) ? 'phone'), 'հեռախոսը՝ ոչ';
 end $$;
 
+-- §136. Հետախույզ՝ միայն իր ապրանքները
+reset role;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն
+do $$ declare w text; begin
+  assert (select count(*) from shop_demand('Զզզքք անգոյություն')) = 0, 'ուրիշ ապրանք՝ ոչ մի տող';
+  select split_part(p.name, ' ', 1) into w from products p join employees e on e.firm_id = p.firm_id
+    where e.user_id = auth.uid() and e.active and p.deleted_at is null and length(p.name) > 2 limit 1;
+  if w is not null and exists (select 1 from shop_directory()) then
+    assert (select count(*) from shop_demand(w)) > 0, 'իր ապրանքը՝ այո';
+  end if;
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
