@@ -31,7 +31,8 @@ import { exportCsv } from '@/lib/export';
 import { ArchiveButton } from '@/components/archive-kit';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { RowCard } from '@/components/home-kit';
-import { avgOrder, DHeader, FocusCards, monthDistinct, MonthRing, Tiles, useMonthStats, YELLOW } from '@/components/d-home';
+import { avgOrder, DHeader, FocusCards, monthDistinct, Tiles, useMonthStats } from '@/components/d-home';
+import { MonthRing } from '@/components/hero-card';
 
 
 const ADMIN_TABS = ['today', 'lines', 'shops', 'people', 'firm'] as const;
@@ -50,7 +51,7 @@ const ROLE_OF: Record<string, ['manager' | 'staff' | 'driver', string]> = {
 
 export default function Admin() {
   const codes = useRef<string[][]>([]);
-  const { session, employees, firms, shops, links, lines, orders, issues, debts, payments, inviteEmployee, updateFirm, signOut, reload, departments } = useStore();
+  const { session, employees, firms, shops, links, lines, orders, debts, payments, inviteEmployee, updateFirm, signOut, reload, departments } = useStore();
   const month = useMonthStats();
   // ներդիրը պահվում է հասցեում (?tab=…), որ ներքևի գոտին և էջի կոճակները համաձայն լինեն (SPEC §52)
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
@@ -122,27 +123,19 @@ export default function Admin() {
             const fo = orders.filter((o) => o.firmId === me.firmId);
             const todayOrders = fo.filter((o) => toISODate(new Date(o.createdAt)) === today);
             const pend = payments.filter((p) => p.firmId === me.firmId && !p.confirmed);
-            // բոլորը՝ այսօրվա պատվերներից (նույն բազմությունը, ինչ կենտրոնի թիվը)
-            const deliveredToday = todayOrders.filter((o) => o.status === 'delivered').length;
-            const inWork = todayOrders.filter((o) => ['accepted', 'preparing', 'on_the_way'].includes(o.status)).length;
-            const waitingMgr = todayOrders.filter((o) => o.status === 'sent').length;
-            const issues3 = issues.filter((i) => fo.some((o) => o.id === i.orderId) && Date.now() - new Date(i.createdAt).getTime() < 3 * 86400000).length;
             const totalDebt = debts.filter((d) => d.firmId === me.firmId).reduce((a, d) => a + d.debt, 0);
             return (
               <>
-                <MonthRing tone="firm" title="Վաճառք" stats={month}
+                <MonthRing tone="firm" crown title="Ընկերության վաճառք" stats={month} goldLabel="Ոսկե մատակարար"
+                  subject={{ kind: 'firm', id: me.firmId, fix: () => setTab('firm') }}
                   chips={[
-                    { value: month?.count ?? 0, label: 'պատվեր' },
-                    { value: avgOrder(month), label: 'միջին պատվեր' },
-                    { value: monthDistinct(fo, (o) => o.createdAt, (o) => o.shopId), label: 'խանութ' },
+                    { value: monthDistinct(fo, (o) => o.createdAt, (o) => o.shopId), label: 'խանութ', onPress: () => setTab('shops') },
+                    { value: managers.length, label: 'մենեջեր', onPress: () => setTab('people') },
+                    totalDebt > 0
+                      ? { value: formatAmd(totalDebt), label: 'ինձ պարտք', warn: true, onPress: () => router.push('/manager?tab=payments') }
+                      : { value: avgOrder(month), label: 'միջին պատվեր', onPress: () => router.push('/manager?tab=payments') },
                   ]}
                   onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
-                  today={[
-                    { todo: true, text: `${waitingMgr} սպասում են մենեջերին`, onPress: () => router.push('/manager?tab=orders') },
-                    { color: YELLOW, text: `${inWork} ընթացքում` },
-                    { color: colors.primary, text: `${deliveredToday} առաքված` },
-                    ...(issues3 ? [{ icon: '⚠️', text: `${issues3} խնդիր (3 օր)`, warn: true }] : []),
-                  ]}
                 />
                 <FocusCards items={fo.filter((o) => o.status === 'sent').slice(0, 5).map((o) => ({
                   key: o.id,

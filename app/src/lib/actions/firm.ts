@@ -40,7 +40,7 @@ export function firmActions(c: ActionCtx): FirmActions {
       if (!managerId) return 'Ընտրեք մենեջեր';
       return link(shopId, me.firmId, { status: 'active', manager_id: managerId, line_id: lineId });
     },
-    confirmPayment: (paymentId) => run(c, supabase.from('payments').update({ confirmed_at: new Date().toISOString() }).eq('id', paymentId), local('payments', (x) => x.id === paymentId, { confirmed: true })),
+    confirmPayment: (paymentId) => run(c, supabase.from('payments').update({ confirmed_at: new Date().toISOString() }).eq('id', paymentId), local('payments', (x) => x.id === paymentId, { confirmed: true, confirmedAt: new Date().toISOString() })),
     setLinkTerms: (shopId, firmId, discountPct, creditLimit, paymentDays, returnDays, blockOverLimit) =>
       link(shopId, firmId, { discount_pct: discountPct, credit_limit: creditLimit, payment_days: paymentDays, ...(returnDays !== undefined ? { return_days: returnDays } : {}),
         ...(blockOverLimit !== undefined ? { block_over_limit: blockOverLimit } : {}) }),

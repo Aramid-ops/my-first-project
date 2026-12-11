@@ -6,12 +6,15 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Share, Text, TextInput, View } from 'react-native';
 
+import { avgOrder, monthDistinct, useMonthStats } from '@/components/d-home';
+import { MonthRing } from '@/components/hero-card';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { PLACE_KEY } from '@/lib/data';
 import { inviteText } from '@/lib/links';
+import { formatAmd } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { RowCard } from '@/components/home-kit';
 import { ArchiveButton } from '@/components/archive-kit';
@@ -29,7 +32,8 @@ const roleName = { owner: '👑 Տնօրեն', accountant: '🧮 Հաշվետա�
 const inviteRole = { accountant: 'հաշվետար', storekeeper: 'գլխավոր պահեստապետ', worker: 'աշխատող' };
 
 export default function Business() {
-  const { session, shops, reload, sync, signOut } = useStore();
+  const { session, shops, orders, debts, reload, sync, signOut } = useStore();
+  const month = useMonthStats();
   const [list, setList] = useState<Biz[] | null>(null);
   const [incoming, setIncoming] = useState<{ id: string; business: string; shop: string }[]>([]);
   const [add, setAdd] = useState<null | 'new' | 'code' | 'wh'>(null);
@@ -120,6 +124,24 @@ export default function Business() {
           return (
             <View key={b.id} style={{ gap: 12 }}>
               <Text style={[styles.strong, { fontSize: 18 }]}>{b.name} <Text style={styles.muted}>· {roleName[b.role]}</Text></Text>
+              {owner ? (() => {
+                // §125. 👑 բիզնեսի տնօրեն՝ մուգ զմրուխտ քարտ, բոլոր ճյուղերի գնումները
+                const ids = b.places.filter((p) => !p.warehouse).map((p) => p.id);
+                const debt = debts.filter((d) => ids.includes(d.shopId)).reduce((a, d) => a + Math.max(0, d.debt), 0);
+                return (
+                  <MonthRing tone="business" crown title="Բոլոր ճյուղերի գնումներ" stats={month} goldLabel="Ոսկե գնորդ"
+                    subject={{ kind: 'shop', id: ids[0], fix: () => router.push('/shop/profile') }}
+                    chips={[
+                      { value: shopCount, label: 'ճյուղ', onPress: () => router.push('/business-overview') },
+                      { value: monthDistinct(orders.filter((o) => ids.includes(o.shopId)), (o) => o.createdAt, (o) => o.firmId), label: 'մատակարար', onPress: () => router.push('/shop/suppliers') },
+                      debt > 0
+                        ? { value: formatAmd(debt), label: 'պարտք', warn: true, onPress: () => router.push('/shop/debts') }
+                        : { value: avgOrder(month), label: 'միջին պատվեր', onPress: () => router.push('/business-overview') },
+                    ]}
+                    onPress={() => router.push('/business-overview')}
+                  />
+                );
+              })() : null}
               {b.role !== 'member' && whs.length ? (
                 <Button kind="dark" label="🗝 Բոլոր պահեստները՝ պատվերներ, մնացորդ, տեղափոխում" onPress={() => router.push({ pathname: '/warehouses', params: { b: b.id } })} />
               ) : null}

@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { PayThumbs } from '@/components/score';
 import { exportCsv } from '@/lib/export';
 import { formatAmd, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -13,7 +14,7 @@ import { colors } from '@/lib/theme';
 import { paymentMethodLabel, type PaymentMethod } from '@/lib/types';
 import { styles } from '@/lib/ui';
 
-type Line = { key: string; date: string; kind: 'order' | 'pay' | 'return'; text: string; amount: number; orderId?: string };
+type Line = { key: string; date: string; kind: 'order' | 'pay' | 'return'; text: string; amount: number; orderId?: string; payId?: string };
 type Pending = { id: string; date: string; amount: number; method: PaymentMethod };
 
 const day = (iso: string) => iso.slice(0, 10).split('-').reverse().join('.');
@@ -24,6 +25,8 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
   const { reload } = useStore();
   const [lines, setLines] = useState<Line[] | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
+  // §125. իմ 👍/👎 վճարումներին
+  const [votes, setVotes] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     const [o, p, r] = await Promise.all([
@@ -39,13 +42,16 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
     }
     const wait: Pending[] = [];
     for (const x of (p.data ?? []) as { id: string; amount: number; method: PaymentMethod; confirmed_at: string | null; marked_paid_by_shop_at: string }[]) {
-      if (x.confirmed_at) out.push({ key: `p${x.id}`, date: local(x.confirmed_at), kind: 'pay', text: `💳 Վճարում · ${paymentMethodLabel[x.method] ?? ''}`, amount: -Number(x.amount) });
+      if (x.confirmed_at) out.push({ key: `p${x.id}`, date: local(x.confirmed_at), kind: 'pay', text: `💳 Վճարում · ${paymentMethodLabel[x.method] ?? ''}`, amount: -Number(x.amount), payId: x.id });
       else wait.push({ id: x.id, date: local(x.marked_paid_by_shop_at), amount: Number(x.amount), method: x.method });
     }
     for (const x of (r.data ?? []) as unknown as { id: string; amount: number | null; picked_at: string | null; created_at: string; order_id: string; orders: { order_no: number } }[]) {
       out.push({ key: `r${x.id}`, date: local(x.picked_at ?? x.created_at), kind: 'return', text: `↩️ Վերադարձ · № ${x.orders.order_no}`, amount: -Number(x.amount ?? 0), orderId: x.order_id });
     }
     out.sort((a, b) => a.date.localeCompare(b.date));
+    const ids = out.filter((l) => l.payId).map((l) => l.payId!);
+    const v = ids.length ? await supabase.from('ratings').select('payment_id, up').in('payment_id', ids.slice(-100)) : { data: [] };
+    setVotes(Object.fromEntries(((v.data ?? []) as { payment_id: string; up: boolean }[]).map((x) => [x.payment_id, x.up])));
     setLines(out);
     setPending(wait);
   }, [shopId, firmId]);
@@ -82,6 +88,7 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
             <Text style={styles.body}>{l.text}</Text>
             <Text style={styles.muted}>{day(l.date)}{l.orderId ? ' ›' : ''}</Text>
           </View>
+          {l.payId ? <PayThumbs paymentId={l.payId} voted={votes[l.payId]} onDone={load} /> : null}
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={[styles.strong, { color: l.amount > 0 ? colors.text : colors.primaryText }]}>{l.amount > 0 ? '+' : '−'}{formatAmd(Math.abs(l.amount))}</Text>
             <Text style={styles.muted}>մնացորդ {l.bal < 0 ? `կանխավճար ${formatAmd(-l.bal)}` : formatAmd(l.bal)}</Text>

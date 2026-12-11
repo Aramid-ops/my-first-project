@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { formatAmd, formatQty } from '@/lib/rules';
 import { AgentCard } from '@/components/agent-card';
 import { CreditBar } from '@/components/credit-bar';
+import { useScoreCard } from '@/lib/scores';
 import { useStore } from '@/lib/store';
 import { colors, radius } from '@/lib/theme';
 import { Button, Logo, Pill, Screen, styles, Title } from '@/lib/ui';
@@ -14,6 +15,8 @@ export default function Cart() {
   const [listName, setListName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // §125. չստուգվածը՝ միայն դիտել
+  const card = useScoreCard('shop', session?.kind === 'shop' ? session.shopId : undefined);
   if (session?.kind !== 'shop') return <Redirect href="/" />;
 
   const groups = firms
@@ -101,7 +104,9 @@ export default function Cart() {
             <Text style={[styles.muted, { textAlign: 'center' }]}>
               Մոտավոր գումար՝ {formatAmd(total)} · ամեն մատակարար կստանա միայն իր մասը
             </Text>
-            <Button
+            {card?.level === 0 ? (
+              <Button kind="dark" label="🔒 Նախ դարձեք ստուգված →" onPress={() => router.push('/shop/profile')} />
+            ) : <Button
               label={`Ուղարկել ${groups.length} մատակարարին`}
               disabled={busy}
               onPress={async () => {
@@ -112,7 +117,7 @@ export default function Cart() {
                 if (err) setError(err);
                 else router.replace('/shop/orders');
               }}
-            />
+            />}
           </View>
         </>
       )}

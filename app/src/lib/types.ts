@@ -211,6 +211,9 @@ export interface Payment {
   firmId: string;
   amount: number;
   confirmed: boolean;
+  /** §125. երբ և ով (employee id) գրանցեց՝ հաշվապահի քարտ, 👍 */
+  confirmedAt?: string;
+  confirmedBy?: string;
   markedAt?: string;
   note?: string;
   method: PaymentMethod;

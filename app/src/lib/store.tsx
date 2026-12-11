@@ -107,6 +107,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       sync,
       patch,
       userEmail: auth?.user.email ?? undefined,
+      userId: auth?.user.id,
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         return error ? error.message : null;

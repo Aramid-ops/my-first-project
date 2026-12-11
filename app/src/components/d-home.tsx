@@ -12,8 +12,6 @@ import { supabase } from '@/lib/supabase';
 
 const wd = ['կիր', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ'];
 const mo = ['հուն', 'փետ', 'մար', 'ապր', 'մայ', 'հուն', 'հուլ', 'օգս', 'սեպ', 'հոկ', 'նոյ', 'դեկ'];
-// Գույները՝ theme.ts-ից (նույնն են երկու թեմայում)
-export const YELLOW = colors.yellow;
 
 /** 1. Վերնագիր */
 /** Վերնագիր՝ միայն ողջույն (SPEC §52, կետ 10). `sub`՝ միայն եթե մի քանի տեղ կա (որը բաց է) */
@@ -37,9 +35,6 @@ export function DHeader({ sub, right }: { sub?: string; right?: ReactNode }) {
     </View>
   );
 }
-
-/** todo՝ «ԱՅՍՕՐ»-ում նարնջագույն սալիկ (անելու), color = primary՝ կանաչ (արված) */
-export type Legend = { icon?: string; color?: string; text: string; warn?: boolean; todo?: boolean; onPress?: () => void };
 
 export type Focus = {
   key: string;
@@ -208,94 +203,6 @@ export function monthCount(dates: (string | undefined)[]): NonNullable<ReturnTyp
   const pTo = new Date(d.getFullYear(), d.getMonth() - 1, d.getDate(), 23, 59, 59).getTime();
   const ts = dates.filter((x): x is string => !!x).map((x) => new Date(x).getTime());
   return { amount: 0, count: ts.filter((t) => t >= from).length, prev: 0, prevCount: ts.filter((t) => t >= pFrom && t <= Math.min(pTo, from - 1)).length };
-}
-
-const short = (n: number) => (n >= 1e6 ? `${(Math.round(n / 1e5) / 10).toString().replace('.', ',')} մլն ֏` : n >= 1e4 ? `${Math.round(n / 1e3)} հզ ֏` : `${Math.round(n)} ֏`);
-
-const months = ['հունվար', 'փետրվար', 'մարտ', 'ապրիլ', 'մայիս', 'հունիս', 'հուլիս', 'օգոստոս', 'սեպտեմբեր', 'հոկտեմբեր', 'նոյեմբեր', 'դեկտեմբեր'];
-
-/** §121. Գույնը՝ ըստ պաշտոնի. խանութ՝ կանաչ, մատակարար՝ բորդո, պահեստ՝ կրեմ, հաշվապահ՝ կարմիր, վարորդ՝ դեղին */
-export type HeroTone = 'shop' | 'firm' | 'warehouse' | 'account' | 'driver';
-const TONES: Record<HeroTone, { bg: string; fg: string; ill: string; illOp: number; light?: boolean }> = {
-  shop: { bg: '#228E5C', fg: '#fff', ill: '🛒', illOp: 0.42 },
-  firm: { bg: '#4F1C27', fg: '#fff', ill: '📈', illOp: 0.22 },
-  warehouse: { bg: '#E2CEA8', fg: '#3B2F1A', ill: '📦', illOp: 0.28, light: true },
-  account: { bg: '#B3261E', fg: '#fff', ill: '🧾', illOp: 0.26 },
-  driver: { bg: '#F2B33D', fg: '#3B2A08', ill: '🚚', illOp: 0.22, light: true },
-};
-export type HeroChip = { value: string | number; label: string };
-
-/** §121. Գլխավոր քարտ (բոլոր դերերում). մեջտեղում՝ ամսվա թիվը/գումարը + «↑ 12% · նախորդ՝ …» (նախորդ ամսվա նույն օրերից),
- * ներքևում՝ 3 կիսաթափանցիկ քառակուսի, հետևում՝ թափանցիկ նկար։ Տակը՝ «ԱՅՍՕՐ» սալիկներ (նարնջագույն՝ անելու, սպիտակ՝ ընթացքում, կանաչ՝ արված)։
- * countLabel՝ գումարի փոխարեն թիվ (§116); title՝ «Գնումներ», «Վաճառք», «Հավաքված», «Կիլոմետր» */
-export function MonthRing({ stats, moneyHidden: hide, today, onPress, countLabel, tone, title, chips = [] }: {
-  stats: ReturnType<typeof useMonthStats>; moneyHidden?: boolean; today: Legend[]; onPress?: () => void; countLabel?: string;
-  tone: HeroTone; title: string; chips?: HeroChip[];
-}) {
-  const t = TONES[tone];
-  const moneyHidden = hide || !!countLabel;
-  const val = moneyHidden ? stats?.count ?? 0 : stats?.amount ?? 0;
-  const prev = moneyHidden ? stats?.prevCount ?? 0 : stats?.prev ?? 0;
-  const pctv = prev > 0 ? Math.round(((val - prev) / prev) * 100) : null;
-  const fmt = (n: number) => (moneyHidden ? `${Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')}${countLabel === 'կմ' ? ' կմ' : ''}` : short(n));
-  const pill = pctv == null ? 'նախորդ ամսվա տվյալ չկա' : `${pctv > 0 ? '↑' : pctv < 0 ? '↓' : '='} ${Math.abs(pctv)}% · նախորդ՝ ${fmt(prev)}`;
-  const glass = t.light ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.16)';
-  const parse = (l: Legend) => {
-    const [num, ...rest] = l.text.split(' ');
-    return !l.icon && /^\d+$/.test(num) ? { n: Number(num), label: rest.join(' ') } : null;
-  };
-  const tiles = today.filter((l) => parse(l));
-  const rows = today.filter((l) => !parse(l));
-  return (
-    <View style={{ gap: 8, marginVertical: 8 }}>
-      <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${title}. ${stats ? fmt(val) : ''}. ${pill}`} disabled={!onPress} onPress={onPress}
-        style={{ backgroundColor: t.bg, borderRadius: 28, padding: 18, paddingBottom: 14, overflow: 'hidden', gap: 6,
-          shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 10 }, elevation: 6 }}>
-        {/* «լույս» և խորություն՝ առանց նոր գրադարանի */}
-        <View pointerEvents="none" style={{ position: 'absolute', right: -70, top: -90, width: 240, height: 240, borderRadius: 120, backgroundColor: 'rgba(255,255,255,0.16)' }} />
-        <View pointerEvents="none" style={{ position: 'absolute', left: -80, bottom: -120, width: 260, height: 260, borderRadius: 130, backgroundColor: 'rgba(0,0,0,0.14)' }} />
-        <Text pointerEvents="none" style={{ position: 'absolute', right: -6, bottom: 40, fontSize: 120, opacity: t.illOp, transform: [{ rotate: '-10deg' }] }}>{t.ill}</Text>
-        <Text style={{ textAlign: 'center', fontSize: 12, color: t.fg, opacity: 0.85 }}>{title} · {months[new Date().getMonth()]}</Text>
-        <Text style={{ textAlign: 'center', fontSize: 32, fontWeight: '800', color: t.fg, letterSpacing: -0.5 }} numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
-        <View style={{ alignSelf: 'center', backgroundColor: t.light ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.22)', borderRadius: 999, paddingVertical: 4, paddingHorizontal: 12 }}>
-          <Text style={{ fontSize: 13, fontWeight: '800', color: t.fg }}>{pill}</Text>
-        </View>
-        {chips.length ? (
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}>
-            {chips.map((c) => (
-              <View key={c.label} style={{ flex: 1, backgroundColor: glass, borderWidth: 1, borderColor: t.light ? 'rgba(59,42,8,0.12)' : 'rgba(255,255,255,0.22)', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 4, alignItems: 'center' }}>
-                <Text style={{ fontSize: 14, fontWeight: '800', color: t.fg }} numberOfLines={1} adjustsFontSizeToFit>{c.value}</Text>
-                <Text style={{ fontSize: 10, color: t.fg, opacity: 0.9, textAlign: 'center' }} numberOfLines={1}>{c.label}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-      </Pressable>
-      <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.5, marginTop: 4 }}>ԱՅՍՕՐ</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {tiles.map((l, i) => {
-          const x = parse(l)!;
-          const k = (l.todo || l.warn) && x.n > 0 ? 'warn' : l.color === colors.primary ? 'ok' : 'none';
-          const bg = k === 'warn' ? colors.warnBg : k === 'ok' ? colors.primarySoft : colors.card;
-          const fg = k === 'warn' ? colors.warnText : k === 'ok' ? colors.primaryText : colors.text;
-          return (
-            <Pressable key={i} accessibilityRole={l.onPress ? 'button' : undefined} accessibilityLabel={l.text} disabled={!l.onPress} onPress={l.onPress}
-              style={{ flexGrow: 1, flexBasis: '30%', backgroundColor: bg, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', borderWidth: k === 'none' ? 1 : 0, borderColor: colors.border }}>
-              <Text style={{ fontSize: 24, fontWeight: '800', color: fg }}>{x.n}</Text>
-              <Text style={{ fontSize: 12, color: k === 'none' ? colors.textMuted : fg, textAlign: 'center' }} numberOfLines={2}>{x.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {rows.map((l, i) => (
-        <Pressable key={i} accessibilityRole={l.onPress ? 'button' : undefined} disabled={!l.onPress} onPress={l.onPress}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: l.warn ? colors.warnBg : colors.card, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, borderWidth: l.warn ? 0 : 1, borderColor: colors.border }}>
-          <Text style={{ fontSize: 14 }}>{l.icon ?? '•'}</Text>
-          <Text style={{ flexShrink: 1, fontSize: 14, color: l.warn ? colors.warnText : colors.text, fontWeight: l.warn ? '700' : '400' }}>{l.text}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
 }
 
 /** ամսվա սկզբից (մինչև հիմա) եղած տարրերի տարբեր արժեքների թիվը (օր.՝ մատակարար, խանութ) */

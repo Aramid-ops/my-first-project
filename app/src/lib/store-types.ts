@@ -131,6 +131,8 @@ export interface FirmActions {
 export interface Store extends Omit<Data, 'prices'>, OrderActions, CartActions, ShopActions, FirmActions {
   ready: boolean;
   userEmail?: string;
+  /** §125. իմ user id-ն (դիրքի քարտ) */
+  userId?: string;
   signIn: (email: string, password: string) => Result;
   signOut: () => Promise<void>;
   reload: () => Promise<void>;

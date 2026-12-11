@@ -3,7 +3,7 @@ import { RefreshScroll } from '@/components/refresh-scroll';
 import { BadgeLine } from '@/components/score';
 import { useBadges } from '@/lib/scores';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { placeLine } from '@/lib/rules';
+import { firmHasAdmin, placeLine } from '@/lib/rules';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -12,7 +12,7 @@ import { CategorySelect } from '@/components/category-select';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Chips, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 
 type Row = { id: string; name: string; district: string | null; address: string | null; phone: string | null; contact_person: string | null; distance_km: number | null; is_client: boolean; logo_url?: string | null };
 /** «Հետախույզ օգնական»՝ ծավալը միայն միջակայքով, առանց մատակարարի և գնի */
@@ -35,11 +35,13 @@ const bandRank = (b: string | null | undefined) => (b ? bands.indexOf(b) : -1);
 const MAX_OFFER = 8;
 
 export default function AllShops() {
-  const { session, perms, offerPartnership, links, shops, employees, sync } = useStore();
+  const { session, perms, offerPartnership, links, shops, employees, firms, sync } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
   // լռելյայն՝ «Բոլորը», մենեջերի թաղամասերի խանութները՝ վերևում ⭐-ով (SPEC §86)
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const myDistricts = me?.role === 'manager' ? (me.districts ?? []) : [];
+  // §125. Հետախույզ՝ միայն տնօրեն ունեցող ֆիրմային (բազան էլ է փակում)
+  const locked = !!me && !firmHasAdmin(employees, firms.find((f) => f.id === me.firmId));
   const [sent, setSent] = useState<Record<string, string>>({});
   // «Առաջարկել ընտրվածներին» (SPEC §79)
   const [pick, setPick] = useState<string[]>([]);
@@ -99,6 +101,21 @@ export default function AllShops() {
     setBusy(false);
     sync();
   };
+
+  if (locked) {
+    return (
+      <Screen>
+        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
+        </Pressable>
+        <Card style={{ gap: 8, alignItems: 'center', paddingVertical: 24 }}>
+          <Text style={{ fontSize: 40 }}>🔒</Text>
+          <Text style={[styles.strong, { fontSize: 18, textAlign: 'center' }]}>Հետախույզը՝ թիմով ընկերությունների համար</Text>
+          <Text style={[styles.muted, { textAlign: 'center' }]}>Հրավիրեք ընկերության տնօրենին, և Հետախույզը կբացվի ձեր բոլոր մենեջերների մոտ։</Text>
+        </Card>
+      </Screen>
+    );
+  }
 
   return (
     <Screen>

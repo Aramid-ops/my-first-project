@@ -9,15 +9,55 @@ export type ScoreCard = {
   points: number;
   /** SPEC §71. ֆիրմա՝ ներկայիս աշխատողների դեռ չամրագրված բերած դիրքը (ներառված է points-ում) */
   brought?: number;
+  /** §125. 0 չստուգված · 1 ✓ ստուգված · 2 ✦ առաջին գործից հետո · 3 🥇 Ոսկե */
   level: number;
-  next: number | null;
   up: number;
   down: number;
   shield: boolean;
+  verified: boolean;
+  /** 🛡 վստահության ինդեքս 0–100 (ամեն գիշեր), gold_index՝ Ոսկեի շեմը */
+  trust: number | null;
+  gold: boolean;
+  gold_index: number | null;
   override: boolean | null;
   role: string;
   items: { item: string; done: boolean }[];
 };
+
+/** §125. դիրքի նշանը ցանկերում */
+export const levelMark = (level: number) => (level >= 3 ? '🥇' : level === 2 ? '✦' : level === 1 ? '✓' : '');
+export const levelName = (level: number) => (level >= 3 ? '🥇 Ոսկե' : level === 2 ? '✦ Ակտիվ' : level === 1 ? '✓ Ստուգված' : '🔒 Չստուգված');
+
+/** §125. Օրվա «+N»-ի տողերը */
+export const reasonLabel: Record<string, string> = {
+  shop_order: '📦 Առաքված պատվեր',
+  shop_payment: '💳 Վճարում',
+  shop_late_day: '⏰ Վճարման ուշացում',
+  manager_order: '📦 Առաքված պատվեր',
+  manager_new_shop: '🏪 Նոր խանութ',
+  up: '👍 Լավ գնահատական',
+  down: '👎 Վատ գնահատական',
+  brought: '📥 Աշխատողների բերած',
+  admin: '🛡 Ադմին',
+};
+
+// Քարտը՝ մեկ անգամ բեռնված (գլխավոր էջ, զամբյուղ, ✓ կողպեքներ)
+const cards = new Map<string, ScoreCard>();
+export function useScoreCard(kind: ScoreKind, id: string | undefined) {
+  const key = id ? `${kind}:${id}` : '';
+  const [c, setC] = useState<ScoreCard | null>(key ? cards.get(key) ?? null : null);
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    supabase.rpc('score_card', { p_kind: kind, p_id: id }).then(({ data }) => {
+      if (!live || !data) return;
+      cards.set(`${kind}:${id}`, data as ScoreCard);
+      setC(data as ScoreCard);
+    });
+    return () => { live = false; };
+  }, [kind, id]);
+  return c;
+}
 
 /** Վահանի ցանկի կետերը (ինչ լրացնել և որտեղ) */
 export const shieldItemLabel: Record<string, string> = {

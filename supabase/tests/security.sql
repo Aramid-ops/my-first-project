@@ -8,6 +8,17 @@ insert into auth.users(id,email) values
   ('00000000-0000-0000-0000-000000000004','artur@demo.matakarar.com'),
   ('00000000-0000-0000-0000-000000000007','boss@demo.matakarar.com');
 \i supabase/seed/demo.sql
+-- §125. թեստի խանութներն ու ֆիրմաները՝ ստուգված (չստուգվածը չի կարող պատվիրել)
+-- (միայն թեստային բազայում. նոր ստեղծվողներն էլ՝ ավտոմատ)
+create or replace function public.t_auto_verify() returns trigger language plpgsql security definer set search_path = public as $t$
+begin
+  insert into scores (kind, id, points, shield_override) values (tg_argv[0], new.id, 1000, true) on conflict (kind, id) do update set shield_override = true;
+  return null;
+end $t$;
+create trigger t_auto_verify after insert on shops for each row execute function public.t_auto_verify('shop');
+create trigger t_auto_verify after insert on firms for each row execute function public.t_auto_verify('firm');
+insert into scores (kind, id, points, shield_override) select 'shop', id, 1000, true from shops on conflict (kind, id) do update set shield_override = true;
+insert into scores (kind, id, points, shield_override) select 'firm', id, 1000, true from firms on conflict (kind, id) do update set shield_override = true;
 update shop_firm_links set discount_pct = 10 where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
 
 create or replace function pg_temp.as_user(uid text) returns void language sql as $$
@@ -684,6 +695,8 @@ reset role;
 delete from platform_admins;
 insert into platform_admins values ('00000000-0000-0000-0000-000000000007');
 delete from scores; delete from score_events;
+insert into scores (kind, id, points, shield_override) select 'shop', id, 1000, true from shops;
+insert into scores (kind, id, points, shield_override) select 'firm', id, 1000, true from firms;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 select place_order('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','2030-02-01',
@@ -799,6 +812,7 @@ do $$ begin assert level_of(1600) = 2 and level_of(1100) = 2 and level_of(1099) 
 select admin_set_setting('levels', '[1500,2500,4000,6000]');
 reset role;
 update shops set tax_id = '00000000' where id = '30000000-0000-0000-0000-000000000001';
+insert into scores (kind, id, points, shield_override) values ('shop', '30000000-0000-0000-0000-000000000001', 1000, true) on conflict (kind, id) do update set shield_override = true;
 select set_config('request.jwt.claim.sub', '', false);
 
 -- §46. Փուլ 4. բիզնես, պահեստ, ներքին պատվեր, վերադարձ, թափոն, գույքագրում, պահեստապետ
@@ -2328,10 +2342,14 @@ do $$ declare d date := (now() at time zone 'Asia/Yerevan')::date; o uuid; k int
   assert (select qty from _agent_basket('30000000-0000-0000-0000-000000000001', d + 1) where product_id = '40000000-0000-0000-0000-0000000000a9') = 10, 'ԱԲ. 7 օրը մեկ, միջինը՝ 10';
   assert not exists (select 1 from _agent_basket('30000000-0000-0000-0000-000000000001', d - 3) where product_id = '40000000-0000-0000-0000-0000000000a9'), 'ԱԲ. դեռ շուտ է';
 end $$;
+update scores set shield_override = false where kind = 'shop' and id = '30000000-0000-0000-0000-000000000001';   -- §125. չստուգված → 0-րդ դիրք
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- Կետ
 do $$ begin
-  assert (agent_state('30000000-0000-0000-0000-000000000001')->>'unlocked')::boolean is false, 'կողպված է (1-ին դիրք)';
+  assert (agent_state('30000000-0000-0000-0000-000000000001')->>'level')::int = 0, 'չստուգված՝ 0-րդ դիրք';
+  begin perform place_order('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', current_date + 1, '[{"product_id":"40000000-0000-0000-0000-000000000003","qty":12}]'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- §125. չստուգվածը չի պատվիրում
+  assert (agent_state('30000000-0000-0000-0000-000000000001')->>'unlocked')::boolean is false, 'կողպված է';
   begin perform set_agent('30000000-0000-0000-0000-000000000001', true); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
   assert (select count(*) from agent_basket('30000000-0000-0000-0000-000000000001')) = 0, 'անջատված՝ դատարկ';
 end $$;
@@ -2345,9 +2363,8 @@ do $$ begin
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
--- բացել. 2-րդ դիրք + 28 օրում 8 պատվեր
-insert into scores (kind, id, points) values ('shop', '30000000-0000-0000-0000-000000000001', 1600)
-  on conflict (kind, id) do update set points = 1600;
+-- բացել. ստուգված + առաջին պատվեր (2-րդ դիրք) + 28 օրում 8 պատվեր
+update scores set shield_override = true where kind = 'shop' and id = '30000000-0000-0000-0000-000000000001';
 insert into orders (shop_id, firm_id, manager_id, status, delivery_date, created_at)
   select '30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
     (select manager_id from shop_firm_links where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001'),
@@ -2378,6 +2395,53 @@ do $$ begin
   assert (select count(*) from shop_agent) = 0 and (select count(*) from agent_feedback) = 0, 'ԱԲ. միայն իր խանութը';
   begin perform agent_state('30000000-0000-0000-0000-000000000001'); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
 end $$;
+
+-- §125. դիրքեր (0/1/2/🥇), վստահություն, 👍 վճարման համար, օրվա «+N», Հետախույզ՝ տնօրենով
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ declare pid uuid; begin
+  assert subject_level('shop', '30000000-0000-0000-0000-000000000001') = 2, 'պատվեր ունի → 2';
+  update scores set shield_override = false where kind = 'shop' and id = '30000000-0000-0000-0000-000000000001';
+  assert subject_level('shop', '30000000-0000-0000-0000-000000000001') = 0, 'չստուգված → 0';
+  update scores set shield_override = true where kind = 'shop' and id = '30000000-0000-0000-0000-000000000001';
+  assert is_verified('user', '00000000-0000-0000-0000-000000000003'), 'ֆիրմայի հրավիրած աշխատողը՝ ստուգված';
+  assert subject_level('user', '00000000-0000-0000-0000-000000000004') = 2, 'վարորդ՝ առաքումից հետո 2';
+  perform compute_trust();
+  assert (select trust from scores where kind = 'shop' and id = '30000000-0000-0000-0000-000000000001') between 0 and 100, 'վստահության ինդեքս';
+  update scores set gold = true where kind = 'shop' and id = '30000000-0000-0000-0000-000000000001';
+  assert subject_level('shop', '30000000-0000-0000-0000-000000000001') = 3, '🥇 Ոսկե → 3';
+  set local session_replication_role = replica;   -- առանց guard-ի՝ պատրաստի հաստատված վճարում
+  insert into payments (shop_id, firm_id, amount, marked_paid_by_shop_at, confirmed_by, confirmed_at)
+    values ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 1000, now() - interval '2 hours',
+            (select id from employees where user_id = '00000000-0000-0000-0000-000000000002'), now()) returning id into pid;
+  perform set_config('test.pay', pid::text, false);
+  set local session_replication_role = origin;
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- Կետ → 👍 գրանցողին (Կարեն)
+do $$ declare b int := (select coalesce(up, 0) from scores where kind = 'user' and id = '00000000-0000-0000-0000-000000000002'); begin
+  perform rate_payment(current_setting('test.pay')::uuid, true);
+  begin perform rate_payment(current_setting('test.pay')::uuid, true); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- մեկ անգամ
+  assert (score_recap('shop', '30000000-0000-0000-0000-000000000001', now() - interval '1 day')->>'level')::int = 3, 'օրվա արդյունք';
+  begin perform score_recap('firm', '10000000-0000-0000-0000-000000000001', now()); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- ուրիշինը՝ ոչ
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն → 👍 խանութին
+do $$ begin
+  perform rate_payment(current_setting('test.pay')::uuid, true);
+  assert (select count(*) from ratings where payment_id = current_setting('test.pay')::uuid) = 1, 'իր գնահատականն է տեսնում';
+end $$;
+reset role;
+update employees set active = false where user_id = '00000000-0000-0000-0000-000000000022';   -- ֆիրման մնաց առանց տնօրենի
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000020');
+do $$ begin assert (select count(*) from shop_directory()) = 0, 'Հետախույզ՝ միայն տնօրեն ունեցող ֆիրմային'; end $$;
+reset role;
+update employees set active = true where user_id = '00000000-0000-0000-0000-000000000022';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (ֆիրման տնօրեն ունի)
+do $$ begin assert (select count(*) from shop_directory()) > 0, 'տնօրենով ֆիրմա՝ Հետախույզ կա'; end $$;
 
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
