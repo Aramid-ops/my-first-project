@@ -1,0 +1,39 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#F6F3EE;font-family:-apple-system,"Segoe UI",Arial,sans-serif;padding:24px}
+.grid{display:grid;grid-template-columns:360px 360px;gap:28px 36px}
+h2{margin:0 0 4px;font-size:18px;color:#4F1C27;text-align:center}
+.card{position:relative;border-radius:28px;padding:18px 18px 14px;overflow:hidden;color:#fff;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 16px rgba(0,0,0,.25)}
+.card.new{border-radius:30px;box-shadow:0 12px 18px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.28)}
+.c{position:absolute;border-radius:50%;pointer-events:none}
+.ill{position:absolute;right:-8px;bottom:44px;font-size:110px;opacity:.2;transform:rotate(-10deg)}
+.head{text-align:center;font-size:12px;opacity:.85;position:relative}
+.val{text-align:center;font-size:32px;font-weight:800;position:relative}
+.pill{align-self:center;background:rgba(255,255,255,.22);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:800;position:relative}
+.chips{display:flex;gap:6px;margin-top:10px;position:relative}
+.chip{flex:1;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:6px 4px;text-align:center}
+.chip b{display:block;font-size:14px}.chip span{font-size:10px;opacity:.9}
+.new .chip{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);border-top-color:rgba(255,255,255,.5);border-radius:13px;box-shadow:0 3px 4px rgba(0,0,0,.2);padding-top:8px}
+.new .val{font-weight:900;text-shadow:0 2px 6px rgba(0,0,0,.25)}
+.new .pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28)}
+</style></head><body>
+<div class="grid">
+<h2>⬅ Նախկին (վերադարձնել)</h2><h2>Հիմա (շատ շողեր)</h2>
+<div id="slot"></div>
+</div>
+<script>
+const T={firm:{bg:'#4F1C27',hi:'#8E3A4E',lo:'#2A0A12',ill:'📈',t:'Վաճառք'},shop:{bg:'#228E5C',hi:'#3DBE82',lo:'#0F5A39',ill:'🛒',t:'Գնումներ'},ceo:{bg:'#121110',hi:'#3A3226',lo:'#000',ill:'🏭',t:'👑 Իմ ֆիրման',acc:'#F3D98A',edge:'#C9A245'}};
+const body=(t,n)=>`<div class="head" style="${n&&t.acc?'color:'+t.acc:''}">${t.t} · Դեկտեմբեր</div><div class="val" style="${n&&t.acc?'color:'+t.acc:''}">1.2 մլն ֏</div><div class="pill">↑ 12% · նախորդ՝ 1.1 մլն</div><div class="chips"><div class="chip"><b>24</b><span>պատվեր</span></div><div class="chip"><b>8</b><span>խանութ</span></div><div class="chip"><b>320 հզ</b><span>պարտք</span></div></div>`;
+let h='';
+for(const k of ['firm','shop','ceo']){const t=T[k];
+h+=`<div class="card" style="background:${t.bg}${k=='ceo'?';border:1.5px solid '+t.edge:''}">
+<div class="c" style="right:-70px;top:-90px;width:240px;height:240px;background:rgba(255,255,255,.16)"></div>
+<div class="c" style="left:-80px;bottom:-120px;width:260px;height:260px;background:rgba(0,0,0,.14)"></div>
+<div class="ill">${t.ill}</div>${body(t,0)}</div>`;
+h+=`<div class="card new" style="background:${t.bg}${t.edge?';border:1.5px solid '+t.edge:''}">
+<div class="c" style="right:-80px;top:-110px;width:280px;height:280px;background:${t.hi};opacity:.75"></div>
+<div class="c" style="left:-90px;bottom:-150px;width:320px;height:320px;background:${t.lo};opacity:.7"></div>
+<div class="ill" style="right:-14px;opacity:.3;transform:rotate(-9deg)">${t.ill}</div>
+<div class="c" style="left:-15%;right:-15%;top:-150px;height:230px;border-radius:200px;background:#fff;opacity:.13"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:70px;background:#000;opacity:.14"></div>${body(t,1)}</div>`;}
+document.getElementById('slot').outerHTML=h;
+</script></body></html>
