@@ -25,6 +25,8 @@ import { HelpBox } from '@/components/guide';
 const TEMPLATE_URL = 'https://aramid-ops.github.io/my-first-project/products-template.xlsx';
 
 type Draft = { id?: string; track: boolean; stockQty: string; /** ձևը բացելիս եղածը. փոխվել է՝ նոր ենք պահում */ stockQty0?: string; name: string; unit: Unit; packNote: string; price: string; minQty: string; step: string; weighed: boolean; inStock: boolean; imageUrl?: string; category?: string; categoryAuto: boolean };
+/** §133. միավորի լրիվ անունը (որ «լ»-ն և «մլ»-ն չշփոթվեն) */
+const UNIT_FULL: Partial<Record<Unit, string>> = { կգ: 'կիլոգրամ', գ: 'գրամ', լ: 'լիտր', մլ: 'միլիլիտր', մ: 'մետր' };
 const empty: Draft = { track: false, stockQty: '', name: '', unit: 'հատ', packNote: '', price: '', minQty: '1', step: '1', weighed: false, inStock: true, categoryAuto: true };
 const toDraft = (p: Product): Draft => ({ id: p.id, track: !!p.trackStock, stockQty: '', name: p.name, unit: p.unit, packNote: p.packNote ?? '', price: String(p.price), minQty: String(p.minQty), step: String(p.step), weighed: !!p.weighed, inStock: p.inStock, imageUrl: p.imageUrl, category: p.category, categoryAuto: p.categoryAuto !== false });
 
@@ -260,22 +262,21 @@ export default function FirmProducts() {
             />
             <Text style={styles.muted}>Չգտա՞ք հարմարը՝ ընտրեք «Այլ», մենք կավելացնենք նոր կատեգորիա։</Text>
             <Text style={styles.muted}>Միավոր</Text>
-            <Chips options={units.map((u) => ({ value: u, label: u }))} value={draft.unit} onChange={(u) => set({ unit: u, weighed: u === 'կգ' || u === 'գ' ? true : draft.weighed })} />
+            <Chips options={units.map((u) => ({ value: u, label: UNIT_FULL[u] ? `${u} (${UNIT_FULL[u]})` : u }))} value={draft.unit} onChange={(u) => set({ unit: u, weighed: u === 'կգ' || u === 'գ' ? true : draft.weighed })} />
             <Field label={`Գին մեկ ${draft.unit}-ի համար, ֏`} value={draft.price} onChangeText={(v) => set({ price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
             <StockChoice track={draft.track} qty={draft.stockQty} unit={draft.unit} onChange={(track, stockQty) => set({ track, stockQty })} />
-            <Field label="Փաթեթավորում (օր.՝ 1 բլոկ = 30 հատ)" value={draft.packNote} onChangeText={(v) => set({ packNote: v })} />
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <Field label="Նվազագույն պատվեր" value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Field label="Ավելանում է՝ քանի-քանի" value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
-              </View>
-            </View>
+            {/* §133. քանակի դաշտերը՝ պարզ բառերով և ընտրված միավորով */}
+            <Field label="Ինչպե՞ս է փաթեթավորված (պարտադիր չէ)" value={draft.packNote} onChangeText={(v) => set({ packNote: v })} placeholder="օր.՝ 1 տուփ = 12 շիշ × 1 լ" />
+            <Text style={[styles.muted, { marginTop: -6 }]}>Միայն տեղեկություն է խանութի համար։ Կարող եք թողնել դատարկ</Text>
+            <Field label={`Ամենաքիչը քանի՞ ${draft.unit} կարող է պատվիրել խանութը`} value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
+            <Field label={`Քանի՞ ${draft.unit}-ով կարող է ավելացնել`} value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
             {num(draft.minQty) > 0 && num(draft.step) > 0 ? (
-              <Text style={styles.muted}>
-                Խանութը կպատվիրի՝ {[0, 1, 2].map((k) => +(num(draft.minQty) + k * num(draft.step)).toFixed(3)).join(', ')}… {draft.unit}
-              </Text>
+              <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 10, gap: 2 }}>
+                <Text style={[styles.body, { fontWeight: '700' }]}>
+                  👉 Խանութը կկարողանա պատվիրել՝ {[0, 1, 2].map((k) => `${+(num(draft.minQty) + k * num(draft.step)).toFixed(3)} ${draft.unit}`).join(', ')}…
+                </Text>
+                <Text style={[styles.muted, { fontSize: 12 }]}>Օրինակ. եթե ամենաքիչը 10 է, իսկ ավելանում է 5-ով, խանութը կպատվիրի 10, 15, 20 {draft.unit}</Text>
+              </View>
             ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={styles.body}>Կշռվող (իրական քաշը՝ առաքելիս)</Text>
