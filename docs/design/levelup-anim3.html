@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="hy"><meta charset="utf-8"><style>
+body{margin:0;background:#000;font-family:-apple-system,"SF Pro Display",Segoe UI,Roboto,sans-serif}
+.ph{width:390px;height:760px;position:relative;overflow:hidden;background:#F6F3EE}
+.ui{position:absolute;inset:0}
+.top{position:absolute;left:20px;top:22px;font-size:26px;font-weight:800;color:#1F1A14}
+.l1{position:absolute;left:16px;right:16px;top:98px;display:flex;gap:12px}
+.ring{width:136px;height:136px;position:relative}.ring svg{position:absolute;inset:0}
+.ring .v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.ring b{font-size:19px;color:#1F1A14}.ring span{font-size:12px;color:#7a6c5a}
+.today{flex:1;height:136px;box-sizing:border-box;background:#fff;border:1px solid #ECE4D8;border-radius:18px;padding:10px 14px;font-size:13px;color:#2a2018}
+.today h5{margin:0 0 6px;font-size:12px;color:#6b5e50;letter-spacing:.5px}.today div{margin:4px 0;display:flex;gap:8px;align-items:center}.today i{width:9px;height:9px;border-radius:5px}
+.rest{position:absolute;left:16px;right:16px;top:300px}
+.blk{height:170px;border-radius:24px;background:#228E5C;margin-bottom:14px;padding:16px;box-sizing:border-box;color:#fff;font-weight:700}
+.blk2{height:120px;border-radius:20px;background:#fff;border:1px solid #ECE4D8}
+.veil{position:absolute;inset:0;background:rgba(246,243,238,.0)}
+.stage{position:absolute;inset:0;perspective:1100px;pointer-events:none}
+.shadow{position:absolute;left:16px;width:358px;height:40px;top:258px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.45),rgba(0,0,0,0));}
+.card{position:absolute;left:16px;top:78px;width:358px;height:200px;border-radius:30px;transform-style:preserve-3d;will-change:transform}
+.face{position:absolute;inset:0;border-radius:30px;overflow:hidden;color:#fff;text-align:center;padding:16px;box-sizing:border-box;backface-visibility:hidden;
+ background:linear-gradient(210deg,#3DBA72 0%,#1A8456 50%,#0F5A39 100%);border:1px solid rgba(255,255,255,.28);
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -4px 0 rgba(0,0,0,.25),inset 0 -24px 34px -14px rgba(0,0,0,.4)}
+.back{transform:rotateY(180deg);background:linear-gradient(150deg,#178050,#0C4A2F)}
+.back .logo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;letter-spacing:1px;opacity:.85}
+.face .t{font-size:12px;font-weight:600;opacity:.95;text-shadow:0 1px 3px rgba(0,0,0,.3)}.face .big{font-size:30px;font-weight:800;margin:3px 0 7px;text-shadow:0 1px 0 rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.3)}
+.pill{display:inline-block;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:800}
+.chips{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:7px}
+.chip{flex:1;border-radius:13px;padding:7px 4px 6px;font-size:10px;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1));border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),0 6px 10px -4px rgba(0,0,0,.4)}.chip b{display:block;font-size:14px}
+.spec{position:absolute;inset:-40%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);mix-blend-mode:soft-light;pointer-events:none}
+.glow{position:absolute;left:16px;top:78px;width:358px;height:200px;border-radius:30px;box-shadow:0 0 0 0 rgba(61,186,114,.0);pointer-events:none}
+.badge{position:absolute;left:0;right:0;top:292px;text-align:center;opacity:0}
+.badge span{display:inline-block;padding:9px 16px;border-radius:999px;background:#14281E;color:#fff;font-size:14px;font-weight:700;backdrop-filter:blur(8px);box-shadow:0 8px 20px -8px rgba(0,0,0,.5)}
+</style>
+<div class="ph">
+ <div class="ui" id="ui"><div class="top">Բարի լույս</div>
+  <div class="l1" id="l1"><div class="ring"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="62" fill="none" stroke="#1A8456" stroke-width="9" stroke-dasharray="2.2 3.2"/></svg><div class="v"><b>150 հզ ֏</b><span>այս ամիս</span></div></div>
+  <div class="today"><h5>ԱՅՍՕՐ</h5><div><i style="background:#1A8456"></i><b>1</b> առաքված</div><div><i style="background:#F2B33D"></i><b>0</b> ճանապարհին</div><div><i style="background:#D5D0C8"></i><b>0</b> սպասում է</div></div></div>
+  <div class="rest"><div class="blk">📦 Թեստ մատակարար · առաքված</div><div class="blk2"></div></div>
+ </div>
+ <div class="veil" id="veil"></div><div id="flash" style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 20%,rgba(255,250,230,1),rgba(255,250,230,.4) 60%,rgba(255,250,230,0));opacity:0;pointer-events:none"></div>
+ <div class="stage"><div class="shadow" id="sh"></div><div class="glow" id="glow"></div>
+  <div class="card" id="card">
+   <div class="face"><div class="t">Գնումներ · դեկտեմբեր</div><div class="big">150 000 ֏</div><span class="pill">↑ նոր · 1 պատվեր</span>
+    <div class="chips"><div class="chip"><b>1</b>պատվեր</div><div class="chip"><b>1</b>մատակարար</div><div class="chip"><b>0 ֏</b>պարտք</div></div><div class="spec" id="spec1"></div></div>
+   <div class="face back"><div class="logo">ՄԱՏԱԿԱՐԱՐ</div><div class="spec" id="spec2"></div></div>
+  </div></div>
+ <div class="badge" id="badge"><span>✦ 2-րդ դիրք · Ձեր քարտը թարմացավ</span></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), lerp=(a,b,t)=>a+(b-a)*t, seg=(t,a,b)=>cl((t-a)/(b-a));
+const io=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, oc=t=>1-Math.pow(1-t,3), ic=t=>t*t*t;
+const spring=(t,w=18,z=.32)=>1-Math.exp(-z*w*t)*Math.cos(w*Math.sqrt(1-z*z)*t); // damped
+const CY=220; // center offset from slot
+window.render=function(t){ // t seconds, total 3.6
+  // L1 out
+  const o=seg(t,.1,.45); $('l1').style.opacity=1-o; $('l1').style.filter=`blur(${o*6}px)`; $('l1').style.transform=`scale(${1-o*.06})`;
+  // background veil/blur
+  const v=seg(t,.15,.7)-seg(t,2.78,3.25); $('ui').style.filter=`blur(${v*4}px)`;
+  $('veil').style.background=`radial-gradient(ellipse at 50% 40%, rgba(6,10,8,${v*.62}) 0%, rgba(3,5,4,${v*.86}) 75%)`;
+  // լույսերը վառվում են հարվածից հետո
+  const L=seg(t,2.76,2.86)-seg(t,2.9,3.5); $('flash').style.opacity=L*.55;
+  let y=0,s=.94,ry=0,rx=0,rz=0,op=0;
+  if(t<.35){op=0}
+  else if(t<1.45){const p=seg(t,.35,1.45);op=cl((t-.35)/.15);const e=io(p);y=lerp(0,CY,e);s=lerp(.94,1.07,e);ry=lerp(0,360,io(p));rx=Math.sin(p*Math.PI)*14;rz=Math.sin(p*Math.PI)*-4}
+  else if(t<2.05){const p=seg(t,1.45,2.05);op=1;y=CY+Math.sin(p*Math.PI*2)*-4;s=1.07+Math.sin(p*Math.PI)*.03;ry=360+Math.sin(p*Math.PI*2)*8;rx=Math.sin(p*Math.PI*2)*-5}
+  else if(t<2.75){const p=seg(t,2.05,2.75);op=1;const e=ic(p);y=lerp(CY,0,e);s=lerp(1.07,1,e);ry=lerp(360,720,io(p));rx=lerp(0,10,Math.sin(p*Math.PI))}
+  else{const p=t-2.75;op=1;const sp=spring(p);y=(1-sp)*-8;s=1+(1-sp)*-.025;ry=720;rx=(1-sp)*6}
+  $('card').style.opacity=op;
+  $('card').style.transform=`translateY(${y}px) scale(${s}) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)`;
+  // motion blur by angular speed
+  const dt=1/60; // approximate velocity
+  const blur=(t>.4&&t<1.4)||(t>2.1&&t<2.72)?Math.abs(Math.sin((ry%180)/180*Math.PI))*1.2:0; $('card').style.filter=`blur(${blur}px)`;
+  // specular follows rotation
+  const a=((ry%360)+360)%360, pos=Math.cos(a*Math.PI/180);
+  const sx=lerp(60,-60,(pos+1)/2)+(t>2.85?lerp(-60,80,seg(t,2.85,3.35)):0);
+  $('spec1').style.transform=`translateX(${sx}%)`; $('spec2').style.transform=`translateX(${-sx}%)`;
+  // shadow: height ~ s
+  const h=(s-.94)/.13; $('sh').style.opacity=op*(0.55-h*.35); $('sh').style.transform=`translateY(${y+8+h*40}px) scale(${.9+h*.25},${1+h*.6})`; $('sh').style.filter=`blur(${6+h*18}px)`;
+  // landing glow ripple
+  const g=seg(t,2.75,3.4); $('glow').style.boxShadow=t<2.75?'none':`0 0 ${10+g*40}px ${g*14}px rgba(110,230,160,${(1-g)*.8})`;
+  // badge
+  const b=seg(t,2.9,3.2)-seg(t,4.2,4.5); $('badge').style.opacity=b; $('badge').style.transform=`translateY(${(1-oc(cl(b)))*10}px)`;
+};
+render(0);
+</script></html>
