@@ -18,7 +18,8 @@ import { LowStockRow, lowText, refill, useLowStock } from '@/components/low-stoc
 import { firmHasAdmin, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
 import { IssueCard, RowCard } from '@/components/home-kit';
 import { Shortcuts, StartCard, type StartStep } from '@/components/manager-home';
-import { avgOrder, DHeader, FocusCards, monthCount, monthDistinct, MonthRing, useMonthStats, YELLOW, type Focus } from '@/components/d-home';
+import { avgOrder, DHeader, FocusCards, monthCount, monthDistinct, useMonthStats, type Focus } from '@/components/d-home';
+import { MonthRing } from '@/components/hero-card';
 import { districts } from '@/lib/districts';
 import { flowLine, hasDept, staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
@@ -102,18 +103,17 @@ export default function Inbox() {
   const dayOf = (at?: string) => (at ? toISODate(new Date(at)) : '');
   // §115. պահեստ՝ հավաքված / փոխանցված / մենեջերին սպասող (կանաչ քարտից հետո)
   const handled = isManager ? [] : s.orders.filter((o) => mine(o) && ['accepted', 'preparing', 'on_the_way'].includes(o.status) && !waiting.includes(o));
-  const todayAll = s.orders.filter((o) => mine(o) && o.status !== 'returned' && (o.status === 'delivered'
-    ? dayOf(o.events[o.events.length - 1]?.at) === today
-    : o.deliveryDate === today || dayOf(o.createdAt) === today));
   // §116. փողը՝ մենեջեր, ղեկավար, հաշվապահ; պահեստն ու մյուսները՝ թվեր
   const money = isManager || staffKind(me.department) === 'accounting';
   const warehouse = !money;
   const firmOrders = s.orders.filter((o) => o.firmId === me.firmId);
-  const noInvoice = firmOrders.filter((o) => ['accepted', 'preparing', 'on_the_way'].includes(o.status) && !o.invoiceNumber);
-  const issueLine = openIssues.length + low.length ? [{ icon: '⚠️', text: `${openIssues.length + low.length} խնդիր`, warn: true, onPress: () => setTab('issues') }] : [];
-  const todayDelivered = todayAll.filter((o) => o.status === 'delivered');
-  const todayOnWay = todayAll.filter((o) => o.status === 'on_the_way');
-  const todayWaiting = todayAll.filter((o) => !['delivered', 'on_the_way'].includes(o.status));
+  const myDebt = s.debts.filter((d) => d.firmId === me.firmId && myLinks.some((l) => l.shopId === d.shopId)).reduce((a, d) => a + Math.max(0, d.debt), 0);
+  // §125. հաշվապահ՝ իմ գրանցած վճարումները և միջին ժամանակը (խանութը նշեց → ես գրանցեցի)
+  const myConfirmed = s.payments.filter((p) => p.firmId === me.firmId && p.confirmedBy === me.id && p.confirmedAt);
+  const avgHours = (() => {
+    const xs = myConfirmed.filter((p) => p.markedAt).slice(0, 50).map((p) => (new Date(p.confirmedAt!).getTime() - new Date(p.markedAt!).getTime()) / 3600e3);
+    return xs.length ? Math.round((xs.reduce((a, x) => a + x, 0) / xs.length) * 10) / 10 : null;
+  })();
   const total = (o: (typeof s.orders)[number]) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
   const shopName = (id: string) => s.shops.find((x) => x.id === id)?.name ?? '';
   const oldTotal = (o: Order) => o.items.reduce((sum, i) => sum + i.qty * (i.price ?? 0), 0);
@@ -180,36 +180,38 @@ export default function Inbox() {
           <>
             {/* §116. գումարը՝ միայն մենեջեր, ղեկավար, հաշվապահ. պահեստը՝ հավաքված պատվերների թիվը */}
             {money ? (
-              <MonthRing tone={isManager ? 'firm' : 'account'} title="Վաճառք" stats={month} moneyHidden={s.moneyHidden}
-                chips={[
-                  { value: month?.count ?? 0, label: 'պատվեր' },
-                  ...(s.moneyHidden ? [] : [{ value: avgOrder(month), label: 'միջին պատվեր' }]),
-                  { value: monthDistinct(firmOrders.filter((o) => !isManager || seesAll || o.managerId === me.id), (o) => o.createdAt, (o) => o.shopId), label: 'խանութ' },
-                ]}
-                onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
-                today={isManager ? [
-                  { todo: true, text: `${todayWaiting.length} սպասում է քեզ`, onPress: () => setTab('orders') },
-                  { color: YELLOW, text: `${todayOnWay.length} ճանապարհին` },
-                  { color: colors.primary, text: `${todayDelivered.length} առաքված` },
-                  ...issueLine,
-                ] : [
-                  { todo: true, text: `${pendingPayments.length} վճարում հաստատելու`, onPress: () => setTab('payments') },
-                  { color: colors.borderStrong, text: `${noInvoice.length} առանց ֆակտուրայի`, onPress: () => setTab('orders') },
-                  ...issueLine,
-                ]}
-              />
+              isManager ? (
+                <MonthRing tone="firm" title="Վաճառք" stats={month} moneyHidden={s.moneyHidden} goldLabel="Ոսկե մատակարար"
+                  subject={{ kind: 'user', id: s.userId, fix: () => router.push('/me') }}
+                  chips={[
+                    { value: month?.count ?? 0, label: 'պատվեր', onPress: () => setTab('orders') },
+                    { value: monthDistinct(firmOrders.filter((o) => seesAll || o.managerId === me.id), (o) => o.createdAt, (o) => o.shopId), label: 'խանութ', onPress: () => setTab('shops') },
+                    ...(s.moneyHidden ? [] : myDebt > 0
+                      ? [{ value: formatAmd(myDebt), label: 'ինձ պարտք', warn: true, onPress: () => setTab('shops') }]
+                      : [{ value: avgOrder(month), label: 'միջին պատվեր', onPress: () => setTab('orders') }]),
+                  ]}
+                  onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
+                />
+              ) : (
+                // §125. 🧾 հաշվապահ՝ տիֆանի, «Գրանցված վճարումներ»
+                <MonthRing tone="account" title="Գրանցված վճարումներ" countLabel="գրանցված" goldLabel="Ոսկե հաշվապահ"
+                  stats={monthCount(myConfirmed.map((p) => p.confirmedAt))}
+                  subject={{ kind: 'user', id: s.userId, fix: () => router.push('/me') }}
+                  chips={[
+                    { value: myConfirmed.filter((p) => p.confirmedAt?.slice(0, 7) === today.slice(0, 7)).length, label: 'գրանցված', onPress: () => setTab('payments') },
+                    { value: avgHours == null ? '—' : `⏱ ${avgHours} ժ`, label: 'միջին ժամանակ' },
+                    { value: pendingPayments.length, label: 'սպասում են', warn: pendingPayments.length > 0, onPress: () => setTab('payments') },
+                  ]}
+                  onPress={() => setTab('payments')}
+                />
+              )
             ) : (
               <MonthRing tone="warehouse" title="Հավաքված" stats={monthCount(firmOrders.map((o) => o.packedAt))} countLabel="հավաքված" onPress={() => setTab('orders')}
+                subject={{ kind: 'user', id: s.userId, fix: () => router.push('/me') }}
                 chips={[
-                  { value: firmOrders.filter((o) => dayOf(o.packedAt) === today).length, label: 'այսօր' },
-                  { value: firmOrders.filter((o) => o.packedAt && o.packedAt.slice(0, 7) === today.slice(0, 7)).reduce((a, o) => a + o.items.length, 0), label: 'ապրանք' },
-                  { value: monthDistinct(firmOrders, (o) => o.packedAt, (o) => o.shopId), label: 'խանութ' },
-                ]}
-                today={[
-                  { todo: true, text: `${waiting.length} պատրաստելու`, onPress: () => setTab('orders') },
-                  { color: colors.borderStrong, text: `${handled.filter((o) => o.packState === 'review').length} մենեջերին`, onPress: () => setTab('orders') },
-                  { color: colors.primary, text: `${firmOrders.filter((o) => dayOf(o.packedAt) === today).length} հավաքված` },
-                  ...issueLine,
+                  { value: firmOrders.filter((o) => dayOf(o.packedAt) === today).length, label: 'այսօր', onPress: () => setTab('orders') },
+                  { value: waiting.length, label: 'պատրաստելու', warn: waiting.length > 0, onPress: () => setTab('orders') },
+                  { value: monthDistinct(firmOrders, (o) => o.packedAt, (o) => o.shopId), label: 'խանութ', onPress: () => setTab('orders') },
                 ]}
               />
             )}
@@ -269,7 +271,7 @@ export default function Inbox() {
               items={isManager ? [
                 { icon: '🏪', label: 'Իմ խանութները', sub: `${myLinks.length ? `${myLinks.length} խանութ` : 'դեռ չկա'}${requests.length ? ` · ${requests.length} հայտ` : ''}`, badge: requests.length, onPress: () => setTab('shops') },
                 ...(start ? [] : [
-                  { icon: '🕵️', label: 'Հետախույզ օգնական', sub: 'նոր խանութներ', onPress: () => router.push('/firm/shops?demand=1') },
+                  { icon: '🕵️', label: 'Հետախույզ օգնական', sub: firmHasAdmin(s.employees, firm) ? 'նոր խանութներ' : '🔒 թիմով ընկերությունների համար', onPress: () => router.push('/firm/shops?demand=1') },
                   { icon: '🟢', label: 'Live շուկա', sub: 'առաջարկ և պահանջարկ', onPress: () => router.push('/market') },
                 ]),
                 // 4-րդը. թիմ ունի՝ 👥 Իմ թիմը, չունի՝ 🛒 Իմ ապրանքները (թիմը՝ ներքևի գոտում)

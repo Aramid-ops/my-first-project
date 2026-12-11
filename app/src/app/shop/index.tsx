@@ -6,7 +6,8 @@ import { Pressable, ScrollView, Text } from 'react-native';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PlatformLink } from '@/components/chat-button';
-import { avgOrder, DHeader, FocusCards, monthDistinct, MonthRing, useMonthStats, Tiles, YELLOW, type Focus } from '@/components/d-home';
+import { avgOrder, DHeader, FocusCards, monthDistinct, useMonthStats, Tiles, type Focus } from '@/components/d-home';
+import { MonthRing } from '@/components/hero-card';
 import type { Order } from '@/lib/types';
 import { formatAmd, toISODate } from '@/lib/rules';
 import { useDismissed } from '@/lib/dismiss';
@@ -43,10 +44,7 @@ export default function ShopHome() {
   const offers = links.filter((l) => l.shopId === shop.id && l.status === 'pending' && l.initiatedBy === 'firm');
   const today = toISODate(new Date());
   const featured = firms.filter((f) => f.featuredUntil && f.featuredUntil >= today && !myLinks.some((l) => l.firmId === f.id));
-  const active = orders.filter((o) => o.shopId === shop.id && ['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status));
-  const onTheWay = active.filter((o) => o.status === 'on_the_way').length;
   const debt = debts.filter((d) => d.shopId === shop.id).reduce((s, d) => s + d.debt, 0);
-  const deliveredToday = orders.filter((o) => o.shopId === shop.id && o.status === 'delivered' && (o.events[o.events.length - 1]?.at ? toISODate(new Date(o.events[o.events.length - 1].at)) === today : false));
   const total = (o: Order) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
   const itemLine = (o: Order) => [
     ...o.items.slice(0, 3).map((it) => `${products.find((x) => x.id === it.productId)?.name ?? ''} ×${it.qty}`),
@@ -63,7 +61,6 @@ export default function ShopHome() {
   const deadlines = myLinks
     .map((l) => ({ l, f: firms.find((x) => x.id === l.firmId), cut: cutoffOf(l), left: minsLeft(cutoffOf(l)) }))
     .sort((a, b) => (a.left ?? 1e9) - (b.left ?? 1e9));
-  const soon = deadlines.find((d) => d.left !== null);
   // §123. ապրանքների հիշեցում
   const reminders: Focus[] = (() => {
     const byProduct = new Map<string, { dates: string[]; last: Order; qty: number }>();
@@ -159,21 +156,16 @@ export default function ShopHome() {
           <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)</Text>
         </Pressable>
 
-        <MonthRing tone="shop" title="Գնումներ" stats={month} moneyHidden={moneyHidden}
+        <MonthRing tone="shop" title="Գնումներ" stats={month} moneyHidden={moneyHidden} goldLabel="Ոսկե գնորդ"
+          subject={{ kind: 'shop', id: shop.id, fix: () => router.push('/shop/profile') }}
           chips={[
-            { value: month?.count ?? 0, label: 'պատվեր' },
-            ...(moneyHidden ? [] : [{ value: avgOrder(month), label: 'միջին պատվեր' }]),
-            { value: monthDistinct(orders.filter((o) => o.shopId === shop.id), (o) => o.createdAt, (o) => o.firmId), label: 'մատակարար' },
+            { value: month?.count ?? 0, label: 'պատվեր', onPress: () => router.push('/shop/orders') },
+            { value: monthDistinct(orders.filter((o) => o.shopId === shop.id), (o) => o.createdAt, (o) => o.firmId), label: 'մատակարար', onPress: () => router.push('/shop/suppliers') },
+            ...(moneyHidden ? [] : debt > 0
+              ? [{ value: formatAmd(debt), label: 'պարտք', warn: true, onPress: () => router.push('/shop/debts') }]
+              : [{ value: avgOrder(month), label: 'միջին պատվեր', onPress: () => router.push('/shop/debts') }]),
           ]}
           onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
-          today={[
-            ...(soon ? [{ icon: '⏱', text: `մնաց ${Math.floor((soon.left ?? 0) / 60)}:${String((soon.left ?? 0) % 60).padStart(2, '0')} պատվիրելու · ${soon.f?.name ?? ''}`, warn: true, onPress: () => router.push('/shop/orders') }] : []),
-            { color: colors.borderStrong, text: `${active.length - onTheWay} ընթացքում`, onPress: () => router.push('/shop/orders') },
-            { color: YELLOW, text: `${onTheWay} ճանապարհին`, onPress: () => router.push('/shop/orders') },
-            { color: colors.primary, text: `${deliveredToday.length} առաքված` },
-            ...(liveNew ? [{ icon: '💼', text: `${liveNew} նոր առաջարկ`, onPress: () => router.push('/market') }] : []),
-            ...(moneyHidden ? [] : [{ icon: '💳', text: debt > 0 ? `${formatAmd(debt)} պարտք` : debt < 0 ? `կանխավճար՝ ${formatAmd(-debt)}` : 'Պարտք չկա', warn: debt > 0, onPress: () => router.push('/shop/debts') }]),
-          ]}
         />
 
         {/* «Գտնել մատակարար»՝ միայն սալիկով (կրկնություն չլինի) */}

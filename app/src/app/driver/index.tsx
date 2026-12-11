@@ -14,7 +14,8 @@ import { currentPoint } from '@/lib/geo';
 import { orderByNearest } from '@/lib/route';
 import { formatQty, formatTime, toISODate, placeLine } from '@/lib/rules';
 import { PlatformLink } from '@/components/chat-button';
-import { DHeader, monthCount, MonthRing, YELLOW } from '@/components/d-home';
+import { DHeader, monthCount } from '@/components/d-home';
+import { MonthRing } from '@/components/hero-card';
 import { VerificationBanner } from '@/components/verification-banner';
 import { crewTitle } from '@/lib/flow';
 import { useStore } from '@/lib/store';
@@ -24,7 +25,7 @@ import type { Shop } from '@/lib/types';
 import { Button, Screen, ShopLogo, styles } from '@/lib/ui';
 
 export default function DriverStops() {
-  const { session, employees, orders, shops, products, firms, reload, sync: refresh, patch } = useStore();
+  const { session, userId, employees, orders, shops, products, firms, reload, sync: refresh, patch } = useStore();
   const [uid, setUid] = useState<string | null>(null);
   const [outbox, setOutbox] = useState<DriverAction[]>([]);
   const [online, setOnline] = useState(true);
@@ -172,13 +173,8 @@ export default function DriverStops() {
         return (
       <MonthRing tone="driver" title="Կիլոմետր" countLabel="կմ"
         stats={{ amount: 0, count: km, prev: 0, prevCount: sum(prev) }}
-        chips={[{ value: delivered.count, label: 'առաքում' }, { value: worked, label: 'օր աշխատանք' }, { value: worked ? `${Math.round(km / worked)} կմ` : '—', label: 'միջինը օրը' }]}
-        today={[
-          { todo: true, text: `${open.filter((o) => o.status !== 'on_the_way').length} սպասում է` },
-          { color: YELLOW, text: `${open.filter((o) => o.status === 'on_the_way').length} ճանապարհին` },
-          { color: colors.primary, text: `${done.length} առաքված` },
-          ...(today.finishedAt && vsUsual && vsUsual >= 10 ? [{ icon: '⏱', text: `${vsUsual} ր շուտ, քան սովորաբար` }] : []),
-        ]}
+        chips={[{ value: delivered.count, label: 'առաքում', onPress: () => router.push('/driver/history') }, { value: worked, label: 'օր աշխատանք' }, { value: worked ? `${Math.round(km / worked)} կմ` : '—', label: 'միջինը օրը' }]}
+        subject={{ kind: 'user', id: userId, fix: () => router.push('/me') }}
       />
         );
       })()}

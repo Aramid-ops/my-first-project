@@ -198,6 +198,8 @@ export const mapPayment = (r: any): Payment => ({
   firmId: r.firm_id,
   amount: Number(r.amount),
   confirmed: !!r.confirmed_at,
+  confirmedAt: r.confirmed_at ?? undefined,
+  confirmedBy: r.confirmed_by ?? undefined,
   markedAt: r.marked_paid_by_shop_at ?? undefined,
   note: r.note ?? undefined,
   method: r.method ?? 'transfer',

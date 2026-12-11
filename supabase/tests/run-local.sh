@@ -32,4 +32,4 @@ PY
 done
 echo "grant usage on schema auth, net to authenticated; grant execute on function auth.uid() to authenticated; grant all on all tables in schema net to authenticated; grant all on all sequences in schema net to authenticated;"
 sed "s#\\\\i supabase/seed/demo.sql#\\\\i $(pwd)/supabase/seed/demo.sql#" supabase/tests/security.sql
-} | psql
+} | psql ${PSQL_ECHO:-}

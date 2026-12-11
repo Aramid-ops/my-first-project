@@ -1,8 +1,10 @@
-// Փուլ 3 (SPEC §45). նշաններ «Դիրք 4 · 👍 97% ✓ ❤», իմ քարտը (միավորներ + վահանի ցանկ), 👍/👎 պատվերից հետո
+// Փուլ 3 (SPEC §45, §125). նշաններ «✦ 👍 97% ✓ ❤», իմ դիրքը (✓/✦/🥇 + վստահություն + ցանկ), 👍/👎 պատվերից և վճարումից հետո
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { pct, shieldItemLabel, useBadges, type ScoreCard, type ScoreKind } from '@/lib/scores';
+import { Link } from 'expo-router';
+
+import { levelMark, levelName, pct, shieldItemLabel, useBadges, useScoreCard, type ScoreKind } from '@/lib/scores';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, styles } from '@/lib/ui';
@@ -29,7 +31,7 @@ export function HeartMark({ size = 14 }: { size?: number }) {
   );
 }
 
-/** «Դիրք 4 · 👍 97% ✓ ❤» */
+/** «✦ · 👍 97% ✓ ❤» (§125. ✓ ստուգված · ✦ ակտիվ · 🥇 Ոսկե) */
 export function BadgeLine({ kind, id }: { kind: ScoreKind; id: string | undefined }) {
   const get = useBadges(kind, id ? [id] : []);
   const b = get(id);
@@ -37,61 +39,54 @@ export function BadgeLine({ kind, id }: { kind: ScoreKind; id: string | undefine
   const p = pct(b);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-      <Text style={[styles.muted, { fontSize: 13 }]}>
-        Դիրք {b.level}
-        {p != null ? ` · 👍 ${p}%` : ''}
-      </Text>
-      {b.shield ? <ShieldMark size={14} /> : null}
+      {b.level >= 2 ? <Text accessibilityLabel={levelName(b.level)} style={{ fontSize: 13, color: b.level >= 3 ? '#B8860B' : colors.primaryText, fontWeight: '800' }}>{levelMark(b.level)}</Text> : null}
+      {p != null ? <Text style={[styles.muted, { fontSize: 13 }]}>👍 {p}%</Text> : null}
+      {b.shield ? <ShieldMark size={14} /> : <Text style={[styles.muted, { fontSize: 12 }]}>չստուգված</Text>}
       {b.heart ? <HeartMark size={13} /> : null}
     </View>
   );
 }
 
-/** Իմ միավորները, դիրքը և «Ստացեք ✓ վահանը» ցանկը (👤 Ես էջերում) */
+/** §125. Իմ դիրքը (✓/✦/🥇), 🛡 վստահությունը, միավորները և «Ստուգված» ցանկը (👤 Ես էջերում) + 📜 Կանոնադրություն */
 export function ScoreCardView({ kind, id }: { kind: ScoreKind; id?: string }) {
-  const [c, setC] = useState<ScoreCard | null>(null);
+  const [uid, setUid] = useState<string | undefined>(id);
   useEffect(() => {
-    (async () => {
-      // «user»՝ առանց id-ի → ես ինքս
-      const sid = id ?? (kind === 'user' ? (await supabase.auth.getSession()).data.session?.user.id : undefined);
-      if (!sid) return;
-      const { data } = await supabase.rpc('score_card', { p_kind: kind, p_id: sid });
-      setC((data as ScoreCard) ?? null);
-    })();
+    if (id || kind !== 'user') return;
+    supabase.auth.getSession().then(({ data }) => setUid(data.session?.user.id));   // «user»՝ առանց id-ի → ես ինքս
   }, [kind, id]);
+  const c = useScoreCard(kind, id ?? uid);
   if (!c) return null;
   const done = c.items.filter((i) => i.done).length;
   const p = pct(c);
-  const from = c.next ? Math.max(0, c.next - c.points) : 0;
   return (
     <Card style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.strong, { fontSize: 18 }]}>📈 Դիրք {c.level}</Text>
+          <Text style={[styles.strong, { fontSize: 18 }]}>{levelName(c.level)}</Text>
           <Text style={styles.muted}>
-            {c.points} միավոր{c.next ? ` · մինչև դիրք ${c.level + 1}՝ ${from}` : ''}
-            {p != null ? ` · 👍 ${p}% (${c.up + c.down})` : ''}
+            {c.points} միավոր{p != null ? ` · 👍 ${p}% (${c.up + c.down})` : ''}
           </Text>
+          {c.trust != null ? <Text style={styles.muted}>🛡 Վստահություն՝ {c.trust} / 100{c.gold_index ? ` · 🥇 Ոսկե՝ ${c.gold_index}-ից` : ''}</Text> : null}
           {c.brought ? <Text style={styles.muted}>որից {c.brought}՝ աշխատողների բերած (1 տարուց հետո մնում է ֆիրմային)</Text> : null}
         </View>
-        {c.shield ? <ShieldMark size={30} /> : null}
+        {c.verified ? <ShieldMark size={30} /> : null}
       </View>
-      {c.next ? (
+      {c.trust != null && c.gold_index ? (
         <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.muteBg, overflow: 'hidden' }}>
-          <View style={{ width: `${Math.min(100, Math.round((100 * c.points) / c.next))}%`, height: 6, backgroundColor: GREEN }} />
+          <View style={{ width: `${Math.min(100, Math.round((100 * c.trust) / c.gold_index))}%`, height: 6, backgroundColor: c.gold ? '#D4A537' : GREEN }} />
         </View>
       ) : null}
-      {c.items.length ? (
+      {c.items.length && !(c.verified && c.override) ? (
         <View style={{ gap: 6 }}>
-          <Text style={styles.strong}>{c.shield ? '✓ Դուք «Ստուգված» եք' : `Ստացեք «Ստուգված» նշանը · ${done} / ${c.items.length}`}</Text>
-          {c.shield && c.override ? null : c.items.map((i) => (
+          <Text style={styles.strong}>{c.verified ? '✓ Դուք «Ստուգված» եք' : `🔒 Դարձեք «Ստուգված»՝ պատվիրելու համար · ${done} / ${c.items.length}`}</Text>
+          {c.items.map((i) => (
             <Text key={i.item} style={[styles.body, { color: i.done ? GREEN : colors.text }]}>
               {i.done ? '✓' : '○'} {shieldItemLabel[i.item] ?? i.item}
             </Text>
           ))}
-          {!c.shield ? <Text style={styles.muted}>Ամեն լրացված կետ՝ +50 միավոր</Text> : null}
         </View>
       ) : null}
+      <Link href="/rules" style={[styles.strong, { color: colors.primaryText }]}>📜 Կանոնադրություն ›</Link>
     </Card>
   );
 }
@@ -154,3 +149,32 @@ function Thumb({ icon, label, active, onPress }: { icon: string; label: string; 
   );
 }
 
+
+/** §125. 👍/👎 վճարման համար (խանութը՝ գրանցողին, ֆիրման՝ խանութին). voted՝ արդեն դրածը */
+export function PayThumbs({ paymentId, voted, onDone }: { paymentId: string; voted?: boolean | null; onDone: () => void }) {
+  const [bad, setBad] = useState(false);
+  const [reason, setReason] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  if (voted != null) return <Text style={styles.muted}>{voted ? '👍' : '👎'}</Text>;
+  const send = async (up: boolean) => {
+    const { error } = await supabase.rpc('rate_payment', { p_payment: paymentId, p_up: up, p_reason: up ? null : reason });
+    setMsg(error?.message ?? null);
+    if (!error) onDone();
+  };
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        <Thumb icon="👎" label="Վատ" active={bad} onPress={() => setBad(!bad)} />
+        <Thumb icon="👍" label="Լավ" onPress={() => send(true)} />
+      </View>
+      {bad ? (
+        <View style={{ gap: 6 }}>
+          <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Պատճառ" placeholder="Ի՞նչն էր վատ" value={reason} onChangeText={setReason}
+            style={{ minHeight: 40, minWidth: 140, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 8, backgroundColor: colors.card, color: colors.text }} />
+          <Button kind="dark" label="👎 Ուղարկել" disabled={!reason.trim()} onPress={() => send(false)} />
+        </View>
+      ) : null}
+      {msg ? <Text style={{ color: colors.warnText, fontSize: 12 }}>{msg}</Text> : null}
+    </View>
+  );
+}
