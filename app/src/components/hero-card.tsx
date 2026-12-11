@@ -14,7 +14,7 @@ import { colors } from '@/lib/theme';
 
 type Icon = ComponentProps<typeof MaterialCommunityIcons>['name'];
 /** Գույնը՝ ըստ պաշտոնի. խանութ՝ կանաչ, մատակարար՝ բորդո, պահեստ՝ կրեմ, հաշվապահ՝ տիֆանի, վարորդ՝ դեղին.
- * 👑 տնօրեններ (§125)՝ սև. մատակարարի՝ ոսկի, խանութների՝ կանաչ։ hi/lo՝ փայլ և խորություն (գրադիենտի փոխարեն՝ շերտեր) */
+ * 👑 տնօրեններ (§125)՝ սև. մատակարարի՝ ոսկի, խանութների՝ կանաչ։ hi → bg → lo՝ գրադիենտ (§126, `glossy-mock.png`) */
 export type HeroTone = 'shop' | 'firm' | 'warehouse' | 'account' | 'driver' | 'ceoFirm' | 'ceoShop';
 type Tone = { bg: string; hi: string; lo: string; fg: string; accent?: string; edge?: string; ill: { name: Icon; color?: string; size?: number; dx?: number; dy?: number; op?: number }[]; light?: boolean };
 const TONES: Record<HeroTone, Tone> = {
@@ -55,7 +55,12 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   const pctv = prev > 0 ? Math.round(((val - prev) / prev) * 100) : null;
   const fmt = (n: number) => (moneyHidden ? `${Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')}${countLabel === 'կմ' ? ' կմ' : ''}` : short(n));
   const pill = pctv == null ? 'նախորդ ամսվա տվյալ չկա' : `${pctv > 0 ? '↑' : pctv < 0 ? '↓' : '='} ${Math.abs(pctv)}% · նախորդ՝ ${fmt(prev)}`;
-  const glass = t.light ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.14)';
+  // §126. փայլ միայն 2+ դիրքում (1-ը՝ թեթև, հարթ). գրադիենտը՝ RN-ի backgroundImage (առանց նոր գրադարանի)
+  const glossy = level >= 2;
+  const chipBg = t.light ? 'linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.35))' : 'linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.1))';
+  const cardBg = ceo ? `radial-gradient(circle at 80% 0%, ${t.hi} 0%, transparent 55%), linear-gradient(150deg, ${t.bg} 0%, ${t.bg} 55%, ${t.lo} 100%)`
+    : `linear-gradient(150deg, ${t.hi} 0%, ${t.bg} 48%, ${t.lo} 100%)`;
+  const sheen = `radial-gradient(ellipse at 50% 0%, rgba(255,255,255,${ceo ? 0.1 : t.light ? 0.45 : 0.3}) 0%, rgba(255,255,255,0.04) 55%, transparent 75%), radial-gradient(circle at 50% 120%, rgba(0,0,0,${t.light ? 0.16 : 0.28}) 0%, transparent 60%)`;
   const head = `${ceo ? '👑 ' : ''}${title} · ${months[new Date().getMonth()]}`;
   const hl = t.accent ?? t.fg;
 
@@ -110,9 +115,10 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
     <View style={{ flexDirection: 'row', gap: 7, marginTop: 10 }}>
       {chips.map((c) => (
         <Pressable key={c.label} accessibilityRole={c.onPress ? 'button' : undefined} accessibilityLabel={`${c.value} ${c.label}`} disabled={!c.onPress} onPress={c.onPress}
-          style={({ pressed }) => ({ flex: 1, backgroundColor: glass, borderWidth: c.warn ? 2 : 1, borderColor: c.warn ? ORANGE : t.light ? 'rgba(59,42,8,0.15)' : 'rgba(255,255,255,0.28)',
-            borderTopColor: c.warn ? ORANGE : t.light ? '#fff' : 'rgba(255,255,255,0.5)', borderRadius: 13, paddingTop: 8, paddingBottom: 6, paddingHorizontal: 4, alignItems: 'center', opacity: pressed ? 0.75 : 1,
-            shadowColor: c.warn ? ORANGE : '#000', shadowOpacity: c.warn ? 0.5 : 0.2, shadowRadius: c.warn ? 8 : 4, shadowOffset: { width: 0, height: 3 } })}>
+          style={({ pressed }) => ({ flex: 1, backgroundColor: t.light ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.18)', backgroundImage: chipBg,
+            borderWidth: c.warn ? 2 : 1, borderColor: c.warn ? ORANGE : t.light ? 'rgba(59,42,8,0.15)' : 'rgba(255,255,255,0.35)', borderRadius: 13, borderCurve: 'continuous',
+            paddingTop: 8, paddingBottom: 6, paddingHorizontal: 4, alignItems: 'center', opacity: pressed ? 0.75 : 1,
+            boxShadow: c.warn ? '0 0 12px rgba(242,140,40,0.45)' : 'inset 0 1px 0 rgba(255,255,255,0.5), 0 4px 8px -4px rgba(0,0,0,0.3)' })}>
           {c.onPress ? <Text style={{ position: 'absolute', right: 6, top: 2, fontSize: 12, color: t.fg, opacity: 0.75 }}>›</Text> : null}
           <Text style={{ fontSize: 15, fontWeight: '800', color: t.fg }} numberOfLines={1} adjustsFontSizeToFit>{c.value}</Text>
           <Text style={{ fontSize: 11, color: t.fg, opacity: 0.9, textAlign: 'center' }} numberOfLines={1}>{c.label}</Text>
@@ -123,23 +129,20 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
 
   return (
     <View style={{ marginVertical: 8 }}>
-      <Animated.View style={fly}>
+      <Animated.View style={[{ borderRadius: 30, boxShadow: glossy ? '0 22px 34px -16px rgba(0,0,0,0.55), 0 4px 10px -4px rgba(0,0,0,0.25)' : '0 4px 12px rgba(0,0,0,0.12)' }, fly]}>
         <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${title}. ${stats ? fmt(val) : ''}. ${pill}`} disabled={!onPress} onPress={onPress}
-          style={{ backgroundColor: t.bg, borderRadius: 30, padding: 18, paddingBottom: 14, minHeight: ceo ? 236 : undefined, overflow: 'hidden', gap: 6,
+          style={{ backgroundColor: t.bg, backgroundImage: glossy ? cardBg : undefined, borderRadius: 30, borderCurve: 'continuous', padding: 18, paddingBottom: 14, minHeight: ceo ? 236 : undefined, overflow: 'hidden', gap: 6,
             borderWidth: gold ? 3 : t.edge ? 1.5 : 1, borderColor: gold ? GOLD : t.edge ?? 'rgba(255,255,255,0.28)',
-            shadowColor: '#000', shadowOpacity: level >= 2 ? 0.35 : 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 12 }, elevation: level >= 2 ? 8 : 2 }}>
-          {/* §125. փայլուն քարտ (առանց գրադիենտ գրադարանի). լույս վերևի աջում, խորություն ներքևում, ապակե փայլ վերևում */}
-          <View pointerEvents="none" style={{ position: 'absolute', right: -80, top: -110, width: 280, height: 280, borderRadius: 140, backgroundColor: t.hi, opacity: 0.75 }} />
-          <View pointerEvents="none" style={{ position: 'absolute', left: -90, bottom: -150, width: 320, height: 320, borderRadius: 160, backgroundColor: t.lo, opacity: 0.7 }} />
-          {level >= 2 ? (
+            boxShadow: glossy ? 'inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -18px 30px -12px rgba(0,0,0,0.35)' : undefined }}>
+          {glossy ? (
             <View pointerEvents="none" style={{ position: 'absolute', right: -14, bottom: 44, width: 140, height: 140, transform: [{ rotate: '-9deg' }] }}>
               {t.ill.map((x, i) => (
                 <MaterialCommunityIcons key={i} name={x.name} size={x.size ?? 140} color={x.color ?? t.fg} style={{ position: 'absolute', left: x.dx ?? 0, top: x.dy ?? 0, opacity: x.op ?? 0.3 }} />
               ))}
             </View>
           ) : null}
-          <View pointerEvents="none" style={{ position: 'absolute', left: '-15%', right: '-15%', top: -150, height: 230, borderRadius: 200, backgroundColor: '#fff', opacity: t.light ? 0.28 : 0.13 }} />
-          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 70, backgroundColor: '#000', opacity: t.light ? 0.06 : 0.14 }} />
+          {/* §126. սահուն փայլ վերևում և խորություն ներքևում (առանց սուր եզրերի) */}
+          {glossy ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: sheen }} /> : null}
           {gold ? (
             <View style={{ alignSelf: 'center', backgroundColor: GOLD, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 }}>
               <Text style={{ color: '#3B2A08', fontSize: 12, fontWeight: '800' }}>🥇 {goldLabel ?? 'Ոսկե'}</Text>
