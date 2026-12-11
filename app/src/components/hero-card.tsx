@@ -8,6 +8,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import type { useMonthStats } from '@/components/d-home';
+import { HeroArt } from '@/components/hero-art';
 import { reasonLabel, shieldItemLabel, useScoreCard, type ScoreKind } from '@/lib/scores';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -16,13 +17,13 @@ type Icon = ComponentProps<typeof MaterialCommunityIcons>['name'];
 /** Գույնը՝ ըստ պաշտոնի. խանութ՝ կանաչ, մատակարար՝ բորդո, պահեստ՝ կրեմ, հաշվապահ՝ տիֆանի, վարորդ՝ դեղին.
  * 👑 տնօրեններ (§125)՝ սև. մատակարարի՝ ոսկի, խանութների՝ կանաչ։ hi → bg → lo՝ գրադիենտ (§126, `glossy-mock.png`) */
 export type HeroTone = 'shop' | 'firm' | 'warehouse' | 'account' | 'driver' | 'ceoFirm' | 'ceoShop';
-type Tone = { bg: string; hi: string; lo: string; fg: string; accent?: string; edge?: string; ill: { name: Icon; color?: string; size?: number; dx?: number; dy?: number; op?: number }[]; light?: boolean };
+type Tone = { bg: string; hi: string; lo: string; fg: string; accent?: string; edge?: string; ill?: { name: Icon; color?: string; size?: number; dx?: number; dy?: number; op?: number }[]; light?: boolean };
 const TONES: Record<HeroTone, Tone> = {
-  shop: { bg: '#228E5C', hi: '#3DBE82', lo: '#0F5A39', fg: '#fff', ill: [{ name: 'cart-outline', op: 0.4 }] },
-  firm: { bg: '#4F1C27', hi: '#8E3A4E', lo: '#2A0A12', fg: '#fff', ill: [{ name: 'grid', op: 0.16 }, { name: 'trending-up', color: '#FF8FA0', size: 116, dx: 14, dy: 6, op: 0.85 }] },
-  warehouse: { bg: '#E2CEA8', hi: '#FFF3DC', lo: '#B79C6A', fg: '#3B2F1A', ill: [{ name: 'package-variant-closed', op: 0.3 }], light: true },
-  account: { bg: '#0ABAB5', hi: '#3FE0D9', lo: '#07807C', fg: '#fff', ill: [{ name: 'file-document-outline', op: 0.35 }, { name: 'check-bold', size: 64, dx: 40, dy: 56, op: 0.9 }] },
-  driver: { bg: '#F2B33D', hi: '#FFD982', lo: '#C27D0E', fg: '#3B2A08', ill: [{ name: 'truck-outline', op: 0.3 }], light: true },
+  shop: { bg: '#228E5C', hi: '#3DBE82', lo: '#0F5A39', fg: '#fff' },
+  firm: { bg: '#4F1C27', hi: '#8E3A4E', lo: '#2A0A12', fg: '#fff' },
+  warehouse: { bg: '#E2CEA8', hi: '#FFF3DC', lo: '#B79C6A', fg: '#3B2F1A', light: true },
+  account: { bg: '#0ABAB5', hi: '#3FE0D9', lo: '#07807C', fg: '#fff' },
+  driver: { bg: '#F2B33D', hi: '#FFD982', lo: '#C27D0E', fg: '#3B2A08', light: true },
   ceoFirm: { bg: '#121110', hi: '#3A3226', lo: '#000', fg: '#fff', accent: '#F3D98A', edge: '#C9A245', ill: [{ name: 'factory', color: '#E8C25A', op: 0.5 }] },
   ceoShop: { bg: '#0F1512', hi: '#1E3B2E', lo: '#000', fg: '#fff', accent: '#9BE7C0', edge: '#3DBE82',
     ill: [{ name: 'storefront-outline', color: '#3DBE82', size: 76, dx: 32, dy: 32, op: 0.6 }, { name: 'circle-outline', color: '#3DBE82', size: 32, dx: 0, dy: 0, op: 0.6 }, { name: 'circle-outline', color: '#3DBE82', size: 32, dx: 108, dy: 0, op: 0.6 }, { name: 'circle-outline', color: '#3DBE82', size: 32, dx: 0, dy: 108, op: 0.6 }, { name: 'circle-outline', color: '#3DBE82', size: 32, dx: 108, dy: 108, op: 0.6 }] },
@@ -134,7 +135,9 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
           style={{ backgroundColor: t.bg, backgroundImage: glossy ? cardBg : undefined, borderRadius: 30, borderCurve: 'continuous', padding: 18, paddingBottom: 14, minHeight: ceo ? 236 : undefined, overflow: 'hidden', gap: 6,
             borderWidth: gold ? 3 : t.edge ? 1.5 : 1, borderColor: gold ? GOLD : t.edge ?? 'rgba(255,255,255,0.28)',
             boxShadow: glossy ? 'inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -18px 30px -12px rgba(0,0,0,0.35)' : undefined }}>
-          {glossy ? (
+          {/* §126. պատկեր՝ SVG (դերեր), 👑 տնօրեններ՝ իկոններ */}
+          {glossy && !t.ill ? <HeroArt kind={tone as 'shop' | 'firm' | 'account' | 'warehouse' | 'driver'} /> : null}
+          {glossy && t.ill ? (
             <View pointerEvents="none" style={{ position: 'absolute', right: -14, bottom: 44, width: 140, height: 140, transform: [{ rotate: '-9deg' }] }}>
               {t.ill.map((x, i) => (
                 <MaterialCommunityIcons key={i} name={x.name} size={x.size ?? 140} color={x.color ?? t.fg} style={{ position: 'absolute', left: x.dx ?? 0, top: x.dy ?? 0, opacity: x.op ?? 0.3 }} />
