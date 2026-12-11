@@ -45,14 +45,16 @@ export const reasonLabel: Record<string, string> = {
 const cards = new Map<string, ScoreCard>();
 export function useScoreCard(kind: ScoreKind, id: string | undefined) {
   const key = id ? `${kind}:${id}` : '';
-  const [c, setC] = useState<ScoreCard | null>(key ? cards.get(key) ?? null : null);
+  // ուրիշ subject-ի քարտը չմնա (key-ով պահված վիճակ)
+  const [st, setSt] = useState<{ key: string; c: ScoreCard | null }>({ key, c: key ? cards.get(key) ?? null : null });
+  const c = st.key === key ? st.c : key ? cards.get(key) ?? null : null;
   useEffect(() => {
     if (!id) return;
     let live = true;
     supabase.rpc('score_card', { p_kind: kind, p_id: id }).then(({ data }) => {
       if (!live || !data) return;
       cards.set(`${kind}:${id}`, data as ScoreCard);
-      setC(data as ScoreCard);
+      setSt({ key: `${kind}:${id}`, c: data as ScoreCard });
     });
     return () => { live = false; };
   }, [kind, id]);

@@ -170,10 +170,11 @@ function DailyRecap({ kind, id }: { kind: ScoreKind; id: string }) {
     AsyncStorage.getItem(k).then(async (v) => {
       const now = new Date();
       if (v && yerevanDay(new Date(v)) === yerevanDay(now)) return;
-      await AsyncStorage.setItem(k, now.toISOString());
       const since = v ?? new Date(now.getTime() - 86400e3).toISOString();
-      const { data } = await supabase.rpc('score_recap', { p_kind: kind, p_id: id, p_since: since });
-      if (live && data && (data as Recap).total > 0) setR(data as Recap);
+      const { data, error } = await supabase.rpc('score_recap', { p_kind: kind, p_id: id, p_since: since });
+      if (error || !data) return;   // ցանցի սխալ՝ կփորձի հաջորդ բացելիս
+      await AsyncStorage.setItem(k, now.toISOString());
+      if (live && (data as Recap).total > 0) setR(data as Recap);
     });
     return () => { live = false; };
   }, [kind, id]);

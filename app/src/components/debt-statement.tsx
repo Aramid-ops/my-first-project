@@ -22,7 +22,10 @@ const day = (iso: string) => iso.slice(0, 10).split('-').reverse().join('.');
 const local = (ts: string) => toISODate(new Date(ts));
 
 export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; firmId: string; side: 'shop' | 'firm'; name: string }) {
-  const { reload } = useStore();
+  const { reload, session, employees } = useStore();
+  // §125. 👍/👎՝ միայն ով կարող է (խանութ, ֆիրմայի մենեջեր/ղեկավար/գրասենյակ)
+  const meRole = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId)?.role : undefined;
+  const canRate = side === 'shop' || ['manager', 'admin', 'staff'].includes(meRole ?? '');
   const [lines, setLines] = useState<Line[] | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
   // §125. իմ 👍/👎 վճարումներին
@@ -31,7 +34,7 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
   const load = useCallback(async () => {
     const [o, p, r] = await Promise.all([
       supabase.from('orders').select('id, order_no, invoice_number, delivery_date, order_items(qty, sent_qty, actual_qty, price, final_price)').eq('shop_id', shopId).eq('firm_id', firmId).eq('status', 'delivered'),
-      supabase.from('payments').select('id, amount, method, confirmed_at, marked_paid_by_shop_at').eq('shop_id', shopId).eq('firm_id', firmId),
+      supabase.from('payments').select('id, amount, method, confirmed_at, confirmed_by, marked_paid_by_shop_at').eq('shop_id', shopId).eq('firm_id', firmId),
       supabase.from('order_issues').select('id, amount, picked_at, created_at, order_id, orders!inner(shop_id, firm_id, order_no)').eq('status', 'picked').eq('orders.shop_id', shopId).eq('orders.firm_id', firmId),
     ]);
     type OI = { qty: number; sent_qty: number | null; actual_qty: number | null; price: number | null; final_price: number | null };
@@ -41,8 +44,8 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
       out.push({ key: `o${x.id}`, date: x.delivery_date, kind: 'order', text: `🧾 Պատվեր № ${x.order_no}${x.invoice_number ? ` · ֆակտուրա №${x.invoice_number}` : ''}`, amount: sum, orderId: x.id });
     }
     const wait: Pending[] = [];
-    for (const x of (p.data ?? []) as { id: string; amount: number; method: PaymentMethod; confirmed_at: string | null; marked_paid_by_shop_at: string }[]) {
-      if (x.confirmed_at) out.push({ key: `p${x.id}`, date: local(x.confirmed_at), kind: 'pay', text: `💳 Վճարում · ${paymentMethodLabel[x.method] ?? ''}`, amount: -Number(x.amount), payId: x.id });
+    for (const x of (p.data ?? []) as { id: string; amount: number; method: PaymentMethod; confirmed_at: string | null; confirmed_by: string | null; marked_paid_by_shop_at: string }[]) {
+      if (x.confirmed_at) out.push({ key: `p${x.id}`, date: local(x.confirmed_at), kind: 'pay', text: `💳 Վճարում · ${paymentMethodLabel[x.method] ?? ''}`, amount: -Number(x.amount), payId: x.confirmed_by ? x.id : undefined });
       else wait.push({ id: x.id, date: local(x.marked_paid_by_shop_at), amount: Number(x.amount), method: x.method });
     }
     for (const x of (r.data ?? []) as unknown as { id: string; amount: number | null; picked_at: string | null; created_at: string; order_id: string; orders: { order_no: number } }[]) {
@@ -50,8 +53,9 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
     }
     out.sort((a, b) => a.date.localeCompare(b.date));
     const ids = out.filter((l) => l.payId).map((l) => l.payId!);
-    const v = ids.length ? await supabase.from('ratings').select('payment_id, up').in('payment_id', ids.slice(-100)) : { data: [] };
-    setVotes(Object.fromEntries(((v.data ?? []) as { payment_id: string; up: boolean }[]).map((x) => [x.payment_id, x.up])));
+    const chunks = Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) => ids.slice(i * 100, i * 100 + 100));
+    const vs = await Promise.all(chunks.map((c) => supabase.from('ratings').select('payment_id, up').in('payment_id', c)));
+    setVotes(Object.fromEntries(vs.flatMap((v) => (v.data ?? []) as { payment_id: string; up: boolean }[]).map((x) => [x.payment_id, x.up])));
     setLines(out);
     setPending(wait);
   }, [shopId, firmId]);
@@ -88,7 +92,7 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
             <Text style={styles.body}>{l.text}</Text>
             <Text style={styles.muted}>{day(l.date)}{l.orderId ? ' ›' : ''}</Text>
           </View>
-          {l.payId ? <PayThumbs paymentId={l.payId} voted={votes[l.payId]} onDone={load} /> : null}
+          {l.payId && canRate ? <PayThumbs paymentId={l.payId} voted={votes[l.payId]} onDone={load} /> : null}
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={[styles.strong, { color: l.amount > 0 ? colors.text : colors.primaryText }]}>{l.amount > 0 ? '+' : '−'}{formatAmd(Math.abs(l.amount))}</Text>
             <Text style={styles.muted}>մնացորդ {l.bal < 0 ? `կանխավճար ${formatAmd(-l.bal)}` : formatAmd(l.bal)}</Text>
