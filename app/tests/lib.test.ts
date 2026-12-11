@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { driverDays, earlierThanUsualMin } from '../src/lib/driver-stats';
+import { toHits } from '../src/lib/photon';
 import { orderByNearest } from '../src/lib/route';
 import { decQty, incQty, isValidPhone, isValidQty, nextDeliveryDate, normalizePhone, orderDeadlineLabel } from '../src/lib/rules';
 import { fuzzyMatch, matches, searchSkeleton, startsWithWord } from '../src/lib/search';
@@ -162,4 +163,17 @@ test('§118 Իմ ապրանքները՝ հիշեցում օր առաջ', () => {
   assert.equal(staleOf(week, 0, new Date(2030, 0, 19, 10)).state, 'ok');
   assert.equal(staleOf(['2030-01-01T09:00:00'], 0, now).usual, 20); // քիչ տվյալ
   assert.equal(staleOf(week, 2, now).state, 'late');                // ֆիքսված
+});
+
+test('§131 Photon. տուն, թաղամաս, մարզ, կրկնությունները՝ մեկ անգամ, առանց փողոցի՝ ոչ', () => {
+  const f = (props: Record<string, string>, lng = 44.5, lat = 40.2) => ({ geometry: { coordinates: [lng, lat] as [number, number] }, properties: props });
+  const h = toHits([
+    f({ street: 'Կոմիտասի պողոտա', housenumber: '5', district: 'Արաբկիր', city: 'Երևան', osm_key: 'building' }),
+    f({ street: 'Կոմիտասի պողոտա', housenumber: '5', district: 'Արաբկիր', city: 'Երևան', name: 'KFC', osm_key: 'amenity' }),
+    f({ street: 'Տիգրան Մեծի պողոտա', housenumber: '30', city: 'Վանաձոր', state: 'Լոռու մարզ', osm_key: 'building' }),
+    f({ name: 'Կոմիտասի թանգարան', city: 'Երևան', osm_key: 'tourism' }),
+  ]);
+  assert.equal(h.length, 2);
+  assert.deepEqual([h[0].address, h[0].district, h[0].lat], ['Կոմիտասի պողոտա 5', 'Արաբկիր', 40.2]);
+  assert.deepEqual([h[1].city, h[1].region, h[1].district], ['Վանաձոր', 'Լոռի', undefined]);
 });

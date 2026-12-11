@@ -28,7 +28,7 @@ import { printInternalOrders } from '@/lib/print';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Order } from '@/lib/types';
 import { Button, Chips, CopyRow, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
-import { HelpBox, TourCard } from '@/components/guide';
+import { HelpBox, RoleStart, TourCard } from '@/components/guide';
 import { managerTour } from '@/lib/guide';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
@@ -181,6 +181,20 @@ export default function Inbox() {
         <InvitesCard />
         {tab === 'home' ? (
           <>
+            {/* §131. պահեստ / հաշվապահ՝ առաջին քայլերը */}
+            {me.role === 'staff' && staffKind(me.department) === 'warehouse' ? (
+              <RoleStart who="warehouse" steps={[
+                { id: 'start:wh-orders', label: '📋 Բացեք պատրաստելու պատվերները', done: false, soft: true, onPress: () => setTab('orders') },
+                { label: '📦 Հավաքեք առաջին պատվերը («Հավաքված»)', done: firmOrders.some((o) => o.packedBy === me.id), onPress: () => setTab('orders') },
+              ]} />
+            ) : null}
+            {me.role === 'staff' && staffKind(me.department) === 'accounting' ? (
+              <RoleStart who="account" steps={[
+                { id: 'start:acc-pay', label: '💳 Բացեք վճարումները', done: false, soft: true, onPress: () => setTab('payments') },
+                { label: '✅ Գրանցեք առաջին վճարումը', done: myConfirmed.length > 0, onPress: () => setTab('payments') },
+                { id: 'start:acc-debts', label: '📒 Նայեք պարտքերի ցուցակը', done: false, soft: true, onPress: () => router.push('/lists?kind=debts&scope=firm') },
+              ]} />
+            ) : null}
             {/* §116. գումարը՝ միայն մենեջեր, ղեկավար, հաշվապահ. պահեստը՝ հավաքված պատվերների թիվը */}
             {money ? (
               isManager ? (

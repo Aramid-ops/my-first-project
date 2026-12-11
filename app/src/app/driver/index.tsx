@@ -23,6 +23,8 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import type { Order, Shop } from '@/lib/types';
 import { Button, Screen, ShopLogo, styles } from '@/lib/ui';
+import * as Location from 'expo-location';
+import { RoleStart } from '@/components/guide';
 
 export default function DriverStops() {
   const { session, userId, employees, orders, shops, products, firms, reload, sync: refresh, patch } = useStore();
@@ -90,6 +92,9 @@ export default function DriverStops() {
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
 
   const withOutbox = useMemo(() => (me ? applyOutbox(orders, outbox, me.name) : orders), [orders, outbox, me]);
+  // §131. «Սկսեք այստեղից»՝ տեղորոշումը թույլատրվա՞ծ է
+  const [geoOk, setGeoOk] = useState(false);
+  useEffect(() => { Location.getForegroundPermissionsAsync().then((r) => setGeoOk(r.granted)).catch(() => {}); }, []);
   const stops = useMemo(() => {
     if (!me) return [];
     // SPEC §70. իմը՝ եթե ես գլխավոր վարորդն եմ կամ գծի առաքման խմբում
@@ -173,6 +178,20 @@ export default function DriverStops() {
       <DHeader
         right={<PlatformLink />} />
       <PickupsCard />
+      {/* §131. առաջին քայլերը */}
+      {loader ? (
+        <RoleStart who="loader" steps={[
+          { label: '💪 Բարձեք առաջին պատվերը («Բարձված է»)', done: withOutbox.some((o) => o.loadedBy === me.id), onPress: () => {} },
+          { id: 'start:rules', label: '🏆 Իմ քարտը և դիրքը', done: false, soft: true, onPress: () => router.push('/rules') },
+        ]} />
+      ) : (
+        <RoleStart who="driver" steps={[
+          { label: '📍 Թույլատրեք տեղորոշումը', sub: 'որ խանութը տեսնի, որ մոտենում եք', done: geoOk, soft: true,
+            onPress: () => { Location.requestForegroundPermissionsAsync().then((r) => setGeoOk(r.granted)).catch(() => {}); } },
+          { label: '🚚 Սեղմեք «Մեկնեցի»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && (o.status === 'on_the_way' || o.status === 'delivered')), onPress: () => {} },
+          { label: '✓ Սեղմեք «Իջեցված է»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered'), onPress: () => {} },
+        ]} />
+      )}
       {loader ? (() => {
         // §127. բանվոր՝ ամսվա բարձումները (իր «💪»-երը)
         const loads = monthCount(withOutbox.flatMap((o) => o.events.filter((e) => e.text.startsWith('💪') && e.byName === me.name).map((e) => e.at)));

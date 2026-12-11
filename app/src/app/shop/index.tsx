@@ -1,7 +1,7 @@
 // Խանութի գլխավոր էջը (§108). որոնում → օղակ (ընթացքում/ճանապարհին/առաքված, պարտք) → քարտեր → Մատակարարներ, Live շուկա → 📣 Առաջարկվող (գովազդ)
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
@@ -15,11 +15,12 @@ import { staleOf } from '@/lib/stale';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Logo, Screen, styles } from '@/lib/ui';
+import { Button, Logo, Screen, styles } from '@/lib/ui';
+import { RoleStart } from '@/components/guide';
 
 
 export default function ShopHome() {
-  const { session, shops, links, lines, firms, orders, debts, products, deliveryDate, deliveryText, cutoffOf, repeatOrder, setQty, cart, answerPartnership, moneyHidden } = useStore();
+  const { sync, session, shops, links, lines, firms, orders, debts, products, deliveryDate, deliveryText, cutoffOf, repeatOrder, setQty, cart, answerPartnership, moneyHidden } = useStore();
   const shut = useDismissed(session?.kind === 'shop' ? session.shopId : '-');
   const [ownItems, setOwnItems] = useState<{ id: string; name: string; created_at: string }[]>([]);
   const [liveNew, setLiveNew] = useState(0);
@@ -157,6 +158,24 @@ export default function ShopHome() {
           <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)</Text>
         </Pressable>
 
+        {/* §131. նոր խանութ՝ առաջին քայլերը (հասցեն գրանցվելիս է գրված. նորից չենք հարցնում) */}
+        <RoleStart who="shop" action="🏭 Գտնել մատակարար" steps={[
+          ...(shop.lat == null ? [{ label: '📍 Նշեք խանութի տեղը', sub: 'երբ խանութում լինեք · կարող եք բաց թողնել', done: false, soft: true, onPress: () => router.push('/shop/profile') }] : []),
+          { label: '🏭 Գտեք մատակարար և միացեք', done: myLinks.length > 0, onPress: () => router.push('/shop/suppliers') },
+          { label: '🛒 Ուղարկեք առաջին պատվերը', done: mine.length > 0, onPress: () => router.push('/shop/suppliers') },
+          { label: '📥 Ստացեք պատվերը («✓ Ստացա»)', done: mine.some((o) => o.status === 'delivered'), onPress: () => router.push('/shop/orders') },
+        ]} />
+        {/* §131. վարորդը իջեցրեց հեռու՝ հասցեն ստուգել */}
+        {shop.addrOffM ? (
+          <View style={[styles.card, { backgroundColor: colors.warnBg, borderColor: colors.warnBg, gap: 8 }]}>
+            <Text style={[styles.strong, { color: colors.warnText }]}>⚠️ Հասցեն տարբերվում է</Text>
+            <Text style={styles.body}>Վարորդը պատվերը իջեցրեց {shop.addrOffM >= 1000 ? `${(shop.addrOffM / 1000).toFixed(1).replace('.', ',')} կմ` : `${shop.addrOffM} մ`} հեռու։ Ստուգեք հասցեն</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button kind="outline" label="📍 Ճիշտ է՝ վարորդի տեղը" style={{ flex: 1 }} onPress={async () => { await supabase.rpc('shop_addr_use_driver', { p_shop: shop.id }); sync(); }} />
+              <Button kind="outline" label="✏️ Փոխել հասցեն" style={{ flex: 1 }} onPress={() => router.push('/shop/profile')} />
+            </View>
+          </View>
+        ) : null}
         <MonthRing tone="shop" title="Գնումներ" stats={month} moneyHidden={moneyHidden} goldLabel="Ոսկե գնորդ"
           today={[
             { color: '#2E9E5B', value: mine.filter((o) => o.status === 'delivered' && o.deliveryDate === today).length, label: 'առաքված', onPress: () => router.push('/shop/orders') },

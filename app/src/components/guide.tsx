@@ -6,6 +6,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { StartCard, type StartStep } from '@/components/manager-home';
 import { GUIDE, type GuideId, type TourGroup } from '@/lib/guide';
 import { colors, radius } from '@/lib/theme';
 import { useStore } from '@/lib/store';
@@ -115,5 +116,26 @@ export function TourCard({ who, groups, always }: { who: string; groups: TourGro
         </View>
       ))}
     </View>
+  );
+}
+
+/** §131. «🚀 Սկսեք այստեղից»՝ ամեն դերի։ Քայլը ✓՝ իրական տվյալից կամ (soft) սեղմելուց։
+ *  Քարտը երևում է, մինչև հիմնական քայլերն արված չեն. «✕ Հետո»՝ թաքցնել (այս մարդու համար) */
+export function RoleStart({ who, steps, action }: { who: string; steps: (StartStep & { id?: string })[]; action?: string }) {
+  const { seen, ready, uid } = useSeen();
+  const hideKey = `start:hidden:${who}:${uid}`;
+  const [hidden, setHidden] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (uid) AsyncStorage.getItem(hideKey).then((v) => setHidden(v === '1')).catch(() => setHidden(false));
+  }, [hideKey, uid]);
+  const list = steps.map((x) => {
+    const done = x.done || (!!x.id && seen.has(x.id));
+    return { ...x, done, onPress: () => { if (x.id) markSeen(x.id); x.onPress(); } };
+  });
+  if (!ready || hidden !== false || !list.some((x) => !x.done && !x.soft)) return null;
+  const next = list.find((x) => !x.done);
+  return (
+    <StartCard steps={list} action={action && next === list[0] ? action : next?.label.replace(/^\S+\s/, '') ?? ''}
+      onHide={() => { setHidden(true); AsyncStorage.setItem(hideKey, '1').catch(() => {}); }} />
   );
 }

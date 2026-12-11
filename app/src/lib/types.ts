@@ -78,6 +78,10 @@ export interface Shop {
   phone?: string;
   lat?: number;
   lng?: number;
+  /** §131. հասցեն ստուգված է առաքմամբ */
+  addrCheckedAt?: string;
+  /** §131. վարորդը իջեցրեց այսքան մ հեռու (⚠️, մինչև խանութը որոշի) */
+  addrOffM?: number;
   legalName?: string;
   email?: string;
   contactPerson?: string;

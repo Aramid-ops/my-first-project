@@ -16,6 +16,7 @@ import { ScoreCardView } from '@/components/score';
 import { pickAndUpload } from '@/lib/media';
 import { colors } from '@/lib/theme';
 import { Button, Card, Chips, Field, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { AddressField } from '@/components/address-field';
 
 export default function ShopProfile() {
   const { session, shops, updateShop, signOut } = useStore();
@@ -32,6 +33,8 @@ export default function ShopProfile() {
   });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [locating, setLocating] = useState(false);
+  // §131. ցանկից ընտրված հասցեի տեղը (պահվում է «Պահել»-ով)
+  const [pick, setPick] = useState<{ address: string; lat: number; lng: number } | null>(null);
   if (!shop) return <Redirect href="/" />;
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   const phoneBad = f.phone.replace(/\D/g, '').length > 3 && !isValidPhone(f.phone);
@@ -66,10 +69,11 @@ export default function ShopProfile() {
           <Field label="ՀՎՀՀ" value={f.tax_id} onChangeText={(v) => set('tax_id')(v.replace(/\D/g, '').slice(0, 8))} keyboardType="number-pad" />
           <Text style={styles.muted}>Թաղամաս</Text>
           <Chips options={districts.map((d) => ({ value: d, label: d }))} value={f.district} onChange={set('district')} />
-          <Field label="Հասցե" value={f.address} onChangeText={set('address')} autoComplete="off" />
+          <AddressField value={f.address} picked={pick?.address === f.address} onChangeText={(v) => { setPick(null); set('address')(v); }}
+            onPick={(a) => { setPick({ address: a.address, lat: a.lat, lng: a.lng }); setF((x) => ({ ...x, address: a.address, district: a.district ?? x.district })); }} />
           {/* Տեղը քարտեզի վրա՝ մոտակա մատակարարներին գտնելու և վարորդի երթուղու համար */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={[styles.body, { flex: 1 }]}>{shop.lat != null ? '📍 Տեղը նշված է ✓' : '📍 Տեղը դեռ նշված չէ'}</Text>
+            <Text style={[styles.body, { flex: 1 }]}>{shop.addrCheckedAt ? '📍 Տեղը ստուգված է առաքմամբ ✓' : shop.lat != null ? '📍 Տեղը նշված է ✓' : '📍 Տեղը դեռ նշված չէ'}</Text>
             <Button
               kind="outline"
               label={locating ? 'Որոշվում է…' : shop.lat != null ? 'Թարմացնել' : 'Նշել իմ տեղը'}
@@ -107,7 +111,7 @@ export default function ShopProfile() {
           label="Պահել"
           disabled={!/^\d{8}$/.test(f.tax_id) || !f.name || phoneBad}
           onPress={async () => {
-            const err = await updateShop({ ...f, phone: f.phone.replace(/\D/g, '').length > 3 ? normalizePhone(f.phone) : '' });
+            const err = await updateShop({ ...f, ...(pick?.address === f.address ? { lat: pick.lat, lng: pick.lng } : {}), phone: f.phone.replace(/\D/g, '').length > 3 ? normalizePhone(f.phone) : '' });
             setMsg(err ? { ok: false, text: err } : { ok: true, text: 'Պահված է ✓' });
           }}
         />

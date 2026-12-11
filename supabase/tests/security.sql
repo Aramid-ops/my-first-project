@@ -2490,5 +2490,37 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (ֆիրման տնօրեն ունի)
 do $$ begin assert (select count(*) from shop_directory()) > 0, 'տնօրենով ֆիրմա՝ Հետախույզ կա'; end $$;
 
+-- §131. Հասցեի ստուգում առաքմամբ + հրավերի նախադիտում
+reset role;
+update shops set lat = 40.2, lng = 44.5 where id = '30000000-0000-0000-0000-000000000001';
+do $$ declare o uuid := (select id from orders where shop_id = '30000000-0000-0000-0000-000000000001' limit 1); begin
+  assert (select addr_checked_at from shops where id = '30000000-0000-0000-0000-000000000001') is null, 'տեղը փոխվեց՝ ստուգումը զրոյից';
+  insert into order_events (order_id, actor_name, text, lat, lng) values (o, '', 'Առաքեց', 40.21, 44.5);   -- ~1,1 կմ
+  assert (select addr_off_m from shops where id = '30000000-0000-0000-0000-000000000001') between 1000 and 1200, 'հեռու՝ ⚠️';
+  assert (select addr_checked_at from shops where id = '30000000-0000-0000-0000-000000000001') is null, 'հեռու՝ չստուգված';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- ֆիրմա՝ ոչ
+do $$ begin
+  begin perform shop_addr_use_driver('30000000-0000-0000-0000-000000000001'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  assert invite_preview('000000') is null, 'սխալ կոդ՝ ոչինչ';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- Կետ՝ «Ճիշտ է՝ վարորդի տեղը»
+do $$ begin
+  perform shop_addr_use_driver('30000000-0000-0000-0000-000000000001');
+  assert (select lat from shops where id = '30000000-0000-0000-0000-000000000001') = 40.21, 'տեղը՝ վարորդինը';
+  assert (select addr_checked_at from shops where id = '30000000-0000-0000-0000-000000000001') is not null, '✓ ստուգված';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+select invite_employee('Թեստ Անի', 'staff', 'Պահեստ');
+reset role;
+select set_config('test.inv', (select invite_code from employees where name = 'Թեստ Անի' limit 1), false);
+set role anon;
+do $$ begin
+  assert (invite_preview(current_setting('test.inv')))->>'name' = 'Թեստ Անի', 'նախադիտում՝ անունը';
+  assert not (invite_preview(current_setting('test.inv')) ? 'phone'), 'հեռախոսը՝ ոչ';
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

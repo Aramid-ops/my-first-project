@@ -74,7 +74,7 @@ export default function FirmShopCard() {
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <ShopLogo name={shop.name} uri={shop.logoUrl} size={44} />
-        <Title sub={placeLine(shop.district, shop.address)}>{shop.name}</Title>
+        <Title sub={`${placeLine(shop.district, shop.address)}${shop.addrCheckedAt ? ' · ✓ հասցեն ստուգված' : shop.addrOffM ? ` · ⚠️ վարորդը իջեցրեց ${shop.addrOffM} մ հեռու` : ''}`}>{shop.name}</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <BadgeLine kind="shop" id={shop.id} />

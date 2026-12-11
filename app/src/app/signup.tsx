@@ -18,6 +18,7 @@ import { startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Field, MultiChips, Screen, styles, Title } from '@/lib/ui';
+import { AddressField } from '@/components/address-field';
 
 type Kind = 'shop' | 'manager' | 'firm' | 'driver' | 'accountant' | 'employee';
 type PubFirm = { id: string; name: string; category: string | null; status: string };
@@ -55,6 +56,17 @@ export default function SignUp() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
+  // §131. հասցեն՝ ցանկից (Photon). ընտրվածի տեքստը, որ խմբագրելիս տեղը չմնա սխալ
+  const [picked, setPicked] = useState('');
+  // §131. կոդով՝ «Բարև, Անի». անունը (և հեռախոսը) հրավերից, նորից չենք հարցնում
+  const [invite, setInvite] = useState<{ name: string; firm: string; role: string; has_phone: boolean } | null>(null);
+  useEffect(() => {
+    if (kind !== 'employee' || f.code.length !== 6) return;
+    let on = true;
+    supabase.rpc('invite_preview', { p_code: f.code }).then(({ data }) => { if (on) setInvite((data as typeof invite) ?? null); });
+    return () => { on = false; };
+  }, [kind, f.code]);
+  const inv = kind === 'employee' && f.code.length === 6 ? invite : null;
 
   useEffect(() => {
     if (!dcode) return;
@@ -70,7 +82,7 @@ export default function SignUp() {
   }, []);
 
   const chosenFirm = firms.find((x) => x.id === f.firm_id);
-  const account = !f.name.trim() ? 'Լրացրեք ձեր անունը' : !isValidPhone(f.phone) ? 'Հեռախոսը սխալ է (օր.՝ +374 77 123456)' : !emailOk(f.email) ? 'Լրացրեք էլ. փոստը' : f.password.length < 8 ? 'Գաղտնաբառը՝ առնվազն 8 նիշ' : null;
+  const account = !inv && !f.name.trim() ? 'Լրացրեք ձեր անունը' : !inv?.has_phone && !isValidPhone(f.phone) ? 'Հեռախոսը սխալ է (օր.՝ +374 77 123456)' : !emailOk(f.email) ? 'Լրացրեք էլ. փոստը' : f.password.length < 8 ? 'Գաղտնաբառը՝ առնվազն 8 նիշ' : null;
   const problem = !kind
     ? 'Ընտրեք, թե ով եք'
     : kind === 'employee' ? (f.code.length !== 6 ? 'Գրեք 6-նիշ կոդը' : account)
@@ -101,7 +113,7 @@ export default function SignUp() {
               address: f.firm_address.trim(), firm_phone: normalizePhone(f.firm_phone), via: 'director_code' }
           : { kind, name: f.name, phone, firm_id: f.firm_id || null, firm_name: f.firm_name, legal_name: f.firm_name, category: f.category };
       case 'employee':
-        return { kind, code: f.code, name: f.name, phone };
+        return { kind, code: f.code, name: inv ? '' : f.name, phone: inv?.has_phone ? '' : phone };
       default:
         return { kind, name: f.name, phone };
     }
@@ -151,6 +163,13 @@ export default function SignUp() {
           <Card style={{ gap: 12 }}>
             <Text style={styles.muted}>Կոդը (կամ հղումը) տալիս է ձեր ղեկավարը. այն որոշում է ֆիրման և ձեր բաժինը։ Գործում է 48 ժամ։</Text>
             <Field label="Հրավերի կոդ" value={f.code} onChangeText={(v) => set('code')(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="6 նիշ" />
+            {inv ? (
+              <View style={{ backgroundColor: colors.primarySoft, borderRadius: 14, padding: 12 }}>
+                <Text style={[styles.strong, { fontSize: 17 }]}>👋 Բարև, {inv.name}</Text>
+                <Text style={styles.muted}>{inv.firm} · {inv.role}</Text>
+                <Text style={styles.muted}>{inv.has_phone ? 'Անունը և հեռախոսը՝ հրավերից' : 'Անունը՝ հրավերից'}</Text>
+              </View>
+            ) : null}
           </Card>
         ) : null}
 
@@ -181,12 +200,19 @@ export default function SignUp() {
                   <Field label="Քաղաք / գյուղ" value={f.city} onChangeText={set('city')} placeholder="օր.՝ Վանաձոր" />
                 </>
               )}
-              <Field label="Փողոց, տուն" value={f.address} onChangeText={set('address')} placeholder="օր.՝ Ազատության 14" />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <AddressField value={f.address} picked={!!picked && picked === f.address}
+                onChangeText={(v) => { if (picked) { setPicked(''); setPoint(null); } set('address')(v); }}
+                onPick={(a) => {
+                  setPicked(a.address);
+                  setPoint({ lat: a.lat, lng: a.lng });
+                  setInYerevan(!!a.district);
+                  setF((x) => ({ ...x, address: a.address, district: a.district ?? x.district, city: a.district ? x.city : a.city, region: a.region ?? x.region }));
+                }} />
+              {picked && picked === f.address ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Text style={[styles.body, { flex: 1 }]}>{point ? '📍 Տեղը նշված է ✓' : '📍 Եթե հիմա խանութում եք՝ նշեք տեղը'}</Text>
                 <Button kind="outline" label={locating ? 'Որոշվում է…' : point ? 'Թարմացնել' : 'Ես այստեղ եմ'} disabled={locating}
                   onPress={async () => { setLocating(true); setPoint(await currentPoint()); setLocating(false); }} />
-              </View>
+              </View>}
             </Card>
           </>
         ) : null}
@@ -258,8 +284,8 @@ export default function SignUp() {
         ) : null}
 
         <Card style={{ gap: 12 }}>
-          <Field label={kind === 'shop' ? 'Ձեր անունը (կոնտակտային անձ)' : 'Ձեր անունը'} value={f.name} onChangeText={set('name')} autoComplete="name" placeholder="օր.՝ Անի" />
-          <Field label="Հեռախոս" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
+          {inv ? null : <Field label={kind === 'shop' ? 'Ձեր անունը (կոնտակտային անձ)' : 'Ձեր անունը'} value={f.name} onChangeText={set('name')} autoComplete="name" placeholder="օր.՝ Անի" />}
+          {inv?.has_phone ? null : <Field label="Հեռախոս" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />}
           <Field label="Էլ. փոստ (մուտքի համար)" value={f.email} onChangeText={set('email')} keyboardType="email-address" />
           <Field label="Գաղտնաբառ" value={f.password} onChangeText={set('password')} secure autoComplete="new-password" placeholder="առնվազն 8 նիշ" />
         </Card>
