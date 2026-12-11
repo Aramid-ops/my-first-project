@@ -43,6 +43,7 @@ export default function ShopHome() {
   // «🤝 X-ը ցանկանում է լինել ձեր մատակարարը»
   const offers = links.filter((l) => l.shopId === shop.id && l.status === 'pending' && l.initiatedBy === 'firm');
   const today = toISODate(new Date());
+  const mine = orders.filter((o) => o.shopId === shop?.id);
   const featured = firms.filter((f) => f.featuredUntil && f.featuredUntil >= today && !myLinks.some((l) => l.firmId === f.id));
   const debt = debts.filter((d) => d.shopId === shop.id).reduce((s, d) => s + d.debt, 0);
   const total = (o: Order) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
@@ -157,6 +158,12 @@ export default function ShopHome() {
         </Pressable>
 
         <MonthRing tone="shop" title="Գնումներ" stats={month} moneyHidden={moneyHidden} goldLabel="Ոսկե գնորդ"
+          today={[
+            { color: '#2E9E5B', value: mine.filter((o) => o.status === 'delivered' && o.deliveryDate === today).length, label: 'առաքված', onPress: () => router.push('/shop/orders') },
+            { color: '#2F6FD6', value: mine.filter((o) => o.status === 'on_the_way').length, label: 'ճանապարհին', onPress: () => router.push('/shop/orders') },
+            { color: '#E08A1E', value: mine.filter((o) => o.status === 'sent' || o.status === 'accepted' || o.status === 'preparing').length, label: 'սպասում են', onPress: () => router.push('/shop/orders') },
+          ]}
+          avg={!moneyHidden && month?.count ? `միջին պատվեր՝ ${formatAmd(Math.round(month.amount / month.count))}` : undefined}
           subject={{ kind: 'shop', id: shop.id, fix: () => router.push('/shop/profile') }}
           chips={[
             { value: month?.count ?? 0, label: 'պատվեր', onPress: () => router.push('/shop/orders') },

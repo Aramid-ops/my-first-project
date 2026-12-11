@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
+import { LevelUpOverlay, type Slot } from '@/components/level-up';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import type { useMonthStats } from '@/components/d-home';
@@ -31,18 +32,23 @@ const GOLD = '#D4A537';
 const RED = '#B3261E';
 const ORANGE = '#F28C28'; // նարնջագույն՝ պարտք / սպասող
 export type HeroChip = { value: string | number; label: string; onPress?: () => void; warn?: boolean };
+/** §128. 1-ին դիրքի «Այսօր» տողերը (կետի գույն, թիվ, անուն) */
+export type TodayRow = { color: string; value: number; label: string; onPress?: () => void };
 
 const months = ['հունվար', 'փետրվար', 'մարտ', 'ապրիլ', 'մայիս', 'հունիս', 'հուլիս', 'օգոստոս', 'սեպտեմբեր', 'հոկտեմբեր', 'նոյեմբեր', 'դեկտեմբեր'];
 const short = (n: number) => (n >= 1e6 ? `${(Math.round(n / 1e5) / 10).toString().replace('.', ',')} մլն ֏` : n >= 1e4 ? `${Math.round(n / 1e3)} հզ ֏` : `${Math.round(n)} ֏`);
 /** Երևանի օրը (UTC+4, առանց ամառային ժամի) */
 const yerevanDay = (d = new Date()) => new Date(d.getTime() + 4 * 3600e3).toISOString().slice(0, 10);
 
-export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone, title, chips = [], subject, goldLabel }: {
+export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone, title, chips = [], subject, goldLabel, today, avg }: {
   stats: ReturnType<typeof useMonthStats>; moneyHidden?: boolean; onPress?: () => void; countLabel?: string;
   tone: HeroTone; title: string; chips?: HeroChip[];
   /** ում դիրքն է (խանութ, ֆիրմա, ես). fix՝ «Լրացնել» (👤 Ես) */
   subject: { kind: ScoreKind; id?: string; fix?: () => void };
   goldLabel?: string;
+  /** §128. տրված է՝ 1-ին դիրքը «օղակ + Այսօր» է, իսկ 2-րդ անցնելիս՝ մեծ անիմացիա */
+  today?: TodayRow[];
+  avg?: string;
 }) {
   const card = useScoreCard(subject.kind, subject.id);
   const t = TONES[tone];
@@ -67,20 +73,28 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   const key = subject.id ? `lvl:${subject.kind}:${subject.id}` : '';
   const prog = useSharedValue(1);
   const [cele, setCele] = useState<string | null>(null);
+  const [big, setBig] = useState<Slot | null>(null);
+  const box = useRef<React.ComponentRef<typeof View>>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bigOn = !!today;
   useEffect(() => {
     if (!key || card?.level == null) return;
     const cur = card.level;
     AsyncStorage.getItem(key).then((v) => {
       AsyncStorage.setItem(key, String(cur));
       if (v == null || Number(v) >= cur) return;
+      // §128. 1 → 2՝ մեծ անիմացիա (մթնում, պտույտ, հարված, լույսեր, ձայն)
+      if (cur === 2 && bigOn) {
+        setTimeout(() => box.current?.measureInWindow((x, y, w, h) => { if (w) setBig({ x, y, w, h }); }), 400);
+        return;
+      }
       setCele(cur === 1 ? '🎉 Դուք ստուգված եք' : cur === 2 ? '✦ Նոր քարտ · դիրք 2' : `🥇 ${goldLabel ?? 'Ոսկե'}`);
       prog.value = 0;
       prog.value = withTiming(1, { duration: 1500, easing: Easing.out(Easing.back(1.6)) });
       timer.current = setTimeout(() => setCele(null), 3800);
     });
     return () => { if (timer.current) clearTimeout(timer.current); };
-  }, [key, card?.level, goldLabel, prog]);
+  }, [key, card?.level, goldLabel, prog, bigOn]);
   const fly = useAnimatedStyle(() => ({
     opacity: Math.min(1, prog.value * 1.5),
     transform: [{ perspective: 900 }, { translateY: (1 - prog.value) * -320 }, { rotateY: `${(1 - prog.value) * 180}deg` }, { rotateZ: `${(1 - prog.value) * -20}deg` }, { scale: 0.5 + 0.5 * prog.value }],
@@ -109,6 +123,43 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
     );
   }
 
+  // §128. 1 ✓ (խանութ, մատակարար, հաշվապահ)՝ կլոր օղակ + «Այսօր» (նույն բարձրությամբ)
+  if (today && level === 1) {
+    const N = 72;
+    const R = 136;
+    const lit = !!(stats && val);
+    return (
+      <View style={{ marginVertical: 8 }}>
+        <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${title}. ${stats ? fmt(val) : ''}`} disabled={!onPress} onPress={onPress}
+          style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
+          <View style={{ width: R, height: R }}>
+            {Array.from({ length: N }, (_, i) => (
+              <View key={i} style={{ position: 'absolute', left: R / 2 - 1.5, top: 0, width: 3, height: R, alignItems: 'center', transform: [{ rotate: `${(i * 360) / N}deg` }] }}>
+                <View style={{ width: 3, height: 11, borderRadius: 1.5, backgroundColor: lit ? t.bg : colors.border }} />
+              </View>
+            ))}
+            <View style={{ position: 'absolute', top: 18, left: 18, right: 18, bottom: 18, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text }} numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
+              <Text style={{ fontSize: 12, color: colors.textMuted }}>այս ամիս ✓</Text>
+            </View>
+          </View>
+          <View style={{ flex: 1, height: R, backgroundColor: colors.card, borderRadius: 18, borderCurve: 'continuous', borderWidth: 1, borderColor: colors.border, paddingVertical: 10, paddingHorizontal: 14, justifyContent: 'center', gap: 3 }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.5 }}>ԱՅՍՕՐ</Text>
+            {today.map((r) => (
+              <Pressable key={r.label} accessibilityRole={r.onPress ? 'button' : undefined} disabled={!r.onPress} onPress={r.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: r.color }} />
+                <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text, minWidth: 20 }}>{r.value}</Text>
+                <Text style={{ fontSize: 13, color: colors.text, flexShrink: 1 }} numberOfLines={1}>{r.label}</Text>
+              </Pressable>
+            ))}
+            {avg ? <Text style={{ fontSize: 12, color: colors.textMuted, marginTop: 2 }} numberOfLines={1}>{avg}</Text> : null}
+          </View>
+        </Pressable>
+        {subject.id ? <DailyRecap kind={subject.kind} id={subject.id} /> : null}
+      </View>
+    );
+  }
+
   const gold = level >= 3;
   const chipRow = chips.length ? (
     <View style={{ flexDirection: 'row', gap: 7, marginTop: 10 }}>
@@ -126,9 +177,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
     </View>
   ) : null;
 
-  return (
-    <View style={{ marginVertical: 8 }}>
-      <Animated.View style={[{ borderRadius: 30, boxShadow: glossy ? '0 28px 40px -18px rgba(0,0,0,0.6), 0 10px 16px -8px rgba(0,0,0,0.35), 0 2px 3px rgba(0,0,0,0.2)' : '0 4px 12px rgba(0,0,0,0.12)' }, fly]}>
+  const face = (
         <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${title}. ${stats ? fmt(val) : ''}. ${pill}`} disabled={!onPress} onPress={onPress}
           style={{ backgroundColor: t.bg, backgroundImage: glossy ? cardBg : undefined, borderRadius: 30, borderCurve: 'continuous', padding: 18, paddingBottom: 14, minHeight: ceo ? 236 : undefined, overflow: 'hidden', gap: 6,
             borderWidth: gold ? 3 : t.edge ? 1.5 : 1, borderColor: gold ? GOLD : t.edge ?? 'rgba(255,255,255,0.28)',
@@ -158,6 +207,11 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
           {ceo ? <View style={{ flex: 1 }} /> : null}
           {chipRow}
         </Pressable>
+  );
+  return (
+    <View ref={box} collapsable={false} style={{ marginVertical: 8, opacity: big ? 0 : 1 }}>
+      <Animated.View style={[{ borderRadius: 30, boxShadow: glossy ? '0 28px 40px -18px rgba(0,0,0,0.6), 0 10px 16px -8px rgba(0,0,0,0.35), 0 2px 3px rgba(0,0,0,0.2)' : '0 4px 12px rgba(0,0,0,0.12)' }, fly]}>
+        {face}
       </Animated.View>
       {cele ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: -10, alignSelf: 'center', backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, borderWidth: 2, borderColor: '#fff' }}>
@@ -165,6 +219,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
         </View>
       ) : null}
       {subject.id ? <DailyRecap kind={subject.kind} id={subject.id} /> : null}
+      {big ? <LevelUpOverlay slot={big} label="✦ 2-րդ դիրք · Ձեր քարտը թարմացավ" onDone={() => setBig(null)}>{face}</LevelUpOverlay> : null}
     </View>
   );
 }

@@ -107,6 +107,7 @@ export default function Inbox() {
   const money = isManager || staffKind(me.department) === 'accounting';
   const warehouse = !money;
   const firmOrders = s.orders.filter((o) => o.firmId === me.firmId);
+  const myOrders = firmOrders.filter((o) => seesAll || o.managerId === me.id);
   const myDebt = s.debts.filter((d) => d.firmId === me.firmId && myLinks.some((l) => l.shopId === d.shopId)).reduce((a, d) => a + Math.max(0, d.debt), 0);
   // §125. հաշվապահ՝ իմ գրանցած վճարումները և միջին ժամանակը (խանութը նշեց → ես գրանցեցի)
   const myConfirmed = s.payments.filter((p) => p.firmId === me.firmId && p.confirmedBy === me.id && p.confirmedAt);
@@ -182,10 +183,16 @@ export default function Inbox() {
             {money ? (
               isManager ? (
                 <MonthRing tone="firm" title="Վաճառք" stats={month} moneyHidden={s.moneyHidden} goldLabel="Ոսկե մատակարար"
+                  today={[
+                    { color: '#2E9E5B', value: myOrders.filter((o) => o.status === 'delivered' && o.deliveryDate === today).length, label: 'առաքված', onPress: () => setTab('orders') },
+                    { color: '#2F6FD6', value: myOrders.filter((o) => o.status === 'on_the_way').length, label: 'ճանապարհին', onPress: () => setTab('orders') },
+                    { color: '#E08A1E', value: myOrders.filter((o) => o.status === 'sent').length, label: 'նոր պատվեր', onPress: () => setTab('orders') },
+                  ]}
+                  avg={!s.moneyHidden && month?.count ? `միջին պատվեր՝ ${formatAmd(Math.round(month.amount / month.count))}` : undefined}
                   subject={{ kind: 'user', id: s.userId, fix: () => router.push('/me') }}
                   chips={[
                     { value: month?.count ?? 0, label: 'պատվեր', onPress: () => setTab('orders') },
-                    { value: monthDistinct(firmOrders.filter((o) => seesAll || o.managerId === me.id), (o) => o.createdAt, (o) => o.shopId), label: 'խանութ', onPress: () => setTab('shops') },
+                    { value: monthDistinct(myOrders, (o) => o.createdAt, (o) => o.shopId), label: 'խանութ', onPress: () => setTab('shops') },
                     ...(s.moneyHidden ? [] : [{ value: formatAmd(myDebt), label: 'պարտք', warn: myDebt > 0, onPress: () => router.push(`/lists?kind=debts&scope=${seesAll ? 'firm' : 'mine'}`) }]),
                   ]}
                   onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
@@ -193,6 +200,12 @@ export default function Inbox() {
               ) : (
                 // §125. 🧾 հաշվապահ՝ տիֆանի, «Գրանցված վճարումներ»
                 <MonthRing tone="account" title="Գրանցված վճարումներ" countLabel="գրանցված" goldLabel="Ոսկե հաշվապահ"
+                  today={[
+                    { color: '#2E9E5B', value: myConfirmed.filter((p) => dayOf(p.confirmedAt) === today).length, label: 'գրանցված', onPress: () => setTab('payments') },
+                    { color: '#E08A1E', value: pendingPayments.length, label: 'սպասում են', onPress: () => setTab('payments') },
+                    { color: '#2F6FD6', value: myConfirmed.filter((p) => p.confirmedAt?.slice(0, 7) === today.slice(0, 7)).length, label: 'այս ամիս', onPress: () => setTab('payments') },
+                  ]}
+                  avg={avgHours == null ? undefined : `միջին ժամանակ՝ ⏱ ${avgHours} ժ`}
                   stats={monthCount(myConfirmed.map((p) => p.confirmedAt))}
                   subject={{ kind: 'user', id: s.userId, fix: () => router.push('/me') }}
                   chips={[
