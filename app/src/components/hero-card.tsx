@@ -59,8 +59,8 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   const glossy = level >= 2;
   const chipBg = t.light ? 'linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.35))' : 'linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.1))';
   const cardBg = ceo ? `radial-gradient(circle at 80% 0%, ${t.hi} 0%, transparent 55%), linear-gradient(150deg, ${t.bg} 0%, ${t.bg} 55%, ${t.lo} 100%)`
-    : `linear-gradient(150deg, ${t.hi} 0%, ${t.bg} 48%, ${t.lo} 100%)`;
-  const sheen = `radial-gradient(ellipse at 50% 0%, rgba(255,255,255,${ceo ? 0.1 : t.light ? 0.45 : 0.3}) 0%, rgba(255,255,255,0.04) 55%, transparent 75%), radial-gradient(circle at 50% 120%, rgba(0,0,0,${t.light ? 0.16 : 0.28}) 0%, transparent 60%)`;
+    : `linear-gradient(210deg, ${t.hi} 0%, ${t.bg} 48%, ${t.lo} 100%)`;   // լույսը՝ վերևի աջում
+  const sheen = `radial-gradient(ellipse at 88% 0%, rgba(255,255,255,${ceo ? 0.1 : t.light ? 0.45 : 0.3}) 0%, rgba(255,255,255,0.04) 50%, transparent 70%), radial-gradient(circle at 50% 120%, rgba(0,0,0,${t.light ? 0.16 : 0.28}) 0%, transparent 60%)`;
   const head = `${ceo ? '👑 ' : ''}${title} · ${months[new Date().getMonth()]}`;
   const hl = t.accent ?? t.fg;
 
