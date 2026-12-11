@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="hy"><meta charset="utf-8"><style>
+body{margin:0;background:#F6F3EE;font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:20px;width:350px}
+h2{margin:0 0 14px;font-size:16px;color:#4F1C27;text-align:center}
+.k{height:200px;box-sizing:border-box;border-radius:30px;position:relative;overflow:hidden;color:#fff;padding:16px;text-align:center;margin-bottom:20px;
+  border:1px solid rgba(255,255,255,.28);box-shadow:0 28px 40px -18px rgba(0,0,0,.6),0 10px 16px -8px rgba(0,0,0,.35),0 2px 3px rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -4px 0 rgba(0,0,0,.25),inset 0 -24px 34px -14px rgba(0,0,0,.4)}
+.k:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 92% 0%,rgba(255,255,255,.20),rgba(255,255,255,.03) 40%,transparent 60%),radial-gradient(circle at 50% 120%,rgba(0,0,0,.28),transparent 60%);pointer-events:none}
+.shop{background:linear-gradient(210deg,#3DBA72 0%,#1A8456 55%,#0F5A39 100%)}
+.firm{background:linear-gradient(210deg,#6E2A3A 0%,#4F1C27 50%,#2E0E16 100%)}
+.acc{background:linear-gradient(210deg,#2FCFC9 0%,#0AA9A4 48%,#07807C 100%)}
+.wh{background:linear-gradient(210deg,#FFF3DC 0%,#E2CEA8 48%,#B79C6A 100%);color:#3B2F1A}
+.drv{background:linear-gradient(210deg,#FFD982 0%,#F2B33D 48%,#C27D0E 100%);color:#3B2A08}
+.ill{filter:drop-shadow(0 8px 10px rgba(0,0,0,.3));position:absolute;right:-6px;bottom:40px;width:150px;height:150px;transform:rotate(-9deg);filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+.c{position:relative;z-index:1}.t{font-size:12px;opacity:.95;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.3)}.big{font-size:30px;font-weight:800;margin:3px 0 7px;text-shadow:0 1px 0 rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.3)}
+.wh .t,.drv .t{text-shadow:none}.wh .big,.drv .big{text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.pill{display:inline-block;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:800}
+.wh .pill,.drv .pill{background:rgba(255,255,255,.5)}
+.chips{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:7px;z-index:1}
+.chip{flex:1;position:relative;border-radius:13px;padding:7px 4px 6px;font-size:10px;line-height:1.25;background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.18),0 6px 10px -4px rgba(0,0,0,.4),0 1px 2px rgba(0,0,0,.25)}
+.wh .chip,.drv .chip{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.35));border-color:rgba(59,42,8,.15)}
+.chip b{display:block;font-size:14px}.chip i{position:absolute;right:6px;top:3px;font-style:normal;font-size:11px;opacity:.8}
+.chip.warn{border:2px solid #F28C28;box-shadow:0 0 12px rgba(242,140,40,.45)}
+
+body{width:auto;padding:24px}
+.cols{display:flex;gap:22px;align-items:flex-start}
+.ph{width:340px;background:#F6F3EE;border-radius:26px;padding:16px;box-shadow:0 0 0 1px #e4dccf}
+.ph>h3{margin:0 0 4px;font-size:15px;color:#4F1C27}.sub{font-size:12px;color:#7a6c5a;margin-bottom:14px}
+.ld{background:linear-gradient(210deg,#8AA0B8 0%,#5B6F86 48%,#34465A 100%)}
+.card{background:#fff;border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:13px;color:#2a2018}
+.card h4{margin:0 0 6px;font-size:14px}.m{color:#7a6c5a;font-size:12px}
+.it{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed #eee}
+.steps{display:flex;gap:4px;margin:8px 0;font-size:10.5px}.steps span{flex:1;text-align:center;padding:4px 2px;border-radius:8px;background:#eee;color:#888}
+.steps .ok{background:#E3F4EA;color:#1A8456;font-weight:700}.steps .now{background:#4F1C27;color:#fff;font-weight:700}
+.b{display:block;text-align:center;border-radius:12px;padding:11px;font-weight:700;margin-top:8px;font-size:13.5px}
+.g{background:#1A8456;color:#fff}.br{background:#4F1C27;color:#fff}.o{border:1.5px solid #4F1C27;color:#4F1C27}
+.or{border:1.5px solid #F28C28;color:#C9650F;background:#FFF6EC}
+.warn{background:#FFF3E6;border:2px solid #F28C28;border-radius:14px;padding:11px;font-size:13px;color:#8a4a0a;margin-bottom:12px}
+.note{background:#FFF6EC;border-left:4px solid #F28C28;padding:7px 9px;border-radius:8px;font-size:12px;margin:6px 0;color:#7a3f08}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:#E3F4EA;color:#1A8456;font-weight:700}
+.inv div{padding:9px 12px;border-radius:10px;margin-top:6px;background:#F6F3EE}
+.inv .on{background:#4F1C27;color:#fff;font-weight:700}
+.lbl{font-size:11px;font-weight:800;color:#4F1C27;margin:14px 0 6px;letter-spacing:.3px}
+</style><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient>
+ <linearGradient id="rg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FF5A6E"/><stop offset="1" stop-color="#FFB3BE"/></linearGradient>
+ <linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B2F1A" stop-opacity=".55"/><stop offset="1" stop-color="#3B2F1A" stop-opacity=".25"/></linearGradient></defs></svg>
+<div class="cols">
+
+<div class="ph"><h3>🚚 Վարորդ / Առաքիչ</h3><div class="sub">Նույն էկրանը, նույն կոճակները</div>
+<div class="k drv"><svg class="ill" viewBox="0 0 120 120" style="opacity:0.5"><rect x="8" y="34" width="62" height="44" rx="6" fill="#3B2A08" fill-opacity=".18" stroke="#3B2A08" stroke-opacity=".6" stroke-width="5"/>
+ <path d="M70 48h22l16 16v14H70z" fill="#3B2A08" fill-opacity=".18" stroke="#3B2A08" stroke-opacity=".6" stroke-width="5" stroke-linejoin="round"/>
+ <circle cx="30" cy="84" r="10" fill="#fff" stroke="#3B2A08" stroke-opacity=".6" stroke-width="5"/><circle cx="88" cy="84" r="10" fill="#fff" stroke="#3B2A08" stroke-opacity=".6" stroke-width="5"/><path d="M16 44h40" stroke="#fff" stroke-opacity=".8" stroke-width="5" stroke-linecap="round"/></svg><div class="c"><div class="t">Առաքում · դեկտեմբեր</div><div class="big">96</div><span class="pill">↑ 5% · նախորդ՝ 91</span></div>
+<div class="chips"><div class="chip"><i>›</i><b>Գիծ 3</b>12 կետ</div><div class="chip warn"><i>›</i><b>2</b>ստուգել</div><div class="chip"><b>1 240</b>կմ</div></div></div>
+<div class="lbl">1 · ԲԱՆՎՈՐԸ ԲԱՐՁԵԼ Է, ՍՏՈՒԳԻՐ</div>
+<div class="card"><h4>Թեստ Խանութ 1</h4><div class="m">Բարձեց՝ Թեստ Բանվոր · 09:40</div>
+<div class="steps"><span class="ok">Բարձված</span><span class="now">Ստուգել</span><span>Մեկնել</span><span>Իջեցված</span></div>
+<div class="it"><span>Կաթ 1լ</span><b>10 հատ</b></div><div class="it"><span>Հաց</span><b>20 հատ</b></div><div class="it"><span>Պանիր</span><b>4 կգ</b></div>
+<span class="b g">✓ Հաստատում եմ՝ ներսում կա 3 ապրանք</span><span class="b or">↩ Սխալ է բարձված</span></div>
+<div class="lbl">2 · ԲՈԼՈՐԸ ՍՏՈՒԳՎԱԾ</div>
+<div class="card"><span class="tag">✓ 12 / 12 ստուգված</span><span class="b br">🚚 Մեկնեցի</span></div>
+<div class="lbl">3 · ՏԵՂՈՒՄ (ԲԱՆՎՈՐԸ ՀԵՏԸ ՉԷ)</div>
+<div class="card"><h4>Թեստ Խանութ 1</h4><span class="b g">✓ Իջեցված է</span><div class="m" style="margin-top:6px">Եթե բանվորը հետն է՝ նա է սեղմում</div></div>
+</div>
+
+<div class="ph"><h3>💪 Բանվոր</h3><div class="sub">Տեսնում է՝ ինչ բարձի, որ մեքենան</div>
+<div class="k ld"><svg class="ill" viewBox="0 0 120 120" style="opacity:0.55"><path d="M20 40l40-18 40 18v44l-40 18-40-18z" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-opacity=".85" stroke-width="5" stroke-linejoin="round"/><path d="M20 40l40 18 40-18M60 58v44" stroke="#fff" stroke-opacity=".85" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M40 31l40 18" stroke="#fff" stroke-opacity=".6" stroke-width="5"/></svg><div class="c"><div class="t">Բարձված · դեկտեմբեր</div><div class="big">214</div><span class="pill">↑ 8% · նախորդ՝ 198</span></div>
+<div class="chips"><div class="chip"><i>›</i><b>Գիծ 3</b>45 OS 123</div><div class="chip warn"><i>›</i><b>1</b>վերադարձ</div><div class="chip"><b>9</b>օր</div></div></div>
+<div class="lbl">ԲԱՐՁԵԼ՝ ԳԻԾ 3 · 45 OS 123</div>
+<div class="card"><h4>Թեստ Խանութ 2</h4>
+<div class="it"><span>Ջուր 5լ</span><b>6 հատ</b></div><div class="it"><span>Շաքար</span><b>10 կգ</b></div>
+<span class="b g">✓ Բարձված է</span></div>
+<div class="lbl">↩ ՎԵՐԱԴԱՐՁՎԵԼ Է ՔԵԶ</div>
+<div class="card" style="border:2px solid #F28C28"><h4>Թեստ Խանութ 1</h4>
+<div class="note">Թեստ Վարորդ․ «Կաթ՝ 8 է, ոչ թե 10»</div>
+<div class="it"><span>Կաթ 1լ</span><b>10 հատ</b></div>
+<span class="b g">✓ Ուղղեցի, բարձված է</span></div>
+<div class="lbl">ՏԵՂՈՒՄ (ԵԹԵ ՀԵՏԸ ԳՆԱՑԵԼ Է)</div>
+<div class="card"><h4>Թեստ Խանութ 2</h4><span class="b g">✓ Իջեցված է</span></div>
+</div>
+
+<div class="ph"><h3>🧍 Միայնակ վարորդ/առաքիչ</h3><div class="sub">Բանվոր չկա՝ ինքն է անում ամեն ինչ</div>
+<div class="card"><h4>Թեստ Խանութ 3</h4>
+<div class="steps"><span class="now">Բարձել + ստուգել</span><span>Մեկնել</span><span>Իջեցված</span></div>
+<div class="it"><span>Յուղ</span><b>12 հատ</b></div><div class="it"><span>Ձու</span><b>5 տուփ</b></div>
+<span class="b g">✓ Բարձված և ստուգված</span></div>
+<div class="lbl">ՄԵՆԵՋԵՐ</div>
+<div class="warn"><b>⚠️ Գիծ 2-ին առաքում կցված չէ</b><br><span style="font-size:12px">5 պատվեր կսպասի</span><span class="b o" style="background:#fff">👥 Կցել</span></div>
+<div class="card"><h4>Թեստ Խանութ 4</h4><div class="m">Փոխանցված՝ Թեստ Վարորդ · դեռ չի բացել</div>
+<span class="b o">👥 Փոխանցել ուրիշին</span>
+<div style="display:flex;gap:8px"><span class="b o" style="flex:1">🚚 Ճանապարհին</span><span class="b o" style="flex:1">✅ Առաքված</span></div>
+<div class="m" style="margin-top:6px">Մենեջերը միշտ տեսնում է այս կոճակները</div></div>
+<div class="lbl">ՀՐԱՎԵՐ</div>
+<div class="card inv"><div>👔 Մենեջեր</div><div>📦 Պահեստ</div><div class="on">🚚 Առաքման բաժին ▾</div>
+<div style="margin-left:16px">🚛 Վարորդ</div><div style="margin-left:16px">🧾 Առաքիչ</div><div style="margin-left:16px">💪 Բանվոր</div></div>
+</div>
+
+</div></html>
