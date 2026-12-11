@@ -2,13 +2,14 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppNav } from '@/components/app-nav';
 import { BrandSplash } from '@/components/brand-splash';
 import { usePushTap } from '@/lib/push';
 import { StoreProvider, useStore } from '@/lib/store';
-import { applyTheme, colors, themeIsDark } from '@/lib/theme';
+import { applyTheme, colors, onThemeChange, switchColors, themeIsDark } from '@/lib/theme';
 import { rebuildStyles } from '@/lib/ui';
 
 /** Բացելիս բրենդի էկրանը մնում է առնվազն 1.2 վրկ կամ մինչև տվյալները բեռնվեն */
@@ -37,13 +38,30 @@ function App() {
     const t = setTimeout(() => setMinDone(true), 1200);
     return () => clearTimeout(t);
   }, []);
+  // §132. թեմայի սահուն փոխում. հին ֆոնի գույնով վարագույր → գույները փոխվում են, էջերը նկարվում են նորից → վարագույրը մարում է
+  const [ver, setVer] = useState(0);
+  const [veilColor, setVeilColor] = useState('transparent');
+  const veil = useSharedValue(0);
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value }));
+  useEffect(() => {
+    const swap = () => {
+      switchColors();
+      rebuildStyles();
+      setVer((v) => v + 1);
+      veil.value = withDelay(80, withTiming(0, { duration: 280 }));
+    };
+    return onThemeChange(() => {
+      setVeilColor(colors.bg);
+      veil.value = withTiming(1, { duration: 160 }, (ok) => { if (ok) runOnJS(swap)(); });
+    });
+  }, [veil]);
   const splash = !ready || !minDone || !themed;
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style={splash || themeIsDark() ? 'light' : 'dark'} />
       {/* Էջերը՝ միայն տվյալները բեռնվելուց հետո, որ ուղիղ հղումով (կամ թարմացնելիս) չվերադառնան գլխավոր էջ */}
       {ready && themed ? (
-        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View key={ver} style={{ flex: 1, backgroundColor: colors.bg }}>
           <View style={{ flex: 1 }}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
           </View>
@@ -51,6 +69,7 @@ function App() {
           <AppNav />
         </View>
       ) : null}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: veilColor }, veilStyle]} />
       <BrandSplash visible={splash} />
     </View>
   );

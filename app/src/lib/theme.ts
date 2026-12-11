@@ -113,14 +113,27 @@ export async function applyTheme() {
   if (Platform.OS === 'web' && typeof document !== 'undefined') document.body.style.backgroundColor = colors.bg;
 }
 
-/** Ընտրությունը պահում է և վերաբեռնում հավելվածը, որ բոլոր էջերը նոր գույներով լինեն */
+/** §132. թեման փոխվում է առանց վերաբեռնման. _layout-ը լսում է, մարում է, փոխում գույները և նորից նկարում էջերը */
+const subs = new Set<() => void>();
+export function onThemeChange(f: () => void) {
+  subs.add(f);
+  return () => { subs.delete(f); };
+}
+
+/** Նոր գույները՝ ընթացիկ ընտրությամբ (կանչում է _layout-ը մարման մեջտեղում) */
+export function switchColors() {
+  isDark = resolve(mode);
+  Object.assign(colors, isDark ? dark : light);
+  if (Platform.OS === 'web' && typeof document !== 'undefined') document.body.style.backgroundColor = colors.bg;
+}
+
+/** Ընտրությունը պահում է. մուգ/բաց փոխվեց՝ սահուն անցում (լսող չկա՝ վերաբեռնում) */
 export async function setThemeMode(m: ThemeMode) {
   await AsyncStorage.setItem(KEY, m).catch(() => {});
-  if (resolve(m) === isDark) {
-    mode = m;
-    return;
-  }
-  reloadApp();
+  mode = m;
+  if (resolve(m) === isDark) return;
+  if (subs.size) subs.forEach((f) => f());
+  else reloadApp();
 }
 
 export function reloadApp() {
