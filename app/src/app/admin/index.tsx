@@ -31,7 +31,7 @@ import { exportCsv } from '@/lib/export';
 import { ArchiveButton } from '@/components/archive-kit';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { RowCard } from '@/components/home-kit';
-import { avgOrder, DHeader, FocusCards, monthDistinct, Tiles, useMonthStats } from '@/components/d-home';
+import { DHeader, FocusCards, monthDistinct, Tiles, useMonthStats } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
 
 
@@ -126,14 +126,12 @@ export default function Admin() {
             const totalDebt = debts.filter((d) => d.firmId === me.firmId).reduce((a, d) => a + d.debt, 0);
             return (
               <>
-                <MonthRing tone="firm" crown title="Ընկերության վաճառք" stats={month} goldLabel="Ոսկե մատակարար"
+                <MonthRing tone="ceoFirm" title="Ընկերության վաճառք" stats={month} goldLabel="Ոսկե մատակարար"
                   subject={{ kind: 'firm', id: me.firmId, fix: () => setTab('firm') }}
                   chips={[
                     { value: monthDistinct(fo, (o) => o.createdAt, (o) => o.shopId), label: 'խանութ', onPress: () => setTab('shops') },
-                    { value: managers.length, label: 'մենեջեր', onPress: () => setTab('people') },
-                    totalDebt > 0
-                      ? { value: formatAmd(totalDebt), label: 'ինձ պարտք', warn: true, onPress: () => router.push('/manager?tab=payments') }
-                      : { value: avgOrder(month), label: 'միջին պատվեր', onPress: () => router.push('/manager?tab=payments') },
+                    { value: managers.length, label: 'մենեջեր', onPress: () => router.push('/lists?kind=managers&scope=firm') },
+                    { value: formatAmd(Math.max(0, totalDebt)), label: 'պարտք', warn: totalDebt > 0, onPress: () => router.push('/lists?kind=debts&scope=firm') },
                   ]}
                   onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
                 />

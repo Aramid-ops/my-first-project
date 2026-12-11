@@ -13,15 +13,19 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
 type Icon = ComponentProps<typeof MaterialCommunityIcons>['name'];
-/** Գույնը՝ ըստ պաշտոնի. խանութ՝ կանաչ, մատակարար՝ բորդո, պահեստ՝ կրեմ, հաշվապահ՝ տիֆանի, վարորդ՝ դեղին, 👑 բիզնես՝ մուգ զմրուխտ */
-export type HeroTone = 'shop' | 'firm' | 'warehouse' | 'account' | 'driver' | 'business';
-const TONES: Record<HeroTone, { bg: string; fg: string; ill: Icon; light?: boolean }> = {
-  shop: { bg: '#228E5C', fg: '#fff', ill: 'cart-outline' },
-  firm: { bg: '#4F1C27', fg: '#fff', ill: 'chart-line' },
-  warehouse: { bg: '#E2CEA8', fg: '#3B2F1A', ill: 'package-variant-closed', light: true },
-  account: { bg: '#0AA9A4', fg: '#fff', ill: 'file-document-check-outline' },
-  driver: { bg: '#F2B33D', fg: '#3B2A08', ill: 'truck-outline', light: true },
-  business: { bg: '#0E6B4F', fg: '#fff', ill: 'storefront-outline' },
+/** Գույնը՝ ըստ պաշտոնի. խանութ՝ կանաչ, մատակարար՝ բորդո, պահեստ՝ կրեմ, հաշվապահ՝ տիֆանի, վարորդ՝ դեղին.
+ * 👑 տնօրեններ (§125)՝ սև. մատակարարի՝ ոսկի, խանութների՝ կանաչ։ hi/lo՝ փայլ և խորություն (գրադիենտի փոխարեն՝ շերտեր) */
+export type HeroTone = 'shop' | 'firm' | 'warehouse' | 'account' | 'driver' | 'ceoFirm' | 'ceoShop';
+type Tone = { bg: string; hi: string; lo: string; fg: string; accent?: string; edge?: string; ill: { name: Icon; color?: string; size?: number; dx?: number; dy?: number; op?: number }[]; light?: boolean };
+const TONES: Record<HeroTone, Tone> = {
+  shop: { bg: '#228E5C', hi: '#3DBE82', lo: '#0F5A39', fg: '#fff', ill: [{ name: 'cart-outline', op: 0.4 }] },
+  firm: { bg: '#4F1C27', hi: '#8E3A4E', lo: '#2A0A12', fg: '#fff', ill: [{ name: 'grid', op: 0.16 }, { name: 'trending-up', color: '#FF8FA0', size: 116, dx: 14, dy: 6, op: 0.85 }] },
+  warehouse: { bg: '#E2CEA8', hi: '#FFF3DC', lo: '#B79C6A', fg: '#3B2F1A', ill: [{ name: 'package-variant-closed', op: 0.3 }], light: true },
+  account: { bg: '#0ABAB5', hi: '#3FE0D9', lo: '#07807C', fg: '#fff', ill: [{ name: 'file-document-outline', op: 0.35 }, { name: 'check-bold', size: 64, dx: 40, dy: 56, op: 0.9 }] },
+  driver: { bg: '#F2B33D', hi: '#FFD982', lo: '#C27D0E', fg: '#3B2A08', ill: [{ name: 'truck-outline', op: 0.3 }], light: true },
+  ceoFirm: { bg: '#121110', hi: '#3A3226', lo: '#000', fg: '#fff', accent: '#F3D98A', edge: '#C9A245', ill: [{ name: 'factory', color: '#E8C25A', op: 0.5 }] },
+  ceoShop: { bg: '#0F1512', hi: '#1E3B2E', lo: '#000', fg: '#fff', accent: '#9BE7C0', edge: '#3DBE82',
+    ill: [{ name: 'storefront-outline', color: '#3DBE82', size: 76, dx: 32, dy: 32, op: 0.6 }, { name: 'circle-outline', color: '#3DBE82', size: 32, dx: 0, dy: 0, op: 0.6 }, { name: 'circle-outline', color: '#3DBE82', size: 32, dx: 108, dy: 0, op: 0.6 }, { name: 'circle-outline', color: '#3DBE82', size: 32, dx: 0, dy: 108, op: 0.6 }, { name: 'circle-outline', color: '#3DBE82', size: 32, dx: 108, dy: 108, op: 0.6 }] },
 };
 const GOLD = '#D4A537';
 const RED = '#B3261E';
@@ -33,26 +37,27 @@ const short = (n: number) => (n >= 1e6 ? `${(Math.round(n / 1e5) / 10).toString(
 /** Երևանի օրը (UTC+4, առանց ամառային ժամի) */
 const yerevanDay = (d = new Date()) => new Date(d.getTime() + 4 * 3600e3).toISOString().slice(0, 10);
 
-export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone, title, chips = [], subject, crown, goldLabel }: {
+export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone, title, chips = [], subject, goldLabel }: {
   stats: ReturnType<typeof useMonthStats>; moneyHidden?: boolean; onPress?: () => void; countLabel?: string;
   tone: HeroTone; title: string; chips?: HeroChip[];
   /** ում դիրքն է (խանութ, ֆիրմա, ես). fix՝ «Լրացնել» (👤 Ես) */
   subject: { kind: ScoreKind; id?: string; fix?: () => void };
-  /** 👑 տնօրեն */
-  crown?: boolean;
   goldLabel?: string;
 }) {
   const card = useScoreCard(subject.kind, subject.id);
-  const level = card?.level ?? 2;
   const t = TONES[tone];
+  // 👑 տնօրենը՝ ստուգվելուց հետո միանգամից սև քարտ (առանց 1/2 դիրքերի)
+  const ceo = tone === 'ceoFirm' || tone === 'ceoShop';
+  const level = card?.level == null ? 2 : ceo && card.level > 0 ? Math.max(2, card.level) : card.level;
   const moneyHidden = hide || !!countLabel;
   const val = moneyHidden ? stats?.count ?? 0 : stats?.amount ?? 0;
   const prev = moneyHidden ? stats?.prevCount ?? 0 : stats?.prev ?? 0;
   const pctv = prev > 0 ? Math.round(((val - prev) / prev) * 100) : null;
   const fmt = (n: number) => (moneyHidden ? `${Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')}${countLabel === 'կմ' ? ' կմ' : ''}` : short(n));
   const pill = pctv == null ? 'նախորդ ամսվա տվյալ չկա' : `${pctv > 0 ? '↑' : pctv < 0 ? '↓' : '='} ${Math.abs(pctv)}% · նախորդ՝ ${fmt(prev)}`;
-  const glass = t.light ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.16)';
-  const head = `${crown ? '👑 ' : ''}${title} · ${months[new Date().getMonth()]}`;
+  const glass = t.light ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.14)';
+  const head = `${ceo ? '👑 ' : ''}${title} · ${months[new Date().getMonth()]}`;
+  const hl = t.accent ?? t.fg;
 
   // §125. դիրքը բարձրացավ → 🎉 թռչող/պտտվող քարտ (3–4 վ)
   const key = subject.id ? `lvl:${subject.kind}:${subject.id}` : '';
@@ -102,12 +107,15 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
 
   const gold = level >= 3;
   const chipRow = chips.length ? (
-    <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}>
+    <View style={{ flexDirection: 'row', gap: 7, marginTop: 10 }}>
       {chips.map((c) => (
         <Pressable key={c.label} accessibilityRole={c.onPress ? 'button' : undefined} accessibilityLabel={`${c.value} ${c.label}`} disabled={!c.onPress} onPress={c.onPress}
-          style={({ pressed }) => ({ flex: 1, backgroundColor: glass, borderWidth: c.warn ? 2 : 1, borderColor: c.warn ? ORANGE : t.light ? 'rgba(59,42,8,0.12)' : 'rgba(255,255,255,0.22)', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 4, alignItems: 'center', opacity: pressed ? 0.75 : 1 })}>
-          <Text style={{ fontSize: 14, fontWeight: '800', color: t.fg }} numberOfLines={1} adjustsFontSizeToFit>{c.value}{c.onPress ? ' ›' : ''}</Text>
-          <Text style={{ fontSize: 10, color: t.fg, opacity: 0.9, textAlign: 'center' }} numberOfLines={1}>{c.label}</Text>
+          style={({ pressed }) => ({ flex: 1, backgroundColor: glass, borderWidth: c.warn ? 2 : 1, borderColor: c.warn ? ORANGE : t.light ? 'rgba(59,42,8,0.15)' : 'rgba(255,255,255,0.28)',
+            borderTopColor: c.warn ? ORANGE : t.light ? '#fff' : 'rgba(255,255,255,0.5)', borderRadius: 13, paddingTop: 8, paddingBottom: 6, paddingHorizontal: 4, alignItems: 'center', opacity: pressed ? 0.75 : 1,
+            shadowColor: c.warn ? ORANGE : '#000', shadowOpacity: c.warn ? 0.5 : 0.2, shadowRadius: c.warn ? 8 : 4, shadowOffset: { width: 0, height: 3 } })}>
+          {c.onPress ? <Text style={{ position: 'absolute', right: 6, top: 2, fontSize: 12, color: t.fg, opacity: 0.75 }}>›</Text> : null}
+          <Text style={{ fontSize: 15, fontWeight: '800', color: t.fg }} numberOfLines={1} adjustsFontSizeToFit>{c.value}</Text>
+          <Text style={{ fontSize: 11, color: t.fg, opacity: 0.9, textAlign: 'center' }} numberOfLines={1}>{c.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -117,34 +125,40 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
     <View style={{ marginVertical: 8 }}>
       <Animated.View style={fly}>
         <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${title}. ${stats ? fmt(val) : ''}. ${pill}`} disabled={!onPress} onPress={onPress}
-          style={{ backgroundColor: t.bg, borderRadius: 28, padding: 18, paddingBottom: 14, overflow: 'hidden', gap: 6, borderWidth: gold ? 3 : 0, borderColor: GOLD,
-            shadowColor: '#000', shadowOpacity: level >= 2 ? 0.25 : 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 10 }, elevation: level >= 2 ? 6 : 2 }}>
+          style={{ backgroundColor: t.bg, borderRadius: 30, padding: 18, paddingBottom: 14, minHeight: ceo ? 236 : undefined, overflow: 'hidden', gap: 6,
+            borderWidth: gold ? 3 : t.edge ? 1.5 : 1, borderColor: gold ? GOLD : t.edge ?? 'rgba(255,255,255,0.28)',
+            shadowColor: '#000', shadowOpacity: level >= 2 ? 0.35 : 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 12 }, elevation: level >= 2 ? 8 : 2 }}>
+          {/* §125. փայլուն քարտ (առանց գրադիենտ գրադարանի). լույս վերևի աջում, խորություն ներքևում, ապակե փայլ վերևում */}
+          <View pointerEvents="none" style={{ position: 'absolute', right: -80, top: -110, width: 280, height: 280, borderRadius: 140, backgroundColor: t.hi, opacity: 0.75 }} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: -90, bottom: -150, width: 320, height: 320, borderRadius: 160, backgroundColor: t.lo, opacity: 0.7 }} />
           {level >= 2 ? (
-            <>
-              {/* «լույս» և խորություն՝ առանց նոր գրադարանի */}
-              <View pointerEvents="none" style={{ position: 'absolute', right: -70, top: -90, width: 240, height: 240, borderRadius: 120, backgroundColor: 'rgba(255,255,255,0.16)' }} />
-              <View pointerEvents="none" style={{ position: 'absolute', left: -80, bottom: -120, width: 260, height: 260, borderRadius: 130, backgroundColor: 'rgba(0,0,0,0.14)' }} />
-              <MaterialCommunityIcons pointerEvents="none" name={crown ? 'crown-outline' : t.ill} size={120} color={t.fg}
-                style={{ position: 'absolute', right: -8, bottom: 44, opacity: 0.2, transform: [{ rotate: '-10deg' }] }} />
-            </>
+            <View pointerEvents="none" style={{ position: 'absolute', right: -14, bottom: 44, width: 140, height: 140, transform: [{ rotate: '-9deg' }] }}>
+              {t.ill.map((x, i) => (
+                <MaterialCommunityIcons key={i} name={x.name} size={x.size ?? 140} color={x.color ?? t.fg} style={{ position: 'absolute', left: x.dx ?? 0, top: x.dy ?? 0, opacity: x.op ?? 0.3 }} />
+              ))}
+            </View>
           ) : null}
+          <View pointerEvents="none" style={{ position: 'absolute', left: '-15%', right: '-15%', top: -150, height: 230, borderRadius: 200, backgroundColor: '#fff', opacity: t.light ? 0.28 : 0.13 }} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 70, backgroundColor: '#000', opacity: t.light ? 0.06 : 0.14 }} />
           {gold ? (
             <View style={{ alignSelf: 'center', backgroundColor: GOLD, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 }}>
               <Text style={{ color: '#3B2A08', fontSize: 12, fontWeight: '800' }}>🥇 {goldLabel ?? 'Ոսկե'}</Text>
             </View>
           ) : null}
-          <Text style={{ textAlign: 'center', fontSize: 12, color: t.fg, opacity: 0.85 }}>{head}{level === 1 ? '  ✓' : ''}</Text>
+          <Text style={{ textAlign: 'center', fontSize: 12, color: hl, opacity: 0.9, fontWeight: '600' }}>{head}{level === 1 ? '  ✓' : ''}</Text>
           {level === 1 ? (
             // 1 ✓. պարզ քարտ՝ կլոր օղակ
             <View style={{ alignSelf: 'center', width: 150, height: 150, borderRadius: 75, borderWidth: 10, borderColor: t.light ? 'rgba(59,42,8,0.25)' : 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center', marginVertical: 4 }}>
               <Text style={{ fontSize: 24, fontWeight: '800', color: t.fg, paddingHorizontal: 10 }} numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
             </View>
           ) : (
-            <Text style={{ textAlign: 'center', fontSize: 32, fontWeight: '800', color: t.fg, letterSpacing: -0.5 }} numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
+            <Text style={{ textAlign: 'center', fontSize: ceo ? 36 : 32, fontWeight: '900', color: hl, letterSpacing: -0.5, textShadowColor: 'rgba(0,0,0,0.25)', textShadowRadius: t.light ? 0 : 6, textShadowOffset: { width: 0, height: 2 } }}
+              numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
           )}
-          <View style={{ alignSelf: 'center', backgroundColor: t.light ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.22)', borderRadius: 999, paddingVertical: 4, paddingHorizontal: 12 }}>
+          <View style={{ alignSelf: 'center', backgroundColor: t.light ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: t.light ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.28)', borderRadius: 999, paddingVertical: 4, paddingHorizontal: 12 }}>
             <Text style={{ fontSize: 13, fontWeight: '800', color: t.fg }}>{pill}</Text>
           </View>
+          {ceo ? <View style={{ flex: 1 }} /> : null}
           {chipRow}
         </Pressable>
       </Animated.View>

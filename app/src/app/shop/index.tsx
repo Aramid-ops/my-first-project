@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Text } from 'react-native';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PlatformLink } from '@/components/chat-button';
-import { avgOrder, DHeader, FocusCards, monthDistinct, useMonthStats, Tiles, type Focus } from '@/components/d-home';
+import { DHeader, FocusCards, monthDistinct, useMonthStats, Tiles, type Focus } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
 import type { Order } from '@/lib/types';
 import { formatAmd, toISODate } from '@/lib/rules';
@@ -161,9 +161,7 @@ export default function ShopHome() {
           chips={[
             { value: month?.count ?? 0, label: 'պատվեր', onPress: () => router.push('/shop/orders') },
             { value: monthDistinct(orders.filter((o) => o.shopId === shop.id), (o) => o.createdAt, (o) => o.firmId), label: 'մատակարար', onPress: () => router.push('/shop/suppliers') },
-            ...(moneyHidden ? [] : debt > 0
-              ? [{ value: formatAmd(debt), label: 'պարտք', warn: true, onPress: () => router.push('/shop/debts') }]
-              : [{ value: avgOrder(month), label: 'միջին պատվեր', onPress: () => router.push('/shop/debts') }]),
+            ...(moneyHidden ? [] : [{ value: formatAmd(Math.max(0, debt)), label: 'պարտք', warn: debt > 0, onPress: () => router.push('/shop/debts') }]),
           ]}
           onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
         />

@@ -18,7 +18,7 @@ import { LowStockRow, lowText, refill, useLowStock } from '@/components/low-stoc
 import { firmHasAdmin, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
 import { IssueCard, RowCard } from '@/components/home-kit';
 import { Shortcuts, StartCard, type StartStep } from '@/components/manager-home';
-import { avgOrder, DHeader, FocusCards, monthCount, monthDistinct, useMonthStats, type Focus } from '@/components/d-home';
+import { DHeader, FocusCards, monthCount, monthDistinct, useMonthStats, type Focus } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
 import { districts } from '@/lib/districts';
 import { flowLine, hasDept, staffKind } from '@/lib/flow';
@@ -186,9 +186,7 @@ export default function Inbox() {
                   chips={[
                     { value: month?.count ?? 0, label: 'պատվեր', onPress: () => setTab('orders') },
                     { value: monthDistinct(firmOrders.filter((o) => seesAll || o.managerId === me.id), (o) => o.createdAt, (o) => o.shopId), label: 'խանութ', onPress: () => setTab('shops') },
-                    ...(s.moneyHidden ? [] : myDebt > 0
-                      ? [{ value: formatAmd(myDebt), label: 'ինձ պարտք', warn: true, onPress: () => setTab('shops') }]
-                      : [{ value: avgOrder(month), label: 'միջին պատվեր', onPress: () => setTab('orders') }]),
+                    ...(s.moneyHidden ? [] : [{ value: formatAmd(myDebt), label: 'պարտք', warn: myDebt > 0, onPress: () => router.push(`/lists?kind=debts&scope=${seesAll ? 'firm' : 'mine'}`) }]),
                   ]}
                   onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
                 />
