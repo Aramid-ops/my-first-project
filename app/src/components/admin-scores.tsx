@@ -31,7 +31,7 @@ const pointLabel: Record<string, string> = {
   stock_count: '📋 Գույքագրում',
   return_received: '↩️ Վերադարձի ընդունում պահեստում',
   driver_delivered: '🚗 Վարորդ՝ առաքված',
-  crew_done: '🚶 Խումբ՝ «✓ Իմ մասը»',
+  crew_done: '🚶 Առաքում՝ բարձել / ստուգել',
   shop_received: '🏪 Խանութ՝ «📥 Ստացա»',
 };
 const roleLabel: Record<string, string> = { shop: '🏪 Խանութ', firm: '🏢 Ֆիրմա', manager: '👔 Մենեջեր', driver: '🚗 Վարորդ', accountant: '🧮 Ազատ հաշվետար', staff: '🏢 Ներքին աշխատող' };

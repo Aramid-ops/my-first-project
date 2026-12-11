@@ -15,7 +15,7 @@ import { colors } from '@/lib/theme';
 
 /** Գույնը՝ ըստ պաշտոնի. խանութ՝ լոգոյի կանաչ, մատակարար՝ բորդո, պահեստ՝ կրեմ, հաշվապահ՝ փիրուզագույն, վարորդ՝ դեղին.
  * 👑 տնօրեններ (§125)՝ մատակարարի՝ բորդոյից սև (ոսկե), խանութների՝ կանաչից սև։ hi → bg → lo՝ գրադիենտ, լույսը՝ վերևի աջում (§126, `cards-all.png`) */
-export type HeroTone = 'shop' | 'firm' | 'warehouse' | 'account' | 'driver' | 'ceoFirm' | 'ceoShop';
+export type HeroTone = 'shop' | 'firm' | 'warehouse' | 'account' | 'driver' | 'loader' | 'ceoFirm' | 'ceoShop';
 type Tone = { bg: string; hi: string; lo: string; fg: string; accent?: string; edge?: string; light?: boolean };
 const TONES: Record<HeroTone, Tone> = {
   shop: { bg: '#1A8456', hi: '#3DBA72', lo: '#0F5A39', fg: '#fff' },
@@ -23,6 +23,7 @@ const TONES: Record<HeroTone, Tone> = {
   warehouse: { bg: '#E2CEA8', hi: '#FFF3DC', lo: '#B79C6A', fg: '#3B2F1A', light: true },
   account: { bg: '#0AA9A4', hi: '#2FCFC9', lo: '#07807C', fg: '#fff' },
   driver: { bg: '#F2B33D', hi: '#FFD982', lo: '#C27D0E', fg: '#3B2A08', light: true },
+  loader: { bg: '#5B6F86', hi: '#8AA0B8', lo: '#34465A', fg: '#fff' },
   ceoFirm: { bg: '#3A1220', hi: '#7A2E40', lo: '#0A0204', fg: '#fff', accent: '#F3D98A', edge: '#C9A245' },
   ceoShop: { bg: '#125C3A', hi: '#3DBA72', lo: '#020A06', fg: '#fff', accent: '#9BE7C0', edge: '#3DBE82' },
 };

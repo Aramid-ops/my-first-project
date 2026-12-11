@@ -1501,16 +1501,48 @@ do $$ begin
   update orders set invoice_number = 'Թ-70' where id = current_setting('test.o70')::uuid;
   assert (select invoiced_at is not null from orders where id = current_setting('test.o70')::uuid), '🧾 ժամը';
 end $$;
-select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- վարորդ՝ իր մասը
+-- §127. Վահեն՝ բանվոր (թեստային մուտքով)
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000000a8', 't-loader@demo.matakarar.com');
+update employees set department = 'Բանվոր', user_id = '00000000-0000-0000-0000-0000000000a8' where id = '20000000-0000-0000-0000-000000000008';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- վարորդ՝ չի կարող «Բարձված է», դեռ բարձված չէ
 do $$ begin
-  perform crew_mark_done(current_setting('test.o70')::uuid);
-  assert (select '20000000-0000-0000-0000-000000000004' = any(crew_done) from orders where id = current_setting('test.o70')::uuid), '✓ իմ մասը';
+  begin perform crew_step(current_setting('test.o70')::uuid, 'loaded'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform crew_step(current_setting('test.o70')::uuid, 'checked'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a8');   -- բանվոր՝ բարձեց, չի կարող մեկնել
+do $$ begin
+  perform crew_step(current_setting('test.o70')::uuid, 'loaded');
+  assert (select loaded_by = '20000000-0000-0000-0000-000000000008' from orders where id = current_setting('test.o70')::uuid), '💪 բարձված';
+  begin perform crew_step(current_setting('test.o70')::uuid, 'depart'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- վարորդ՝ ↩ սխալ է → բանվորին
+do $$ begin
+  begin perform crew_step(current_setting('test.o70')::uuid, 'wrong', ' '); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  perform crew_step(current_setting('test.o70')::uuid, 'wrong', 'Կաթ՝ 8, ոչ թե 10');
+  assert (select loaded_at is null and load_note = 'Կաթ՝ 8, ոչ թե 10' and packed_at is not null from orders where id = current_setting('test.o70')::uuid), '↩ վերադարձ բանվորին';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a8');
+do $$ begin perform crew_step(current_setting('test.o70')::uuid, 'loaded'); end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- ստուգեց, մեկնեց (կրկնելը՝ առանց սխալի)
+do $$ begin
+  perform crew_step(current_setting('test.o70')::uuid, 'checked');
+  assert (select checked_by = '20000000-0000-0000-0000-000000000004' and load_note is null from orders where id = current_setting('test.o70')::uuid), '✓ ստուգված';
+  perform crew_step(current_setting('test.o70')::uuid, 'depart');
+  perform crew_step(current_setting('test.o70')::uuid, 'depart');
+  assert (select status from orders where id = current_setting('test.o70')::uuid) = 'on_the_way', 'մեկնեց';
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000060');   -- ուրիշ խանութ
 do $$ begin
   begin perform shop_mark_received(current_setting('test.o70')::uuid); raise exception 'պետք է մերժվեր';
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
-  begin perform crew_mark_done(current_setting('test.o70')::uuid); raise exception 'պետք է մերժվեր';
+  begin perform crew_step(current_setting('test.o70')::uuid, 'unloaded'); raise exception 'պետք է մերժվեր';
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- իր խանութը՝ 📥 Ստացա
@@ -1538,7 +1570,18 @@ begin
   insert into orders (shop_id, firm_id, manager_id, status, delivery_date) values
     ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'sent', current_date + 5) returning id into a;
   update orders set status = 'accepted' where id = a;
-  assert (select driver_id from orders where id = a) = '20000000-0000-0000-0000-000000000008', 'գլխավորը՝ խմբից';
+  assert (select driver_id from orders where id = a) is null and (select crew from orders where id = a) = array['20000000-0000-0000-0000-000000000008']::uuid[], 'բանվորը գլխավոր չի դառնում';
+  -- §127. միայն վարորդ՝ «Բարձված և ստուգված», «↩ Սխալ է»՝ պահեստին
+  insert into orders (shop_id, firm_id, manager_id, status, delivery_date, crew, driver_id, packed_at, packed_by) values
+    ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'preparing', current_date + 5,
+     array['20000000-0000-0000-0000-000000000004']::uuid[], '20000000-0000-0000-0000-000000000004', now(), '20000000-0000-0000-0000-000000000002') returning id into b;
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000004', false);
+  perform crew_step(b, 'wrong', 'Հաց չկա');
+  assert (select packed_at is null and pack_state = 'returned' and pack_note = 'Հաց չկա' from orders where id = b), '↩ պահեստին';
+  perform crew_step(b, 'both');
+  assert (select loaded_at is not null and checked_at is not null from orders where id = b), 'բարձված և ստուգված';
+  perform set_config('request.jwt.claim.sub', '', false);
+  delete from orders where id = b;
   update shop_firm_links set line_id = nullif(current_setting('test.old_line70'), '')::uuid
     where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001';
   delete from lines where id = current_setting('test.line70')::uuid;

@@ -4,6 +4,9 @@ import type { Employee, Order } from './types';
 /** Առաքման խմբի պաշտոնը (role = driver). բաժինը՝ «Առաքիչ» / «Բանվոր», այլապես՝ վարորդ */
 export const crewTitle = (e?: Employee) => (e?.department === 'Առաքիչ' ? 'առաքիչ' : e?.department === 'Բանվոր' ? 'բանվոր' : 'վարորդ');
 
+/** SPEC §127. բանվորը բարձում է, վարորդը/առաքիչը ստուգում և տանում */
+export const isLoader = (e?: Employee) => e?.role === 'driver' && e.department === 'Բանվոր';
+
 /** Ֆիրմայում կա՞ այդ բաժնի ակտիվ ներքին աշխատող */
 export const hasDept = (employees: Employee[], firmId: string, dept: string) =>
   employees.some((e) => e.firmId === firmId && e.role === 'staff' && e.department === dept && e.active !== false);
@@ -15,8 +18,8 @@ export function flowLine(o: Order, employees: Employee[]): string {
   if (hasDept(employees, o.firmId, 'Հաշվապահություն') || o.invoiceNumber) parts.push(o.invoiceNumber ? `🧾 № ${o.invoiceNumber}` : '🧾 …');
   const crew = o.crew.length ? o.crew : o.driverId ? [o.driverId] : [];
   if (crew.length) {
-    const names = crew.map((id) => `${employees.find((e) => e.id === id)?.name ?? '…'}${o.crewDone.includes(id) ? ' ✓' : ''}`);
-    parts.push(`🚚 ${names.join(', ')}`);
+    const names = crew.map((id) => `${employees.find((e) => e.id === id)?.name ?? '…'}${o.loadedAt && o.loadedBy === id ? ' 💪' : ''}${o.checkedAt && o.checkedBy === id ? ' ✓' : ''}`);
+    parts.push(`🚚 ${names.join(', ')}${o.loadNote ? ' · ↩ սխալ է բարձված' : ''}`);
   }
   return parts.join(' · ');
 }

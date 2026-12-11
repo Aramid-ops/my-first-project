@@ -1,6 +1,6 @@
 // Վարորդի աշխատանք առանց ինտերնետի.
 // · երթուղին և պատվերները պահվում են հեռախոսում (store-ի snapshot)
-// · «Մեկնեցի» / «Առաքված» գործողությունները գրվում են տեղական հերթում (outbox)
+// · «Մեկնեցի» / «Իջեցված է» գործողությունները գրվում են տեղական հերթում (outbox)
 // · երբ ինտերնետը վերադառնում է, հերթը ուղարկվում է բազա՝ իրական ժամերով
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Platform } from 'react-native';
@@ -96,12 +96,12 @@ export async function syncOutbox(uid: string): Promise<DriverAction[]> {
       });
       if (r.error) break;
     } else {
-      const up = await supabase.from('orders').update({ status: a.status }).eq('id', a.orderId);
-      if (up.error) break;
-      const ev = await supabase
-        .from('order_events')
-        .insert({ order_id: a.orderId, actor_name: '', text: eventText[a.status], at: a.at, lat: a.lat ?? null, lng: a.lng ?? null });
-      if (ev.error) break;
+      // §127. խմբի ցանկացած անդամ (ոչ միայն գլխավոր վարորդը). կրկնելիս սխալ չի տալիս
+      const r = await supabase.rpc('crew_step', {
+        p_order: a.orderId, p_step: a.status === 'delivered' ? 'unloaded' : 'depart', p_at: a.at, p_lat: a.lat ?? null, p_lng: a.lng ?? null,
+      });
+      // ցանցի սխալ՝ կփորձենք նորից; բազայի մերժում (P0001, օր.՝ պատվերը ուրիշին է փոխանցվել)՝ բաց ենք թողնում, որ հերթը չխցանվի
+      if (r.error && r.error.code !== 'P0001') break;
     }
     list = list.slice(1);
     await saveOutbox(uid, list);

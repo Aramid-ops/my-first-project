@@ -331,9 +331,15 @@ export interface Order {
   packState?: 'review' | 'returned';
   packNote?: string;
   invoicedAt?: string;
-  /** Առաքման խումբը (վարորդ, առաքիչ, բանվոր) և ով է նշել «✓ Իմ մասը» */
+  packedBy?: string;
+  /** Առաքման խումբը (վարորդ, առաքիչ, բանվոր) */
   crew: string[];
-  crewDone: string[];
+  /** SPEC §127. 💪 բարձված (loadNote՝ «↩ Սխալ է բարձված»-ի պատճառը) → ✓ ստուգված */
+  loadedAt?: string;
+  loadedBy?: string;
+  loadNote?: string;
+  checkedAt?: string;
+  checkedBy?: string;
   driverId?: string;
   invoiceNumber?: string;
   /** SPEC §68. 🔁 ավտոմատ պատվերից */

@@ -17,11 +17,12 @@ import { colors } from '@/lib/theme';
 import type { EmployeeRole } from '@/lib/types';
 import { Button, Card, Chips, CopyRow, Field, Screen, styles, Title } from '@/lib/ui';
 
-type Who = 'store' | 'accountant' | 'delivery' | 'driver' | 'courier' | 'loader';
+// §127. «🚚 Առաքման բաժին»-ը խումբ է (առանձին ղեկավար չունի). բացվում են վարորդ / առաքիչ / բանվոր
+type Who = 'store' | 'accountant' | 'driver' | 'courier' | 'loader';
+const DELIVERY: Who[] = ['driver', 'courier', 'loader'];
 const WHO: { value: Who; label: string; role: EmployeeRole; department: string }[] = [
   { value: 'store', label: '📦 Պահեստ', role: 'staff', department: 'Պահեստ' },
   { value: 'accountant', label: '🧮 Հաշվետար', role: 'staff', department: 'Հաշվապահություն' },
-  { value: 'delivery', label: '🚚 Առաքման բաժին', role: 'staff', department: 'Առաքման բաժին' },
   { value: 'driver', label: '🚗 Վարորդ', role: 'driver', department: '' },
   { value: 'courier', label: '🚶 Առաքիչ', role: 'driver', department: 'Առաքիչ' },
   { value: 'loader', label: '💪 Բանվոր', role: 'driver', department: 'Բանվոր' },
@@ -29,7 +30,7 @@ const WHO: { value: Who; label: string; role: EmployeeRole; department: string }
 const BENEFITS = [
   '📦 Պահեստը տեսնում է պատվերը և պատրաստում',
   '🧮 Հաշվետարը ստանում է հաշիվը և վճարումները',
-  '🚚 Առաքման բաժինը և 🚗 վարորդը՝ առաքումը',
+  '🚚 Առաքման բաժինը (💪 բանվոր, 🚶 առաքիչ, 🚗 վարորդ)՝ բարձում, ստուգում և առաքում',
   '➜ Ընդունած պատվերը մեկ սեղմումով փոխանցում ես նրանց, և նրանք անմիջապես ստանում են ծանուցում',
   '🏪 Խանութները տեղեկանում են, երբ պատվերը ճանապարհին է և առաքված',
   '🗂 Ձեր սեփական վիրտուալ կառավարման համակարգը՝ առանց թղթերի և զանգերի',
@@ -94,7 +95,14 @@ export default function Team() {
 
         <Card style={{ gap: 10 }}>
           <Text style={styles.strong}>Հրավիրել կոդով</Text>
-          <Chips options={WHO.map((w) => ({ value: w.value, label: w.label }))} value={inv.who} onChange={(v) => setInv({ ...inv, who: v })} />
+          <Chips
+            options={[...WHO.filter((w) => !DELIVERY.includes(w.value)).map((w) => ({ value: w.value as string, label: w.label })), { value: 'delivery', label: '🚚 Առաքման բաժին' }]}
+            value={DELIVERY.includes(inv.who) ? 'delivery' : inv.who}
+            onChange={(v) => setInv({ ...inv, who: v === 'delivery' ? 'driver' : (v as Who) })}
+          />
+          {DELIVERY.includes(inv.who) ? (
+            <Chips options={WHO.filter((w) => DELIVERY.includes(w.value)).map((w) => ({ value: w.value, label: w.label }))} value={inv.who} onChange={(v) => setInv({ ...inv, who: v })} />
+          ) : null}
           <Field label="Անուն" value={inv.name} onChangeText={(v) => setInv({ ...inv, name: v })} />
           <Field label="Հեռախոս" value={inv.phone} onChangeText={(v) => setInv({ ...inv, phone: v })} keyboardType="phone-pad" />
           <Button label="Ստանալ հրավերի կոդ" disabled={inv.name.trim().length < 2} onPress={invite} />

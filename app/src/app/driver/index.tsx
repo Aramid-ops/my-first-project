@@ -4,7 +4,7 @@ import { InvitesCard } from '@/components/invites-card';
 import { PickupsCard } from '@/components/pickups';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, Text, TextInput, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -17,11 +17,11 @@ import { PlatformLink } from '@/components/chat-button';
 import { DHeader, monthCount } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
 import { VerificationBanner } from '@/components/verification-banner';
-import { crewTitle } from '@/lib/flow';
+import { crewTitle, isLoader } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import type { Shop } from '@/lib/types';
+import type { Order, Shop } from '@/lib/types';
 import { Button, Screen, ShopLogo, styles } from '@/lib/ui';
 
 export default function DriverStops() {
@@ -31,6 +31,8 @@ export default function DriverStops() {
   const [online, setOnline] = useState(true);
   const [lastSync, setLastSync] = useState<string | null>(null);
   const [pickedId, setPickedId] = useState<string | null>(null);
+  // §127. «↩ Սխալ է բարձված»-ի պատճառը
+  const [wrong, setWrong] = useState<string | null>(null);
   const [finishedRows, setFinishedRows] = useState<FinishedDayRow[]>([]);
   const [checkedInServer, setCheckedInServer] = useState(false);
   // §121. ամսվա կմ (այս ամիս և նախորդ ամսվա նույն օրերը)՝ օրական «մոտ N կմ»-ից
@@ -116,26 +118,37 @@ export default function DriverStops() {
   const vsUsual = earlierThanUsualMin(today, days.slice(1).filter((d) => d.stops > 0));
   const checkedIn = checkedInServer || outbox.some((a) => a.kind === 'checkin' && a.day === today.day);
 
-  // Խմբի անդամը «✓ Իմ մասը»-ից հետո պատվերը տեսնում է իր «կատարված»-ում (մյուսների մոտ չի կորչում)
-  const myPartDone = (o: (typeof stops)[number]) => o.driverId !== me.id && o.crewDone.includes(me.id);
-  const open = stops.filter((o) => o.status !== 'delivered' && !myPartDone(o));
-  const done = stops.filter(
-    (o) => (o.status === 'delivered' && o.events.some((e) => (e.text === 'Առաքեց' || e.text === '📥 Ստացա') && toISODate(new Date(e.at)) === today.day)) || (o.status !== 'delivered' && myPartDone(o)),
-  );
+  // §127. 💪 բանվոր՝ բարձում է; 🚚 վարորդ/առաքիչ՝ ստուգում, մեկնում; «Իջեցված է»՝ խմբից ցանկացածը
+  const loader = isLoader(me);
+  const emp = (id?: string) => employees.find((e) => e.id === id);
+  const hasLoader = (o: (typeof stops)[number]) => o.crew.some((id) => isLoader(emp(id)));
+  const deliveredToday = (o: (typeof stops)[number]) =>
+    o.status === 'delivered' && o.events.some((e) => (e.text === 'Առաքեց' || e.text === '📥 Ստացա') && toISODate(new Date(e.at)) === today.day);
+  const open = stops
+    .filter((o) => o.status === 'on_the_way' || (o.status === 'preparing' && !(loader && o.loadedAt)))
+    // բանվորին՝ նախ բարձելիքները
+    .sort((a, b) => (loader ? Number(a.status === 'on_the_way') - Number(b.status === 'on_the_way') : 0));
+  const done = stops.filter((o) => deliveredToday(o) || (loader && o.status === 'preparing' && !!o.loadedAt));
   const current = open.find((o) => o.id === pickedId) ?? open[0];
   const shop = current ? shops.find((s) => s.id === current.shopId) : undefined;
-  const manager = current ? employees.find((e) => e.id === current.managerId) : undefined;
-  // «Մեկնեցի» / «Առաքված»՝ միայն գլխավոր վարորդը. մյուսները նշում են «✓ Իմ մասը»
-  const isMain = !!current && current.driverId === me.id;
+  const manager = current ? emp(current.managerId) : undefined;
   const crewNames = current
-    ? current.crew.filter((id) => id !== me.id).map((id) => { const e = employees.find((x) => x.id === id); return `${e?.name ?? '…'} (${crewTitle(e)})${current.crewDone.includes(id) ? ' ✓' : ''}`; })
+    ? current.crew.filter((id) => id !== me.id).map((id) => `${emp(id)?.name ?? '…'} (${crewTitle(emp(id))})`)
     : [];
-  const partDone = async (on: boolean) => {
-    if (!current) return;
-    const id = current.id;
-    if (on) setPickedId(null);
-    patch((d) => ({ orders: d.orders.map((o) => (o.id === id ? { ...o, crewDone: on ? [...o.crewDone, me.id] : o.crewDone.filter((x) => x !== me.id) } : o)) }));
-    const { error } = await supabase.rpc('crew_mark_done', { p_order: id, p_on: on });
+  // ստուգված և դեռ չմեկնած՝ «🚚 Մեկնեցի» բոլորի համար մեկ անգամ
+  const ready = loader ? [] : stops.filter((o) => o.status === 'preparing' && o.checkedAt);
+
+  const step = async (o: (typeof stops)[number], kind: 'loaded' | 'checked' | 'both' | 'wrong', note?: string) => {
+    const now = new Date().toISOString();
+    const local = kind === 'wrong'
+      ? (o.loadedAt && o.loadedBy !== me.id ? { loadedAt: undefined, loadNote: note, checkedAt: undefined } : { packedAt: undefined, packState: 'returned' as const, packNote: note, loadedAt: undefined, checkedAt: undefined })
+      : kind === 'loaded' ? { loadedAt: now, loadedBy: me.id, loadNote: undefined, checkedAt: undefined }
+      : kind === 'checked' ? { checkedAt: now, checkedBy: me.id }
+      : { loadedAt: now, loadedBy: me.id, loadNote: undefined, checkedAt: now, checkedBy: me.id };
+    setWrong(null);
+    if (kind !== 'checked' && kind !== 'both') setPickedId(null);
+    patch((d) => ({ orders: d.orders.map((x) => (x.id === o.id ? { ...x, ...local } : x)) }));
+    const { error } = await supabase.rpc('crew_step', { p_order: o.id, p_step: kind, p_note: note ?? null });
     if (error) {
       reload();
       return Alert.alert(error.message);
@@ -143,11 +156,12 @@ export default function DriverStops() {
     refresh();
   };
 
-  const act = async (status: 'on_the_way' | 'delivered') => {
-    if (!uid || !current) return;
+  // «Մեկնեցի» / «Իջեցված է»՝ հեռախոսի հերթով (աշխատում է առանց ինտերնետի)
+  const act = async (ids: string[], status: 'on_the_way' | 'delivered') => {
+    if (!uid || !ids.length) return;
     const at = new Date().toISOString();
     const p = await currentPoint(); // տեղը՝ միայն այս պահին (կիլոմետրաժի համար)
-    const next: DriverAction[] = [...outbox, { id: `${Date.now()}`, orderId: current.id, status, at, lat: p?.lat, lng: p?.lng }];
+    const next: DriverAction[] = [...outbox, ...ids.map((orderId, i) => ({ id: `${Date.now()}-${i}`, orderId, status, at, lat: p?.lat, lng: p?.lng }))];
     setOutbox(next);
     await saveOutbox(uid, next);
     if (status === 'delivered') setPickedId(null);
@@ -159,8 +173,20 @@ export default function DriverStops() {
       <DHeader
         right={<PlatformLink />} />
       <PickupsCard />
-      {/* §116. վարորդ, առաքիչ, բանվոր՝ նույնը. ամսվա առաքվածների թիվը (առանց գումարի) */}
-      {(() => {
+      {loader ? (() => {
+        // §127. բանվոր՝ ամսվա բարձումները (իր «💪»-երը)
+        const loads = monthCount(withOutbox.flatMap((o) => o.events.filter((e) => e.text.startsWith('💪') && e.byName === me.name).map((e) => e.at)));
+        const toLoad = stops.filter((o) => o.status === 'preparing' && !o.loadedAt).length;
+        const returned = stops.filter((o) => o.status === 'preparing' && !o.loadedAt && o.loadNote).length;
+        return (
+          <MonthRing tone="loader" title="Բարձված" countLabel="բարձում"
+            stats={loads}
+            chips={[{ value: toLoad, label: 'բարձելու' }, { value: returned, label: 'վերադարձ', warn: returned > 0 }, { value: done.length, label: 'այսօր' }]}
+            subject={{ kind: 'user', id: userId, fix: () => router.push('/me') }}
+          />
+        );
+      })() : (() => {
+        // §116. վարորդ, առաքիչ՝ ամսվա առաքվածների թիվը (առանց գումարի)
         const delivered = monthCount(withOutbox.filter((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered').map((o) => [...o.events].reverse().find((e) => e.text === 'Առաքեց' || e.text === '📥 Ստացա')?.at ?? o.events[o.events.length - 1]?.at));
         const d = new Date();
         const ym = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`;
@@ -207,6 +233,9 @@ export default function DriverStops() {
 
       <RefreshScroll onRefresh={loadFinished} contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         <InvitesCard />
+        {ready.length ? (
+          <Button label={`🚚 Մեկնեցի · ${ready.length} պատվեր`} onPress={() => act(ready.map((o) => o.id), 'on_the_way')} />
+        ) : null}
         {current && shop ? (
           <View style={{ backgroundColor: colors.dark, borderRadius: 20, padding: 16, gap: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -243,19 +272,22 @@ export default function DriverStops() {
             </View>
 
             {current.status === 'preparing' ? (
-              <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>{current.packedAt ? '📦 Հավաքված է' : '📦 Պահեստը դեռ հավաքում է'}</Text>
+              <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>
+                {current.packState === 'returned' ? `↩ Վերադարձված է պահեստ. ${current.packNote ?? ''}` : current.packedAt ? '📦 Հավաքված է' : '📦 Պահեստը դեռ հավաքում է'}
+                {current.loadedAt && current.loadedBy !== me.id ? ` · 💪 Բարձեց՝ ${emp(current.loadedBy)?.name ?? ''}` : ''}
+              </Text>
+            ) : null}
+            {current.loadNote && current.status === 'preparing' && !current.loadedAt ? (
+              <View style={{ backgroundColor: colors.warnBg, borderLeftWidth: 4, borderLeftColor: colors.accent, borderRadius: 8, padding: 8 }}>
+                <Text style={{ color: colors.warnText, fontSize: 13 }}>↩ Սխալ է բարձված. {current.loadNote}</Text>
+              </View>
             ) : null}
             {crewNames.length ? <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>👥 {crewNames.join(', ')}</Text> : null}
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Button kind="outline" label="Ճանապարհ" onPress={() => openRoute(shop)} style={{ flex: 1 }} />
-              {!isMain ? (
-                <Button label="✓ Իմ մասը կատարված է" onPress={() => partDone(true)} style={{ flex: 1 }} />
-              ) : current.status === 'preparing' ? (
-                <Button label="Մեկնեցի" onPress={() => act('on_the_way')} style={{ flex: 1 }} />
-              ) : (
-                <Button label="Առաքված ✓" onPress={() => act('delivered')} style={{ flex: 1 }} />
-              )}
-            </View>
+            <CrewButtons
+              o={current} loader={loader} meId={me.id} hasLoader={hasLoader(current)} wrong={wrong} setWrong={setWrong}
+              onStep={(k, note) => step(current, k, note)} onUnload={() => act([current.id], 'delivered')}
+            />
+            <Button kind="outline" label="🧭 Ճանապարհ" onPress={() => openRoute(shop)} />
             {manager?.phone ? (
               <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${manager.phone}`)} hitSlop={8}>
                 <Text style={{ color: colors.onDarkMuted, textAlign: 'center' }}>Խնդիր կա · զանգել մենեջերին ({manager.name})</Text>
@@ -327,27 +359,66 @@ export default function DriverStops() {
                 onPress={() => setPickedId(o.id)}
                 style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Text style={[styles.strong, { flex: 1 }]}>{s?.name}</Text>
-                <Text style={styles.muted}>{o.status === 'on_the_way' ? 'Ճանապարհին' : `${o.items.length} ապրանք`}</Text>
+                <Text style={styles.muted}>{o.status === 'on_the_way' ? 'Ճանապարհին' : o.checkedAt ? '✓ ստուգված' : o.loadedAt ? '💪 բարձված' : `${o.items.length} ապրանք`}</Text>
               </Pressable>
             );
           })}
 
-        {done.length ? <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Առաքված</Text> : null}
+        {done.length ? <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>{loader ? 'Կատարված' : 'Առաքված'}</Text> : null}
         {done.map((o) => (
           <View key={o.id} style={[styles.card, { opacity: 0.6, flexDirection: 'row', justifyContent: 'space-between' }]}>
             <Text style={styles.body}>{shops.find((x) => x.id === o.shopId)?.name}</Text>
-            {o.status !== 'delivered' ? (
-              <Pressable accessibilityRole="button" onPress={async () => { patch((d) => ({ orders: d.orders.map((x) => (x.id === o.id ? { ...x, crewDone: x.crewDone.filter((y) => y !== me.id) } : x)) })); const { error } = await supabase.rpc('crew_mark_done', { p_order: o.id, p_on: false }); if (error) { Alert.alert(error.message); reload(); } else refresh(); }} hitSlop={8}>
-                <Text style={styles.muted}>✓ իմ մասը · ↺</Text>
-              </Pressable>
-            ) : (
-              <Text style={styles.muted}>✓</Text>
-            )}
+            <Text style={styles.muted}>{o.status === 'delivered' ? '✓' : o.checkedAt ? '💪 ✓ ստուգված' : '💪 սպասում է ստուգման'}</Text>
           </View>
         ))}
       </RefreshScroll>
       <RouteOpener shop={shop} />
     </Screen>
+  );
+}
+
+type Step = 'loaded' | 'checked' | 'both' | 'wrong';
+
+/** §127. խմբի կոճակները՝ ըստ դերի և քայլի (ով կա խմբում, նա էլ անում է բացակայողի քայլը) */
+function CrewButtons({ o, loader, meId, hasLoader, wrong, setWrong, onStep, onUnload }: {
+  o: Order; loader: boolean; meId: string; hasLoader: boolean; wrong: string | null; setWrong: (v: string | null) => void;
+  onStep: (k: Step, note?: string) => void; onUnload: () => void;
+}) {
+  const dim = { color: colors.onDarkMuted, fontSize: 13, textAlign: 'center' as const };
+  if (o.status === 'on_the_way') return <Button label="✓ Իջեցված է" onPress={onUnload} />;
+  if (loader) return <Button label={o.loadNote ? '✓ Ուղղեցի, բարձված է' : '✓ Բարձված է'} onPress={() => onStep('loaded')} />;
+  if (wrong !== null) {
+    return (
+      <View style={{ gap: 8 }}>
+        <TextInput
+          value={wrong} onChangeText={setWrong} autoFocus placeholder="Ինչն է սխալ (օր.՝ Կաթ՝ 8, ոչ թե 10)" placeholderTextColor="#9A8F86"
+          style={{ backgroundColor: '#FFFFFF', borderRadius: radius.md, padding: 12, fontSize: 15, color: '#2A2018' }}
+        />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button kind="outline" label="Չեղարկել" onPress={() => setWrong(null)} style={{ flex: 1 }} />
+          <Button kind="warn" label="↩ Ուղարկել" disabled={!wrong.trim()} onPress={() => onStep('wrong', wrong.trim())} style={{ flex: 1 }} />
+        </View>
+      </View>
+    );
+  }
+  if (o.checkedAt) return <Text style={dim}>✓ Ստուգված է · սեղմեք «🚚 Մեկնեցի», երբ պատրաստ լինեք</Text>;
+  // բանվորը բարձել է → ստուգում
+  if (o.loadedAt && o.loadedBy !== meId) {
+    return (
+      <View style={{ gap: 8 }}>
+        <Button kind="primary" label={`✓ Հաստատում եմ՝ ներսում կա ${o.items.length} ապրանք`} onPress={() => onStep('checked')} />
+        <Button kind="warn" label="↩ Սխալ է բարձված" onPress={() => setWrong('')} />
+      </View>
+    );
+  }
+  // պահեստը հավաքել է (ոչ ⏱) → սխալը վերադարձվում է պահեստին
+  const canReturn = !!o.packedAt && !o.packedAuto && !!o.packedBy;
+  return (
+    <View style={{ gap: 8 }}>
+      {hasLoader ? <Text style={dim}>💪 Բանվորը դեռ բարձում է</Text> : null}
+      <Button kind={hasLoader ? 'outline' : 'primary'} label={hasLoader ? '✓ Ես եմ բարձել և ստուգել' : '✓ Բարձված և ստուգված'} onPress={() => onStep('both')} />
+      {canReturn ? <Button kind="warn" label="↩ Սխալ է հավաքված" onPress={() => setWrong('')} /> : null}
+    </View>
   );
 }
 

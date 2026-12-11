@@ -14,7 +14,7 @@ import { Button, styles } from '@/lib/ui';
 
 type Load = { driver_id: string; name: string; checked_in: boolean; open_orders: number; shop_names: string[] };
 
-export function ForwardPicker({ order }: { order: Order }) {
+export function ForwardPicker({ order, label = 'Փոխանցել…' }: { order: Order; label?: string }) {
   const { forwardCandidates, forward, shops } = useStore();
   const [open, setOpen] = useState(false);
   const [loads, setLoads] = useState<Load[] | null>(null);
@@ -44,7 +44,7 @@ export function ForwardPicker({ order }: { order: Order }) {
 
   return (
     <>
-      <Button kind="dark" label="Փոխանցել…" onPress={() => setOpen(true)} />
+      <Button kind="dark" label={label} onPress={() => setOpen(true)} />
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable accessibilityLabel="Փակել" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(23,32,28,0.35)' }} />
         <View style={{ maxHeight: '85%', backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, gap: 12 }}>

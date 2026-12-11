@@ -1,4 +1,5 @@
 // Պատվերների ընթացքը՝ ընդունել, փոխանցել, առաքել, վերադարձնել։
+import { isLoader } from '../flow';
 import { deliveryLabel, nextDeliveryDate, toISODate } from '../rules';
 import type { ActionCtx, OrderActions } from '../store-types';
 import { supabase } from '../supabase';
@@ -30,9 +31,11 @@ export function orderActions(c: ActionCtx): OrderActions {
     forward: async (orderId, to) => {
       const target = c.employees.find((x) => x.id === to);
       const order = c.orders.find((x) => x.id === orderId);
-      // Վարորդին փոխանցելիս գլխավորը փոխվում է, գծի խումբը մնում է (SPEC §70)
-      const crew = [to, ...(order?.crew ?? []).filter((x) => x !== to && x !== order?.driverId)];
-      const patch = target?.role === 'driver' ? { status: 'preparing', assignee_id: to, driver_id: to, crew, recipients: [] } : { status: 'preparing', assignee_id: to, recipients: [] };
+      // Վարորդին/առաքիչին փոխանցելիս գլխավորը փոխվում է, գծի խումբը մնում է (SPEC §70)։ Բանվորը՝ միայն ավելանում է խմբին (§127)
+      const loader = isLoader(target);
+      const crew = [to, ...(order?.crew ?? []).filter((x) => x !== to && (loader || x !== order?.driverId))];
+      const patch = target?.role !== 'driver' ? { status: 'preparing', assignee_id: to, recipients: [] }
+        : loader ? { status: 'preparing', crew } : { status: 'preparing', assignee_id: to, driver_id: to, crew, recipients: [] };
       await move(orderId, patch, `Փոխանցեց → ${target?.name ?? ''}`);
     },
     placeOrderForShop: async (shopId, items) => {

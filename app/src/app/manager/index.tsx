@@ -358,6 +358,24 @@ export default function Inbox() {
                 }
               />
             ))}
+            {/* §127. գծին առաքում կցված չէ → պատվերը մնում է մենեջերի վրա */}
+            {(() => {
+              if (!hasDrivers) return null;
+              const orphan = s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && (o.status === 'accepted' || o.status === 'preparing') && !o.crew.length && !o.driverId);
+              const byLine = new Map<string, number>();
+              for (const o of orphan) {
+                const lineId = s.links.find((l) => l.shopId === o.shopId && l.firmId === o.firmId)?.lineId;
+                const name = s.lines.find((x) => x.id === lineId)?.name ?? 'առանց գծի';
+                byLine.set(name, (byLine.get(name) ?? 0) + 1);
+              }
+              return [...byLine].map(([name, n]) => (
+                <View key={name} style={[styles.card, { gap: 8, borderColor: colors.accent, borderWidth: 2, backgroundColor: colors.warnBg }]}>
+                  <Text style={[styles.strong, { color: colors.warnText }]}>⚠️ Գիծ «{name}»-ին առաքում կցված չէ</Text>
+                  <Text style={{ color: colors.warnText, fontSize: 13 }}>{n} պատվեր սպասում է · փոխանցեք ներքևից կամ կցեք գծին</Text>
+                  {s.perms.includes('lines') ? <Button kind="outline" label="👥 Կցել գծին" onPress={() => router.push('/firm/lines')} /> : null}
+                </View>
+              ));
+            })()}
             {inProgress.length > 0 ? <Text style={[styles.strong, { fontSize: 15, marginTop: 8 }]}>🚚 Ընթացքում · {inProgress.length}</Text> : null}
             {inProgress.map((o) => (
               <Pressable key={o.id} accessibilityRole="button" onPress={() => router.push(`/firm/order/${o.id}`)} style={[styles.card, { gap: 6 }, o.id === openId ? { borderColor: colors.dark, borderWidth: 2 } : null]}>
@@ -367,6 +385,7 @@ export default function Inbox() {
                 </View>
                 <Text style={styles.muted}>{formatDayTime(o.createdAt)} · {flowLine(o, s.employees)}</Text>
                 {packTag(o) ? <Pill tone={o.packState ? 'info' : 'ok'} text={packTag(o)} /> : null}
+                {o.status === 'preparing' && hasDrivers ? <ForwardPicker order={o} label="👥 Փոխանցել ուրիշին" /> : null}
                 <DeliverButtons order={o} />
               </Pressable>
             ))}
@@ -502,12 +521,12 @@ function printOrders(list: Order[], s: ReturnType<typeof useStore>) {
   })));
 }
 
-// §115. հավաքվածից հետո՝ «🚚 Ճանապարհին» / «✓ Առաքված» (մենեջեր և պահեստ)
+// §115, §127. «🚚 Ճանապարհին» / «✓ Առաքված» (մենեջեր և պահեստ)՝ միշտ, որ պատվերը չկախվի
 function DeliverButtons({ order: o }: { order: Order }) {
   const { setStatus } = useStore();
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
-      {o.status !== 'on_the_way' && o.packedAt ? <Button kind="outline" label="🚚 Ճանապարհին" onPress={() => setStatus(o.id, 'on_the_way')} style={{ flex: 1 }} /> : null}
+      {o.status !== 'on_the_way' ? <Button kind="outline" label="🚚 Ճանապարհին" onPress={() => setStatus(o.id, 'on_the_way')} style={{ flex: 1 }} /> : null}
       <Button kind="outline" label="✅ Առաքված" onPress={() => setStatus(o.id, 'delivered')} style={{ flex: 1 }} />
     </View>
   );

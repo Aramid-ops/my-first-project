@@ -72,12 +72,13 @@ export function Button({
   /** էմոջի-բանալի → գծային իկոն (SPEC §75) */
   icon?: string;
   onPress: () => void;
-  kind?: 'primary' | 'dark' | 'outline';
+  /** warn՝ նարնջագույն «խնդիր» (օր.՝ «↩ Սխալ է բարձված») */
+  kind?: 'primary' | 'dark' | 'outline' | 'warn';
   disabled?: boolean;
   style?: ViewStyle;
 }) {
-  const bg = kind === 'primary' ? colors.primary : kind === 'dark' ? colors.dark : colors.card;
-  const fg = kind === 'outline' ? colors.text : '#FFFFFF';
+  const bg = kind === 'primary' ? colors.primary : kind === 'dark' ? colors.dark : kind === 'warn' ? colors.warnBg : colors.card;
+  const fg = kind === 'outline' ? colors.text : kind === 'warn' ? colors.warnText : '#FFFFFF';
   const [ic, text] = icon ? [icon, label] : splitIcon(label);
   return (
     <Pressable
@@ -89,6 +90,7 @@ export function Button({
         styles.button,
         { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.85 : 1 },
         kind === 'outline' && { borderWidth: 1, borderColor: colors.borderStrong },
+        kind === 'warn' && { borderWidth: 1.5, borderColor: colors.accent },
         style,
       ]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

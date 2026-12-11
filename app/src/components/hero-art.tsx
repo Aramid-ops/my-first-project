@@ -3,9 +3,9 @@ import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-nativ
 
 import { ARM_MARZ, ARM_OUTLINE, ARM_VIEWBOX } from '@/components/armenia-paths';
 
-export type ArtKind = 'shop' | 'firm' | 'account' | 'warehouse' | 'driver' | 'map';
+export type ArtKind = 'shop' | 'firm' | 'account' | 'warehouse' | 'driver' | 'loader' | 'map';
 
-const OPACITY: Record<ArtKind, number> = { shop: 0.45, firm: 0.6, account: 0.55, warehouse: 0.55, driver: 0.5, map: 0.35 };
+const OPACITY: Record<ArtKind, number> = { shop: 0.45, firm: 0.6, account: 0.55, warehouse: 0.55, driver: 0.5, loader: 0.55, map: 0.35 };
 
 export function HeroArt({ kind }: { kind: ArtKind }) {
   // 👑 տնօրեններ՝ Հայաստանի քարտեզը (մարզերը՝ բարակ գծերով), քարտը կտրում է եզրից
@@ -45,6 +45,12 @@ export function HeroArt({ kind }: { kind: ArtKind }) {
           <Path d="M74 10v22h22" fill="none" stroke="#fff" strokeOpacity={0.8} strokeWidth={5} strokeLinejoin="round" />
           <Path d="M38 44h30M38 56h40" stroke="#fff" strokeOpacity={0.5} strokeWidth={5} strokeLinecap="round" />
           <Path d="M40 80l14 13 28-30" fill="none" stroke="#fff" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : kind === 'loader' ? (
+        <>
+          <Path d="M20 40l40-18 40 18v44l-40 18-40-18z" fill="#fff" fillOpacity={0.18} stroke="#fff" strokeOpacity={0.85} strokeWidth={5} strokeLinejoin="round" />
+          <Path d="M20 40l40 18 40-18M60 58v44" fill="none" stroke="#fff" strokeOpacity={0.85} strokeWidth={5} strokeLinejoin="round" />
+          <Path d="M40 31l40 18" stroke="#fff" strokeOpacity={0.6} strokeWidth={5} />
         </>
       ) : kind === 'warehouse' ? (
         <>
