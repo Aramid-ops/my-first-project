@@ -268,8 +268,8 @@ export default function FirmProducts() {
             {/* §133. քանակի դաշտերը՝ պարզ բառերով և ընտրված միավորով */}
             <Field label="Ինչպե՞ս է փաթեթավորված (պարտադիր չէ)" value={draft.packNote} onChangeText={(v) => set({ packNote: v })} placeholder="օր.՝ 1 տուփ = 12 շիշ × 1 լ" />
             <Text style={[styles.muted, { marginTop: -6 }]}>Միայն տեղեկություն է խանութի համար։ Կարող եք թողնել դատարկ</Text>
-            <Field label={`Ամենաքիչը քանի՞ ${draft.unit} կարող է պատվիրել խանութը`} value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
-            <Field label={`Քանի՞ ${draft.unit}-ով կարող է ավելացնել`} value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
+            <Field label={`Ամենաքիչը քանի՞ ${draft.unit} կարող է պատվիրել խանութը`} value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
+            <Field label={`Քանի՞ ${draft.unit}-ով կարող է ավելացնել`} value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
             {num(draft.minQty) > 0 && num(draft.step) > 0 ? (
               <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 10, gap: 2 }}>
                 <Text style={[styles.body, { fontWeight: '700' }]}>

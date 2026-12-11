@@ -153,12 +153,12 @@ export default function Inbox() {
   const firm = s.firms.find((f) => f.id === me.firmId);
   const solo = me.role === 'manager' && !firmHasAdmin(s.employees, firm);
   const firmProducts = s.products.filter((p) => p.firmId === me.firmId && !p.archived).length;
-  const steps = { products: '🛒 Ավելացրեք ապրանքները', areas: '📍 Նշեք ձեր թաղամասերը', shops: '🕵️ Գտեք խանութներ', line: '🛣 Առաքման օրեր և ժամ' };
+  // §134. «Գտեք խանութներ»՝ հանված (առանց տնօրենի Հետախույզը փակ է, քարտը չէր ավարտվի). Հետախույզը՝ ներքևի քառակուսիներում
+  const steps = { products: '🛒 Ավելացրեք ապրանքները', areas: '📍 Նշեք ձեր թաղամասերը', line: '🛣 Առաքման օրեր և ժամ' };
   const firmLines = s.lines.filter((x) => x.firmId === me.firmId);
   const startSteps: StartStep[] = [
     { label: steps.products, done: firmProducts > 0, onPress: () => router.push(s.perms.includes('products') ? '/firm/products' : '/chats') },
     { label: steps.areas, done: !!me.districts?.length, onPress: () => setTab('line') },
-    { label: steps.shops, done: myLinks.length > 0, onPress: () => router.push('/firm/shops?demand=1') },
     { label: steps.line, done: firmLines.some((x) => x.deliveryDays.length > 0 || !!x.orderCutoff), onPress: () => router.push(s.perms.includes('lines') ? '/firm/lines' : '/chats') },
   ];
   const start = me.role === 'manager' && startSteps.some((x) => !x.done) ? startSteps : null;
@@ -299,8 +299,9 @@ export default function Inbox() {
             <Shortcuts
               items={isManager ? [
                 { icon: '🏪', label: 'Իմ խանութները', sub: `${myLinks.length ? `${myLinks.length} խանութ` : 'դեռ չկա'}${requests.length ? ` · ${requests.length} հայտ` : ''}`, badge: requests.length, onPress: () => setTab('shops') },
+                // §134. Հետախույզը՝ միշտ (առանց տնօրենի՝ 🔒 և «Հրավիրել տնօրենին»)
+                { icon: '🕵️', label: 'Հետախույզ օգնական', sub: firmHasAdmin(s.employees, firm) ? 'նոր խանութներ' : '🔒 թիմով ընկերությունների համար', onPress: () => router.push('/firm/shops?demand=1') },
                 ...(start ? [] : [
-                  { icon: '🕵️', label: 'Հետախույզ օգնական', sub: firmHasAdmin(s.employees, firm) ? 'նոր խանութներ' : '🔒 թիմով ընկերությունների համար', onPress: () => router.push('/firm/shops?demand=1') },
                   { icon: '🟢', label: 'Live շուկա', sub: 'առաջարկ և պահանջարկ', onPress: () => router.push('/market') },
                 ]),
                 // 4-րդը. թիմ ունի՝ 👥 Իմ թիմը, չունի՝ 🛒 Իմ ապրանքները (թիմը՝ ներքևի գոտում)

@@ -205,7 +205,7 @@ export function Field({
   value: string;
   onChangeText: (v: string) => void;
   secure?: boolean;
-  keyboardType?: 'default' | 'email-address' | 'phone-pad' | 'number-pad';
+  keyboardType?: 'default' | 'email-address' | 'phone-pad' | 'number-pad' | 'decimal-pad';
   placeholder?: string;
   /** Հեռախոսի ավտոլրացում. լռելյայն՝ միայն էլ. փոստ, գաղտնաբառ, հեռախոս, մնացածը՝ անջատված */
   autoComplete?: TextInputProps['autoComplete'];

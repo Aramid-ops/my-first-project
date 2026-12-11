@@ -114,6 +114,8 @@ export default function AllShops() {
           <Text style={{ fontSize: 40 }}>🔒</Text>
           <Text style={[styles.strong, { fontSize: 18, textAlign: 'center' }]}>Հետախույզը՝ թիմով ընկերությունների համար</Text>
           <Text style={[styles.muted, { textAlign: 'center' }]}>Հրավիրեք ընկերության տնօրենին, և Հետախույզը կբացվի ձեր բոլոր մենեջերների մոտ։</Text>
+          {/* §134. տնօրենի կոդը՝ «Իմ թիմը»-ում */}
+          <Button label="👑 Հրավիրել տնօրենին" onPress={() => router.push('/manager/team')} />
         </Card>
       </Screen>
     );
