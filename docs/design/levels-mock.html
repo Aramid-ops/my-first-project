@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="hy"><meta charset="utf-8"><title>§125 Դիրքեր, քարտեր</title>
+<style>
+body{margin:0;background:#EEF0F3;font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:20px;color:#1F2937}
+h2{margin:6px 0 4px;font-size:17px}.note{font-size:12px;color:#6B7280;margin:0 0 12px}
+.wrap{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:30px;align-items:flex-start}
+.step{width:300px}.lab{font-size:12px;font-weight:800;color:#374151;margin:0 0 6px}
+.k{width:300px;height:186px;box-sizing:border-box;border-radius:26px;position:relative;overflow:hidden;color:#fff;padding:16px;box-shadow:0 14px 28px -12px rgba(0,0,0,.4);text-align:center}
+.g{background:radial-gradient(circle at 85% 10%,#7BE3A9 0,transparent 45%),radial-gradient(circle at 10% 100%,#0F5235 0,transparent 55%),#228E5C}
+.b{background:radial-gradient(circle at 85% 10%,#B5566B 0,transparent 45%),radial-gradient(circle at 10% 100%,#26080F 0,transparent 55%),#4F1C27}
+.y{background:radial-gradient(circle at 85% 10%,#FFE6A6 0,transparent 45%),radial-gradient(circle at 10% 100%,#C98510 0,transparent 55%),#F2B33D;color:#3B2A08}
+.c{background:radial-gradient(circle at 85% 10%,#FFF6E4 0,transparent 45%),radial-gradient(circle at 10% 100%,#C9AE7E 0,transparent 55%),#E2CEA8;color:#3B2A08}
+.r{background:radial-gradient(circle at 85% 10%,#F08A80 0,transparent 45%),radial-gradient(circle at 10% 100%,#6E1009 0,transparent 55%),#B3261E}
+.gold{background:linear-gradient(135deg,#7A5A12 0%,#E8C25A 28%,#FFF1B8 45%,#D4A537 62%,#8C6A1A 100%);color:#3A2A05;box-shadow:0 0 0 2px #F5D77A inset,0 16px 30px -10px rgba(140,100,20,.6)}
+.ill{position:absolute;right:-8px;bottom:26px;font-size:120px;opacity:.25;transform:rotate(-10deg)}
+.t{font-size:12px;opacity:.85;position:relative}.big{font-size:28px;font-weight:800;margin:2px 0 6px;position:relative}
+.pill{display:inline-flex;gap:6px;background:rgba(255,255,255,.22);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;position:relative}
+.y .pill,.c .pill,.gold .pill{background:rgba(255,255,255,.5)}
+.chips{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px}
+.chip{flex:1;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:6px 4px;font-size:10px;line-height:1.25}
+.chip b{display:block;font-size:13px}.y .chip,.c .chip,.gold .chip{background:rgba(255,255,255,.4);border-color:rgba(59,42,8,.12)}
+.badge{position:absolute;top:-2px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;background:rgba(255,255,255,.25);border-radius:999px;padding:3px 9px}
+.y .badge,.c .badge,.gold .badge{background:rgba(255,255,255,.55)}
+/* պարզ քարտ (1-ին դիրք)՝ կլոր օղակ */
+.simple{display:flex;align-items:center;gap:16px;text-align:left;background-image:none!important}
+.g.simple{background:#228E5C}.b.simple{background:#4F1C27}.y.simple{background:#F2B33D}.c.simple{background:#E2CEA8}.r.simple{background:#B3261E}
+.ring{width:108px;height:108px;flex:none;position:relative}.ring svg{transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px}
+.ring .in b{font-size:16px}
+.simple .txt{font-size:12px;line-height:1.5}.simple .txt b{font-size:15px;display:block;margin-bottom:2px}
+/* չստուգված */
+.unv{background:#fff;color:#1F2937;border:2px solid #B3261E;text-align:left;height:auto}
+.unv h4{margin:0 0 4px;color:#B3261E;font-size:15px}.bar{height:8px;background:#F3D4D1;border-radius:9px;margin:6px 0 10px}.bar i{display:block;height:100%;width:40%;background:#B3261E;border-radius:9px}
+.unv li{font-size:13px;margin:4px 0;list-style:none}.unv ul{padding:0;margin:0}
+.btn{display:inline-block;margin-top:10px;background:#B3261E;color:#fff;border-radius:12px;padding:8px 14px;font-weight:800;font-size:13px}
+.lock{margin-top:10px;background:#F3F4F6;border-radius:12px;padding:8px 10px;font-size:12px;color:#6B7280}
+/* կադրեր */
+.frames{display:flex;gap:12px;flex-wrap:wrap}
+.ph{width:190px;height:340px;border-radius:26px;background:#F6F3EE;position:relative;overflow:hidden;box-shadow:0 8px 20px -10px rgba(0,0,0,.35);border:6px solid #161B22}
+.ph .cap{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11px;font-weight:800;color:#374151}
+.ph .time{position:absolute;top:8px;left:10px;font-size:10px;color:#6B7280;font-weight:700}
+.mini{position:absolute;left:14px;width:150px;height:92px;border-radius:16px;color:#fff;font-size:10px;text-align:center;padding-top:14px;box-sizing:border-box}
+.dark{background:radial-gradient(circle at 50% 45%,#FFE9A8 0,#F5B83D 18%,#7A2E10 55%,#1B0A05 100%)}
+.rays{position:absolute;inset:-40px;background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.16) 0 10deg,transparent 10deg 20deg)}
+.plus{position:absolute;left:0;right:0;top:120px;text-align:center;font-size:54px;font-weight:900;color:#fff;text-shadow:0 0 18px #FFD66B,0 2px 0 #B7791F}
+.why{position:absolute;left:10px;right:10px;top:190px;text-align:center;color:#FFF3D1;font-size:11px;line-height:1.5}
+.star{position:absolute;font-size:18px}
+.conf{position:absolute;font-size:12px}
+.cnt{position:absolute;left:0;right:0;top:44px;text-align:center;font-weight:900;font-size:22px;color:#fff}
+.rule{width:300px;background:#fff;border-radius:22px;padding:14px;box-shadow:0 8px 20px -12px rgba(0,0,0,.3);font-size:12px}
+.rule h4{margin:0 0 8px;font-size:15px}.rule .row{display:flex;gap:10px;padding:8px 0;border-top:1px solid #EEE;align-items:center}
+.rule .row .ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+.rule .row b{display:block;font-size:13px}.rule .me{background:#EEF7F1;border-radius:12px;padding:8px;border-top:none}
+.tile{width:140px;height:110px;border-radius:20px;background:#fff;box-shadow:0 8px 20px -12px rgba(0,0,0,.3);padding:12px;box-sizing:border-box;font-size:12px;position:relative}
+.tile b{display:block;font-size:14px;margin:6px 0 2px}.tile .lk{position:absolute;top:10px;right:10px}
+</style>
+
+<h2>① Խանութի ճանապարհը. չստուգված → ստուգված → 2-րդ դիրք → 🥇 Ոսկե</h2>
+<p class="note">Նույնը բոլոր դերերում՝ իրենց գույնով։</p>
+<div class="wrap">
+ <div class="step"><p class="lab">Չստուգված</p>
+  <div class="k unv"><h4>🟥 Դեռ ստուգված չեք</h4><div style="font-size:12px;color:#6B7280">Լրացրեք կետերը, որ կարողանաք պատվիրել · 2 / 5</div>
+   <div class="bar"><i></i></div>
+   <ul><li>✅ Հեռախոս</li><li>✅ Իրավաբանական անուն</li><li>⬜ ՀՎՀՀ</li><li>⬜ Հասցե (GPS)</li><li>⬜ Լոգո</li></ul>
+   <span class="btn">Լրացնել →</span>
+   <div class="lock">🔒 «Պատվիրել» կոճակը՝ ստուգվելուց հետո։ Նայել կարող եք ամեն ինչ։</div></div></div>
+ <div class="step"><p class="lab">1 · ✓ Ստուգված (պարզ քարտ)</p>
+  <div class="k g simple"><div class="ring"><svg width="108" height="108"><circle cx="54" cy="54" r="46" stroke="rgba(255,255,255,.25)" stroke-width="10" fill="none"/><circle cx="54" cy="54" r="46" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="289" stroke-dasharray="289" stroke-dashoffset="120"/></svg><div class="in"><b>420 000</b>֏ ամիս</div></div>
+   <div class="txt"><b>✓ Ստուգված</b>12 պատվեր · 3 մատակարար<br><span style="opacity:.85">Տվեք առաջին պատվերը՝<br>✨ նոր քարտ կստանաք</span></div></div></div>
+ <div class="step"><p class="lab">2 · ✨ Նոր քարտ (առաջին պատվերից հետո)</p>
+  <div class="k g"><span class="badge" style="position:relative;display:inline-block;top:0;left:0;transform:none;margin-bottom:2px">✦ 2</span><br><span class="ill">🛒</span><div class="t">Գնումներ · դեկտեմբեր</div><div class="big">420 000 ֏</div><span class="pill">↑ 12% · նախորդ՝ 375 000 ֏</span>
+   <div class="chips"><div class="chip"><b>12</b>պատվեր</div><div class="chip"><b>35 000 ֏</b>միջին</div><div class="chip"><b>3</b>մատակարար</div></div></div></div>
+ <div class="step"><p class="lab">3 · 🥇 Ոսկե (🛡 վստահություն ≥ 90)</p>
+  <div class="k gold"><span class="badge" style="position:relative;display:inline-block;top:0;left:0;transform:none;margin-bottom:2px">🥇 Ոսկե · 🛡 94</span><br><span class="ill" style="opacity:.3">🛒</span><div class="t">Գնումներ · դեկտեմբեր</div><div class="big">420 000 ֏</div><span class="pill">↑ 12% · նախորդ՝ 375 000 ֏</span>
+   <div class="chips"><div class="chip"><b>12</b>պատվեր</div><div class="chip"><b>35 000 ֏</b>միջին</div><div class="chip"><b>3</b>մատակարար</div></div></div></div>
+</div>
+
+<h2>② 1-ին դիրքի պարզ քարտը՝ ամեն դերի գույնով</h2>
+<div class="wrap">
+ <div class="step"><p class="lab">🏢 Մատակարար / 👔 մենեջեր</p><div class="k b simple"><div class="ring"><svg width="108" height="108"><circle cx="54" cy="54" r="46" stroke="rgba(255,255,255,.25)" stroke-width="10" fill="none"/><circle cx="54" cy="54" r="46" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="90"/></svg><div class="in"><b>4,8 մլն</b>֏ ամիս</div></div><div class="txt"><b>✓ Ստուգված</b>126 պատվեր · 41 խանութ</div></div></div>
+ <div class="step"><p class="lab">📦 Պահեստ</p><div class="k c simple"><div class="ring"><svg width="108" height="108"><circle cx="54" cy="54" r="46" stroke="rgba(59,42,8,.15)" stroke-width="10" fill="none"/><circle cx="54" cy="54" r="46" stroke="#3B2A08" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="70"/></svg><div class="in"><b>214</b>հավաքած</div></div><div class="txt"><b>✓ Ստուգված</b>18 մուտք · 2 գույքագրում</div></div></div>
+ <div class="step"><p class="lab">🧾 Հաշվետար</p><div class="k r simple"><div class="ring"><svg width="108" height="108"><circle cx="54" cy="54" r="46" stroke="rgba(255,255,255,.25)" stroke-width="10" fill="none"/><circle cx="54" cy="54" r="46" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="150"/></svg><div class="in"><b>96</b>հաշիվ</div></div><div class="txt"><b>✓ Ստուգված</b>41 վճարում հաստատված</div></div></div>
+ <div class="step"><p class="lab">🚚 Վարորդ</p><div class="k y simple"><div class="ring"><svg width="108" height="108"><circle cx="54" cy="54" r="46" stroke="rgba(59,42,8,.15)" stroke-width="10" fill="none"/><circle cx="54" cy="54" r="46" stroke="#3B2A08" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="60"/></svg><div class="in"><b>1 240</b>կմ</div></div><div class="txt"><b>✓ Ստուգված</b>87 առաքում · 14 օր</div></div></div>
+</div>
+
+<h2>③ Ստուգվելու պահը (3–4 վրկ)</h2>
+<p class="note">Վերջին կետը լրացրեց → էջն ինքը գնում է գլխավոր, քարտը պտտվելով թռչում և «խփվում» է տեղին։</p>
+<div class="wrap frames">
+ <div class="ph"><span class="time">0.0 վրկ</span><div class="mini g" style="top:150px;transform:scale(.45) rotate(-35deg);opacity:.7">🛒</div><span class="cap">Քարտը հայտնվում է ներքևից</span></div>
+ <div class="ph"><span class="time">1.2 վրկ</span><div class="mini g" style="top:90px;transform:rotateY(55deg) rotate(12deg)">✓ Ստուգված</div><span class="conf" style="top:70px;left:20px">🎊</span><span class="cap">Պտտվում է օդում</span></div>
+ <div class="ph"><span class="time">2.4 վրկ</span><div class="mini g" style="top:30px">✓ Ստուգված<br><b style="font-size:14px">420 000 ֏</b></div><span class="conf" style="top:140px;left:30px">🎉</span><span class="conf" style="top:170px;left:120px">✨</span><span class="conf" style="top:120px;left:140px">🎊</span>
+  <div style="position:absolute;top:150px;left:10px;right:10px;text-align:center;font-weight:900;font-size:15px">🎉 Շնորհավոր,<br>դուք ստուգված եք</div><span class="cap">«Խփվում» է տեղին</span></div>
+ <div class="ph"><span class="time">3.5 վրկ</span><div class="mini g" style="top:30px">✓ Ստուգված<br><b style="font-size:14px">420 000 ֏</b></div><div style="position:absolute;top:140px;left:14px;width:150px;height:60px;border-radius:14px;background:#fff"></div><div style="position:absolute;top:210px;left:14px;width:150px;height:60px;border-radius:14px;background:#fff"></div><span class="cap">Սովորական էջ</span></div>
+</div>
+
+<h2>④ ✨ Օրվա արդյունք (Temu-ի ձևով, ≈ 4 վրկ, ամբողջ էկրանով)</h2>
+<div class="wrap frames">
+ <div class="ph dark"><div class="rays"></div><span class="time" style="color:#fff">0.3 վրկ</span>
+  <span class="star" style="top:260px;left:20px">⭐</span><span class="star" style="top:290px;left:140px">⭐</span><span class="star" style="top:240px;left:90px">👍</span><span class="star" style="top:300px;left:70px">⭐</span>
+  <span class="cap" style="color:#fff">Աստղերը թռչում են վեր</span></div>
+ <div class="ph dark"><div class="rays"></div><span class="time" style="color:#fff">1.2 վրկ</span><div class="plus">+40</div>
+  <div class="why">Երեկ դուք հավաքել եք<br>📦 3 պատվեր +30 · 👍 2 լայք +10</div><span class="cap" style="color:#fff">Մեծ «+40»</span></div>
+ <div class="ph"><span class="time">2.0 վրկ</span><div class="mini g" style="top:30px">Միավոր<div class="cnt" style="top:32px">1 440</div></div>
+  <span class="star" style="top:120px;left:80px">⭐</span><span class="star" style="top:95px;left:110px">⭐</span><div style="position:absolute;top:150px;left:0;right:0;text-align:center;font-weight:900;color:#B7791F;font-size:22px">+40 ↑</div><span class="cap">Թռչում են քարտի մեջ</span></div>
+ <div class="ph"><span class="time">3.2 վրկ</span><div class="mini g" style="top:30px;box-shadow:0 0 0 3px #FFD66B">Միավոր<div class="cnt" style="top:32px">1 480</div></div><span class="cap">1 440 → 1 480 և մարում է</span></div>
+</div>
+
+<h2>⑤ «📜 Կանոնադրություն» և 🕵️ Հետախույզ (ինքնուրույն մենեջեր)</h2>
+<div class="wrap">
+ <div class="rule"><h4>📜 Կանոնադրություն</h4>
+  <div class="row"><span class="ic" style="background:#FDECEA">🟥</span><div><b>Չստուգված</b>Միայն նայել։ Լրացրեք 5 կետը։</div></div>
+  <div class="row"><span class="ic" style="background:#E3F1E9">✓</span><div><b>1 · Ստուգված</b>Պատվեր, համագործակցություն, չաթ</div></div>
+  <div class="row me"><span class="ic" style="background:#228E5C;color:#fff">✦</span><div><b>2 · Նոր քարտ — դուք այստեղ եք</b>Առաջին պատվերից հետո · 🤖 ԱԲ օգնական (8 պատվեր 28 օրում)</div></div>
+  <div class="row"><span class="ic" style="background:#FFF4D1">🥇</span><div><b>3 · Ոսկե</b>🛡 Վստահություն ≥ 90 · ձերը՝ 76<br>Ժամանակին վճարում, պարտք չկա, կանոնավոր պատվեր</div></div>
+ </div>
+ <div style="display:flex;gap:12px">
+  <div class="tile"><span class="lk">🔒</span>🕵️<b>Հետախույզ</b><span style="color:#6B7280">Թիմով ընկերությունների համար (տնօրենով)</span></div>
+  <div class="tile">🕵️<b>Հետախույզ</b><span style="color:#6B7280">Տնօրեն ունեցող ֆիրմայի մենեջերին՝ բաց</span></div>
+ </div>
+</div>
+</html>
