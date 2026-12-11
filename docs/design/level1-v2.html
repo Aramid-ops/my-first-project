@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="hy"><meta charset="utf-8"><style>
+body{margin:0;background:#F6F3EE;font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:20px;width:350px}
+h2{margin:0 0 14px;font-size:16px;color:#4F1C27;text-align:center}
+.k{height:200px;box-sizing:border-box;border-radius:30px;position:relative;overflow:hidden;color:#fff;padding:16px;text-align:center;margin-bottom:20px;
+  border:1px solid rgba(255,255,255,.28);box-shadow:0 28px 40px -18px rgba(0,0,0,.6),0 10px 16px -8px rgba(0,0,0,.35),0 2px 3px rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -4px 0 rgba(0,0,0,.25),inset 0 -24px 34px -14px rgba(0,0,0,.4)}
+.k:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 92% 0%,rgba(255,255,255,.20),rgba(255,255,255,.03) 40%,transparent 60%),radial-gradient(circle at 50% 120%,rgba(0,0,0,.28),transparent 60%);pointer-events:none}
+.shop{background:linear-gradient(210deg,#3DBA72 0%,#1A8456 55%,#0F5A39 100%)}
+.firm{background:linear-gradient(210deg,#6E2A3A 0%,#4F1C27 50%,#2E0E16 100%)}
+.acc{background:linear-gradient(210deg,#2FCFC9 0%,#0AA9A4 48%,#07807C 100%)}
+.wh{background:linear-gradient(210deg,#FFF3DC 0%,#E2CEA8 48%,#B79C6A 100%);color:#3B2F1A}
+.drv{background:linear-gradient(210deg,#FFD982 0%,#F2B33D 48%,#C27D0E 100%);color:#3B2A08}
+.ill{filter:drop-shadow(0 8px 10px rgba(0,0,0,.3));position:absolute;right:-6px;bottom:40px;width:150px;height:150px;transform:rotate(-9deg);filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+.c{position:relative;z-index:1}.t{font-size:12px;opacity:.95;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.3)}.big{font-size:30px;font-weight:800;margin:3px 0 7px;text-shadow:0 1px 0 rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.3)}
+.wh .t,.drv .t{text-shadow:none}.wh .big,.drv .big{text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.pill{display:inline-block;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:800}
+.wh .pill,.drv .pill{background:rgba(255,255,255,.5)}
+.chips{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:7px;z-index:1}
+.chip{flex:1;position:relative;border-radius:13px;padding:7px 4px 6px;font-size:10px;line-height:1.25;background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.18),0 6px 10px -4px rgba(0,0,0,.4),0 1px 2px rgba(0,0,0,.25)}
+.wh .chip,.drv .chip{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.35));border-color:rgba(59,42,8,.15)}
+.chip b{display:block;font-size:14px}.chip i{position:absolute;right:6px;top:3px;font-style:normal;font-size:11px;opacity:.8}
+.chip.warn{border:2px solid #F28C28;box-shadow:0 0 12px rgba(242,140,40,.45)}
+
+body{width:auto;padding:24px}
+.grid{display:grid;grid-template-columns:repeat(4,330px);gap:22px 24px}
+.hd{font-size:14px;font-weight:800;color:#4F1C27;text-align:center}.hd small{display:block;font-weight:500;color:#7a6c5a;font-size:11.5px;margin-top:2px}
+.k{margin-bottom:0}
+/* Ա՝ թեթև գրադիենտ */
+.a{box-shadow:0 14px 22px -14px rgba(0,0,0,.35),0 2px 4px rgba(0,0,0,.08),inset 0 2px 0 rgba(255,255,255,.8),inset 0 -3px 0 rgba(0,0,0,.06);border:1px solid rgba(255,255,255,.7)}
+.a:after,.b:after,.c2:after{display:none}
+.a.shop{background:linear-gradient(210deg,#F1FAF4 0%,#D3EFDE 50%,#B5E2C7 100%);color:#0F5A39}
+.a.firm{background:linear-gradient(210deg,#FBF1F3 0%,#EED5DB 50%,#DDB5BF 100%);color:#4F1C27}
+.a .t,.b .t{text-shadow:none}.a .big,.b .big{text-shadow:none}
+.a .pill{background:rgba(255,255,255,.6);border-color:rgba(0,0,0,.06)}
+.a .chip{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.5));border-color:rgba(0,0,0,.06);box-shadow:inset 0 1px 0 #fff,0 4px 8px -4px rgba(0,0,0,.2)}
+/* Բ՝ սպիտակ, գունավոր եզր */
+.b{background:#fff;box-shadow:0 10px 20px -12px rgba(0,0,0,.25),0 1px 3px rgba(0,0,0,.08);border:1px solid #EEE6DA}
+.b.shop{color:#0F5A39;border-left:9px solid #1A8456}.b.firm{color:#4F1C27;border-left:9px solid #4F1C27}
+.b .pill{background:#F4EFE7;border-color:#EEE6DA}
+.b.shop .chip{background:#EAF6EF;border-color:#D3EBDD;box-shadow:none}.b.firm .chip{background:#F7ECEE;border-color:#EBD6DB;box-shadow:none}
+/* Գ՝ մուգ, հարթ */
+.c2{box-shadow:0 6px 12px -8px rgba(0,0,0,.4);border:none}
+.c2.shop{background:#1A8456}.c2.firm{background:#4F1C27}
+.c2 .t,.c2 .big{text-shadow:none}
+.c2 .chip{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.18);box-shadow:none}
+.k .chip.warn{border:2px solid #F28C28 !important;box-shadow:0 0 10px rgba(242,140,40,.35)}
+
+.grid{grid-template-columns:repeat(2,340px) 30px repeat(2,340px)}
+.k.one{height:auto;min-height:250px;padding:16px 14px 14px;text-align:left}
+.one .tag{display:inline-block;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.06)}
+.one h3{margin:12px 0 2px;font-size:21px;line-height:1.2;font-weight:800;max-width:220px}
+.one .goal{font-size:12.5px;font-weight:600;opacity:.8}
+.one .chips{position:static;margin-top:14px}.one .chip{text-align:center}
+.one .go{display:block;text-align:center;margin-top:10px;border-radius:14px;padding:11px;font-weight:800;font-size:14px;color:#fff;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.2),0 8px 14px -8px rgba(0,0,0,.5)}
+.a.shop .go{background:linear-gradient(180deg,#3DBA72,#1A8456)}.a.firm .go{background:linear-gradient(180deg,#6E2A3A,#4F1C27)}
+.steps{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:10.5px;font-weight:700}
+.steps span{white-space:nowrap}.steps i{flex:1;height:4px;border-radius:4px;background:rgba(0,0,0,.08)}
+.steps i.on{background:currentColor;opacity:.6}.steps .off{opacity:.45}
+.arrow{align-self:center;text-align:center;font-size:26px;color:#B79C6A}
+.one .ill{bottom:auto;top:20px;right:-14px;width:130px;height:130px}
+</style><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient>
+ <linearGradient id="rg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FF5A6E"/><stop offset="1" stop-color="#FFB3BE"/></linearGradient>
+ <linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B2F1A" stop-opacity=".55"/><stop offset="1" stop-color="#3B2F1A" stop-opacity=".25"/></linearGradient></defs></svg><div class="grid"><div class="hd">🏪 Խանութ · 1-ին դիրք<small>առաջին քայլը, առանց թվերի</small></div><div class="hd">🏪 Խանութ · 2-րդ դիրք<small>առաջին պատվերից հետո</small></div><div></div><div class="hd">🏢 Մատակարար · 1-ին դիրք<small>առաջին քայլը, առանց թվերի</small></div><div class="hd">🏢 Մատակարար · 2-րդ դիրք<small>առաջին պատվերից հետո</small></div><div class="k a shop one"><svg class="ill" style="color:#0F5A39;opacity:0.22"="#0F5A39" viewBox="0 0 120 120" style="opacity:0.22"><path d="M8 22h16l13 52h56l11-38H31" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 46h60M41 60h50" stroke="currentColor" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/><circle cx="45" cy="92" r="9" fill="currentColor"/><circle cx="85" cy="92" r="9" fill="currentColor"/></svg><div class="c"><span class="tag">✓ Ստուգված եք · 1-ին դիրք</span><h3>Կատարեք առաջին պատվերը</h3><div class="goal">→ ✦ 2-րդ դիրք՝ նոր փայլուն քարտ</div></div>
+<div class="chips"><div class="chip"><i>›</i><b>8</b>մատակարար</div><div class="chip"><i>›</i><b>1 240</b>ապրանք</div><div class="chip"><i>›</i><b>5</b>⭐ ակցիա</div></div><span class="go">🛒 Պատվիրել</span>
+<div class="steps"><span>✓ Ստուգված</span><i class="on"></i><span>✦ 2-րդ</span><i></i><span class="off">🥇 Ոսկե</span></div></div><div class="k shop"><svg class="ill" viewBox="0 0 120 120" style="opacity:0.45"><path d="M8 22h16l13 52h56l11-38H31" fill="none" stroke="url(#wg)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M38 46h60M41 60h50" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/><circle cx="45" cy="92" r="9" fill="url(#wg)"/><circle cx="85" cy="92" r="9" fill="url(#wg)"/></svg>
+ <div class="c"><div class="t">Գնումներ · դեկտեմբեր</div><div class="big">420 000 ֏</div><span class="pill">↑ 12% · նախորդ՝ 375 000 ֏</span></div>
+ <div class="chips"><div class="chip"><i>›</i><b>12</b>պատվեր</div><div class="chip"><i>›</i><b>3</b>մատակարար</div><div class="chip warn"><i>›</i><b>90 000 ֏</b>պարտք</div></div></div><div class="arrow"></div><div class="k a firm one"><svg class="ill" style="color:#4F1C27;opacity:0.22"="#4F1C27" viewBox="0 0 120 120" style="opacity:0.22"><rect x="14" y="14" width="92" height="92" rx="8" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><path d="M14 37h92M14 60h92M14 83h92M37 14v92M60 14v92M83 14v92" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5"/><path d="M20 94l24-26 16 12 34-44" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M80 32h18v18" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="c"><span class="tag">✓ Ստուգված եք · 1-ին դիրք</span><h3>Ստացեք առաջին պատվերը</h3><div class="goal">→ ✦ 2-րդ դիրք՝ նոր փայլուն քարտ</div></div>
+<div class="chips"><div class="chip"><i>›</i><b>46</b>ապրանք</div><div class="chip"><i>›</i><b>0</b>խանութ</div><div class="chip"><i>›</i><b>🕵️</b>Հետախույզ</div></div><span class="go">➕ Հրավիրել խանութ</span>
+<div class="steps"><span>✓ Ստուգված</span><i class="on"></i><span>✦ 2-րդ</span><i></i><span class="off">🥇 Ոսկե</span></div></div><div class="k firm"><svg class="ill" viewBox="0 0 120 120" style="opacity:0.6"><rect x="14" y="14" width="92" height="92" rx="8" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+ <path d="M14 37h92M14 60h92M14 83h92M37 14v92M60 14v92M83 14v92" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+ <path d="M20 94l24-26 16 12 34-44" fill="none" stroke="url(#rg)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M80 32h18v18" fill="none" stroke="#FFB3BE" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ <div class="c"><div class="t">Վաճառք · դեկտեմբեր</div><div class="big">4,8 մլն ֏</div><span class="pill">↑ 12% · նախորդ՝ 4,3 մլն ֏</span></div>
+ <div class="chips"><div class="chip"><i>›</i><b>126</b>պատվեր</div><div class="chip"><i>›</i><b>41</b>խանութ</div><div class="chip warn"><i>›</i><b>1,2 մլն ֏</b>պարտք</div></div></div></div></html>
