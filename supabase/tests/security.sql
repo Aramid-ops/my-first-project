@@ -1580,6 +1580,10 @@ begin
   assert (select packed_at is null and pack_state = 'returned' and pack_note = 'Հաց չկա' from orders where id = b), '↩ պահեստին';
   perform crew_step(b, 'both');
   assert (select loaded_at is not null and checked_at is not null from orders where id = b), 'բարձված և ստուգված';
+  -- խմբից դուրս՝ մերժվում է, նաև երբ պատվերը վարորդ չունի
+  update orders set crew = '{}', driver_id = null where id = b;
+  begin perform crew_step(b, 'depart'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
   perform set_config('request.jwt.claim.sub', '', false);
   delete from orders where id = b;
   update shop_firm_links set line_id = nullif(current_setting('test.old_line70'), '')::uuid

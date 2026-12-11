@@ -39,6 +39,16 @@ export const reasonLabel: Record<string, string> = {
   down: '👎 Վատ գնահատական',
   brought: '📥 Աշխատողների բերած',
   admin: '🛡 Ադմին',
+  // §71, §127. թիմի գործողություններ
+  accept_order: '👔 Ընդունված պատվեր',
+  packed: '📦 Հավաքված',
+  invoice: '🧾 Ֆակտուրա',
+  payment_confirm: '💳 Վճարման հաստատում',
+  stock_count: '📋 Գույքագրում',
+  return_received: '↩️ Վերադարձի ընդունում',
+  driver_delivered: '🚚 Առաքված',
+  crew_done: '💪 Բարձել / ստուգել',
+  shop_received: '📥 Ստացա',
 };
 
 // Քարտը՝ մեկ անգամ բեռնված (գլխավոր էջ, զամբյուղ, ✓ կողպեքներ)

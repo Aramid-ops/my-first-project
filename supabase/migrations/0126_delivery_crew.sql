@@ -1,6 +1,6 @@
 -- §127. Առաքման խումբ. 💪 Բանվոր՝ «Բարձված է» → 🚚 Վարորդ/Առաքիչ՝ «Հաստատում եմ» կամ «↩ Սխալ է բարձված»
 -- → «Մեկնեցի» → «✓ Իջեցված է» (= առաքված)։ Ով կա խմբում, նա էլ անում է բացակայողի քայլը։
--- «✓ Իմ մասը» (crew_mark_done) այլևս չկա։ orders.crew_done սյունը չի օգտագործվում (ջնջել՝ օգտատիրոջ թույլտվությամբ)։
+-- «✓ Իմ մասը» (crew_mark_done) այլևս չկա։ orders.crew_done սյունը՝ ջնջված 0127-ում։
 
 alter table orders add column if not exists loaded_at timestamptz;
 alter table orders add column if not exists loaded_by uuid references employees(id) on delete set null;
