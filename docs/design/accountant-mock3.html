@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="hy"><meta charset="utf-8"><title>Հաշվետար՝ իկոն</title><style>
+body{margin:0;background:#EEF0F3;font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:20px;color:#1F2937}
+h2{margin:6px 0 4px;font-size:17px}.note{font-size:12px;color:#6B7280;margin:0 0 12px}
+.wrap{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:30px;align-items:flex-start}
+.step{width:300px}.lab{font-size:12px;font-weight:800;color:#374151;margin:0 0 6px}
+.k{width:300px;height:186px;box-sizing:border-box;border-radius:26px;position:relative;overflow:hidden;color:#fff;padding:16px;box-shadow:0 14px 28px -12px rgba(0,0,0,.4);text-align:center}
+.g{background:radial-gradient(circle at 85% 10%,#7BE3A9 0,transparent 45%),radial-gradient(circle at 10% 100%,#0F5235 0,transparent 55%),#228E5C}
+.b{background:radial-gradient(circle at 85% 10%,#B5566B 0,transparent 45%),radial-gradient(circle at 10% 100%,#26080F 0,transparent 55%),#4F1C27}
+.y{background:radial-gradient(circle at 85% 10%,#FFE6A6 0,transparent 45%),radial-gradient(circle at 10% 100%,#C98510 0,transparent 55%),#F2B33D;color:#3B2A08}
+.c{background:radial-gradient(circle at 85% 10%,#FFF6E4 0,transparent 45%),radial-gradient(circle at 10% 100%,#C9AE7E 0,transparent 55%),#E2CEA8;color:#3B2A08}
+.r{background:radial-gradient(circle at 85% 10%,#F08A80 0,transparent 45%),radial-gradient(circle at 10% 100%,#6E1009 0,transparent 55%),#B3261E}
+.gold{background:linear-gradient(135deg,#7A5A12 0%,#E8C25A 28%,#FFF1B8 45%,#D4A537 62%,#8C6A1A 100%);color:#3A2A05;box-shadow:0 0 0 2px #F5D77A inset,0 16px 30px -10px rgba(140,100,20,.6)}
+.ill{position:absolute;right:-8px;bottom:26px;font-size:120px;opacity:.25;transform:rotate(-10deg)}
+.t{font-size:12px;opacity:.85;position:relative}.big{font-size:28px;font-weight:800;margin:2px 0 6px;position:relative}
+.pill{display:inline-flex;gap:6px;background:rgba(255,255,255,.22);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;position:relative}
+.y .pill,.c .pill,.gold .pill{background:rgba(255,255,255,.5)}
+.chips{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px}
+.chip{flex:1;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:6px 4px;font-size:10px;line-height:1.25}
+.chip b{display:block;font-size:13px}.y .chip,.c .chip,.gold .chip{background:rgba(255,255,255,.4);border-color:rgba(59,42,8,.12)}
+.badge{position:absolute;top:-2px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;background:rgba(255,255,255,.25);border-radius:999px;padding:3px 9px}
+.y .badge,.c .badge,.gold .badge{background:rgba(255,255,255,.55)}
+/* պարզ քարտ (1-ին դիրք)՝ կլոր օղակ */
+.simple{display:flex;align-items:center;gap:16px;text-align:left;background-image:none!important}
+.g.simple{background:#228E5C}.b.simple{background:#4F1C27}.y.simple{background:#F2B33D}.c.simple{background:#E2CEA8}.r.simple{background:#B3261E}
+.ring{width:108px;height:108px;flex:none;position:relative}.ring svg{transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px}
+.ring .in b{font-size:16px}
+.simple .txt{font-size:12px;line-height:1.5}.simple .txt b{font-size:15px;display:block;margin-bottom:2px}
+/* չստուգված */
+.unv{background:#fff;color:#1F2937;border:2px solid #B3261E;text-align:left;height:auto}
+.unv h4{margin:0 0 4px;color:#B3261E;font-size:15px}.bar{height:8px;background:#F3D4D1;border-radius:9px;margin:6px 0 10px}.bar i{display:block;height:100%;width:40%;background:#B3261E;border-radius:9px}
+.unv li{font-size:13px;margin:4px 0;list-style:none}.unv ul{padding:0;margin:0}
+.btn{display:inline-block;margin-top:10px;background:#B3261E;color:#fff;border-radius:12px;padding:8px 14px;font-weight:800;font-size:13px}
+.lock{margin-top:10px;background:#F3F4F6;border-radius:12px;padding:8px 10px;font-size:12px;color:#6B7280}
+/* կադրեր */
+.frames{display:flex;gap:12px;flex-wrap:wrap}
+.ph{width:190px;height:340px;border-radius:26px;background:#F6F3EE;position:relative;overflow:hidden;box-shadow:0 8px 20px -10px rgba(0,0,0,.35);border:6px solid #161B22}
+.ph .cap{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11px;font-weight:800;color:#374151}
+.ph .time{position:absolute;top:8px;left:10px;font-size:10px;color:#6B7280;font-weight:700}
+.mini{position:absolute;left:14px;width:150px;height:92px;border-radius:16px;color:#fff;font-size:10px;text-align:center;padding-top:14px;box-sizing:border-box}
+.dark{background:radial-gradient(circle at 50% 45%,#FFE9A8 0,#F5B83D 18%,#7A2E10 55%,#1B0A05 100%)}
+.rays{position:absolute;inset:-40px;background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.16) 0 10deg,transparent 10deg 20deg)}
+.plus{position:absolute;left:0;right:0;top:120px;text-align:center;font-size:54px;font-weight:900;color:#fff;text-shadow:0 0 18px #FFD66B,0 2px 0 #B7791F}
+.why{position:absolute;left:10px;right:10px;top:190px;text-align:center;color:#FFF3D1;font-size:11px;line-height:1.5}
+.star{position:absolute;font-size:18px}
+.conf{position:absolute;font-size:12px}
+.cnt{position:absolute;left:0;right:0;top:44px;text-align:center;font-weight:900;font-size:22px;color:#fff}
+.rule{width:300px;background:#fff;border-radius:22px;padding:14px;box-shadow:0 8px 20px -12px rgba(0,0,0,.3);font-size:12px}
+.rule h4{margin:0 0 8px;font-size:15px}.rule .row{display:flex;gap:10px;padding:8px 0;border-top:1px solid #EEE;align-items:center}
+.rule .row .ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+.rule .row b{display:block;font-size:13px}.rule .me{background:#EEF7F1;border-radius:12px;padding:8px;border-top:none}
+.tile{width:140px;height:110px;border-radius:20px;background:#fff;box-shadow:0 8px 20px -12px rgba(0,0,0,.3);padding:12px;box-sizing:border-box;font-size:12px;position:relative}
+.tile b{display:block;font-size:14px;margin:6px 0 2px}.tile .lk{position:absolute;top:10px;right:10px}
+</style><h2>🧾 Հաշվետարի քարտ՝ ժամանակակից գծային նկարներ (էմոջիի փոխարեն)</h2><p class="note">Նույն ձևով կարող ենք փոխել մյուս դերերի նկարներն էլ (🛒📈📦🚚), որ բոլորը նույն ոճով լինեն։</p><div class="wrap"><div class="step"><p class="lab">Կլոր գծապատկեր (donut)</p><div class="k" style="background:radial-gradient(circle at 80% 0%,rgba(255,170,160,.75) 0,transparent 42%),radial-gradient(circle at 0% 100%,#4A0812 0,transparent 60%),linear-gradient(135deg,#8E1B2E,#C8323A)"><svg viewBox="0 0 120 120" width="170" height="170" style="position:absolute;right:-18px;bottom:16px;opacity:.38;transform:rotate(-8deg)"><circle cx="60" cy="60" r="40" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="180 260"/><circle cx="60" cy="60" r="40" stroke="#fff" stroke-opacity=".45" stroke-width="7" fill="none" stroke-dasharray="70 260" stroke-dashoffset="-185"/><path d="M60 20v12" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="badge" style="position:relative;display:inline-block;top:0;left:0;transform:none;margin-bottom:2px">✦ 2</span><br><div class="t">Հաստատված վճարումներ · դեկտեմբեր</div><div class="big">3,1 մլն ֏</div><span class="pill">↑ 9% · նախորդ՝ 2,8 մլն ֏</span>
+<div class="chips"><div class="chip"><b>96</b>հաշիվ</div><div class="chip"><b>41</b>վճարում</div><div class="chip"><b>3</b>սպասում է</div></div></div></div><div class="step"><p class="lab">Աճող սյուներ + ✓</p><div class="k" style="background:radial-gradient(circle at 80% 0%,rgba(255,170,160,.75) 0,transparent 42%),radial-gradient(circle at 0% 100%,#4A0812 0,transparent 60%),linear-gradient(135deg,#8E1B2E,#C8323A)"><svg viewBox="0 0 120 120" width="170" height="170" style="position:absolute;right:-18px;bottom:16px;opacity:.38;transform:rotate(-8deg)"><path d="M22 98V70M46 98V54M70 98V40" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M80 34l10 10 20-22" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="badge" style="position:relative;display:inline-block;top:0;left:0;transform:none;margin-bottom:2px">✦ 2</span><br><div class="t">Հաստատված վճարումներ · դեկտեմբեր</div><div class="big">3,1 մլն ֏</div><span class="pill">↑ 9% · նախորդ՝ 2,8 մլն ֏</span>
+<div class="chips"><div class="chip"><b>96</b>հաշիվ</div><div class="chip"><b>41</b>վճարում</div><div class="chip"><b>3</b>սպասում է</div></div></div></div><div class="step"><p class="lab">Վճարման քարտ</p><div class="k" style="background:radial-gradient(circle at 80% 0%,rgba(255,170,160,.75) 0,transparent 42%),radial-gradient(circle at 0% 100%,#4A0812 0,transparent 60%),linear-gradient(135deg,#8E1B2E,#C8323A)"><svg viewBox="0 0 120 120" width="170" height="170" style="position:absolute;right:-18px;bottom:16px;opacity:.38;transform:rotate(-8deg)"><rect x="14" y="30" width="96" height="62" rx="12" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 50h96M28 76h24" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="badge" style="position:relative;display:inline-block;top:0;left:0;transform:none;margin-bottom:2px">✦ 2</span><br><div class="t">Հաստատված վճարումներ · դեկտեմբեր</div><div class="big">3,1 մլն ֏</div><span class="pill">↑ 9% · նախորդ՝ 2,8 մլն ֏</span>
+<div class="chips"><div class="chip"><b>96</b>հաշիվ</div><div class="chip"><b>41</b>վճարում</div><div class="chip"><b>3</b>սպասում է</div></div></div></div><div class="step"><p class="lab">Փաստաթուղթ + ✓</p><div class="k" style="background:radial-gradient(circle at 80% 0%,rgba(255,170,160,.75) 0,transparent 42%),radial-gradient(circle at 0% 100%,#4A0812 0,transparent 60%),linear-gradient(135deg,#8E1B2E,#C8323A)"><svg viewBox="0 0 120 120" width="170" height="170" style="position:absolute;right:-18px;bottom:16px;opacity:.38;transform:rotate(-8deg)"><path d="M34 16h40l20 20v68H34z" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M74 16v20h20M48 70l10 10 20-22" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="badge" style="position:relative;display:inline-block;top:0;left:0;transform:none;margin-bottom:2px">✦ 2</span><br><div class="t">Հաստատված վճարումներ · դեկտեմբեր</div><div class="big">3,1 մլն ֏</div><span class="pill">↑ 9% · նախորդ՝ 2,8 մլն ֏</span>
+<div class="chips"><div class="chip"><b>96</b>հաշիվ</div><div class="chip"><b>41</b>վճարում</div><div class="chip"><b>3</b>սպասում է</div></div></div></div></div></html>
