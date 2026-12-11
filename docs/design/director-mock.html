@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="hy"><meta charset="utf-8"><title>Տնօրենի քարտ</title><style>
+body{margin:0;background:#EEF0F3;font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:20px;color:#1F2937}
+h2{margin:6px 0 4px;font-size:17px}.note{font-size:12px;color:#6B7280;margin:0 0 12px}
+.wrap{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:30px;align-items:flex-start}
+.step{width:300px}.lab{font-size:12px;font-weight:800;color:#374151;margin:0 0 6px}
+.k{width:300px;height:186px;box-sizing:border-box;border-radius:26px;position:relative;overflow:hidden;color:#fff;padding:16px;box-shadow:0 14px 28px -12px rgba(0,0,0,.4);text-align:center}
+.g{background:radial-gradient(circle at 85% 10%,#7BE3A9 0,transparent 45%),radial-gradient(circle at 10% 100%,#0F5235 0,transparent 55%),#228E5C}
+.b{background:radial-gradient(circle at 85% 10%,#B5566B 0,transparent 45%),radial-gradient(circle at 10% 100%,#26080F 0,transparent 55%),#4F1C27}
+.y{background:radial-gradient(circle at 85% 10%,#FFE6A6 0,transparent 45%),radial-gradient(circle at 10% 100%,#C98510 0,transparent 55%),#F2B33D;color:#3B2A08}
+.c{background:radial-gradient(circle at 85% 10%,#FFF6E4 0,transparent 45%),radial-gradient(circle at 10% 100%,#C9AE7E 0,transparent 55%),#E2CEA8;color:#3B2A08}
+.r{background:radial-gradient(circle at 85% 10%,#F08A80 0,transparent 45%),radial-gradient(circle at 10% 100%,#6E1009 0,transparent 55%),#B3261E}
+.gold{background:linear-gradient(135deg,#7A5A12 0%,#E8C25A 28%,#FFF1B8 45%,#D4A537 62%,#8C6A1A 100%);color:#3A2A05;box-shadow:0 0 0 2px #F5D77A inset,0 16px 30px -10px rgba(140,100,20,.6)}
+.ill{position:absolute;right:-8px;bottom:26px;font-size:120px;opacity:.25;transform:rotate(-10deg)}
+.t{font-size:12px;opacity:.85;position:relative}.big{font-size:28px;font-weight:800;margin:2px 0 6px;position:relative}
+.pill{display:inline-flex;gap:6px;background:rgba(255,255,255,.22);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;position:relative}
+.y .pill,.c .pill,.gold .pill{background:rgba(255,255,255,.5)}
+.chips{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px}
+.chip{flex:1;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:6px 4px;font-size:10px;line-height:1.25}
+.chip b{display:block;font-size:13px}.y .chip,.c .chip,.gold .chip{background:rgba(255,255,255,.4);border-color:rgba(59,42,8,.12)}
+.badge{position:absolute;top:-2px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;background:rgba(255,255,255,.25);border-radius:999px;padding:3px 9px}
+.y .badge,.c .badge,.gold .badge{background:rgba(255,255,255,.55)}
+/* պարզ քարտ (1-ին դիրք)՝ կլոր օղակ */
+.simple{display:flex;align-items:center;gap:16px;text-align:left;background-image:none!important}
+.g.simple{background:#228E5C}.b.simple{background:#4F1C27}.y.simple{background:#F2B33D}.c.simple{background:#E2CEA8}.r.simple{background:#B3261E}
+.ring{width:108px;height:108px;flex:none;position:relative}.ring svg{transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px}
+.ring .in b{font-size:16px}
+.simple .txt{font-size:12px;line-height:1.5}.simple .txt b{font-size:15px;display:block;margin-bottom:2px}
+/* չստուգված */
+.unv{background:#fff;color:#1F2937;border:2px solid #B3261E;text-align:left;height:auto}
+.unv h4{margin:0 0 4px;color:#B3261E;font-size:15px}.bar{height:8px;background:#F3D4D1;border-radius:9px;margin:6px 0 10px}.bar i{display:block;height:100%;width:40%;background:#B3261E;border-radius:9px}
+.unv li{font-size:13px;margin:4px 0;list-style:none}.unv ul{padding:0;margin:0}
+.btn{display:inline-block;margin-top:10px;background:#B3261E;color:#fff;border-radius:12px;padding:8px 14px;font-weight:800;font-size:13px}
+.lock{margin-top:10px;background:#F3F4F6;border-radius:12px;padding:8px 10px;font-size:12px;color:#6B7280}
+/* կադրեր */
+.frames{display:flex;gap:12px;flex-wrap:wrap}
+.ph{width:190px;height:340px;border-radius:26px;background:#F6F3EE;position:relative;overflow:hidden;box-shadow:0 8px 20px -10px rgba(0,0,0,.35);border:6px solid #161B22}
+.ph .cap{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11px;font-weight:800;color:#374151}
+.ph .time{position:absolute;top:8px;left:10px;font-size:10px;color:#6B7280;font-weight:700}
+.mini{position:absolute;left:14px;width:150px;height:92px;border-radius:16px;color:#fff;font-size:10px;text-align:center;padding-top:14px;box-sizing:border-box}
+.dark{background:radial-gradient(circle at 50% 45%,#FFE9A8 0,#F5B83D 18%,#7A2E10 55%,#1B0A05 100%)}
+.rays{position:absolute;inset:-40px;background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.16) 0 10deg,transparent 10deg 20deg)}
+.plus{position:absolute;left:0;right:0;top:120px;text-align:center;font-size:54px;font-weight:900;color:#fff;text-shadow:0 0 18px #FFD66B,0 2px 0 #B7791F}
+.why{position:absolute;left:10px;right:10px;top:190px;text-align:center;color:#FFF3D1;font-size:11px;line-height:1.5}
+.star{position:absolute;font-size:18px}
+.conf{position:absolute;font-size:12px}
+.cnt{position:absolute;left:0;right:0;top:44px;text-align:center;font-weight:900;font-size:22px;color:#fff}
+.rule{width:300px;background:#fff;border-radius:22px;padding:14px;box-shadow:0 8px 20px -12px rgba(0,0,0,.3);font-size:12px}
+.rule h4{margin:0 0 8px;font-size:15px}.rule .row{display:flex;gap:10px;padding:8px 0;border-top:1px solid #EEE;align-items:center}
+.rule .row .ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+.rule .row b{display:block;font-size:13px}.rule .me{background:#EEF7F1;border-radius:12px;padding:8px;border-top:none}
+.tile{width:140px;height:110px;border-radius:20px;background:#fff;box-shadow:0 8px 20px -12px rgba(0,0,0,.3);padding:12px;box-sizing:border-box;font-size:12px;position:relative}
+.tile b{display:block;font-size:14px;margin:6px 0 2px}.tile .lk{position:absolute;top:10px;right:10px}
+</style>
+<style>.em{background:radial-gradient(circle at 85% 10%,#6FD3B0 0,transparent 45%),radial-gradient(circle at 10% 100%,#06382A 0,transparent 55%),#0E6B4F}
+.crown{position:absolute;top:10px;left:14px;font-size:20px}</style>
+<h2>Հիմա ինչպես է</h2>
+<p class="note">🏢 Ֆիրմայի տնօրենը տեսնում է նույն բորդո «Վաճառք» քարտը, ինչ մենեջերը։ 🛒 Խանութների տնօրենը («🏢 Իմ բիզնեսը»)՝ գլխավոր քարտ չունի, միայն ցանկ։</p>
+<div class="wrap">
+ <div class="step"><p class="lab">🏢 Ֆիրմայի տնօրեն (հիմա)</p>
+  <div class="k b"><span class="ill">📈</span><div class="t">Վաճառք · դեկտեմբեր</div><div class="big">4,8 մլն ֏</div><span class="pill">↑ 12% · նախորդ՝ 4,3 մլն ֏</span>
+   <div class="chips"><div class="chip"><b>126</b>պատվեր</div><div class="chip"><b>38 000 ֏</b>միջին</div><div class="chip"><b>41</b>խանութ</div></div></div></div>
+ <div class="step"><p class="lab">🛒 Խանութների տնօրեն (հիմա)</p>
+  <div class="k" style="background:#fff;color:#1F2937;text-align:left"><b style="font-size:16px">🏢 Իմ բիզնեսը</b><div style="font-size:12px;color:#6B7280;margin:4px 0 12px">Խանութներ, պահեստ, հաշվետար</div>
+   <div style="background:#F3F4F6;border-radius:12px;padding:8px;margin-bottom:6px;font-size:13px">🏪 Կենտրոն · Բացել →</div><div style="background:#F3F4F6;border-radius:12px;padding:8px;margin-bottom:6px;font-size:13px">🏪 Արաբկիր · Բացել →</div><div style="background:#F3F4F6;border-radius:12px;padding:8px;font-size:13px">📦 Պահեստ · Պատվիրել →</div></div></div>
+</div>
+<h2>Առաջարկ. 👑 տնօրենի քարտ՝ ամբողջ ընկերությունը մեկ քարտում</h2>
+<p class="note">Նույն ձևը, ինչ մյուսներինը, բայց 👑 նշանով և ամբողջի թվերով (բոլոր մենեջերները / բոլոր ճյուղերը)։ Դիրքը՝ ընկերության (✓ → ✦ → 🥇)։</p>
+<div class="wrap">
+ <div class="step"><p class="lab">🏢 Ֆիրմայի տնօրեն</p>
+  <div class="k b"><span class="crown">👑</span><span class="ill">📈</span><div class="t">Ընկերության վաճառք · դեկտեմբեր</div><div class="big">4,8 մլն ֏</div><span class="pill">↑ 12% · նախորդ՝ 4,3 մլն ֏</span>
+   <div class="chips"><div class="chip"><b>41</b>խանութ</div><div class="chip"><b>6</b>մենեջեր</div><div class="chip"><b>1,2 մլն ֏</b>ինձ պարտք</div></div></div></div>
+ <div class="step"><p class="lab">🏢 Ֆիրմայի տնօրեն · 🥇 Ոսկե</p>
+  <div class="k gold"><span class="crown">👑</span><span class="badge" style="position:relative;display:inline-block;top:0;left:0;transform:none;margin-bottom:2px">🥇 Ոսկե մատակարար · 🛡 93</span><br><span class="ill" style="opacity:.3">📈</span><div class="t">Ընկերության վաճառք · դեկտեմբեր</div><div class="big">4,8 մլն ֏</div><span class="pill">↑ 12%</span>
+   <div class="chips"><div class="chip"><b>41</b>խանութ</div><div class="chip"><b>6</b>մենեջեր</div><div class="chip"><b>97%</b>ժամանակին</div></div></div></div>
+ <div class="step"><p class="lab">🛒 Խանութների տնօրեն (մի քանի ճյուղ)</p>
+  <div class="k em"><span class="crown">👑</span><span class="ill">🏬</span><div class="t">Բոլոր ճյուղերի գնումներ · դեկտեմբեր</div><div class="big">1,26 մլն ֏</div><span class="pill">↑ 8% · նախորդ՝ 1,17 մլն ֏</span>
+   <div class="chips"><div class="chip"><b>3</b>ճյուղ</div><div class="chip"><b>9</b>մատակարար</div><div class="chip"><b>210 000 ֏</b>պարտք</div></div></div></div>
+ <div class="step"><p class="lab">🛒 Խանութների տնօրեն · 🥇 Ոսկե</p>
+  <div class="k gold"><span class="crown">👑</span><span class="badge" style="position:relative;display:inline-block;top:0;left:0;transform:none;margin-bottom:2px">🥇 Ոսկե գնորդ · 🛡 95</span><br><span class="ill" style="opacity:.3">🏬</span><div class="t">Բոլոր ճյուղերի գնումներ · դեկտեմբեր</div><div class="big">1,26 մլն ֏</div><span class="pill">↑ 8%</span>
+   <div class="chips"><div class="chip"><b>3</b>ճյուղ</div><div class="chip"><b>9</b>մատակարար</div><div class="chip"><b>0 ֏</b>ուշացած</div></div></div></div>
+</div>
+<p class="note">Տակը՝ ճյուղերը փոքր քարտերով («🏪 Կենտրոն · 520 000 ֏ · Բացել →»), ինչպես հիմա։ Մուգ զմրուխտ՝ որ տարբերվի մեկ խանութի կանաչից։</p>
+</html>
