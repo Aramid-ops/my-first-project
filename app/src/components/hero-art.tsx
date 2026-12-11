@@ -1,11 +1,22 @@
-// SPEC §126. Գլխավոր քարտի պատկերները (`docs/design/glossy-v3.png`)՝ SVG, կիսաթափանցիկ, թեքված
+// SPEC §126. Գլխավոր քարտի պատկերները (`docs/design/cards-all.png`)՝ SVG, կիսաթափանցիկ
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-export type ArtKind = 'shop' | 'firm' | 'account' | 'warehouse' | 'driver';
+import { ARM_MARZ, ARM_OUTLINE, ARM_VIEWBOX } from '@/components/armenia-paths';
 
-const OPACITY: Record<ArtKind, number> = { shop: 0.28, firm: 0.36, account: 0.33, warehouse: 0.33, driver: 0.3 };
+export type ArtKind = 'shop' | 'firm' | 'account' | 'warehouse' | 'driver' | 'map';
+
+const OPACITY: Record<ArtKind, number> = { shop: 0.45, firm: 0.6, account: 0.55, warehouse: 0.55, driver: 0.5, map: 0.35 };
 
 export function HeroArt({ kind }: { kind: ArtKind }) {
+  // 👑 տնօրեններ՝ Հայաստանի քարտեզը (մարզերը՝ բարակ գծերով), քարտը կտրում է եզրից
+  if (kind === 'map') {
+    return (
+      <Svg viewBox={ARM_VIEWBOX} width={250} height={250} pointerEvents="none" style={{ position: 'absolute', right: -24, bottom: -14, opacity: OPACITY.map }}>
+        <Path d={ARM_MARZ} fill="none" stroke="#fff" strokeWidth={0.8} strokeOpacity={0.7} strokeLinejoin="round" />
+        <Path d={ARM_OUTLINE} fill="#fff" fillOpacity={0.06} stroke="#fff" strokeWidth={2.2} strokeLinejoin="round" />
+      </Svg>
+    );
+  }
   return (
     <Svg viewBox="0 0 120 120" width={150} height={150} pointerEvents="none"
       style={{ position: 'absolute', right: -10, bottom: 40, opacity: OPACITY[kind], transform: [{ rotate: '-9deg' }] }}>

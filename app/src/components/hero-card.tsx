@@ -3,7 +3,7 @@
 // Չիպերը՝ կոճակներ (իրենց ցանկը), նարնջագույն եզր՝ պարտք/սպասող։ Դիրքը բարձրանալիս՝ թռչող/պտտվող անիմացիա, օրը մեկ՝ «✨ +N»։
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
@@ -13,20 +13,18 @@ import { reasonLabel, shieldItemLabel, useScoreCard, type ScoreKind } from '@/li
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
-type Icon = ComponentProps<typeof MaterialCommunityIcons>['name'];
-/** Գույնը՝ ըստ պաշտոնի. խանութ՝ կանաչ, մատակարար՝ բորդո, պահեստ՝ կրեմ, հաշվապահ՝ տիֆանի, վարորդ՝ դեղին.
- * 👑 տնօրեններ (§125)՝ սև. մատակարարի՝ ոսկի, խանութների՝ կանաչ։ hi → bg → lo՝ գրադիենտ (§126, `glossy-mock.png`) */
+/** Գույնը՝ ըստ պաշտոնի. խանութ՝ լոգոյի կանաչ, մատակարար՝ բորդո, պահեստ՝ կրեմ, հաշվապահ՝ փիրուզագույն, վարորդ՝ դեղին.
+ * 👑 տնօրեններ (§125)՝ մատակարարի՝ բորդոյից սև (ոսկե), խանութների՝ կանաչից սև։ hi → bg → lo՝ գրադիենտ, լույսը՝ վերևի աջում (§126, `cards-all.png`) */
 export type HeroTone = 'shop' | 'firm' | 'warehouse' | 'account' | 'driver' | 'ceoFirm' | 'ceoShop';
-type Tone = { bg: string; hi: string; lo: string; fg: string; accent?: string; edge?: string; ill?: { name: Icon; color?: string; size?: number; dx?: number; dy?: number; op?: number }[]; light?: boolean };
+type Tone = { bg: string; hi: string; lo: string; fg: string; accent?: string; edge?: string; light?: boolean };
 const TONES: Record<HeroTone, Tone> = {
-  shop: { bg: '#228E5C', hi: '#3DBE82', lo: '#0F5A39', fg: '#fff' },
-  firm: { bg: '#4F1C27', hi: '#8E3A4E', lo: '#2A0A12', fg: '#fff' },
+  shop: { bg: '#1A8456', hi: '#3DBA72', lo: '#0F5A39', fg: '#fff' },
+  firm: { bg: '#4F1C27', hi: '#6E2A3A', lo: '#2E0E16', fg: '#fff' },
   warehouse: { bg: '#E2CEA8', hi: '#FFF3DC', lo: '#B79C6A', fg: '#3B2F1A', light: true },
-  account: { bg: '#0ABAB5', hi: '#3FE0D9', lo: '#07807C', fg: '#fff' },
+  account: { bg: '#0AA9A4', hi: '#2FCFC9', lo: '#07807C', fg: '#fff' },
   driver: { bg: '#F2B33D', hi: '#FFD982', lo: '#C27D0E', fg: '#3B2A08', light: true },
-  ceoFirm: { bg: '#121110', hi: '#3A3226', lo: '#000', fg: '#fff', accent: '#F3D98A', edge: '#C9A245', ill: [{ name: 'factory', color: '#E8C25A', op: 0.5 }] },
-  ceoShop: { bg: '#0F1512', hi: '#1E3B2E', lo: '#000', fg: '#fff', accent: '#9BE7C0', edge: '#3DBE82',
-    ill: [{ name: 'storefront-outline', color: '#3DBE82', size: 76, dx: 32, dy: 32, op: 0.6 }, { name: 'circle-outline', color: '#3DBE82', size: 32, dx: 0, dy: 0, op: 0.6 }, { name: 'circle-outline', color: '#3DBE82', size: 32, dx: 108, dy: 0, op: 0.6 }, { name: 'circle-outline', color: '#3DBE82', size: 32, dx: 0, dy: 108, op: 0.6 }, { name: 'circle-outline', color: '#3DBE82', size: 32, dx: 108, dy: 108, op: 0.6 }] },
+  ceoFirm: { bg: '#3A1220', hi: '#7A2E40', lo: '#0A0204', fg: '#fff', accent: '#F3D98A', edge: '#C9A245' },
+  ceoShop: { bg: '#125C3A', hi: '#3DBA72', lo: '#020A06', fg: '#fff', accent: '#9BE7C0', edge: '#3DBE82' },
 };
 const GOLD = '#D4A537';
 const RED = '#B3261E';
@@ -59,9 +57,8 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   // §126. փայլ միայն 2+ դիրքում (1-ը՝ թեթև, հարթ). գրադիենտը՝ RN-ի backgroundImage (առանց նոր գրադարանի)
   const glossy = level >= 2;
   const chipBg = t.light ? 'linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.35))' : 'linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.1))';
-  const cardBg = ceo ? `radial-gradient(circle at 80% 0%, ${t.hi} 0%, transparent 55%), linear-gradient(150deg, ${t.bg} 0%, ${t.bg} 55%, ${t.lo} 100%)`
-    : `linear-gradient(210deg, ${t.hi} 0%, ${t.bg} 48%, ${t.lo} 100%)`;   // լույսը՝ վերևի աջում
-  const sheen = `radial-gradient(ellipse at 88% 0%, rgba(255,255,255,${ceo ? 0.1 : t.light ? 0.45 : 0.3}) 0%, rgba(255,255,255,0.04) 50%, transparent 70%), radial-gradient(circle at 50% 120%, rgba(0,0,0,${t.light ? 0.16 : 0.28}) 0%, transparent 60%)`;
+  const cardBg = `linear-gradient(210deg, ${t.hi} 0%, ${t.bg} ${ceo ? 45 : 50}%, ${t.lo} 100%)`;   // լույսը՝ վերևի աջում
+  const sheen = `radial-gradient(ellipse at 92% 0%, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.03) 40%, transparent 60%), radial-gradient(circle at 50% 120%, rgba(0,0,0,${t.light ? 0.16 : 0.28}) 0%, transparent 60%)`;
   const head = `${ceo ? '👑 ' : ''}${title} · ${months[new Date().getMonth()]}`;
   const hl = t.accent ?? t.fg;
 
@@ -119,7 +116,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
           style={({ pressed }) => ({ flex: 1, backgroundColor: t.light ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.18)', backgroundImage: chipBg,
             borderWidth: c.warn ? 2 : 1, borderColor: c.warn ? ORANGE : t.light ? 'rgba(59,42,8,0.15)' : 'rgba(255,255,255,0.35)', borderRadius: 13, borderCurve: 'continuous',
             paddingTop: 8, paddingBottom: 6, paddingHorizontal: 4, alignItems: 'center', opacity: pressed ? 0.75 : 1,
-            boxShadow: c.warn ? '0 0 12px rgba(242,140,40,0.45)' : 'inset 0 1px 0 rgba(255,255,255,0.5), 0 4px 8px -4px rgba(0,0,0,0.3)' })}>
+            boxShadow: c.warn ? '0 0 12px rgba(242,140,40,0.45), inset 0 1.5px 0 rgba(255,255,255,0.45)' : 'inset 0 1.5px 0 rgba(255,255,255,0.6), inset 0 -2px 0 rgba(0,0,0,0.18), 0 6px 10px -4px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.25)' })}>
           {c.onPress ? <Text style={{ position: 'absolute', right: 6, top: 2, fontSize: 12, color: t.fg, opacity: 0.75 }}>›</Text> : null}
           <Text style={{ fontSize: 15, fontWeight: '800', color: t.fg }} numberOfLines={1} adjustsFontSizeToFit>{c.value}</Text>
           <Text style={{ fontSize: 11, color: t.fg, opacity: 0.9, textAlign: 'center' }} numberOfLines={1}>{c.label}</Text>
@@ -130,20 +127,13 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
 
   return (
     <View style={{ marginVertical: 8 }}>
-      <Animated.View style={[{ borderRadius: 30, boxShadow: glossy ? '0 22px 34px -16px rgba(0,0,0,0.55), 0 4px 10px -4px rgba(0,0,0,0.25)' : '0 4px 12px rgba(0,0,0,0.12)' }, fly]}>
+      <Animated.View style={[{ borderRadius: 30, boxShadow: glossy ? '0 28px 40px -18px rgba(0,0,0,0.6), 0 10px 16px -8px rgba(0,0,0,0.35), 0 2px 3px rgba(0,0,0,0.2)' : '0 4px 12px rgba(0,0,0,0.12)' }, fly]}>
         <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${title}. ${stats ? fmt(val) : ''}. ${pill}`} disabled={!onPress} onPress={onPress}
           style={{ backgroundColor: t.bg, backgroundImage: glossy ? cardBg : undefined, borderRadius: 30, borderCurve: 'continuous', padding: 18, paddingBottom: 14, minHeight: ceo ? 236 : undefined, overflow: 'hidden', gap: 6,
             borderWidth: gold ? 3 : t.edge ? 1.5 : 1, borderColor: gold ? GOLD : t.edge ?? 'rgba(255,255,255,0.28)',
-            boxShadow: glossy ? 'inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -18px 30px -12px rgba(0,0,0,0.35)' : undefined }}>
-          {/* §126. պատկեր՝ SVG (դերեր), 👑 տնօրեններ՝ իկոններ */}
-          {glossy && !t.ill ? <HeroArt kind={tone as 'shop' | 'firm' | 'account' | 'warehouse' | 'driver'} /> : null}
-          {glossy && t.ill ? (
-            <View pointerEvents="none" style={{ position: 'absolute', right: -14, bottom: 44, width: 140, height: 140, transform: [{ rotate: '-9deg' }] }}>
-              {t.ill.map((x, i) => (
-                <MaterialCommunityIcons key={i} name={x.name} size={x.size ?? 140} color={x.color ?? t.fg} style={{ position: 'absolute', left: x.dx ?? 0, top: x.dy ?? 0, opacity: x.op ?? 0.3 }} />
-              ))}
-            </View>
-          ) : null}
+            boxShadow: glossy ? `inset 0 2px 0 rgba(255,255,255,${ceo ? 0.35 : 0.55}), inset 0 -4px 0 rgba(0,0,0,${ceo ? 0.4 : 0.25}), inset 0 -24px 34px -14px rgba(0,0,0,${ceo ? 0.5 : 0.4})` : undefined }}>
+          {/* §126. պատկեր՝ SVG. 👑 տնօրեններ՝ Հայաստանի քարտեզ */}
+          {glossy ? <HeroArt kind={ceo ? 'map' : (tone as Exclude<HeroTone, 'ceoFirm' | 'ceoShop'>)} /> : null}
           {/* §126. սահուն փայլ վերևում և խորություն ներքևում (առանց սուր եզրերի) */}
           {glossy ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: sheen }} /> : null}
           {gold ? (
@@ -151,14 +141,14 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
               <Text style={{ color: '#3B2A08', fontSize: 12, fontWeight: '800' }}>🥇 {goldLabel ?? 'Ոսկե'}</Text>
             </View>
           ) : null}
-          <Text style={{ textAlign: 'center', fontSize: 12, color: hl, opacity: 0.9, fontWeight: '600' }}>{head}{level === 1 ? '  ✓' : ''}</Text>
+          <Text style={{ textAlign: 'center', fontSize: 12, color: hl, opacity: 0.95, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: t.light ? 0 : 3, textShadowOffset: { width: 0, height: 1 } }}>{head}{level === 1 ? '  ✓' : ''}</Text>
           {level === 1 ? (
             // 1 ✓. պարզ քարտ՝ կլոր օղակ
             <View style={{ alignSelf: 'center', width: 150, height: 150, borderRadius: 75, borderWidth: 10, borderColor: t.light ? 'rgba(59,42,8,0.25)' : 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center', marginVertical: 4 }}>
               <Text style={{ fontSize: 24, fontWeight: '800', color: t.fg, paddingHorizontal: 10 }} numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
             </View>
           ) : (
-            <Text style={{ textAlign: 'center', fontSize: ceo ? 36 : 32, fontWeight: '900', color: hl, letterSpacing: -0.5, textShadowColor: 'rgba(0,0,0,0.25)', textShadowRadius: t.light ? 0 : 6, textShadowOffset: { width: 0, height: 2 } }}
+            <Text style={{ textAlign: 'center', fontSize: ceo ? 36 : 32, fontWeight: '900', color: hl, letterSpacing: -0.5, textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: t.light ? 0 : 8, textShadowOffset: { width: 0, height: 2 } }}
               numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
           )}
           <View style={{ alignSelf: 'center', backgroundColor: t.light ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: t.light ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.28)', borderRadius: 999, paddingVertical: 4, paddingHorizontal: 12 }}>
