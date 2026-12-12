@@ -23,8 +23,6 @@ update shop_firm_links set discount_pct = 10 where shop_id = '30000000-0000-0000
 
 create or replace function pg_temp.as_user(uid text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', uid, false); $$;
--- §137. հեռախոսի կոդն անցած (aal2). հարթակի ադմինի ստուգումները՝ դրանով, առանց դրա՝ §137 թեստերում
-select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
 
 set role authenticated;
 
@@ -1666,10 +1664,10 @@ select set_config('request.jwt.claim.sub', '', false);
 delete from platform_admins;
 insert into platform_admins values ('00000000-0000-0000-0000-000000000004');
 do $$ begin
-  update platform_settings set value = '{"activation_fee":30000,"tax_pct":10,"days_7":5000,"days_14":9000,"days_30":15000}' where key = 'ads';
+  update platform_settings set value = '{"activation_fee":30000,"tax_pct":10,"view_price":5,"push_price":50}' where key = 'ads';
   delete from ad_moves where firm_id = '10000000-0000-0000-0000-000000000001';
   -- ձեռքով ակտիվացում (առանց «Վճարել եմ»)՝ բալանս չկա
-  update firms set verified = false, featured_until = null, verification_fee = null where id = '10000000-0000-0000-0000-000000000001';
+  update firms set verified = false, verification_fee = null where id = '10000000-0000-0000-0000-000000000001';
   update firms set verified = true where id = '10000000-0000-0000-0000-000000000001';
   assert not exists (select 1 from ad_moves where firm_id = '10000000-0000-0000-0000-000000000001'), 'անվճար ակտիվացում՝ առանց բալանսի';
   -- վճարել է 30 000, հետո ադմինը գինը փոխել է՝ բալանսին՝ վճարածը
@@ -1693,27 +1691,29 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանու�
 do $$ begin
   assert (select count(*) from ad_moves) = 0, 'խանութը շարժեր չի տեսնում';
   assert ad_balance('10000000-0000-0000-0000-000000000001') is null, 'խանութը բալանս չի տեսնում';
-  begin perform buy_ad(7); assert false, 'խանութը գովազդ չի գնում'; exception when raise_exception then null; end;
+  begin perform start_show_ad('firm', null, null, null, 5000); assert false, 'խանութը գովազդ չի գնում'; exception when raise_exception then null; end;
+  begin perform send_push_ad('firm', null, null, 'Թեստ առաջարկ', null); assert false, 'խանութը չի ուղարկում'; exception when raise_exception then null; end;
   begin perform request_ad_topup(5000); assert false, 'խանութը չի լիցքավորում'; exception when raise_exception then null; end;
   begin insert into ad_moves (firm_id, delta, reason) values ('10000000-0000-0000-0000-000000000001', 999999, 'topup'); assert false, 'ուղիղ գրել չի կարելի';
   exception when insufficient_privilege then null; end;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր՝ ոչ
 do $$ begin
-  begin perform buy_ad(7); assert false, 'մենեջերը գովազդ չի գնում'; exception when raise_exception then null; end;
+  begin perform start_show_ad('firm', null, null, null, 5000); assert false, 'ղեկավարով ֆիրմայի մենեջերը՝ ոչ'; exception when raise_exception then null; end;
+  assert (select count(*) from ad_campaigns) = 0, 'մենեջերը գովազդները չի տեսնում';
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
-do $$ declare d date; begin
+do $$ declare cid uuid; begin
   assert ad_balance('10000000-0000-0000-0000-000000000001') = 27000, 'ղեկավարը տեսնում է բալանսը';
-  begin perform buy_ad(5); assert false, 'միայն 7/14/30'; exception when raise_exception then null; end;
-  begin update firms set featured_until = current_date + 365 where id = '10000000-0000-0000-0000-000000000001'; exception when insufficient_privilege then null; end;
-  begin perform admin_set_setting('ads', '{"days_7":1}'); assert false, 'գները՝ միայն հարթակի ադմինը'; exception when raise_exception then null; end;
-  d := buy_ad(7);
-  assert d = am_today() + 6, '7 օր՝ այսօրվանից';
-  d := buy_ad(14);
-  assert d = am_today() + 20, 'երկարացում';
-  assert ad_balance('10000000-0000-0000-0000-000000000001') = 27000 - 5000 - 9000, 'հանվեց';
-  begin perform buy_ad(30); assert false, 'բալանսը բավարար չէ'; exception when raise_exception then null; end;
+  begin perform admin_set_setting('ads', '{"view_price":1}'); assert false, 'գները՝ միայն հարթակի ադմինը'; exception when raise_exception then null; end;
+  begin perform start_show_ad('firm', null, null, null, 100); assert false, 'նվազագույնը 1000'; exception when raise_exception then null; end;
+  begin perform start_show_ad('category', 'Զզզ չկա', null, null, 5000); assert false, 'չունեցած կատեգորիա'; exception when raise_exception then null; end;
+  begin perform start_show_ad('firm', null, null, null, 999999); assert false, 'բալանսը բավարար չէ'; exception when raise_exception then null; end;
+  cid := start_show_ad('firm', null, null, null, 1000, 1000);
+  perform set_config('test.ad', cid::text, false);
+  assert ad_balance('10000000-0000-0000-0000-000000000001') = 26000, 'բյուջեն հանվեց միանգամից';
+  begin update ad_campaigns set spent = 0; exception when insufficient_privilege then null; end;
+  assert (select spent from ad_campaigns where id = cid) = 0, 'ուղիղ փոխել չի կարելի';
   perform request_ad_topup(20000);
   begin perform request_ad_topup(20000); assert false, 'մեկ սպասող հայտ'; exception when raise_exception then null; end;
   begin perform decide_ad_topup((select id from ad_topups where status = 'pending' limit 1), true); assert false, 'ինքն իրեն չի հաստատում'; exception when raise_exception then null; end;
@@ -1722,8 +1722,8 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- հարթա�
 do $$ begin
   assert (select count(*) from pending_ad_topups()) = 1, 'ադմինը տեսնում է հայտը';
   perform decide_ad_topup((select id from pending_ad_topups() limit 1), true);
-  assert ad_balance('10000000-0000-0000-0000-000000000001') = 13000 + 18000, 'լիցքավորում՝ հարկը հանած';
-  begin perform admin_set_setting('ads', '{"tax_pct":0,"days_7":-5}'); assert false, 'բացասական գին չկա'; exception when raise_exception then null; end;
+  assert ad_balance('10000000-0000-0000-0000-000000000001') = 26000 + 18000, 'լիցքավորում՝ հարկը հանած';
+  begin perform admin_set_setting('ads', '{"tax_pct":0,"view_price":-5}'); assert false, 'բացասական գին չկա'; exception when raise_exception then null; end;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 do $$ begin
@@ -1733,7 +1733,7 @@ do $$ begin
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
-update platform_settings set value = '{"activation_fee":30000,"tax_pct":0,"days_7":5000,"days_14":9000,"days_30":15000}' where key = 'ads';
+update platform_settings set value = '{"activation_fee":30000,"tax_pct":0,"view_price":5,"push_price":50}' where key = 'ads';
 
 -- §74.4. 🙈 Թաքնված հայտարարություն և 🤝 Համագործակցել
 reset role;
@@ -2535,6 +2535,92 @@ do $$ declare w text; begin
   if w is not null and exists (select 1 from shop_directory()) then
     assert (select count(*) from shop_demand(w)) > 0, 'իր ապրանքը՝ այո';
   end if;
+end $$;
+
+-- §139. Գույքագրման ժամանակացույց
+reset role;
+do $$ declare s count_schedules; begin
+  s := row(null, 'month', 31, null, null, current_date, null, now())::count_schedules;
+  assert count_next(s, '2027-02-10') = '2027-02-28', 'կարճ ամիս՝ վերջին օրը';
+  s.day := 1;
+  assert count_next(s, '2027-02-10') = '2027-03-01', 'հաջորդ ամսի 1-ը';
+  assert count_next(s, '2027-03-01') = '2027-03-01', 'այսօրը՝ ներառյալ';
+  s := row(null, 'every', null, 7, '2027-01-03', current_date, null, now())::count_schedules;
+  assert count_next(s, '2027-01-01') = '2027-01-03', 'սկիզբը';
+  assert count_next(s, '2027-01-04') = '2027-01-10', '7 օր հետո';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');   -- մենեջեր ղեկավարով ֆիրմայում
+do $$ begin
+  begin perform set_count_schedule('month', 1); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');   -- ղեկավար
+do $$ begin
+  begin perform set_count_schedule('every', null, 2, current_date - 1); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- անցած օր
+  assert set_count_schedule('every', null, 1, current_date) = current_date, 'ամեն օր՝ այսօրից';
+  begin update count_schedules set every = 9; raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ declare f uuid := (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000061'); begin
+  update inventory_counts set status = 'cancelled' where firm_id = f and status = 'open';
+  update count_schedules set next_date = (now() at time zone 'Asia/Yerevan')::date where firm_id = f;
+  assert count_schedule_tick() >= 1, 'բացվեց';
+  assert exists (select 1 from inventory_counts where firm_id = f and status = 'open' and requested_by is null), 'ինքնաշխատ գույքագրում';
+  assert (select next_date from count_schedules where firm_id = f) = (now() at time zone 'Asia/Yerevan')::date + 1, 'հաջորդը՝ վաղը';
+  update count_schedules set next_date = (now() at time zone 'Asia/Yerevan')::date where firm_id = f;
+  perform count_schedule_tick();
+  assert (select count(*) from inventory_counts where firm_id = f and status = 'open') = 1, 'բաց կա՝ նորը չի բացվում';
+  update inventory_counts set status = 'cancelled' where firm_id = f and status = 'open';
+end $$;
+
+-- §140. Գովազդ v2. դիտում՝ մեկ մարդ · տեղ · օր, միավորի հանում, բյուջե, ծանուցման սահմաններ
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ
+do $$ declare cid uuid := current_setting('test.ad')::uuid; begin
+  assert exists (select 1 from ads_for('home', null, 10) where id = cid), 'խանութը տեսնում է գովազդը';
+  perform ad_seen(cid, 'home'); perform ad_seen(cid, 'home'); perform ad_seen(cid, 'live'); perform ad_seen(cid, 'click');
+  perform note_search('Թեստ կաթ');
+  update shops set ad_push_off = true where id = '30000000-0000-0000-0000-000000000001';
+  begin perform * from ad_views; assert false, 'դիտումները չեն երևում'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ declare cid uuid := current_setting('test.ad')::uuid; begin
+  assert (select views from ad_campaigns where id = cid) = 2, 'օրը մեկ դիտում ամեն տեղում';
+  assert (select spent from ad_campaigns where id = cid) = 10, '2 × 5';
+  assert (select clicks from ad_campaigns where id = cid) = 1, 'սեղմում';
+  assert (select ad_push_off from shops where id = '30000000-0000-0000-0000-000000000001'), 'ծանուցումն անջատված';
+  update shops set ad_push_off = false where id = '30000000-0000-0000-0000-000000000001';
+  insert into ad_views select cid, gen_random_uuid(), 'home', am_today() from generate_series(1, 197);
+  update ad_campaigns set views = views + 197, spent = spent + 985 where id = cid;   -- 995 / 1000
+  perform ad_interests_refresh();
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin perform ad_seen(current_setting('test.ad')::uuid, 'home'); end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ begin perform ad_seen(current_setting('test.ad')::uuid, 'home'); end $$;
+reset role;
+do $$ declare cid uuid := current_setting('test.ad')::uuid; begin
+  assert (select spent from ad_campaigns where id = cid) = 1000, 'բյուջեից ավել չի հանվում';
+  assert (select status from ad_campaigns where id = cid) = 'done', 'բյուջեն վերջացավ';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert not exists (select 1 from ads_for('home', null, 10) where id = current_setting('test.ad')::uuid), 'վերջացածը չի երևում';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+do $$ declare n int; m int; begin
+  select shops into n from ad_push_preview('firm');
+  if n > 0 then
+    assert send_push_ad('firm', null, null, 'Թեստ առաջարկ 10% զեղչ', 1) = 1, 'մեկ խանութ';
+    select shops into m from ad_push_preview('firm');
+    assert m = n - 1, 'մեկ ֆիրմայից՝ շաբաթը մեկ';
+  end if;
+  begin perform send_push_ad('firm', null, null, 'կարճ', null); assert false, 'տեքստը կարճ է'; exception when raise_exception then null; end;
 end $$;
 
 reset role;

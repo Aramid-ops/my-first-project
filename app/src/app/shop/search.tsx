@@ -1,9 +1,10 @@
 // Որոնում բոլոր մատակարարների մոտ. հայերեն / ռուսերեն / լատինատառ կամ արտիկուլ (օր.՝ AT0012)
 // Դասավորել՝ համապատասխան / էժանից / թանկից / մոտիկից / շատ վաճառվող; «❤ Առողջ սնունդ»՝ որակի թղթով ապրանքները (§106)
 import { Redirect, router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { AdCard, useAds } from '@/components/ads';
 import { HeartMark } from '@/components/score';
 import { formatAmd } from '@/lib/rules';
 import { matches, startsWithWord } from '@/lib/search';
@@ -17,7 +18,7 @@ const sorts: { value: Sort; label: string }[] = [
   { value: 'best', label: 'Համապատասխան' },
   { value: 'cheap', label: 'Էժանից' },
   { value: 'expensive', label: 'Թանկից' },
-  { value: 'near', label: '📍 Մոտիկից' },
+  { value: 'near', label: '📍 Իմ թաղամասում' },
   { value: 'popular', label: '🔥 Շատ վաճառվող' },
 ];
 
@@ -37,7 +38,6 @@ type Hit = {
   manager_name: string | null;
   manager_phone: string | null;
   serves_district: boolean;
-  distance_km: number | null;
 };
 
 export default function Search() {
@@ -46,6 +46,8 @@ export default function Search() {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<Sort>('best');
   const [hits, setHits] = useState<Hit[]>([]);
+  // §140. 📣 գովազդ՝ արդյունքների ամեն 5-րդ տեղում (նախ փնտրածին մոտը)
+  const ads = useAds('search', 8, q);
   const [loading, setLoading] = useState(false);
   const seq = useRef(0);
   const [heart, setHeart] = useState(false);
@@ -66,6 +68,7 @@ export default function Search() {
     setLoading(true);
     const t = setTimeout(async () => {
       const { data } = await supabase.rpc('market_search', { q: text, p_sort: sort, max_rows: 40 });
+      supabase.rpc('note_search', { p_q: text }).then(() => {});   // §140. հետաքրքրությունների համար
       if (my === seq.current) {
         setHits((data ?? []) as Hit[]);
         setLoading(false);
@@ -108,11 +111,6 @@ export default function Search() {
         </Pressable>
         {!heart ? <Chips options={sorts} value={sort} onChange={setSort} /> : null}
       </View>
-      {sort === 'near' && shop && shop.lat == null ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/shop/profile')} style={{ marginBottom: 8 }}>
-          <Text style={{ color: colors.warnText }}>📍 Նշեք ձեր տեղը «Իմ տվյալները»-ում, որ ճիշտ հաշվենք հեռավորությունը →</Text>
-        </Pressable>
-      ) : null}
 
       {heart ? (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
@@ -158,8 +156,10 @@ export default function Search() {
           </View>
         ) : null}
         {joinMsg ? <Text style={{ color: colors.warnText }}>{joinMsg}</Text> : null}
-        {hits.map((h) => (
-          <Pressable key={h.product_id} accessibilityRole="button" onPress={() => open(h.firm_id)} style={[styles.card, { gap: 4, opacity: h.in_stock ? 1 : 0.55 }]}>
+        {hits.map((h, i) => (
+          <Fragment key={h.product_id}>
+          {i > 0 && i % 4 === 0 && ads[i / 4 - 1] ? <AdCard ad={ads[i / 4 - 1]} place="search" /> : null}
+          <Pressable accessibilityRole="button" onPress={() => open(h.firm_id)} style={[styles.card, { gap: 4, opacity: h.in_stock ? 1 : 0.55 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <Text style={[styles.strong, { flex: 1 }]}>{h.name}</Text>
               <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{formatAmd(Number(h.price))}</Text>
@@ -177,7 +177,6 @@ export default function Search() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
               {linkFor(h.firm_id)?.status === 'active' ? <Pill text="Իմ մատակարարը · իմ գինը" /> : linkFor(h.firm_id)?.status === 'pending' ? <Pill text="Հայտը ուղարկված է" tone="info" /> : null}
               {h.serves_district && shop?.district ? <Pill text={`Աշխատում է ${shop.district}-ում`} tone="info" /> : null}
-              {h.distance_km != null ? <Text style={styles.muted}>📍 {h.distance_km} կմ</Text> : null}
               {Number(h.sold) > 0 ? <Text style={styles.muted}>🔥 {Number(h.sold)} վաճառված</Text> : null}
               {market && h.in_stock && h.unit === hits[0].unit && Number(h.price) < market.avg ? <Pill text={`Միջինից ${Math.round((1 - Number(h.price) / market.avg) * 100)}% էժան`} /> : null}
               {linkFor(h.firm_id)?.status !== 'active' && h.manager_phone ? (
@@ -198,6 +197,7 @@ export default function Search() {
               </View>
             ) : null}
           </Pressable>
+          </Fragment>
         ))}
 
         {q.trim() && !loading && hits.length === 0 && firmHits.length === 0 ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}

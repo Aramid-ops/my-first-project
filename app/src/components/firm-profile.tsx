@@ -55,7 +55,7 @@ export function FirmProfile({ firm }: { firm: Firm }) {
       <Text style={styles.muted}>Ընտրված՝ {f.areas.length ? f.areas.join(', ') : 'դեռ ոչինչ'}</Text>
 
       <Text style={[styles.strong, { marginTop: 8 }]}>Գրասենյակի հասցե</Text>
-      <Text style={styles.muted}>Ցույց է տրվում խանութներին։ Պահեստի տեղը (հեռավորության համար)՝ ներքևում «📍 Պահեստ»։</Text>
+      <Text style={styles.muted}>Ցույց է տրվում խանութներին։ Պահեստի տեղը (վարորդի կիլոմետրերի համար)՝ ներքևում «📍 Պահեստ»։</Text>
       {f.district && !editPlace ? (
         <Text style={styles.body}>
           📍 {f.district}{' '}

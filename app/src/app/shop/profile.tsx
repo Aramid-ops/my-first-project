@@ -106,6 +106,20 @@ export default function ShopProfile() {
             }}
           />
         </Card>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.strong}>📣 Գովազդային ծանուցումներ</Text>
+            <Text style={styles.muted}>Մատակարարների առաջարկները՝ ձեր գնած ապրանքների մասին (շաբաթը ամենաշատը 2)</Text>
+          </View>
+          <Switch
+            accessibilityLabel="Գովազդային ծանուցումներ"
+            value={!shop.adPushOff}
+            onValueChange={async (v) => {
+              const err = await updateShop({ ad_push_off: !v });
+              if (err) setMsg({ ok: false, text: err });
+            }}
+          />
+        </Card>
         {msg ? <Text style={{ color: msg.ok ? colors.primary : colors.warnText, textAlign: 'center' }}>{msg.text}</Text> : null}
         <Button
           label="Պահել"

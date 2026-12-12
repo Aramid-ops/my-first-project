@@ -3,6 +3,7 @@ import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { AdStrip } from '@/components/ads';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PlatformLink } from '@/components/chat-button';
@@ -45,7 +46,6 @@ export default function ShopHome() {
   const offers = links.filter((l) => l.shopId === shop.id && l.status === 'pending' && l.initiatedBy === 'firm');
   const today = toISODate(new Date());
   const mine = orders.filter((o) => o.shopId === shop?.id);
-  const featured = firms.filter((f) => f.featuredUntil && f.featuredUntil >= today && !myLinks.some((l) => l.firmId === f.id));
   const debt = debts.filter((d) => d.shopId === shop.id).reduce((s, d) => s + d.debt, 0);
   const total = (o: Order) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
   const itemLine = (o: Order) => [
@@ -200,22 +200,10 @@ export default function ShopHome() {
           { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', onPress: () => router.push('/market') },
           // մնացածը (Հաշիվներ, Դրսի, Մուտքեր, Իմ բիզնեսը)՝ ներքևի սահող գոտում (SPEC §52)
         ]} />
+        {/* §140. ⭐ ստուգված և գովազդ միացրած ֆիրմաներ */}
+        <AdStrip place="trusted" title="⭐ Վստահելի գործընկերներ" />
 
-        {featured.length ? (
-          <>
-            {/* §108. գովազդի տեղ (հետագայում՝ 2–4 և ավելի մատակարար/ապրանք) */}
-            <Text style={[styles.strong, { fontSize: 14, color: colors.textMuted, marginTop: 6 }]}>📣 Առաջարկվող</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-              {featured.map((f) => (
-                <Pressable key={f.id} accessibilityRole="button" onPress={() => router.push(`/shop/firm/${f.id}`)} style={[styles.card, { width: 150, gap: 6 }]}>
-                  <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={36} />
-                  <Text style={styles.strong} numberOfLines={1}>{f.name}</Text>
-                  <Text style={styles.muted} numberOfLines={1}>{f.categories?.length ? f.categories.join(', ') : f.category}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </>
-        ) : null}
+        <AdStrip place="home" title="🔥 Առաջարկվող" />
       </RefreshScroll>
 
     </Screen>

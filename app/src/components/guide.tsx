@@ -7,7 +7,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { StartCard, type StartStep } from '@/components/manager-home';
-import { GUIDE, type GuideId, type TourGroup } from '@/lib/guide';
+import { guidePage, type GuideId, type TourGroup } from '@/lib/guide';
 import { colors, radius } from '@/lib/theme';
 import { useStore } from '@/lib/store';
 import { styles } from '@/lib/ui';
@@ -37,6 +37,11 @@ const openFromGuide = (id: string) => {
   snap = { ...snap, fresh: new Set(snap.fresh).add(id) };
   emit();
 };
+/** 👑 տնօրեն՝ իր տեքստերով */
+function useBoss() {
+  const { session, employees } = useStore();
+  return session?.kind === 'employee' && employees.find((e) => e.id === session.employeeId)?.role === 'admin';
+}
 function useSeen() {
   const { userId } = useStore();
   const uid = userId ?? '';
@@ -47,6 +52,7 @@ function useSeen() {
 /** «ⓘ Ինչպես է աշխատում». id-ն՝ `lib/guide.ts`-ից */
 export function HelpBox({ id, closed }: { id: GuideId; /** միշտ ծալված սկսի (օր.՝ Live շուկայի ժապավենում) */ closed?: boolean }) {
   const { ready, fresh } = useSeen();
+  const boss = useBoss();
   const [open, setOpen] = useState<boolean | null>(null);
   useEffect(() => { markSeen(id); }, [id, ready]);
   useEffect(() => {
@@ -55,7 +61,7 @@ export function HelpBox({ id, closed }: { id: GuideId; /** միշտ ծալված
       if (Date.now() - t0 > 1500 && snap.fresh.has(id)) { const f = new Set(snap.fresh); f.delete(id); snap = { ...snap, fresh: f }; emit(); }
     };
   }, [id]);
-  const g = GUIDE[id];
+  const g = guidePage(id, boss);
   const shown = open ?? (!closed && fresh.has(id));
   return (
     <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: 12, gap: 6, marginBottom: 8 }}>
@@ -67,7 +73,7 @@ export function HelpBox({ id, closed }: { id: GuideId; /** միշտ ծալված
         <>
           <Text style={styles.body}>{g.what}</Text>
           {g.steps.map((x, i) => <Text key={x} style={styles.body}>{i + 1}. {x}</Text>)}
-          {'tips' in g && g.tips ? g.tips.map((x) => <Text key={x} style={[styles.muted, { fontSize: 13 }]}>💡 {x}</Text>) : null}
+          {g.tips ? g.tips.map((x) => <Text key={x} style={[styles.muted, { fontSize: 13 }]}>💡 {x}</Text>) : null}
         </>
       ) : null}
     </View>
@@ -77,6 +83,7 @@ export function HelpBox({ id, closed }: { id: GuideId; /** միշտ ծալված
 /** «🧭 Ծանոթացեք հնարավորություններին». always՝ «Ես» → «🧭 Ուղեցույց» էջում (✕ չկա, չի անհետանում) */
 export function TourCard({ who, groups, always }: { who: string; groups: TourGroup[]; always?: boolean }) {
   const { seen: all, ready, uid } = useSeen();
+  const boss = useBoss();
   const hideKey = `guide:hidden:${who}:${uid}`;
   const [hidden, setHidden] = useState<boolean | null>(always ? false : null);
   useEffect(() => {
@@ -104,7 +111,7 @@ export function TourCard({ who, groups, always }: { who: string; groups: TourGro
         <View key={g.title}>
           <Text style={{ fontSize: 12, fontWeight: '800', color: colors.textMuted, marginTop: 10, marginBottom: 2 }}>{g.title.toUpperCase()}</Text>
           {g.items.map((x) => {
-            const p = GUIDE[x.id];
+            const p = guidePage(x.id, boss);
             const ok = all.has(x.id);
             return (
               <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${p.title}. ${p.sub}`} onPress={() => { openFromGuide(x.id); router.push(x.route as Href); }}

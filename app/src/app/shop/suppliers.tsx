@@ -9,7 +9,6 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { BadgeLine } from '@/components/score';
 import { useBadges } from '@/lib/scores';
 import { PLACE_KEY } from '@/lib/data';
-import { toISODate } from '@/lib/rules';
 import { CategorySelect } from '@/components/category-select';
 import { fuzzyMatch, startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
@@ -60,15 +59,13 @@ export default function AllSuppliers() {
   const statusOf = (firmId: string) => links.find((l) => l.shopId === session.shopId && l.firmId === firmId)?.status;
   // ստուգված՝ տնօրենով (§63)
   const checked = (f: (typeof firms)[number]) => f.status === 'active' && f.verified !== false;
-  const today = toISODate(new Date());
-  // SPEC §73. 📣 գովազդ → ✓ ստուգված → դիրք → մոտիկ (սպասարկում է իմ թաղամասը) → անուն
+  // ✓ ստուգված → դիրք → մոտիկ (սպասարկում է իմ թաղամասը) → անուն (գովազդը՝ §140, գլխավոր էջում և Live-ում)
   const lvl = (id: string) => badge(id)?.level ?? 1;
-  const ad = (f: (typeof firms)[number]) => !!f.featuredUntil && f.featuredUntil >= today;
   const near = (f: (typeof firms)[number]) => serving.includes(f.id);
   // 👋 հեռացածը (🗄 արխիվ)՝ չի երևում, վերականգնվում է «🗄 Արխիվ»-ից
   const left = (id: string) => links.some((l) => l.shopId === session.shopId && l.firmId === id && l.archived);
   const sorted = firms.filter((f) => !f.archived && !left(f.id)).sort(
-    (a, b) => Number(ad(b)) - Number(ad(a)) || Number(checked(b)) - Number(checked(a)) || lvl(b.id) - lvl(a.id) || Number(near(b)) - Number(near(a)) || a.name.localeCompare(b.name, 'hy'),
+    (a, b) => Number(checked(b)) - Number(checked(a)) || lvl(b.id) - lvl(a.id) || Number(near(b)) - Number(near(a)) || a.name.localeCompare(b.name, 'hy'),
   );
   // ոլորտները՝ ֆիրմայի նշած կատեգորիաներից (կամ հին տեքստային «category»-ից)
   // §108. միայն հարթակի ցանկի կատեգորիաները (ֆիրմայի ձեռքով գրածը՝ ամենամոտին, չգտնվածը՝ չի երևում)

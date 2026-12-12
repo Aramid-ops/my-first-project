@@ -49,9 +49,8 @@ const reasonLabel: Record<string, string> = { ...pointLabel, shield: '✓ Ցան
 const adFields = [
   ['activation_fee', 'Ակտիվացում (մեկ անգամ)'],
   ['tax_pct', 'Հարկ, % (հանվում է բալանսից)'],
-  ['days_7', 'Գովազդ՝ 7 օր'],
-  ['days_14', 'Գովազդ՝ 14 օր'],
-  ['days_30', 'Գովազդ՝ 30 օր'],
+  ['view_price', 'Գովազդ՝ 1 դիտում'],
+  ['push_price', 'Գովազդ՝ 1 ծանուցում'],
 ] as const;
 
 export function AdminSettings() {

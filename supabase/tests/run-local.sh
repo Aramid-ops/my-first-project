@@ -8,10 +8,7 @@ su postgres -c "psql -q -c 'drop database if exists $DB' -c 'create database $DB
 {
 cat <<'SQL'
 create schema auth;
-create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb, created_at timestamptz default now(), last_sign_in_at timestamptz, banned_until timestamptz);
-create table auth.refresh_tokens (id bigserial, user_id text);
-create table auth.sessions (id uuid default gen_random_uuid(), user_id uuid);
-create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 do $$ begin create role authenticated; exception when duplicate_object then null; end $$;
 do $$ begin create role anon; exception when duplicate_object then null; end $$;
@@ -33,6 +30,6 @@ s=re.sub(r"create policy (media|kyc|receipts)_\w+ on storage\.objects[\s\S]*?\);
 print(s)
 PY
 done
-echo "grant usage on schema auth, net to authenticated; grant execute on function auth.uid(), auth.jwt() to authenticated; grant all on all tables in schema net to authenticated; grant all on all sequences in schema net to authenticated;"
+echo "grant usage on schema auth, net to authenticated; grant execute on function auth.uid() to authenticated; grant all on all tables in schema net to authenticated; grant all on all sequences in schema net to authenticated;"
 sed "s#\\\\i supabase/seed/demo.sql#\\\\i $(pwd)/supabase/seed/demo.sql#" supabase/tests/security.sql
 } | psql ${PSQL_ECHO:-}
