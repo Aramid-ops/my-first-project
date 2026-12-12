@@ -1,12 +1,12 @@
 // Խանութի գլխավոր էջը (§108). որոնում → օղակ (ընթացքում/ճանապարհին/առաքված, պարտք) → քարտեր → Մատակարարներ, Live շուկա → 📣 Առաջարկվող (գովազդ)
 import { Redirect, router, useFocusEffect } from 'expo-router';
+import { ShopBlocked } from '@/components/shop-blocked';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { AdStrip } from '@/components/ads';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
-import { PlatformLink } from '@/components/chat-button';
 import { DHeader, FocusCards, monthDistinct, useMonthStats, Tiles, type Focus } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
 import type { Order } from '@/lib/types';
@@ -16,7 +16,7 @@ import { staleOf } from '@/lib/stale';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Logo, Screen, styles } from '@/lib/ui';
+import { Button, Screen, styles } from '@/lib/ui';
 import { RoleStart } from '@/components/guide';
 
 
@@ -144,8 +144,8 @@ export default function ShopHome() {
 
   return (
     <Screen>
-      <DHeader sub={shops.filter((x) => x.businessId && x.businessId === shop.businessId).length > 1 ? `${shop.isWarehouse ? '📦' : '🏪'} ${shop.name}` : undefined}
-        right={<PlatformLink />} />
+      <DHeader sub={shops.filter((x) => x.businessId && x.businessId === shop.businessId).length > 1 ? `${shop.isWarehouse ? '📦' : '🏪'} ${shop.name}` : undefined} />
+      <ShopBlocked shop={shop} />
 
       <RefreshScroll contentContainerStyle={{ gap: 6, paddingBottom: 12 }}>
         <InvitesCard />

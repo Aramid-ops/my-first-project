@@ -1,12 +1,12 @@
-// 👤 Ես (աշխատող). իմ տվյալները, 🔑 հրավերի կոդ, 🛡 հարթակ (եթե ադմին եմ), դուրս գալ
+// 👤 Ես (աշխատող). իմ տվյալները, 🔑 հրավերի կոդ, դուրս գալ
 import { Redirect, router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { PlatformLink } from '@/components/chat-button';
 import { RowCard } from '@/components/home-kit';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { MyCodes } from '@/components/my-code';
+import { RewardFrame } from '@/components/reward';
 import { ScoreCardView } from '@/components/score';
 import { firmHasAdmin } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -34,12 +34,9 @@ export default function Account() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }}>
       <Card style={{ gap: 12 }}>
         {me.phone ? <Text style={styles.body}>📞 {me.phone}</Text> : null}
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <PlatformLink />
-        </View>
       </Card>
       <View style={{ marginTop: 12 }}>
-        {me.role === 'admin' ? <ScoreCardView kind="firm" id={me.firmId} /> : <ScoreCardView kind="user" />}
+        <RewardFrame>{me.role === 'admin' ? <ScoreCardView kind="firm" id={me.firmId} /> : <ScoreCardView kind="user" />}</RewardFrame>
       </View>
       <View style={{ marginTop: 12 }}><MyCodes /></View>
       {me.role === 'manager' ? <View style={{ marginTop: 12 }}><ShopHistory /></View> : null}

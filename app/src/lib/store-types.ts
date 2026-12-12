@@ -31,7 +31,6 @@ export interface Data {
   payments: Payment[];
   savedLists: SavedList[];
   driverProfile: DriverProfile | null;
-  isPlatformAdmin: boolean;
   /** Իմ թույլտվությունները (աշխատողի համար) */
   perms: Perm[];
   /** Կատեգորիաների ցանկը (կառավարում է հարթակը) */

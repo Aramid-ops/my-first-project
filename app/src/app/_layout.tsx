@@ -6,6 +6,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withDelay, withTim
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppNav } from '@/components/app-nav';
+import { RewardOverlay } from '@/components/reward';
 import { BrandSplash } from '@/components/brand-splash';
 import { usePushTap } from '@/lib/push';
 import { StoreProvider, useStore } from '@/lib/store';
@@ -67,6 +68,8 @@ function App() {
           </View>
           {/* ներքևի սահող գոտի՝ բոլոր էջերում (SPEC §52) */}
           <AppNav />
+          {/* §141. 🏆 ադմինի պարգևը */}
+          <RewardOverlay />
         </View>
       ) : null}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: veilColor }, veilStyle]} />

@@ -110,7 +110,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       userId: auth?.user.id,
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        return error ? error.message : null;
+        // §141. ադմինը արգելափակել է մարդուն
+        return error ? (/banned/i.test(error.message) ? '⛔ Ձեր հաշիվը ժամանակավորապես արգելափակված է։ Հարցերի համար՝ գրեք մեզ։' : error.message) : null;
       },
       signOut: async () => {
         setCart({});

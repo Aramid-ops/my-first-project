@@ -5,12 +5,13 @@ import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
 
-import { ChatButton, PlatformLink } from '@/components/chat-button';
+import { ChatButton } from '@/components/chat-button';
 import { VerificationBanner } from '@/components/verification-banner';
 import { InviteCodeCard } from '@/components/invite-button';
 import { InvitesCard } from '@/components/invites-card';
 import { WorkLink } from '@/components/work-link';
 import { MyCodes } from '@/components/my-code';
+import { RewardFrame } from '@/components/reward';
 import { ScoreCardView } from '@/components/score';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
@@ -46,7 +47,6 @@ export default function Me() {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brandText }}>Մատակարար</Text>
         <View style={{ flexDirection: 'row', gap: 16 }}>
-          <PlatformLink />
           <WorkLink />
           <ChatButton />
           <Pressable accessibilityRole="button" onPress={() => { signOut(); router.replace('/'); }} hitSlop={12}>
@@ -57,7 +57,7 @@ export default function Me() {
       <Title sub={d.verificationStatus === 'approved' ? 'Վարորդ · ✅ նույնականացված' : 'Վարորդ'}>{d.name}</Title>
       <VerificationBanner />
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
-        <ScoreCardView kind="user" />
+        <RewardFrame><ScoreCardView kind="user" /></RewardFrame>
         <Card style={{ gap: 10 }}>
           {rows.map(([k, v]) =>
             v ? (

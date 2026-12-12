@@ -1,4 +1,5 @@
 import { Redirect, router } from 'expo-router';
+import { ShopBlocked } from '@/components/shop-blocked';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -11,7 +12,7 @@ import { colors, radius } from '@/lib/theme';
 import { Button, Logo, Pill, Screen, styles, Title } from '@/lib/ui';
 
 export default function Cart() {
-  const { session, cart, products, firms, links, employees, sendCart, deliveryText, priceOf, saveList, savedLists, applyList, moneyHidden } = useStore();
+  const { session, shops, cart, products, firms, links, employees, sendCart, deliveryText, priceOf, saveList, savedLists, applyList, moneyHidden } = useStore();
   const [listName, setListName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +41,7 @@ export default function Cart() {
         </Pressable>
         <Title>Զամբյուղ</Title>
       </View>
+      <ShopBlocked shop={shops.find((s) => s.id === session.shopId)} />
       <View style={{ marginBottom: 10 }}>
         <AgentCard shopId={session.shopId} />
       </View>

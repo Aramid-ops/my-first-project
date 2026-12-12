@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { Pressable, Text } from 'react-native';
 
 import { useConversations } from '@/lib/chat';
-import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { styles } from '@/lib/ui';
 
@@ -16,13 +15,3 @@ export function ChatButton() {
   );
 }
 
-/** 🛡 «Մատակարար»-ի թիմի համար՝ ստուգումների էջ */
-export function PlatformLink() {
-  const { isPlatformAdmin } = useStore();
-  if (!isPlatformAdmin) return null;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Ստուգումներ" onPress={() => router.push('/platform')} hitSlop={12}>
-      <Text style={styles.muted}>🛡</Text>
-    </Pressable>
-  );
-}

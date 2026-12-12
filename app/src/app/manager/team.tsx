@@ -2,6 +2,7 @@
 // 1) Ինչ է տալիս թիմը, 2) հրավիրել կոդով (պահեստ, հաշվետար, առաքման բաժին, վարորդ), 3) թիմի ցանկը,
 // 4) 👑 Տնօրենի կոդ՝ տնօրենը ուղարկում է ֆիրմայի տվյալները → մենք ստուգում ենք → «✓ Ստուգված»։
 import { Redirect, router } from 'expo-router';
+import { RewardBadge, useTeamBadges } from '@/components/reward';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -40,6 +41,7 @@ const BENEFITS = [
 type Claim = { status: 'pending' | 'approved' | 'rejected'; name: string | null; created_at: string };
 
 export default function Team() {
+  const badges = useTeamBadges();   // §141. ⭐ ադմինի պարգևի նշանը
   const s = useStore();
   const [inv, setInv] = useState<{ name: string; who: Who; phone: string }>({ name: '', who: 'store', phone: '' });
   const [code, setCode] = useState<{ code: string; phone: string; name: string } | null>(null);
@@ -125,7 +127,10 @@ export default function Team() {
         {team.length === 0 ? <Text style={styles.muted}>Դեռ մարդ չկա։ Հրավիրեք վերևից</Text> : null}
         {team.map((e) => (
           <View key={e.id} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
-            <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{e.name}</Text>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.strong} numberOfLines={1}>{e.name}</Text>
+              {badges[e.id] ? <RewardBadge text={badges[e.id]} /> : null}
+            </View>
             <Text style={styles.muted}>{e.role === 'driver' ? crewTitle(e) : e.department ?? 'աշխատող'}{e.hasAccount ? '' : ' · ⏳ դեռ չի միացել'}</Text>
             <ArchiveButton kind="employee" refId={e.id} title={`🗄 Հեռացնել՝ ${e.name}`}>
               <Text style={{ color: colors.warnText }}>🗄</Text>

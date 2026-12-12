@@ -90,8 +90,9 @@ export interface Shop {
   isWarehouse?: boolean;
   /** Երևա՞լ «Բոլոր խանութները» ցուցակում (մատակարարներին) */
   listed?: boolean;
-  /** §140. 📣 գովազդային ծանուցումներն անջատված են */
-  adPushOff?: boolean;
+  /** §141. ⛔ ադմինը սահմանափակել է (պատվեր չի կարող տալ) */
+  blockedUntil?: string;
+  blockedNote?: string;
   /** §102. «Իմ ապրանքները»՝ կարմիր, եթե այսքան օր չի պատվիրել */
   staleDays?: number;
 }
@@ -228,11 +229,13 @@ export interface Payment {
   forwardedTo?: string;
 }
 
-export type PaymentMethod = 'transfer' | 'cash_driver' | 'cash_manager';
+/** admin՝ §141, հարթակի ադմինի ուղղումը (ընտրել չի կարելի, միայն երևում է պատմության մեջ) */
+export type PaymentMethod = 'transfer' | 'cash_driver' | 'cash_manager' | 'admin';
 export const paymentMethodLabel: Record<PaymentMethod, string> = {
   transfer: '💳 Փոխանցում քարտին / հաշվին',
   cash_driver: '💵 Կանխիկ վարորդին',
   cash_manager: '💵 Կանխիկ մենեջերին',
+  admin: '🛡 Ադմինի ուղղում',
 };
 
 export type Unit = 'հատ' | 'կգ' | 'գ' | 'լ' | 'մլ' | 'մ' | 'տուփ' | 'բլոկ' | 'արկղ';

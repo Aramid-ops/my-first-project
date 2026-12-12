@@ -12,6 +12,7 @@ import { DangerZone } from '@/components/danger-zone';
 import { MyCodes } from '@/components/my-code';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
+import { RewardFrame } from '@/components/reward';
 import { ScoreCardView } from '@/components/score';
 import { pickAndUpload } from '@/lib/media';
 import { colors } from '@/lib/theme';
@@ -49,7 +50,7 @@ export default function ShopProfile() {
       </View>
       {/* §120. flex:1, որ էջը թերթվի և վերնագրի տակ չկտրվի */}
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
-        <ScoreCardView key={`${shop.taxId}${shop.phone}${shop.lat}${shop.legalName}${shop.logoUrl}`} kind="shop" id={shop.id} />
+        <RewardFrame><ScoreCardView key={`${shop.taxId}${shop.phone}${shop.lat}${shop.legalName}${shop.logoUrl}`} kind="shop" id={shop.id} /></RewardFrame>
         <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <ShopLogo name={shop.name} uri={shop.logoUrl} size={56} />
@@ -102,20 +103,6 @@ export default function ShopProfile() {
             value={shop.listed !== false}
             onValueChange={async (v) => {
               const err = await updateShop({ listed: v });
-              if (err) setMsg({ ok: false, text: err });
-            }}
-          />
-        </Card>
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.strong}>📣 Գովազդային ծանուցումներ</Text>
-            <Text style={styles.muted}>Մատակարարների առաջարկները՝ ձեր գնած ապրանքների մասին (շաբաթը ամենաշատը 2)</Text>
-          </View>
-          <Switch
-            accessibilityLabel="Գովազդային ծանուցումներ"
-            value={!shop.adPushOff}
-            onValueChange={async (v) => {
-              const err = await updateShop({ ad_push_off: !v });
               if (err) setMsg({ ok: false, text: err });
             }}
           />

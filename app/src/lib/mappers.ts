@@ -84,7 +84,8 @@ export const mapShop = (r: any): Shop => ({
   businessId: r.business_id ?? undefined,
   isWarehouse: !!r.is_warehouse,
   listed: r.listed ?? true,
-  adPushOff: r.ad_push_off ?? false,
+  blockedUntil: r.blocked_until ?? undefined,
+  blockedNote: r.blocked_note ?? undefined,
   staleDays: r.stale_days ?? 0,
 });
 

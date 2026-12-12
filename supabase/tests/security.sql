@@ -2583,7 +2583,6 @@ do $$ declare cid uuid := current_setting('test.ad')::uuid; begin
   assert exists (select 1 from ads_for('home', null, 10) where id = cid), 'խանութը տեսնում է գովազդը';
   perform ad_seen(cid, 'home'); perform ad_seen(cid, 'home'); perform ad_seen(cid, 'live'); perform ad_seen(cid, 'click');
   perform note_search('Թեստ կաթ');
-  update shops set ad_push_off = true where id = '30000000-0000-0000-0000-000000000001';
   begin perform * from ad_views; assert false, 'դիտումները չեն երևում'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
@@ -2591,8 +2590,6 @@ do $$ declare cid uuid := current_setting('test.ad')::uuid; begin
   assert (select views from ad_campaigns where id = cid) = 2, 'օրը մեկ դիտում ամեն տեղում';
   assert (select spent from ad_campaigns where id = cid) = 10, '2 × 5';
   assert (select clicks from ad_campaigns where id = cid) = 1, 'սեղմում';
-  assert (select ad_push_off from shops where id = '30000000-0000-0000-0000-000000000001'), 'ծանուցումն անջատված';
-  update shops set ad_push_off = false where id = '30000000-0000-0000-0000-000000000001';
   insert into ad_views select cid, gen_random_uuid(), 'home', am_today() from generate_series(1, 197);
   update ad_campaigns set views = views + 197, spent = spent + 985 where id = cid;   -- 995 / 1000
   perform ad_interests_refresh();
@@ -2621,6 +2618,16 @@ do $$ declare n int; m int; begin
     assert m = n - 1, 'մեկ ֆիրմայից՝ շաբաթը մեկ';
   end if;
   begin perform send_push_ad('firm', null, null, 'կարճ', null); assert false, 'տեքստը կարճ է'; exception when raise_exception then null; end;
+end $$;
+
+-- §141. ⭐ թիմի նշանները՝ միայն իմ ֆիրմայի համար (rewards-ը ադմինի 0500-ից, տեղում կարող է չլինել)
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ՝ ոչինչ
+do $$ begin
+  if to_regclass('public.rewards') is not null then
+    assert (select count(*) from team_badges()) = 0, 'խանութը թիմի նշաններ չի տեսնում';
+  end if;
+  assert position('channelId' in pg_get_functiondef('push_to_users(uuid[], text, text, jsonb)'::regprocedure)) > 0, 'ծանուցման խումբ';
 end $$;
 
 reset role;

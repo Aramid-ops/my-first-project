@@ -25,7 +25,7 @@ const PARENT: [string, string][] = [
   ['/shop/firm/', '/shop/suppliers'],
 ];
 /** Էջեր, որտեղ գոտի չկա (մուտք, ձևեր, չաթի զրույց՝ ներքևում գրելու դաշտ կա) */
-const hidden = (path: string) => ['/', '/signup', '/reset', '/verify', '/platform'].includes(path) || path.startsWith('/chat/');
+const hidden = (path: string) => ['/', '/signup', '/reset', '/verify'].includes(path) || path.startsWith('/chat/');
 
 export function AppNav() {
   const { session, shops, orders, cart, employees, textOrders, perms, moneyHidden, firms } = useStore();
