@@ -46,7 +46,7 @@ export default function Search() {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<Sort>('best');
   const [hits, setHits] = useState<Hit[]>([]);
-  // §140. 📣 գովազդ՝ արդյունքների ամեն 5-րդ տեղում (նախ փնտրածին մոտը)
+  // §140, §143. 📣 գովազդ՝ ամեն 8-րդ արդյունքի տակ (նախ փնտրածին մոտը)
   const ads = useAds('search', 8, q);
   const [loading, setLoading] = useState(false);
   const seq = useRef(0);
