@@ -15,7 +15,7 @@ type Row = { id: string; kind: ArchiveKind; label: string; firm_id: string | nul
 
 const DAY = 86400000;
 const fmt = (d: Date) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
-const kindName: Record<ArchiveKind, string> = { product: '🛒 Ապրանք', link: '👋 Մատակարար', staff: '👤 Աշխատող', warehouse: '📦 Պահեստ', shop: '🏪 Խանութ', employee: '👤 Աշխատող' };
+const kindName: Record<ArchiveKind, string> = { product: '🛒 Ապրանք', link: '👋 Մատակարար', staff: '👤 Աշխատող', warehouse: '📦 Պահեստ', shop: '🏪 Սպառող', employee: '👤 Աշխատող' };
 
 export default function Archive() {
   const { session, sync } = useStore();

@@ -1,4 +1,4 @@
-// 📦 Մեր պահեստը (SPEC §49). խանութը պատվիրում է իր բիզնեսի պահեստից և վերադարձնում պահեստ։
+// 📦 Մեր պահեստը (SPEC §49). կետը պատվիրում է իր բիզնեսի պահեստից և վերադարձնում պահեստ։
 // Բացվում է «Բոլոր մատակարարները» էջից՝ ինչպես մյուս մատակարարները (պատվերը՝ մեկ տեղից)։
 // Ներքին պատվերը վաճառք չէ՝ պարտք չի ստեղծում (SPEC §46)։ Մի քանի պահեստ (§81). ապրանքները՝ ըստ պահեստի,
 // պատվերը բաժանվում է պահեստներով, վերադարձը գնում է այնտեղ, որտեղից եկել է (կարելի է փոխել)
@@ -49,7 +49,7 @@ export default function OurWarehouse() {
     if (!shopId) return;
     const [ws, m, io, wl] = await Promise.all([
       supabase.rpc('warehouse_stock_for', { p_shop: shopId }),
-      // վերադարձի համար՝ այն ապրանքները, որ խանութն արդեն ունեցել է
+      // վերադարձի համար՝ այն ապրանքները, որ կետն արդեն ունեցել է
       supabase.from('place_moves').select('product_id, name, unit').eq('place_id', shopId).gt('qty', 0).order('created_at', { ascending: false }).limit(500),
       supabase.from('internal_orders').select('id, status, warehouse_id, items, created_at').eq('shop_id', shopId).eq('status', 'sent').order('created_at', { ascending: false }),
       supabase.rpc('business_warehouses', { p_shop: shopId }),

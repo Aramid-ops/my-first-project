@@ -22,7 +22,7 @@ async function login(b, email) {
   ok('լիցքավորումը՝ սպասում', (await a.getByText(/ստուգում ենք փոխանցումը/).count()) === 1);
   ok('արդեն միացված', (await a.getByText(/Միացված է մինչև/).count()) === 1);
   await a.screenshot({ path: S + '/ads-firm.png', fullPage: true });
-  // խանութ՝ առաջինը ցանկում
+  // սպառող՝ առաջինը ցանկում
   const c = await login(b, 't-adshop@demo.matakarar.com');
   await c.goto(BASE + '/shop/suppliers'); await c.waitForTimeout(5000);
   const names = await c.locator('text=/^(Թեստ Գովազդ Ֆիրմա|Կաթնաշխարհ|Հացատուն)$/').allInnerTexts();

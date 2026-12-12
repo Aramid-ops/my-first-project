@@ -40,7 +40,7 @@ export type PriceChange = {
   kind: 'price' | 'sale'; old_price: number; new_price: number; sale_until: string | null; at: string; linked: boolean;
 };
 
-/** 💲 Խանութի գնած ապրանքների գների փոփոխությունները (վերջին `days` օր) */
+/** 💲 Սպառողի գնած ապրանքների գների փոփոխությունները (վերջին `days` օր) */
 export function usePriceChanges(shopId: string | undefined, days = 7): PriceChange[] | null {
   const [rows, setRows] = useState<PriceChange[] | null>(null);
   useEffect(() => {

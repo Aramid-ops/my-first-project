@@ -1,4 +1,4 @@
-// Բրաուզերային թեստ՝ SPEC §47 (Փուլ 5). խանութ ⚠️ Խնդիր × 2 → մենեջեր ↩️ Վերադարձ + 🔄 Հաջորդ պատվերին → վարորդ «✓ Վերցրի» → պարտքը նվազեց
+// Բրաուզերային թեստ՝ SPEC §47 (Փուլ 5). սպառող ⚠️ Խնդիր × 2 → մենեջեր ↩️ Վերադարձ + 🔄 Հաջորդ պատվերին → վարորդ «✓ Վերցրի» → պարտքը նվազեց
 // Գործարկում. node tests/e2e/phase5.js <scratchpad> <order_id>  (տվյալները՝ «Թեստ …», պատվեր 10 × 500 ֏, առաքված այսօր)
 const { chromium } = require('playwright');
 const [S, ORDER] = process.argv.slice(2);
@@ -44,8 +44,8 @@ const tap = async (m, t) => { await vis(m, `"${t}"`).first().click(); await m.wa
   ok('վարորդ՝ JS սխալ չկա', d.errs.length === 0 || (console.log(d.errs), false));
   await s.goto(`${BASE}/`); await s.waitForTimeout(3000);
   await s.goto(`${BASE}/shop/order/${ORDER}`); await s.waitForTimeout(3500);
-  ok('խանութ՝ վերցված և հաջորդ պատվերով', (await vis(s, '/Վերադարձը վերցված է/').count()) === 1 && (await vis(s, '/Կբերեն հաջորդ պատվերով/').count()) === 1);
+  ok('սպառող՝ վերցված և հաջորդ պատվերով', (await vis(s, '/Վերադարձը վերցված է/').count()) === 1 && (await vis(s, '/Կբերեն հաջորդ պատվերով/').count()) === 1);
   await s.screenshot({ path: S + '/p5-shop.png', fullPage: true });
-  ok('խանութ՝ JS սխալ չկա', s.errs.length === 0 || (console.log(s.errs), false));
+  ok('սպառող՝ JS սխալ չկա', s.errs.length === 0 || (console.log(s.errs), false));
   await b.close();
 })().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

@@ -72,7 +72,7 @@ function Pic({ ad, w, h }: { ad: Ad; w: number | '100%'; h: number }) {
 
 /**
  * Գովազդի քարտ. `tile`՝ ուղղահայաց (շարքում), `row`՝ նեղ տող (որոնում, մատակարարներ, մեկ գովազդը՝ ամբողջ լայնքով)։
- * `label`՝ «📣 ԳՈՎԱԶԴ» պիտակը (խանութի գլխավոր էջում՝ չկա)
+ * `label`՝ «📣 ԳՈՎԱԶԴ» պիտակը (սպառողի գլխավոր էջում՝ չկա)
  */
 export function AdCard({ ad, place, shape = 'row', width, label = true, big }: { ad: Ad; place: AdPlace; shape?: 'row' | 'tile'; width?: number; label?: boolean; big?: boolean }) {
   const open = useOpen();
@@ -130,7 +130,7 @@ function AdRow({ ads, place, title }: { ads: Ad[]; place: 'home' | 'trusted'; ti
   );
 }
 
-/** Խանութի գլխավոր էջ. «⭐ Վստահելի գործընկերներ» + «🔥 Առաջարկվող»՝ առանց կրկնության, առանց «ԳՈՎԱԶԴ» պիտակի */
+/** Սպառողի գլխավոր էջ. «⭐ Վստահելի գործընկերներ» + «🔥 Առաջարկվող»՝ առանց կրկնության, առանց «ԳՈՎԱԶԴ» պիտակի */
 export function ShopHomeAds({ at }: { at: 'trusted' | 'home' }) {
   const trusted = useAds('trusted', 10);
   const home = useAds('home', 10);
@@ -139,7 +139,7 @@ export function ShopHomeAds({ at }: { at: 'trusted' | 'home' }) {
   return <AdRow ads={home.filter((a) => !seen.has(a.id))} place="home" title="🔥 Առաջարկվող" />;
 }
 
-/** «🏭 Մատակարարներ» էջի վերևում՝ 1–2 ֆիրմա, որոնց հետ խանութը դեռ չի աշխատում */
+/** «🏭 Մատակարարներ» էջի վերևում՝ 1–2 ֆիրմա, որոնց հետ սպառողը դեռ չի աշխատում */
 export function SupplierAds() {
   const ads = useAds('suppliers', 2);
   if (!ads.length) return null;

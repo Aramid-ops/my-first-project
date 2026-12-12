@@ -1,4 +1,4 @@
-// SPEC §141. ⛔ Ադմինը սահմանափակել է խանութը (shops.blocked_until). պատվեր տալ չի կարող, տեսնում է պատճառը և ժամկետը
+// SPEC §141. ⛔ Ադմինը սահմանափակել է սպառողը (shops.blocked_until). պատվեր տալ չի կարող, տեսնում է պատճառը և ժամկետը
 import { Text, View } from 'react-native';
 
 import { colors, radius } from '@/lib/theme';
@@ -14,7 +14,7 @@ export function ShopBlocked({ shop }: { shop?: Shop }) {
   const forever = new Date(shop.blockedUntil!).getFullYear() > 2090;
   return (
     <View style={{ backgroundColor: colors.warnBg, borderRadius: radius.lg, padding: 14, gap: 4, marginBottom: 8 }}>
-      <Text style={[styles.strong, { color: colors.warnText }]}>⛔ Ձեր խանութը ժամանակավորապես սահմանափակված է{forever ? '' : ` մինչև ${fmt(shop.blockedUntil!)}`}</Text>
+      <Text style={[styles.strong, { color: colors.warnText }]}>⛔ Ձեր հաշիվը ժամանակավորապես սահմանափակված է{forever ? '' : ` մինչև ${fmt(shop.blockedUntil!)}`}</Text>
       {shop.blockedNote ? <Text style={styles.body}>Պատճառը՝ {shop.blockedNote}</Text> : null}
       <Text style={styles.muted}>Այս ընթացքում պատվեր տալ հնարավոր չէ։ Հարցերի համար՝ գրեք «Մատակարար»-ին։</Text>
     </View>

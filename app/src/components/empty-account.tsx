@@ -1,4 +1,4 @@
-// SPEC §120. Դատարկ հաշիվ. «➕ Բացել իմ ֆիրման / խանութը» և մենեջերի «🏪 Իմ խանութները»՝ պատմությունը մնում է մարդու մոտ
+// SPEC §120. Դատարկ հաշիվ. «➕ Բացել իմ ֆիրման / սպառողի հաշիվը» և մենեջերի «🏪 Իմ սպառողները»՝ պատմությունը մնում է մարդու մոտ
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -25,9 +25,9 @@ export function StartPlace() {
   };
   return (
     <Card style={{ gap: 10 }}>
-      <Text style={styles.strong}>➕ Բացել իմ ֆիրման / խանութը</Text>
-      <Chips<Kind> options={[{ value: 'firm', label: '🏭 Մատակարար (մենեջեր)' }, { value: 'shop', label: '🏪 Խանութ' }]} value={kind} onChange={setKind} />
-      <Field label={kind === 'firm' ? 'Ֆիրմայի անունը' : 'Խանութի անունը'} value={name} onChangeText={setName} />
+      <Text style={styles.strong}>➕ Բացել իմ ֆիրման / սպառողի հաշիվը</Text>
+      <Chips<Kind> options={[{ value: 'firm', label: '🏭 Մատակարար (մենեջեր)' }, { value: 'shop', label: '🛒 Սպառող' }]} value={kind} onChange={setKind} />
+      <Field label={kind === 'firm' ? 'Ֆիրմայի անունը' : 'Անունը (սպառող, ռեստորան…)'} value={name} onChangeText={setName} />
       {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
       <Button label={busy ? '…' : 'Բացել'} disabled={busy || !name.trim()} onPress={start} />
     </Card>
@@ -37,7 +37,7 @@ export function StartPlace() {
 type Row = { shop_id: string; name: string; code: string | null; district: string | null; firm_name: string; since: string; until: string | null };
 const d = (s: string) => new Date(s).toLocaleDateString('hy-AM', { month: 'short', year: 'numeric' });
 
-/** Մենեջերի խանութները (այժմյան և նախկին). միայն անուն, կոդ, թաղամաս */
+/** Մենեջերի սպառողները (այժմյան և նախկին). միայն անուն, կոդ, թաղամաս */
 export function ShopHistory() {
   const [rows, setRows] = useState<Row[]>([]);
   useEffect(() => {
@@ -46,8 +46,8 @@ export function ShopHistory() {
   if (!rows.length) return null;
   return (
     <Card style={{ gap: 8 }}>
-      <Text style={styles.strong}>🏪 Իմ խանութները ({rows.length})</Text>
-      <Text style={styles.muted}>Ձեր աշխատած խանութները մնում են ձեզ մոտ, նաև ֆիրմայից դուրս գալուց հետո</Text>
+      <Text style={styles.strong}>🏪 Իմ սպառողները ({rows.length})</Text>
+      <Text style={styles.muted}>Ձեր աշխատած սպառողները մնում են ձեզ մոտ, նաև ֆիրմայից դուրս գալուց հետո</Text>
       {rows.map((r) => (
         <View key={`${r.shop_id}-${r.since}`} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
           <View style={{ flex: 1 }}>

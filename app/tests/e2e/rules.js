@@ -1,4 +1,4 @@
-// Բրաուզերային թեստ՝ SPEC §28 (գծեր, հրավեր, թույլտվություններ, խանութի քարտ, հաշիվներ, ակտիվացում)
+// Բրաուզերային թեստ՝ SPEC §28 (գծեր, հրավեր, թույլտվություններ, սպառողի քարտ, հաշիվներ, ակտիվացում)
 // Գործարկում. node tests/e2e/rules.js <նկարների պանակ> <SQL helper (sq.sh)>. Պետք է փորձնական հաշիվներ՝ t-boss@ և t-shop@demo.matakarar.com (տե՛ս SPEC §28)
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
@@ -23,7 +23,7 @@ const tab = async (p, t) => { await p.getByText(t, { exact: true }).filter({ vis
   ok('7. նոր ֆիրման տեսնում է ակտիվացման էջը', (await a.getByText('🏦 Ակտիվացրեք ֆիրման').count()) === 1);
   ok('7. կոդը երևում է', (await a.getByText(/MTK-\d{4}/).count()) >= 1);
   await a.screenshot({ path: S + '/r7-activation.png' });
-  // ակտիվացնում ենք (իբր մենք ստուգեցինք քաղվածքը), ավելացնում գծեր և խանութ
+  // ակտիվացնում ենք (իբր մենք ստուգեցինք քաղվածքը), ավելացնում գծեր և սպառող
   sql(`update firms set verified = true where name = 'Թեստ Ֆիրմա';
        insert into lines (firm_id, name, delivery_days) select id, 'Բ գիծ', '{1,5}' from firms where name = 'Թեստ Ֆիրմա';
        insert into lines (firm_id, name, delivery_days) select id, 'Ա գիծ', '{2}' from firms where name = 'Թեստ Ֆիրմա';
@@ -47,16 +47,16 @@ const tab = async (p, t) => { await p.getByText(t, { exact: true }).filter({ vis
   ok('2. կոդը ուղարկելու կոճակներ', (await a.getByText('WhatsApp', { exact: true }).count()) === 1 && (await a.getByText('SMS', { exact: true }).count()) === 1);
   ok('6. «🔐 Թույլտվություններ» կոճակը (վճարումների հաստատումը՝ այնտեղ)', (await a.getByText(/🔐 Թույլտվություններ/).count()) >= 1);
   await a.screenshot({ path: S + '/r2-invite.png' });
-  // 4. Խանութներ ըստ թաղամասերի → քարտ → զեղչ
-  await tab(a, 'Խանութներ');
-  ok('4. թաղամասի խումբ «Ավան · 1 խանութ»', (await a.getByText('Ավան · 1 խանութ').count()) === 1);
+  // 4. Սպառողներ ըստ թաղամասերի → քարտ → զեղչ
+  await tab(a, 'Սպառողներ');
+  ok('4. թաղամասի խումբ «Ավան · 1 սպառող»', (await a.getByText('Ավան · 1 սպառող').count()) === 1);
   await a.getByText('Թեստ խանութ').first().click(); await a.waitForTimeout(2000);
   ok('4. քարտում՝ ամփոփում', (await a.getByText('Պատվիրել է').count()) === 1 && (await a.getByText('Վճարել է').count()) === 1);
   await a.getByLabel('Զեղչ, %').fill('5');
   await a.getByText('Պահել պայմանները').click(); await a.waitForTimeout(2500);
   ok('4. զեղչը պահվեց', sql("select discount_pct from shop_firm_links l join firms f on f.id = l.firm_id where f.name = 'Թեստ Ֆիրմա'").includes('5'));
   await a.screenshot({ path: S + '/r4-card.png' });
-  // 3. Խանութ. պարտք չկա → «Վճարել եմ» չկա
+  // 3. Սպառող. պարտք չկա → «Վճարել եմ» չկա
   const s = await login(b, 't-shop@demo.matakarar.com');
   await s.getByLabel('Հաշիվներ').first().click(); await s.waitForTimeout(2000);
   ok('3. պարտք չկա → «Վճարել եմ» չի երևում', (await s.getByText('Վճարել եմ').count()) === 0);

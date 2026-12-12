@@ -48,7 +48,7 @@ export default function Account() {
       {me.role === 'manager' && firmHasAdmin(employees, firms.find((f) => f.id === me.firmId)) ? <View style={{ marginTop: 12 }}><RowCard title="📥 Ով է ստանում ընդունված պատվերը" sub="ձեր պատվերները՝ «Ընդունել»-ից հետո" onPress={() => router.push('/firm/recipients')} /></View> : null}
       {/* §130 */}
       {me.role === 'admin' || me.role === 'manager' ? <View style={{ marginTop: 12 }}><RowCard title="🧭 Ուղեցույց" sub="ինչ կարող եք անել և ինչպես" onPress={() => router.push('/guide')} /></View> : null}
-      {me.role === 'admin' || (me.role === 'manager' && !firmHasAdmin(employees, firms.find((f) => f.id === me.firmId))) ? <View style={{ marginTop: 12 }}><RowCard title="📣 Գովազդ" sub="միավորներ, ցուցադրում, ծանուցում" onPress={() => router.push('/firm/ads')} /><RowCard title="⭐ Առաջադրել լավագույնին" sub="աշխատող կամ խանութ՝ ադմինին" onPress={() => router.push('/firm/nominate')} /></View> : null}
+      {me.role === 'admin' || (me.role === 'manager' && !firmHasAdmin(employees, firms.find((f) => f.id === me.firmId))) ? <View style={{ marginTop: 12 }}><RowCard title="📣 Գովազդ" sub="միավորներ, ցուցադրում, ծանուցում" onPress={() => router.push('/firm/ads')} /><RowCard title="⭐ Առաջադրել լավագույնին" sub="աշխատող կամ սպառող՝ ադմինին" onPress={() => router.push('/firm/nominate')} /></View> : null}
       {/* 📒 Մատյան՝ ներքևի գոտում; վարորդը այնտեղ չունի */}
       <View style={{ marginTop: 12, gap: 8 }}>{me.role === 'driver' ? <RowCard title="📒 Մատյան" sub="ով ինչ արեց և երբ" onPress={() => router.push('/log')} /> : null}<RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
       {/* §105. 🎯 պլանը՝ ներքևում (ոչ Հաշվետվությունում) */}

@@ -1,5 +1,5 @@
-// Խանութի քարտ (ֆիրմայի կողմից). վերջին 30 օրվա ամփոփում, պայմաններ (զեղչ, սահմանաչափ, գիծ, մենեջեր), 📒 հաշվի պատմություն
-// Ղեկավարը փոխում է ամեն ինչ, մենեջերը՝ իր խանութի պայմանները (թույլտվությունները՝ բազայում)
+// Սպառողի քարտ (ֆիրմայի կողմից). վերջին 30 օրվա ամփոփում, պայմաններ (զեղչ, սահմանաչափ, գիծ, մենեջեր), 📒 հաշվի պատմություն
+// Ղեկավարը փոխում է ամեն ինչ, մենեջերը՝ իր սպառողի պայմանները (թույլտվությունները՝ բազայում)
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -78,13 +78,13 @@ export default function FirmShopCard() {
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <BadgeLine kind="shop" id={shop.id} />
-        {/* 👍/👎 վերջին առաքված պատվերի համար (մենեջերը՝ խանութին) */}
+        {/* 👍/👎 վերջին առաքված պատվերի համար (մենեջերը՝ սպառողին) */}
         <RateCard orderId={mine.find((o) => o.status === 'delivered')?.id} />
         {/* §57. արագ գործողություններ՝ գրել, նոր պատվեր */}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button kind="dark" label="💬 Գրել" style={{ flex: 1 }} onPress={async () => {
             const { data: uid } = await supabase.rpc('shop_chat_user', { p_shop: shop.id });
-            if (!uid) return setMsg('Խանութի հետ չաթ դեռ հնարավոր չէ');
+            if (!uid) return setMsg('Սպառողի հետ չաթ դեռ հնարավոր չէ');
             const r = await openChat(uid as string);
             if (r.id) router.push(`/chat/${r.id}`);
             else setMsg(r.error ?? null);
@@ -200,7 +200,7 @@ export default function FirmShopCard() {
           {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
         </Card>
 
-        {/* ⛔ Սև ցուցակ. խանութը չի կարող պատվիրել (միայն վճարել); պատճառը տեսնում է միայն ֆիրման */}
+        {/* ⛔ Սև ցուցակ. սպառողը չի կարող պատվիրել (միայն վճարել); պատճառը տեսնում է միայն ֆիրման */}
         {can('blacklist') || link.blocked ? (
           <Card style={{ gap: 8, borderColor: link.blocked ? colors.warnText : colors.border }}>
             <Text style={styles.strong}>{link.blocked ? '⛔ Սև ցուցակում է' : '⛔ Սև ցուցակ'}</Text>

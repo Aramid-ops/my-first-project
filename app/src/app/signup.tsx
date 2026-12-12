@@ -1,6 +1,6 @@
 // Գրանցում (SPEC §39–41). Քայլ 1՝ «Ո՞վ եք», քայլ 2՝ միայն նվազագույնը + մուտքի տվյալներ։
 // ՀՎՀՀ, նկար, վարորդական կարգեր և այլն՝ հետո («բարեխիղճ օղակի» ցանկ)։ Հրավերի հղումով (?code=)՝ միանգամից քայլ 2։
-//   🏪 Խանութ — տեսակ, ցուցանակի անուն (կամ ֆիրմայի/ԱՁ-ի անուն), հասցե [Երևան → թաղամաս] / [Մարզ → քաղաք]
+//   🏪 Սպառող — տեսակ, ցուցանակի անուն (կամ ֆիրմայի/ԱՁ-ի անուն), հասցե [Երևան → թաղամաս] / [Մարզ → քաղաք]
 //   👔 Մենեջեր — թաղամասեր; ֆիրմա ցանկից (ղեկավարը հաստատում է), նոր, կամ «ինքնուրույն եմ»
 //   🏢 Ֆիրմա — անուն (կարող է «վերցնել» մենեջերների ստեղծածը)
 //   🚗 Վարորդ, 🧮 Հաշվետար — միայն անուն և հեռախոս
@@ -24,14 +24,14 @@ type Kind = 'shop' | 'manager' | 'firm' | 'driver' | 'accountant' | 'employee';
 type PubFirm = { id: string; name: string; category: string | null; status: string };
 
 const kinds: { value: Kind; icon: string; label: string; hint: string }[] = [
-  { value: 'shop', icon: '🏪', label: 'Խանութ / ռեստորան', hint: 'պատվիրում եմ մատակարարներից' },
+  { value: 'shop', icon: '🛒', label: 'Սպառող (գնորդ)', hint: 'սպառող, սուպերմարկետ, ռեստորան, սրճարան, ճաշարան, ընկերություն և այլն' },
   { value: 'manager', icon: '👔', label: 'Մատակարար (մենեջեր)', hint: 'կարող եմ լինել առանց ֆիրմայի' },
   { value: 'firm', icon: '🏢', label: 'Ֆիրմա', hint: 'ղեկավար, թիմ, գծեր' },
   { value: 'driver', icon: '🚗', label: 'Վարորդ', hint: 'աշխատավայրը՝ հետո' },
   { value: 'accountant', icon: '🧮', label: 'Հաշվետար', hint: 'ազատ մասնագետ' },
   { value: 'employee', icon: '🔑', label: 'Ֆիրմայի աշխատող', hint: 'հրավերի կոդով' },
 ];
-const shopKinds = ['Խանութ', 'Սրճարան', 'Ռեստորան', 'Սուպերմարկետ', 'Այլ'];
+const shopKinds = ['Խանութ', 'Սուպերմարկետ', 'Ռեստորան', 'Սրճարան', 'Ճաշարան', 'Ընկերություն', 'Այլ'];   // §147. սպառողի տեսակը (տվյալ, ոչ դեր)
 
 const emailOk = (e: string) => /^\S+@\S+\.\S+$/.test(e);
 
@@ -209,7 +209,7 @@ export default function SignUp() {
                   setF((x) => ({ ...x, address: a.address, district: a.district ?? x.district, city: a.district ? x.city : a.city, region: a.region ?? x.region }));
                 }} />
               {picked && picked === f.address ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Text style={[styles.body, { flex: 1 }]}>{point ? '📍 Տեղը նշված է ✓' : '📍 Եթե հիմա խանութում եք՝ նշեք տեղը'}</Text>
+                <Text style={[styles.body, { flex: 1 }]}>{point ? '📍 Տեղը նշված է ✓' : '📍 Եթե հիմա տեղում եք՝ նշեք տեղը'}</Text>
                 <Button kind="outline" label={locating ? 'Որոշվում է…' : point ? 'Թարմացնել' : 'Ես այստեղ եմ'} disabled={locating}
                   onPress={async () => { setLocating(true); setPoint(await currentPoint()); setLocating(false); }} />
               </View>}

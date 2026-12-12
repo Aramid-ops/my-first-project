@@ -22,7 +22,7 @@ import { units, type Product, type Unit } from '@/lib/types';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
 import { HelpBox } from '@/components/guide';
 
-const STOCK_HINT = 'Եթե նշեք քանակը, խանութները դրանից ավել չեն կարող պատվիրել, իսկ վերջանալուց հետո ապրանքը չի երևա։ 10% մնալիս՝ «⚠️ Խնդիրներ»-ում կտեսնեք «պակասում է»։ Առանց քանակի՝ ապրանքը միշտ երևում է։';
+const STOCK_HINT = 'Եթե նշեք քանակը, սպառողները դրանից ավել չեն կարող պատվիրել, իսկ վերջանալուց հետո ապրանքը չի երևա։ 10% մնալիս՝ «⚠️ Խնդիրներ»-ում կտեսնեք «պակասում է»։ Առանց քանակի՝ ապրանքը միշտ երևում է։';
 
 // Նմուշը դրված է կայքում (public/products-template.xlsx)
 const TEMPLATE_URL = 'https://aramid-ops.github.io/my-first-project/products-template.xlsx';
@@ -123,7 +123,7 @@ export default function FirmProducts() {
     if (err || stockErr) return setMsg(err ?? stockErr);
     const amount = draft.track ? ` · ${+num(draft.stockQty).toFixed(3)} ${draft.unit}` : '';
     const seen = draft.inStock && (!draft.categoryAuto || (draft.category ?? 'Այլ') !== 'Այլ') && (!draft.track || num(draft.stockQty) > 0);
-    setMsg(`✓ ${draft.name.trim()}${amount} · ${seen ? 'խանութները տեսնում են' : 'պահված է, բայց խանութները դեռ չեն տեսնում (ընտրեք կատեգորիան 🏷 / միացրեք «Կա»)'}`);
+    setMsg(`✓ ${draft.name.trim()}${amount} · ${seen ? 'սպառողները տեսնում են' : 'պահված է, բայց սպառողները դեռ չեն տեսնում (ընտրեք կատեգորիան 🏷 / միացրեք «Կա»)'}`);
     setDraft(null);
   };
 
@@ -284,24 +284,24 @@ export default function FirmProducts() {
             )}
             {editing && !priceFree(editing) ? (
               <Text style={[styles.muted, { color: priceLocked ? colors.warnText : colors.textMuted }]}>
-                {editing.nextPrice != null ? `⏳ Նոր գինը՝ ${formatAmd(editing.nextPrice)}, խանութները կտեսնեն ${hours.apply}:00-ին։ ` : ''}
+                {editing.nextPrice != null ? `⏳ Նոր գինը՝ ${formatAmd(editing.nextPrice)}, սպառողները կտեսնեն ${hours.apply}:00-ին։ ` : ''}
                 {priceLocked
-                  ? `🔒 Գինը կարելի է փոխել ${hours.open}:00–${hours.close}:00, խանութները նոր գինը կտեսնեն ${hours.apply}:00-ին։ Հիմա կարող եք դնել 🏷 զեղչ։`
-                  : `⏰ Նոր գինը խանութները կտեսնեն ${hours.apply}:00-ին (փոխել կարելի է մինչև ${hours.close}:00)։`}
+                  ? `🔒 Գինը կարելի է փոխել ${hours.open}:00–${hours.close}:00, սպառողները նոր գինը կտեսնեն ${hours.apply}:00-ին։ Հիմա կարող եք դնել 🏷 զեղչ։`
+                  : `⏰ Նոր գինը սպառողները կտեսնեն ${hours.apply}:00-ին (փոխել կարելի է մինչև ${hours.close}:00)։`}
               </Text>
             ) : null}
             <StockChoice track={draft.track} qty={draft.stockQty} unit={draft.unit} onChange={(track, stockQty) => set({ track, stockQty })} />
             {/* §133. քանակի դաշտերը՝ պարզ բառերով և ընտրված միավորով */}
             <Field label="Ինչպե՞ս է փաթեթավորված (պարտադիր չէ)" value={draft.packNote} onChangeText={(v) => set({ packNote: v })} placeholder="օր.՝ 1 տուփ = 12 շիշ × 1 լ" />
-            <Text style={[styles.muted, { marginTop: -6 }]}>Միայն տեղեկություն է խանութի համար։ Կարող եք թողնել դատարկ</Text>
-            <Field label={`Ամենաքիչը քանի՞ ${draft.unit} կարող է պատվիրել խանութը`} value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
+            <Text style={[styles.muted, { marginTop: -6 }]}>Միայն տեղեկություն է սպառողի համար։ Կարող եք թողնել դատարկ</Text>
+            <Field label={`Ամենաքիչը քանի՞ ${draft.unit} կարող է պատվիրել սպառողը`} value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
             <Field label={`Քանի՞ ${draft.unit}-ով կարող է ավելացնել`} value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
             {num(draft.minQty) > 0 && num(draft.step) > 0 ? (
               <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 10, gap: 2 }}>
                 <Text style={[styles.body, { fontWeight: '700' }]}>
-                  👉 Խանութը կկարողանա պատվիրել՝ {[0, 1, 2].map((k) => `${+(num(draft.minQty) + k * num(draft.step)).toFixed(3)} ${draft.unit}`).join(', ')}…
+                  👉 Սպառողը կկարողանա պատվիրել՝ {[0, 1, 2].map((k) => `${+(num(draft.minQty) + k * num(draft.step)).toFixed(3)} ${draft.unit}`).join(', ')}…
                 </Text>
-                <Text style={[styles.muted, { fontSize: 12 }]}>Օրինակ. եթե ամենաքիչը 10 է, իսկ ավելանում է 5-ով, խանութը կպատվիրի 10, 15, 20 {draft.unit}</Text>
+                <Text style={[styles.muted, { fontSize: 12 }]}>Օրինակ. եթե ամենաքիչը 10 է, իսկ ավելանում է 5-ով, սպառողը կպատվիրի 10, 15, 20 {draft.unit}</Text>
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -386,7 +386,7 @@ export default function FirmProducts() {
                     ) : null}
                     {activate?.id === p.id ? (
                       <View style={{ gap: 8, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 10 }}>
-                        <Text style={styles.body}>📦 Որ ապրանքը երևա խանութներին, նշեք՝ քանի՞ {p.unit} կա պահեստում</Text>
+                        <Text style={styles.body}>📦 Որ ապրանքը երևա սպառողներին, նշեք՝ քանի՞ {p.unit} կա պահեստում</Text>
                         <View style={{ flexDirection: 'row', gap: 8 }}>
                           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Քանակ պահեստում" placeholder={`Քանակ, ${p.unit}`} value={activate.qty}
                             onChangeText={(v) => setActivate({ ...activate, qty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad"

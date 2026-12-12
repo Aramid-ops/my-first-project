@@ -61,7 +61,7 @@ export default function Director() {
             Մենեջերը ձեզ հրավիրում է որպես ֆիրմայի տնօրեն կամ անմիջական ղեկավար։ Դուք կտեսնեք թիմի ամբողջ աշխատանքը՝ պատվերներ, գծեր, վարորդներ, վճարումներ,
             և կորոշեք գծերը, օրերը, ժամերը և ով որ գծում է։
           </Text>
-          <Text style={styles.muted}>Ստուգված ֆիրման խանութների որոնման մեջ հայտնվում է վերևում։</Text>
+          <Text style={styles.muted}>Ստուգված ֆիրման սպառողների որոնման մեջ հայտնվում է վերևում։</Text>
         </Card>
 
         {!param ? <Field label="Տնօրենի կոդ (8 նշան)" value={code} onChangeText={(v) => { setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)); setFirm(undefined); }} /> : null}

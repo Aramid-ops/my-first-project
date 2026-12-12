@@ -1,4 +1,4 @@
-// Իմ տվյալները. այն, ինչ մատակարարը տեսնում է միանալու հայտում և «Բոլոր խանութները» ցուցակում
+// Իմ տվյալները. այն, ինչ մատակարարը տեսնում է միանալու հայտում և «Բոլոր սպառողները» ցուցակում
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -54,7 +54,7 @@ export default function ShopProfile() {
         <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <ShopLogo name={shop.name} uri={shop.logoUrl} size={56} />
-            <Text style={[styles.body, { flex: 1 }]}>{shop.logoUrl ? 'Լոգո' : 'Խանութի նկար կամ լոգո'}{'\n'}<Text style={styles.muted}>Երևում է մատակարարներին և վարորդին</Text></Text>
+            <Text style={[styles.body, { flex: 1 }]}>{shop.logoUrl ? 'Լոգո' : 'Նկար կամ լոգո'}{'\n'}<Text style={styles.muted}>Երևում է մատակարարներին և վարորդին</Text></Text>
             <Button
               kind="outline"
               label={shop.logoUrl ? 'Փոխել' : 'Ավելացնել'}
@@ -83,13 +83,13 @@ export default function ShopProfile() {
                 setLocating(true);
                 const p = await currentPoint();
                 setLocating(false);
-                if (!p) return setMsg({ ok: false, text: 'Չհաջողվեց որոշել տեղը. թույլ տվեք տեղորոշումը և փորձեք խանութում' });
+                if (!p) return setMsg({ ok: false, text: 'Չհաջողվեց որոշել տեղը. թույլ տվեք տեղորոշումը և փորձեք տեղում' });
                 const err = await updateShop({ lat: p.lat, lng: p.lng });
                 setMsg(err ? { ok: false, text: err } : { ok: true, text: 'Տեղը պահված է ✓' });
               }}
             />
           </View>
-          <Text style={styles.muted}>Սեղմեք, երբ գտնվում եք խանութում։</Text>
+          <Text style={styles.muted}>Սեղմեք, երբ գտնվում եք տեղում (սպառող, ռեստորան…)։</Text>
           <Field label="Հեռախոս" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
           <Field label="Էլ. փոստ" value={f.email} onChangeText={set('email')} keyboardType="email-address" />
           <Field label="Կոնտակտային անձ" value={f.contact_person} onChangeText={set('contact_person')} autoComplete="name" />
@@ -97,7 +97,7 @@ export default function ShopProfile() {
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}>
             <Text style={styles.strong}>Երևալ մատակարարներին</Text>
-            <Text style={styles.muted}>Մատակարարները կտեսնեն ձեր խանութը «Բոլոր խանութները» ցուցակում և կարող են զանգել առաջարկով</Text>
+            <Text style={styles.muted}>Մատակարարները կտեսնեն ձեզ «Բոլոր սպառողները» ցուցակում և կարող են զանգել առաջարկով</Text>
           </View>
           <Switch
             value={shop.listed !== false}

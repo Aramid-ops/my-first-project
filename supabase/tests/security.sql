@@ -1752,7 +1752,7 @@ do $$ declare rid uuid; cid uuid; begin
   assert (select shop_name is null and phone is null and shop_logo is null and hidden from live_requests() where id = rid), 'անունը թաքնված է';
   assert not exists (select 1 from supply_requests where id = rid), 'հում աղյուսակից՝ չի երևում';
   cid := live_chat('request', rid);
-  assert (select (case when a = auth.uid() then b_name else a_name end) like '🙈 Խանութ%' from conversations where id = cid), 'չաթում՝ թաքնված';
+  assert (select (case when a = auth.uid() then b_name else a_name end) like '🙈 Սպառող%' from conversations where id = cid), 'չաթում՝ թաքնված';
   assert (chat_coop_state(cid) ->> 'can')::boolean, 'կարող է առաջարկել';
   begin perform * from conversation_real_names; assert false, 'իրական անունները չեն կարդացվում'; exception when insufficient_privilege then null; end;
   insert into supply_offers (request_id, firm_id, employee_id, text) values (rid, (my_employee()).firm_id, (my_employee()).id, 'Թեստ առաջարկ թաքնվածին');
@@ -2755,6 +2755,13 @@ end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
 do $$ begin assert (select count(*) from my_price_changes('30000000-0000-0000-0000-000000000001')) = 0, 'ուրիշի խանութը՝ ոչ'; end $$;
 reset role;
+
+
+-- §147. «Խանութ» → «Սպառող»՝ ֆունկցիաների տեքստերում
+do $$ begin
+  assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prokind = 'f' and pg_get_functiondef(p.oid) ~ '[Խխ]անութ'), 'մնացել է «խանութ»';
+end $$;
 
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

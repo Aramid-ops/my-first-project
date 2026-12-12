@@ -33,8 +33,8 @@ const F = `(select id from firms where name = 'Թեստ Ֆիրմա')`;
   ok('աշխատողի բաժինը փոխվեց', sql(`select department from employees where name = 'Թեստ Հաշվապահ' and firm_id = ${F}`).includes('Պահեստ'));
   await a.screenshot({ path: S + '/t-departments.png', fullPage: true });
   // Տարածքներ
-  await vis(a, 'Խանութներ', { exact: true }).click(); await a.waitForTimeout(1000);
-  await vis(a, /^Ավան · 1 խանութ/).click(); await a.waitForTimeout(500);
+  await vis(a, 'Սպառողներ', { exact: true }).click(); await a.waitForTimeout(1000);
+  await vis(a, /^Ավան · 1 սպառող/).click(); await a.waitForTimeout(500);
   await vis(a, 'Թեստ Մենեջեր', { exact: true }).click(); await a.waitForTimeout(2500);
   ok('Ավանը՝ Թեստ Մենեջերին', sql(`select districts from employees where name = 'Թեստ Մենեջեր' and firm_id = ${F}`).includes('Ավան'));
   await a.screenshot({ path: S + '/t-territories.png', fullPage: true });
