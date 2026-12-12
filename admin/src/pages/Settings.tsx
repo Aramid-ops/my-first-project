@@ -120,6 +120,7 @@ function Categories() {
 
 const tabs = [
   ['prices', '💰 Գներ'],
+  ['hours', '🕒 Գների ժամեր'],
   ['points', '⭐ Միավորներ'],
   ['stars', '🏅 Աստղեր և ոսկե'],
   ['shield', '✓ Վահան'],
@@ -184,6 +185,18 @@ export function Settings({ tab = 'prices' }: { tab?: string }) {
         <Num label="Թղթի ժամկետը" help="Որակի թուղթը վավեր է այսքան ամիս" unit="ամիս" value={s.heart?.valid_months} onChange={(v) => set('heart', 'valid_months', v)} />
         <Num label="Հիշեցում" help="Ֆիրման ծանուցում է ստանում ժամկետից այսքան առաջ" unit="օր" value={s.heart?.remind_days} onChange={(v) => set('heart', 'remind_days', v)} />
       </Group>); break;
+    case 'hours': {
+      const h = { open: 12, close: 17, apply: 18, ...s.prices };
+      const bad = !(h.open >= 0 && h.open < h.close && h.close <= h.apply && h.apply <= 23);
+      body = (
+        <Group title="🕒 Գների ժամեր · Երևանի ժամով" disabled={bad} onSave={() => save('prices', { open: h.open, close: h.close, apply: h.apply })}
+          note={bad ? '⚠️ Պետք է՝ 0 ≤ սկիզբ < ավարտ ≤ ուժի մեջ ≤ 23' : `Մատակարարները գները փոխում են ${h.open}:00–${h.close}:00, նոր գները գործում են ${h.apply}:00-ից, և խանութները ստանում են ծանուցում։`}>
+          <Num label="Սկիզբ" help="Այս ժամից մատակարարները կարող են փոխել գները" unit="ժ" value={h.open} onChange={(v) => set('prices', 'open', Math.min(23, Math.abs(v)))} />
+          <Num label="Ավարտ" help="Այս ժամից հետո գները փոխել չի կարելի" unit="ժ" value={h.close} onChange={(v) => set('prices', 'close', Math.min(23, Math.abs(v)))} />
+          <Num label="Ուժի մեջ" help="Նոր գները գործում են, խանութներին՝ ծանուցում" unit="ժ" value={h.apply} onChange={(v) => set('prices', 'apply', Math.min(23, Math.abs(v)))} />
+        </Group>);
+      break;
+    }
     case 'company': body = <CompanyCard value={s.company} onSave={(v) => save('company', v)} />; break;
     case 'categories': body = <Categories />; break;
     default: body = (
