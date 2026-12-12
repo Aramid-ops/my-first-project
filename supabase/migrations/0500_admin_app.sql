@@ -4,6 +4,25 @@
 -- 0. §140-ի բաց թողնված իրավունքը (խանութը «👤 Ես»-ում անջատում է ծանուցում-գովազդը). անվնաս կրկնություն
 grant update (ad_push_off) on shops to authenticated;
 
+-- 13. Հին, անավարտ ադմինի մնացորդներ (միայն իրական բազայում կային)՝ նախ ջնջել. ամեն գործը ծածկված է ներքևում
+--   admin_overview(int) → admin_overview(); admin_firms/shops/users/orders → admin_list + քարտեր;
+--   admin_set_banned → admin_block('user', …); admin_log() → admin_journal(); admin_actions (դատարկ) → admin_log աղյուսակ
+drop function if exists admin_overview(integer);
+drop function if exists admin_firms(text);
+drop function if exists admin_shops(text);
+drop function if exists admin_users(text, text);
+drop function if exists admin_orders(text);
+drop function if exists admin_set_banned(uuid, boolean, text);
+drop function if exists admin_log();
+drop function if exists _admin_only();
+drop function if exists _order_amount(uuid);
+do $$ begin
+  if to_regclass('public.admin_actions') is not null then
+    if exists (select 1 from admin_actions) then raise exception 'admin_actions-ում տվյալ կա. ջնջելուց առաջ հարցնել'; end if;
+    drop table admin_actions;
+  end if;
+end $$;
+
 -- 1. Ադմին = platform_admins + aal2
 create or replace function is_platform_admin() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -16,7 +35,7 @@ do $$
 declare r record; d text; d0 text;
 begin
   for r in select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname <> 'is_platform_admin'
-             and p.prosrc ~ 'exists \(select 1 from platform_admins where user_id = ' loop
+             and p.prosrc ~ 'exists \(select 1 from platform_admins where user_id = (\(select auth\.uid\(\)\)|auth\.uid\(\))\)' loop
     d := pg_get_functiondef(r.oid); d0 := d;
     d := regexp_replace(d, 'exists \(select 1 from platform_admins where user_id = (\(select auth\.uid\(\)\)|auth\.uid\(\))\)', 'is_platform_admin()', 'g');
     if d = d0 then raise exception 'platform_admins patch failed: %', r.oid::regprocedure; end if;
@@ -800,25 +819,6 @@ begin
 end $$;
 revoke execute on function admin_set_listed(uuid, boolean) from public, anon;
 grant execute on function admin_set_listed(uuid, boolean) to authenticated;
-
--- 13. Հին, անավարտ ադմինի մնացորդներ (միայն իրական բազայում կային). ամեն գործը ծածկված է վերևում
---   admin_overview(int) → admin_overview(); admin_firms/shops/users/orders → admin_list + քարտեր;
---   admin_set_banned → admin_block('user', …); admin_log() → admin_journal(); admin_actions (դատարկ) → admin_log աղյուսակ
-drop function if exists admin_overview(integer);
-drop function if exists admin_firms(text);
-drop function if exists admin_shops(text);
-drop function if exists admin_users(text, text);
-drop function if exists admin_orders(text);
-drop function if exists admin_set_banned(uuid, boolean, text);
-drop function if exists admin_log();
-drop function if exists _admin_only();
-drop function if exists _order_amount(uuid);
-do $$ begin
-  if to_regclass('public.admin_actions') is not null then
-    if exists (select 1 from admin_actions) then raise exception 'admin_actions-ում տվյալ կա. ջնջելուց առաջ հարցնել'; end if;
-    drop table admin_actions;
-  end if;
-end $$;
 
 -- 14. Արագություն. մեծ հարցումներում JIT-ի կոմպիլյացիան վայրկյաններ է ուտում (50 000 պատվերով՝ 4 վ → < 1 վ)
 alter function admin_overview() set jit = off;
