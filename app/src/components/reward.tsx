@@ -1,5 +1,5 @@
 // SPEC §141. 🏆 Ադմինի պարգևը (push չկա). հավելվածը բացելիս՝ ամբողջ էկրանով անիմացիա (🏆, ոսկե փայլ, խոսքը, +միավոր),
-// «Շնորհակալություն» → reward_seen։ Նշանը (⭐ …) 30 օր՝ «👤 Ես»-ում (ոսկե շրջանակ) և թիմի ցուցակում։
+// «Շնորհակալություն» → reward_seen։ §142. նշանը (⭐) մնում է միշտ՝ «👤 Ես»-ում (ոսկե շրջանակ) և թիմի ցուցակում։
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Pressable, Text, Vibration, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
@@ -11,7 +11,7 @@ import { colors, radius } from '@/lib/theme';
 import { styles } from '@/lib/ui';
 
 type NewReward = { id: string; message: string; badge: string | null; points: number };
-type Mine = { new: NewReward[]; badge: string | null };
+type Mine = { new: NewReward[]; badge: string | null; stars?: number };
 
 export const GOLD = '#D4A537';
 
@@ -27,13 +27,14 @@ export function useMyRewards() {
   return { mine, seen: (id: string) => setMine((m) => ({ ...m, new: m.new.filter((r) => r.id !== id) })) };
 }
 
-/** Ֆիրմայի աշխատողների գործող նշանները՝ employee_id → նշան */
+type TeamStar = { employee_id: string; stars: number; badge: string };
+/** Ֆիրմայի աշխատողների աստղերը՝ employee_id → {քանակ, վերջին նշանը} */
 export function useTeamBadges() {
-  const [map, setMap] = useState<Record<string, string>>({});
+  const [map, setMap] = useState<Record<string, TeamStar>>({});
   useEffect(() => {
     let live = true;
     supabase.rpc('team_badges').then(({ data }) => {
-      if (live) setMap(Object.fromEntries(((data ?? []) as { employee_id: string; badge: string }[]).map((x) => [x.employee_id, x.badge])));
+      if (live) setMap(Object.fromEntries(((data ?? []) as TeamStar[]).map((x) => [x.employee_id, x])));
     });
     return () => { live = false; };
   }, []);
@@ -41,10 +42,10 @@ export function useTeamBadges() {
 }
 
 /** Փոքր ոսկե նշան (թիմի ցուցակում) */
-export function RewardBadge({ text }: { text: string }) {
+export function RewardBadge({ star }: { star: TeamStar }) {
   return (
     <View style={{ alignSelf: 'flex-start', backgroundColor: GOLD, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-      <Text style={{ color: '#2B1D00', fontSize: 11, fontWeight: '800' }} numberOfLines={1}>⭐ {text}</Text>
+      <Text style={{ color: '#2B1D00', fontSize: 11, fontWeight: '800' }} numberOfLines={1}>{star.stars > 1 ? `⭐×${star.stars}` : '⭐'} {star.badge}</Text>
     </View>
   );
 }
@@ -56,7 +57,7 @@ export function RewardFrame({ children }: { children: ReactNode }) {
   return (
     <View style={{ borderWidth: 2.5, borderColor: GOLD, borderRadius: radius.xl, padding: 4, gap: 6 }}>
       <View style={{ backgroundColor: GOLD, borderRadius: radius.lg, paddingVertical: 6, alignItems: 'center' }}>
-        <Text style={{ color: '#2B1D00', fontWeight: '800' }}>⭐ {mine.badge}</Text>
+        <Text style={{ color: '#2B1D00', fontWeight: '800' }}>{(mine.stars ?? 1) > 1 ? `⭐×${mine.stars}` : '⭐'} {mine.badge}</Text>
       </View>
       {children}
     </View>

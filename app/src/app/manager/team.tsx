@@ -41,7 +41,7 @@ const BENEFITS = [
 type Claim = { status: 'pending' | 'approved' | 'rejected'; name: string | null; created_at: string };
 
 export default function Team() {
-  const badges = useTeamBadges();   // §141. ⭐ ադմինի պարգևի նշանը
+  const badges = useTeamBadges();   // §142. ⭐ աստղերը
   const s = useStore();
   const [inv, setInv] = useState<{ name: string; who: Who; phone: string }>({ name: '', who: 'store', phone: '' });
   const [code, setCode] = useState<{ code: string; phone: string; name: string } | null>(null);
@@ -129,7 +129,7 @@ export default function Team() {
           <View key={e.id} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.strong} numberOfLines={1}>{e.name}</Text>
-              {badges[e.id] ? <RewardBadge text={badges[e.id]} /> : null}
+              {badges[e.id] ? <RewardBadge star={badges[e.id]} /> : null}
             </View>
             <Text style={styles.muted}>{e.role === 'driver' ? crewTitle(e) : e.department ?? 'աշխատող'}{e.hasAccount ? '' : ' · ⏳ դեռ չի միացել'}</Text>
             <ArchiveButton kind="employee" refId={e.id} title={`🗄 Հեռացնել՝ ${e.name}`}>

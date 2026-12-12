@@ -49,7 +49,8 @@ export function AppNav() {
     };
   }, []);
 
-  const items = navItems();
+  // §142. 🏆 Թոփ՝ բոլորին, «👤 Ես»-ից հետո
+  const items = withTop(navItems());
   const here = path + (tab ? `?tab=${tab}` : '');
   // ակտիվը՝ ամենաերկար համընկնող հասցեն (օր.՝ /manager?tab=orders, ոչ /manager)
   const active = items
@@ -158,6 +159,11 @@ export function AppNav() {
       ];
     }
     return [];
+  }
+
+  function withTop(list: Item[]): Item[] {
+    const i = list.findIndex((it) => it.key === 'me');
+    return i < 0 ? list : [...list.slice(0, i + 1), { key: 'top', icon: '🏆', label: 'Թոփ', href: '/top' }, ...list.slice(i + 1)];
   }
 
   return (

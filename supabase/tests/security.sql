@@ -2630,5 +2630,76 @@ do $$ begin
   assert position('channelId' in pg_get_functiondef('push_to_users(uuid[], text, text, jsonb)'::regprocedure)) > 0, 'ծանուցման խումբ';
 end $$;
 
+
+-- §142. ⭐ աստղեր. քվեարկության փակում, առաջադրում (միավոր, վերադարձ), Թոփ
+reset role;
+do $$ declare f uuid; begin
+  update platform_settings set value = '{"nominate_price":1000,"min_votes":2}' where key = 'stars';
+  f := (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000007' and active limit 1);
+  perform set_config('test.f142', f::text, false);
+  insert into star_votes (month, shop_id, kind, subject, firm_id)
+    select (date_trunc('month', am_today()) - interval '1 month')::date, sh.id, 'firm', f, f from shops sh limit 2;
+  assert star_votes_close() >= 1, 'ամիսը փակվեց';
+  assert exists (select 1 from rewards where kind = 'firm' and subject = f and source = 'vote' and votes = 2 and badge is not null), 'ֆիրման ստացավ ⭐';
+  assert star_votes_close() = 0, 'ամիսը մեկ անգամ է փակվում';
+  insert into ad_moves (firm_id, delta, reason) values (f, 1500, 'topup');
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ
+do $$ declare f uuid := current_setting('test.f142')::uuid; s uuid; begin
+  s := (select shop_id from shop_members where user_id = auth.uid() limit 1);
+  assert (select stars from public_badges('firm', array[f])) >= 1, 'աստղը երևում է ցանկերում';
+  assert (star_list('firm', f) -> 0 ->> 'message') is null, 'խոսքը՝ միայն իրեն';
+  if not _vote_open() then
+    begin perform cast_vote(s, 'firm', f); assert false, 'քվեարկությունը փակ է'; exception when raise_exception then null; end;
+  end if;
+  begin perform vote_candidates('30000000-0000-0000-0000-000000000099'); assert false, 'ուրիշի խանութ'; exception when raise_exception then null; end;
+  begin perform * from star_votes where shop_id <> s; assert not found, 'ուրիշի ձայնը չի երևում'; end;
+  begin perform nominate('shop', s, null); assert false, 'խանութը չի առաջադրում'; exception when raise_exception then null; end;
+  assert jsonb_typeof(top_list('shop') -> 'rows') = 'array', 'Թոփ';
+  begin perform top_list('xx'); assert false, 'սխալ բաժին'; exception when raise_exception then null; end;
+  begin perform admin_votes(null); assert false, 'միայն ադմին'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+do $$ declare f uuid := current_setting('test.f142')::uuid; s uuid; s2 uuid; n uuid; b numeric; begin
+  select shop_id into s from shop_firm_links where firm_id = f and status = 'active' order by shop_id limit 1;
+  select shop_id into s2 from shop_firm_links where firm_id = f and status = 'active' and shop_id <> s order by shop_id limit 1;
+  b := (select sum(delta) from ad_moves where firm_id = f);
+  n := nominate('shop', s, 'Թեստ լավ խանութ');
+  assert (select sum(delta) from ad_moves where firm_id = f) = b - 1000, 'գինը հանվեց';
+  begin perform nominate('shop', s, null); assert false, 'կրկնակի'; exception when raise_exception then null; end;
+  if s2 is not null and b < 2000 then
+    begin perform nominate('shop', s2, null); assert false, 'միավորը չի բավարարում'; exception when raise_exception then null; end;
+  end if;
+  begin perform admin_decide_nomination(n, true); assert false, 'միայն ադմին'; exception when raise_exception then null; end;
+  perform set_config('test.n142', n::text, false);
+  perform set_config('test.s142', s::text, false);
+  perform * from team_badges();
+  assert jsonb_array_length(my_nominations()) >= 1, 'իմ առաջադրումները';
+  begin perform nominate('user', (select id from employees where user_id = auth.uid() limit 1), null); assert false, 'իրեն չի առաջադրում'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- հարթակի ադմին
+do $$ declare f uuid := current_setting('test.f142')::uuid; n uuid := current_setting('test.n142')::uuid; b numeric; begin
+  b := (select sum(delta) from ad_moves where firm_id = f);
+  begin perform admin_decide_nomination(n, false, null); assert false, 'պատճառը պարտադիր'; exception when raise_exception then null; end;
+  perform admin_decide_nomination(n, false, 'Արհեստական', true);
+  assert (select sum(delta) from ad_moves where firm_id = f) = b + 1000, 'վերադարձ';
+  assert (select status = 'rejected' and refunded from nominations where id = n), 'մերժված';
+  assert jsonb_array_length(admin_nominations('rejected')) >= 1, 'ադմինի ցանկ';
+  assert (admin_votes((date_trunc('month', am_today()) - interval '1 month')::date) -> 'totals' -> 0 ->> 'votes')::int = 2, 'ով ում';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ begin perform set_config('test.n142', nominate('shop', current_setting('test.s142')::uuid, null)::text, false); end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');
+do $$ declare n uuid := current_setting('test.n142')::uuid; r uuid; begin
+  perform admin_decide_nomination(n, true);
+  r := (select reward_id from nominations where id = n);
+  assert (select source = 'nomination' and badge is not null from rewards where id = r), 'խանութը ստացավ ⭐';
+  perform admin_cancel_reward(r, 'Թեստ չեղարկում');
+  assert (select stars from public_badges('shop', array[current_setting('test.s142')::uuid])) = 0, 'չեղարկվածը չի հաշվվում';
+end $$;
+reset role;
+update platform_settings set value = '{"nominate_price":1000,"min_votes":10}' where key = 'stars';
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

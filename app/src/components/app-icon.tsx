@@ -57,6 +57,7 @@ const MAP: Record<string, Spec> = {
   '🧮': { ion: 'calculator-outline', tone: 'blue' },
   '🎁': { ion: 'gift-outline', tone: 'red' },
   '📈': { ion: 'trending-up-outline', tone: 'green' },
+  '🏆': { ion: 'trophy-outline', tone: 'gold' },
   '🗺': { ion: 'map-outline', tone: 'blue' },
   '💰': { ion: 'cash-outline', tone: 'green' },
   '🚚': 'truck',

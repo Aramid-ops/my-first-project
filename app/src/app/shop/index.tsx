@@ -7,6 +7,7 @@ import { Pressable, Text, View } from 'react-native';
 import { AdStrip } from '@/components/ads';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
+import { VoteCard } from '@/components/vote-card';
 import { DHeader, FocusCards, monthDistinct, useMonthStats, Tiles, type Focus } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
 import type { Order } from '@/lib/types';
@@ -194,6 +195,7 @@ export default function ShopHome() {
 
         {/* «Գտնել մատակարար»՝ միայն սալիկով (կրկնություն չլինի) */}
         <FocusCards items={focus} />
+        <VoteCard shopId={shop.id} />
 
         <Tiles items={[
           { icon: '🏭', title: 'Մատակարարներ', sub: pending.length ? `${myLinks.length} իմ · ${pending.length} հայտ սպասում է` : myLinks.length ? `${myLinks.length} իմ մատակարար` : 'Գտեք և միացեք →', onPress: () => router.push('/shop/suppliers') },
