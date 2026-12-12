@@ -391,11 +391,11 @@ begin
           and not exists (select 1 from score_events s where s.kind = 'user' and s.subject = e.user_id and s.at >= m30))),
     'ads', jsonb_build_object(
       'active', (select count(*) from ad_campaigns where status = 'active'),
-      'income', (select coalesce(-sum(delta), 0) from ad_moves where reason = 'ad' and created_at >= m30)),
+      'income', (select coalesce(-sum(delta), 0) from ad_moves where reason = 'ad' and created_at >= m30),
+      'topups_pending', (select count(*) from ad_topups where status = 'pending')),
     'queues', jsonb_build_object(
       'drivers', (select count(*) from driver_profiles where verification_status = 'pending'),
-      'firms', (select count(*) from firm_claims where status = 'pending') + (select count(*) from firms where not verified and verification_paid_at is not null and archived_at is null)
-        + (select count(*) from ad_topups where status = 'pending'),
+      'firms', (select count(*) from firm_claims where status = 'pending') + (select count(*) from firms where not verified and verification_paid_at is not null and archived_at is null),
       'heart', (select count(*) from health_certs where status = 'pending') + (select count(*) from health_complaints where status = 'open')),
     'feed', (select coalesce(jsonb_agg(x order by x.at desc), '[]') from (
       (select created_at at, 'shop' kind, id, '🏪 Նոր խանութ՝ ' || name txt from shops order by created_at desc limit 8)
@@ -444,7 +444,7 @@ language sql stable security definer set search_path = public as $$
     'log', coalesce((select jsonb_agg(x order by x.at desc) from (select l.at, l.action, l.note, l.data from admin_log l where l.target = p_id order by l.at desc limit 30) x), '[]'),
     'rewards', coalesce((select jsonb_agg(x order by x.created_at desc) from (select created_at, message, badge, badge_until, points, seen_at from rewards where kind = p_kind and subject = p_id order by created_at desc limit 20) x), '[]'),
     'points', coalesce((select jsonb_agg(x order by x.at desc) from (select at, delta, reason, note from score_events where kind = p_kind and subject = p_id order by at desc limit 30) x), '[]'),
-    'score', (select jsonb_build_object('points', points, 'up', up, 'down', down, 'trust', trust, 'gold', gold) from scores where kind = p_kind and id = p_id),
+    'score', (select jsonb_build_object('points', points, 'up', up, 'down', down, 'trust', trust, 'gold', gold, 'override', shield_override, 'shield', has_shield(p_kind, p_id)) from scores where kind = p_kind and id = p_id),
     'level', subject_level(p_kind, p_id),
     'downs', coalesce((select jsonb_agg(x order by x.created_at desc) from (select r.created_at, r.reason from ratings r where r.kind = p_kind and r.subject = p_id and not r.up order by r.created_at desc limit 10) x), '[]'))
 $$;

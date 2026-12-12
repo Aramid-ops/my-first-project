@@ -1,0 +1,10 @@
+// Միավորների պատճառների անունները (նույնը, ինչ հավելվածում)
+export const pointLabel: Record<string, string> = {
+  start: 'Սկզբնական (գրանցվելիս)', shop_order: '🏪 Խանութ՝ առաքված պատվեր', shop_payment: '🏪 Խանութ՝ վճարում', shop_late_day: '🏪 Խանութ՝ վճարման ուշացում (օրը)',
+  manager_order: '👔 Մենեջեր՝ առաքված պատվեր', manager_new_shop: '👔 Մենեջեր՝ նոր խանութ', up: '👍 Լավ գնահատական', down: '👎 Վատ գնահատական',
+  shield_item: '✓ Վահանի ցանկի ամեն կետ', accept_order: '👔 «Ընդունել» պատվերը', packed: '📦 Հավաքված է', invoice: '🧾 Ֆակտուրա', payment_confirm: '💳 Վճարման հաստատում',
+  stock_count: '📋 Գույքագրում', return_received: '↩️ Վերադարձի ընդունում', driver_delivered: '🚗 Վարորդ՝ առաքված', crew_done: '🚶 Առաքում՝ բարձել / ստուգել', shop_received: '🏪 Խանութ՝ «📥 Ստացա»',
+};
+
+export const reasonLabel: Record<string, string> = { ...pointLabel, shield: '✓ Ցանկի կետ', admin: '🛡 Ադմին', brought: '📥 Բերած դիրք', reset: '↺ ՀՎՀՀ փոխվեց՝ զրոյից' };
+export const adStatus: Record<string, string> = { active: 'Գործում է', done: 'Ավարտված', blocked: 'Արգելափակված' };

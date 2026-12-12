@@ -1,0 +1,147 @@
+// ⚙️ Կարգավորումներ. միավորներ, դիրքեր, ✓ վահանի ցանկեր, ակտիվացում/հարկ, ❤ առողջ սնունդ, 🏷 կատեգորիաներ
+import { useCallback, useEffect, useState } from 'react';
+
+import { supabase } from '../lib/supabase';
+import { call, toast } from '../lib/util';
+import { pointLabel } from '../lib/labels';
+import { Card } from '../ui';
+
+const roleLabel: Record<string, string> = { shop: '🏪 Խանութ', firm: '🏢 Ֆիրմա', manager: '👔 Մենեջեր', driver: '🚗 Վարորդ', accountant: '🧮 Ազատ հաշվետար', staff: '🏢 Ներքին աշխատող' };
+const catalog: Record<string, string[]> = {
+  shop: ['phone', 'logo', 'gps', 'tax_id', 'legal_name'], firm: ['phone', 'logo', 'tax_id', 'legal_name', 'address', 'activated'],
+  manager: ['phone', 'verified_firm'], driver: ['phone', 'license', 'vehicle'], accountant: ['phone'], staff: ['phone'],
+};
+const itemLabel: Record<string, string> = {
+  phone: '📞 Հեռախոս', logo: '🖼 Նկար / լոգո', gps: '📍 Հասցե քարտեզի վրա', tax_id: '🧾 ՀՎՀՀ', legal_name: '🏛 Իրավաբանական անուն', address: '🏢 Հասցե',
+  activated: '🏦 Բանկային ակտիվացում', verified_firm: '✓ Ստուգված ֆիրմայում', license: '🪪 Վարորդական իրավունք', vehicle: '🚚 Համարանիշ',
+};
+type S = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const n = (v: string) => Number(v.replace(/[^\d-]/g, '')) || 0;
+
+function Num({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  return (
+    <div className="row" style={{ marginBottom: 4 }}>
+      <span style={{ flex: 1 }}>{label}</span>
+      <input className="in r" style={{ width: 90 }} value={String(value ?? 0)} onChange={(e) => onChange(n(e.target.value))} />
+    </div>
+  );
+}
+
+type Cat = { name: string; products: number; keywords: string[] };
+type Loose = { id: string; name: string; firm_name: string };
+function Categories() {
+  const [cats, setCats] = useState<Cat[]>([]);
+  const [loose, setLoose] = useState<Loose[]>([]);
+  const [add, setAdd] = useState('');
+  const [edit, setEdit] = useState<{ name: string; newName: string; keywords: string } | null>(null);
+  const [place, setPlace] = useState<Record<string, string>>({});
+  const load = useCallback(async () => {
+    const [c, l] = await Promise.all([supabase.rpc('category_stats'), supabase.rpc('uncategorized_products')]);
+    setCats((c.data ?? []) as Cat[]); setLoose((l.data ?? []) as Loose[]);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const fail = (e: { message: string; code?: string } | null, ok: string) => { if (e) toast(e.code === '23505' ? 'Այդ կատեգորիան արդեն կա' : e.message, true); else { toast(ok); load(); } return !e; };
+  const save = async () => {
+    if (!edit) return;
+    const name = edit.newName.trim().replace(/\s+/g, ' ');
+    if (name !== edit.name && !(await call('rename_category', { p_old: edit.name, p_new: name }))) return;
+    // բանալի բառեր. փոխարինում ենք ամբողջությամբ
+    const words = [...new Set(edit.keywords.split(/[,\n]/).map((w) => w.trim().toLowerCase()).filter((w) => w.length >= 2))];
+    await supabase.from('category_keywords').delete().eq('category', name);
+    const { error } = words.length ? await supabase.from('category_keywords').insert(words.map((keyword) => ({ category: name, keyword }))) : { error: null };
+    if (fail(error, '✓ Պահված է')) setEdit(null);
+  };
+  return (
+    <Card title="🏷 Կատեգորիաներ · ֆիրմաները ընտրում են միայն այս ցանկից">
+      <div className="row" style={{ marginBottom: 10 }}>
+        <input className="in" style={{ flex: 1 }} placeholder="Նոր կատեգորիա, օր.՝ Կենդանիների կեր" value={add} onChange={(e) => setAdd(e.target.value)} />
+        <button className="btn ok" disabled={add.trim().length < 2} onClick={async () => { const { error } = await supabase.from('categories').insert({ name: add.trim().replace(/\s+/g, ' ') }); if (fail(error, '✓ Ավելացված է')) setAdd(''); }}>+ Ավելացնել</button>
+      </div>
+      <table><tbody>
+        {cats.map((c) => edit?.name === c.name ? (
+          <tr key={c.name}><td colSpan={3}>
+            <div className="grid">
+              <input className="in" value={edit.newName} onChange={(e) => setEdit({ ...edit, newName: e.target.value })} title="Եղած կատեգորիայի անունով՝ կմիավորվեն" />
+              <input className="in" placeholder="Բանալի բառեր (ստորակետով)" value={edit.keywords} onChange={(e) => setEdit({ ...edit, keywords: e.target.value })} />
+              <div className="row"><button className="btn ok" disabled={edit.newName.trim().length < 2} onClick={save}>Պահել</button><button className="btn" onClick={() => setEdit(null)}>Չեղարկել</button></div>
+            </div>
+          </td></tr>
+        ) : (
+          <tr key={c.name}>
+            <td><b>{c.name}</b><div className="small muted">{c.keywords.join(', ')}</div></td>
+            <td className="r small">{c.products} ապրանք</td>
+            <td className="r">
+              <button className="btn" onClick={() => setEdit({ name: c.name, newName: c.name, keywords: c.keywords.join(', ') })}>✏️</button>{' '}
+              {c.name === 'Այլ' ? null : <button className="btn warn" onClick={() => confirm(`Ջնջե՞լ «${c.name}»-ը։ Ապրանքները կտեղափոխվեն «Այլ»`) && call('delete_category', { p_name: c.name }, '✓ Ջնջված է').then((r) => r && load())}>🗑</button>}
+            </td>
+          </tr>
+        ))}
+      </tbody></table>
+      {loose.length ? <h3 style={{ marginTop: 14 }}>«Այլ»-ում ընկած ապրանքներ · {loose.length}</h3> : null}
+      {loose.map((p) => (
+        <div key={p.id} className="row" style={{ marginBottom: 6 }}>
+          <span style={{ flex: 1 }}>{p.name} <span className="muted small">{p.firm_name}</span></span>
+          <select className="in" value={place[p.id] ?? ''} onChange={(e) => setPlace({ ...place, [p.id]: e.target.value })}>
+            <option value="">— ընտրել —</option>
+            {cats.filter((c) => c.name !== 'Այլ').map((c) => <option key={c.name}>{c.name}</option>)}
+          </select>
+          <button className="btn" disabled={!place[p.id]} onClick={() => call('admin_set_product_category', { p_product: p.id, p_category: place[p.id] }, `✓ «${p.name}» → ${place[p.id]}`).then((r) => r && load())}>Տեղավորել</button>
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+export function Settings() {
+  const [s, setS] = useState<S | null>(null);
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('platform_settings').select('key, value');
+    setS(Object.fromEntries((data ?? []).map((r) => [r.key, r.value])));
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  if (!s) return <div className="muted">Բեռնվում է…</div>;
+  const save = (key: string, value: unknown) => call('admin_set_setting', { p_key: key, p_value: value }, '✓ Պահված է').then(load);
+  return (
+    <>
+      <div className="top"><h2>⚙️ Կարգավորումներ</h2></div>
+      <div className="grid g3" style={{ alignItems: 'start' }}>
+        <Card title="⭐ Միավորներ">
+          {Object.keys(pointLabel).map((k) => <Num key={k} label={pointLabel[k]} value={s.points?.[k]} onChange={(v) => setS({ ...s, points: { ...s.points, [k]: v } })} />)}
+          <button className="btn dark" onClick={() => save('points', s.points)}>Պահել միավորները</button>
+        </Card>
+        <div className="grid">
+          <Card title="Դիրքեր (միավորների շեմ)">
+            {(s.levels as number[] ?? []).map((v, i) => <Num key={i} label={`Դիրք ${i + 2}՝ սկսած`} value={v} onChange={(x) => setS({ ...s, levels: s.levels.map((y: number, j: number) => (j === i ? x : y)) })} />)}
+            <button className="btn dark" onClick={() => save('levels', [...s.levels].sort((a: number, b: number) => a - b))}>Պահել դիրքերը</button>
+          </Card>
+          <Card title="🏦 Ակտիվացում և հարկ, ֏">
+            <Num label="Ակտիվացում (մեկ անգամ)" value={s.ads?.activation_fee} onChange={(v) => setS({ ...s, ads: { ...s.ads, activation_fee: Math.abs(v) } })} />
+            <Num label="Հարկ, % (հանվում է բալանսից)" value={s.ads?.tax_pct} onChange={(v) => setS({ ...s, ads: { ...s.ads, tax_pct: Math.abs(v) } })} />
+            <div className="muted small" style={{ marginBottom: 6 }}>Գովազդի գները՝ «📣 Գովազդ» բաժնում։</div>
+            <button className="btn dark" onClick={() => save('ads', s.ads)}>Պահել</button>
+          </Card>
+          <Card title="❤ Առողջ սնունդ">
+            <Num label="Թղթի ժամկետ (ամիս)" value={s.heart?.valid_months} onChange={(v) => setS({ ...s, heart: { ...s.heart, valid_months: v } })} />
+            <Num label="Հիշեցում՝ ժամկետից առաջ (օր)" value={s.heart?.remind_days} onChange={(v) => setS({ ...s, heart: { ...s.heart, remind_days: v } })} />
+            <button className="btn dark" onClick={() => save('heart', s.heart)}>Պահել</button>
+          </Card>
+        </div>
+        <Card title="✓ Վահանի ցանկեր՝ ըստ դերի">
+          {Object.keys(catalog).map((role) => (
+            <div key={role} style={{ marginBottom: 10 }}>
+              <div className="small" style={{ marginBottom: 4 }}>{roleLabel[role]}</div>
+              <div className="row">
+                {catalog[role].map((it) => {
+                  const on = (s.shield?.[role] ?? []).includes(it);
+                  return <button key={it} className={`btn${on ? ' ok' : ''}`} onClick={() => setS({ ...s, shield: { ...s.shield, [role]: on ? s.shield[role].filter((x: string) => x !== it) : [...(s.shield?.[role] ?? []), it] } })}>{on ? '✓ ' : ''}{itemLabel[it]}</button>;
+                })}
+              </div>
+            </div>
+          ))}
+          <button className="btn dark" onClick={() => save('shield', s.shield)}>Պահել ցանկերը</button>
+        </Card>
+      </div>
+      <div style={{ marginTop: 12 }}><Categories /></div>
+    </>
+  );
+}

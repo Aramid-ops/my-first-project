@@ -1,0 +1,75 @@
+/* «Դ» ոճ (SPEC §37). կարևոր գույները (բորդո, կանաչ, նարնջագույն)՝ նույնը մուգ և բաց թեմաներում */
+:root {
+  --brand: #4f1c27; --brand-2: #6b2a38; --green: #1a8456; --orange: #f59e0b; --red: #b42318;
+  --bg: #f6f3ee; --card: #fff; --text: #1c1917; --muted: #78716c; --line: #e7e2da; --soft: #f1ece4;
+  --radius: 14px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Armenian', sans-serif;
+  color: var(--text); background: var(--bg); color-scheme: light;
+}
+:root[data-theme='dark'] { --bg: #161b22; --card: #1f252e; --text: #e6e1da; --muted: #9aa4af; --line: #2d3540; --soft: #252c36; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; font-size: 14px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+.shell { display: flex; min-height: 100vh; }
+.side { width: 230px; background: var(--brand); color: #fff; padding: 18px 12px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 2px; }
+.side h1 { font-size: 18px; margin: 0 8px 2px; }
+.side .sub { font-size: 12px; opacity: .7; margin: 0 8px 14px; }
+.nav { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px; cursor: pointer; border: 0; background: none; color: #fff; text-align: left; width: 100%; }
+.nav:hover { background: rgba(255,255,255,.08); }
+.nav.on { background: rgba(255,255,255,.16); font-weight: 600; }
+.nav .n { margin-left: auto; background: var(--orange); color: #1c1917; border-radius: 9px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
+.side .foot { margin-top: auto; font-size: 12px; opacity: .75; padding: 8px; border-top: 1px solid rgba(255,255,255,.15); display: grid; gap: 6px; }
+.side .foot button { background: none; border: 0; color: #fff; text-align: left; padding: 0; cursor: pointer; opacity: .9; }
+.main { flex: 1; padding: 22px 26px 40px; min-width: 0; }
+.top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.top h2 { margin: 0; font-size: 24px; }
+.top .grow { flex: 1; }
+.live { color: var(--green); font-size: 12px; } .live::before { content: '● '; }
+.search { width: 340px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
+.grid { display: grid; gap: 12px; }
+.g6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1200px) { .g6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
+.card h3 { margin: 0 0 10px; font-size: 14px; }
+.stat .l { font-size: 12px; color: var(--muted); }
+.stat .v { font-size: 22px; font-weight: 700; margin-top: 4px; }
+.stat .d { font-size: 12px; color: var(--green); margin-top: 2px; }
+.stat .d.bad { color: var(--red); }
+.stat.hot { background: var(--brand); color: #fff; border-color: var(--brand); }
+.stat.hot .l, .stat.hot .d { color: rgba(255,255,255,.8); }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr.click { cursor: pointer; } tr.click:hover td { background: var(--soft); }
+.r { text-align: right; } .muted { color: var(--muted); } .small { font-size: 12px; }
+.up { color: var(--red); } .down { color: var(--green); }
+.pill { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 600; background: var(--soft); }
+.pill.g { background: rgba(26,132,86,.14); color: var(--green); } .pill.o { background: rgba(245,158,11,.18); color: #b45309; } .pill.r { background: rgba(180,35,24,.12); color: var(--red); }
+.btn { border: 1px solid var(--line); background: var(--card); padding: 7px 12px; border-radius: 9px; cursor: pointer; font-weight: 600; }
+.btn:hover { filter: brightness(.97); }
+.btn.ok { background: var(--green); color: #fff; border-color: var(--green); }
+.btn.dark { background: var(--brand); color: #fff; border-color: var(--brand); }
+.btn.warn { color: var(--red); border-color: var(--red); background: transparent; }
+.btn:disabled { opacity: .5; cursor: default; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.in { padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); min-width: 0; }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+.bars div { flex: 1; background: var(--brand); border-radius: 5px 5px 0 0; min-height: 2px; }
+.bars div.ad { background: var(--green); }
+.hbar { height: 7px; border-radius: 4px; background: var(--brand); }
+.toast { position: fixed; bottom: 18px; right: 18px; background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: 10px; max-width: 420px; z-index: 50; }
+.toast.err { background: var(--red); color: #fff; }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; z-index: 40; }
+.modal { background: var(--card); border-radius: 16px; padding: 20px; width: 440px; max-width: 92vw; display: grid; gap: 10px; }
+.modal h3 { margin: 0; }
+.login { min-height: 100vh; background: var(--brand); display: grid; place-items: center; }
+.login .card { width: 380px; padding: 24px; display: grid; gap: 10px; }
+.login label { font-size: 12px; color: var(--muted); }
+.code { font-size: 26px; letter-spacing: 10px; text-align: center; }
+.feed div { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); } .feed span:first-child { color: var(--muted); width: 44px; flex: none; }
+.tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.tabs button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.tabs button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+img.doc { width: 160px; height: 110px; object-fit: cover; border-radius: 8px; cursor: zoom-in; }
