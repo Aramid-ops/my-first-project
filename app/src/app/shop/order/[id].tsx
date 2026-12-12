@@ -166,7 +166,7 @@ export default function ShopOrder() {
           <Text style={styles.muted}>{canIssue ? `⚠️ Խնդիր (վերադարձ, փոխարինում) կարող եք նշել մինչև ${new Date(issueUntil).toLocaleDateString('hy-AM')}` : `Խնդիր նշելու ժամկետն (${returnDays} օր) անցել է`}</Text>
         ) : null}
         {o.status === 'delivered' ? <RateCard orderId={o.id} /> : null}
-        {/* SPEC §70. խանութը կարող է ավարտել պատվերը */}
+        {/* SPEC §70. սպառողը կարող է ավարտել պատվերը */}
         {['accepted', 'preparing', 'on_the_way'].includes(o.status) ? (
           <Button
             label="📥 Ստացա"

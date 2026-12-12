@@ -75,10 +75,10 @@ const rej = async (p) => !!(await p).error;
   await cour.rpc('crew_step', { p_order: o2, p_step: 'unloaded' });
   ok('առաքիչը մենակ ավարտեց', (await get(o2)).status === 'delivered');
 
-  // 3. Ոչ ոք չկա → մենեջեր «Ճանապարհին» → խանութ «📥 Ստացա»
+  // 3. Ոչ ոք չկա → մենեջեր «Ճանապարհին» → սպառող «📥 Ստացա»
   const o3 = await place();
   await mgr.from('orders').update({ crew: [], driver_id: null }).eq('id', o3);
   ok('մենեջեր՝ «🚚 Ճանապարհին» (առանց 📦-ի)', !(await mgr.from('orders').update({ status: 'on_the_way' }).eq('id', o3)).error);
-  ok('խանութ՝ «📥 Ստացա»', !(await shop.rpc('shop_mark_received', { p_order: o3 })).error && (await get(o3)).status === 'delivered');
+  ok('սպառող՝ «📥 Ստացա»', !(await shop.rpc('shop_mark_received', { p_order: o3 })).error && (await get(o3)).status === 'delivered');
   ok('կողմնակի վարորդը չի կարող փոխել ուրիշի պատվերը', await rej(drv.rpc('crew_step', { p_order: o3, p_step: 'unloaded' })));
 })().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 
 import { netOf, useAdSettings } from '@/lib/ads';
-import { company } from '@/lib/company';
+import { useCompany } from '@/lib/company';
 import { formatAmd } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
@@ -13,7 +13,7 @@ import { Button, Card, CopyRow, styles } from '@/lib/ui';
 export function ActivationCard({ code, paidAt, onPaid }: { code?: string; paidAt?: string | null; onPaid?: () => void }) {
   const { markVerificationPaid } = useStore();
   const [msg, setMsg] = useState<string | null>(null);
-  const ready = !!company.account;
+  const company = useCompany();
   const ads = useAdSettings();
   return (
     <Card style={{ gap: 10 }}>
@@ -26,9 +26,10 @@ export function ActivationCard({ code, paidAt, onPaid }: { code?: string; paidAt
         📣 Ամբողջ գումարը{ads.tax_pct ? ` (հարկը հանած՝ ${formatAmd(netOf(ads.activation_fee, ads.tax_pct))})` : ''} նստում է ձեր <Text style={{ fontWeight: '700' }}>գովազդի բալանսին</Text>. այն կարող եք ծախսել գովազդի վրա, որ ձեր ֆիրման երևա առաջինը։
       </Text>
       <CopyRow label="Կոդ (նպատակ)" value={code ?? '—'} />
-      {ready ? (
+      {company.ready ? (
         <>
           <CopyRow label="Ստացող" value={company.name} />
+          {company.tax_id ? <CopyRow label="ՀՎՀՀ" value={company.tax_id} /> : null}
           <CopyRow label="Բանկ" value={company.bank} />
           <CopyRow label="Հաշիվ" value={company.account} />
         </>
@@ -40,7 +41,7 @@ export function ActivationCard({ code, paidAt, onPaid }: { code?: string; paidAt
       ) : (
         <Button
           label="Վճարել եմ ✓"
-          disabled={!ready}
+          disabled={!company.ready}
           onPress={async () => {
             const err = await markVerificationPaid();
             setMsg(err);

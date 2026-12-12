@@ -1,5 +1,5 @@
-// 🏢 Իմ բիզնեսը (SPEC §46, §76). տնօրեն + խանութներ + պահեստ, ճյուղի աշխատողներ, հաշվետար/պահեստապետ, հայտեր, ամփոփում
-// Խանութի տերը դառնում է տնօրեն «👑 Դառնալ տնօրեն»-ով։ Հաշվետարի/պահեստապետի համար՝ գլխավոր էջ։
+// 🏢 Իմ բիզնեսը (SPEC §46, §76). տնօրեն + կետեր + պահեստ, ճյուղի աշխատողներ, հաշվետար/պահեստապետ, հայտեր, ամփոփում
+// Կետի տերը դառնում է տնօրեն «👑 Դառնալ տնօրեն»-ով։ Հաշվետարի/պահեստապետի համար՝ գլխավոր էջ։
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
@@ -89,7 +89,7 @@ export default function Business() {
             <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
           </Pressable>
         ) : null}
-        <Title sub="Խանութներ, պահեստ, հաշվետար">🏢 Իմ բիզնեսը</Title>
+        <Title sub="Կետեր, պահեստ, հաշվետար">🏢 Իմ բիզնեսը</Title>
       </View>
       <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <InvitesCard />
@@ -98,10 +98,10 @@ export default function Business() {
         {incoming.map((r) => (
           <Card key={r.id} style={{ gap: 10, borderColor: colors.dark }}>
             <Text style={styles.strong}>🏢 «{r.business}»-ը ուզում է միացնել «{r.shop}»-ը իր բիզնեսին</Text>
-            <Text style={styles.muted}>Միանալուց հետո տնօրենը և հաշվետարը կտեսնեն խանութի մուտքերը, թափոնը և գույքագրումները</Text>
+            <Text style={styles.muted}>Միանալուց հետո տնօրենը և հաշվետարը կտեսնեն կետի մուտքերը, թափոնը և գույքագրումները</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button kind="outline" label="✕ Մերժել" onPress={() => run(supabase.rpc('answer_business_request', { p_id: r.id, p_accept: false }))} style={{ flex: 1 }} />
-              <Button label="✓ Ընդունել" onPress={() => run(supabase.rpc('answer_business_request', { p_id: r.id, p_accept: true }), 'Խանութը միացավ ✓')} style={{ flex: 1 }} />
+              <Button label="✓ Ընդունել" onPress={() => run(supabase.rpc('answer_business_request', { p_id: r.id, p_accept: true }), 'Կետը միացավ ✓')} style={{ flex: 1 }} />
             </View>
           </Card>
         ))}
@@ -109,7 +109,7 @@ export default function Business() {
         {list && !list.length && shopId ? (
           <Card style={{ gap: 10 }}>
             <Text style={[styles.strong, { fontSize: 17 }]}>👑 Դարձեք տնօրեն</Text>
-            <Text style={styles.body}>• բացեք մի քանի խանութ (ճյուղ) և պահեստ{'\n'}• ամեն ճյուղին նշանակեք աշխատող կամ ամեն ինչ արեք ինքներդ{'\n'}• մեկ էջում տեսեք՝ ով, ինչ և որտեղից է պատվիրում{'\n'}• մուտքեր, թափոն, վերադարձ, գույքագրում, հաշվետար</Text>
+            <Text style={styles.body}>• բացեք մի քանի կետ (ճյուղ) և պահեստ{'\n'}• ամեն ճյուղին նշանակեք աշխատող կամ ամեն ինչ արեք ինքներդ{'\n'}• մեկ էջում տեսեք՝ ով, ինչ և որտեղից է պատվիրում{'\n'}• մուտքեր, թափոն, վերադարձ, գույքագրում, հաշվետար</Text>
             <Button kind="dark" label="👑 Դառնալ տնօրեն" onPress={() => run(supabase.rpc('business_enable', { p_shop: shopId }), 'Դուք տնօրեն եք ✓')} />
           </Card>
         ) : null}
@@ -183,21 +183,21 @@ export default function Business() {
                 </Card>
               ))}
               {b.requests.map((r) => (
-                <Text key={r.id} style={styles.muted}>⏳ {r.shop} ({r.code})՝ սպասում է խանութի հաստատմանը</Text>
+                <Text key={r.id} style={styles.muted}>⏳ {r.shop} ({r.code})՝ սպասում է կետի հաստատմանը</Text>
               ))}
 
               {owner ? (
                 <Card style={{ gap: 10 }}>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Button kind={add === 'new' || add === 'code' ? 'dark' : 'outline'} label="+ Ավելացնել խանութ" onPress={() => { setAdd(add === 'new' || add === 'code' ? null : 'new'); setMsg(null); }} style={{ flex: 1 }} />
+                    <Button kind={add === 'new' || add === 'code' ? 'dark' : 'outline'} label="+ Ավելացնել կետ" onPress={() => { setAdd(add === 'new' || add === 'code' ? null : 'new'); setMsg(null); }} style={{ flex: 1 }} />
                     <Button kind={add === 'wh' ? 'dark' : 'outline'} label="+ Պահեստ" onPress={() => { setAdd(add === 'wh' ? null : 'wh'); setMsg(null); }} style={{ flex: 1 }} />
                   </View>
                   {add === 'new' || add === 'code' ? (
-                    <Chips options={[{ value: 'new', label: 'Նոր խանութ' }, { value: 'code', label: 'Միացնել եղածը (կոդով)' }]} value={add} onChange={(v) => setAdd(v)} />
+                    <Chips options={[{ value: 'new', label: 'Նոր կետ' }, { value: 'code', label: 'Միացնել եղածը (կոդով)' }]} value={add} onChange={(v) => setAdd(v)} />
                   ) : null}
                   {add === 'new' || add === 'wh' ? (
                     <>
-                      <Field label={add === 'wh' ? 'Պահեստի անուն' : 'Խանութի անուն'} placeholder={add === 'wh' ? `Պահեստ ${whs.length + 1}` : undefined} value={form.name} onChangeText={(v) => setForm({ ...form, name: v })} />
+                      <Field label={add === 'wh' ? 'Պահեստի անուն' : 'Կետի անուն'} placeholder={add === 'wh' ? `Պահեստ ${whs.length + 1}` : undefined} value={form.name} onChangeText={(v) => setForm({ ...form, name: v })} />
                       {add === 'wh' ? (
                         <>
                           <Text style={styles.muted}>Ինչ է պահվում այստեղ (մի քանիսը կարելի է). մատակարարի պատվերը կառաջարկվի ճիշտ պահեստին</Text>
@@ -211,12 +211,12 @@ export default function Business() {
                   ) : null}
                   {add === 'code' ? (
                     <>
-                      <Field label="Խանութի կոդը (S-…)" value={form.code} onChangeText={(v) => setForm({ ...form, code: v.toUpperCase() })} />
+                      <Field label="Կետի կոդը (S-…)" value={form.code} onChangeText={(v) => setForm({ ...form, code: v.toUpperCase() })} />
                       <Button label="Ուղարկել հայտ" disabled={!form.code.trim()}
                         onPress={async () => {
                           const { data, error } = await supabase.rpc('business_join_shop', { p_business: b.id, p_code: form.code });
                           if (error) return setMsg({ ok: false, text: error.message });
-                          setMsg({ ok: true, text: data === 'joined' ? 'Միացավ ✓' : 'Հայտն ուղարկված է. խանութը պետք է հաստատի' });
+                          setMsg({ ok: true, text: data === 'joined' ? 'Միացավ ✓' : 'Հայտն ուղարկված է. կետը պետք է հաստատի' });
                           setAdd(null); setForm({ name: '', address: '', code: '' }); load(); sync();
                         }} />
                     </>

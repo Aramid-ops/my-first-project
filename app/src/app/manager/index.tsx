@@ -1,5 +1,5 @@
 // Մենեջեր և ներքին աշխատողներ (օֆիս, առաքման բաժին, պահեստ, հաշվապահ)
-// Մենեջեր՝ Պատվերներ · Հայտեր · Իմ խանութները
+// Մենեջեր՝ Պատվերներ · Հայտեր · Իմ սպառողները
 // Ներքին աշխատող՝ Պատվերներ · Վճարումներ
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -56,7 +56,7 @@ export default function Inbox() {
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
   if (!me) return <Redirect href="/" />;
-  // ղեկավարը այստեղ տեսնում է ֆիրմայի բոլոր պատվերները (ինչպես մենեջեր՝ առանց խանութների սահմանափակման)
+  // ղեկավարը այստեղ տեսնում է ֆիրմայի բոլոր պատվերները (ինչպես մենեջեր՝ առանց սպառողների սահմանափակման)
   const seesAll = me.role === 'admin';
   const isManager = me.role === 'manager' || seesAll;
   // Ունի՞ ֆիրման ուրիշ աշխատողներ / վարորդներ, որոնց կարելի է փոխանցել
@@ -64,7 +64,7 @@ export default function Inbox() {
   const hasDrivers = s.employees.some((e) => e.firmId === me.firmId && e.role === 'driver');
   if (seesAll && tab === 'home') return <Redirect href="/admin" />;
 
-  // Մենեջեր՝ իր խանութների նոր պատվերները; ներքին աշխատող՝ իրեն փոխանցվածները
+  // Մենեջեր՝ իր սպառողների նոր պատվերները; ներքին աշխատող՝ իրեն փոխանցվածները
   const open = (st: string) => st === 'sent' || st === 'accepted' || (!hasTeam && (st === 'preparing' || st === 'on_the_way'));
   const waiting = isManager
     ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && open(o.status))
@@ -80,7 +80,7 @@ export default function Inbox() {
     ? s.orders.filter((o) => o.firmId === me.firmId && (seesAll || o.managerId === me.id) && o.status === 'delivered'
         && toISODate(new Date(o.events[o.events.length - 1]?.at ?? o.createdAt)) === toISODate(new Date()))
     : [];
-  // խանութների հայտերը (ոչ մեր ուղարկած «🤝 համագործակցության» առաջարկները)
+  // սպառողների հայտերը (ոչ մեր ուղարկած «🤝 համագործակցության» առաջարկները)
   const requests = s.links.filter((l) => l.firmId === me.firmId && l.status === 'pending' && l.initiatedBy !== 'firm');
   const myLinks = s.links.filter((l) => l.firmId === me.firmId && (seesAll || l.managerId === me.id) && l.status === 'active');
   const shopNeedle = shopQ.trim().toLowerCase();
@@ -88,11 +88,11 @@ export default function Inbox() {
     .map((link) => ({ link, shop: s.shops.find((x) => x.id === link.shopId), debt: s.debts.find((d) => d.shopId === link.shopId && d.firmId === me.firmId)?.debt ?? 0 }))
     .filter((x) => !shopNeedle || `${x.shop?.name ?? ''} ${x.shop?.district ?? ''} ${x.shop?.address ?? ''}`.toLowerCase().includes(shopNeedle))
     .sort((a, b) => (a.shop?.name ?? '').localeCompare(b.shop?.name ?? ''));
-  // Մենեջերը՝ իր խանութների վճարումները, ներքին աշխատողը (հաշվապահ)՝ ֆիրմայի բոլորը
+  // Մենեջերը՝ իր սպառողների վճարումները, ներքին աշխատողը (հաշվապահ)՝ ֆիրմայի բոլորը
   const pendingPayments = s.payments.filter(
     (p) => p.firmId === me.firmId && !p.confirmed && (!isManager || s.links.some((l) => l.shopId === p.shopId && l.firmId === p.firmId && (seesAll || l.managerId === me.id))),
   );
-  // Գրված / թելադրված պատվերներ իմ խանութներից (ղեկավարը տեսնում է բոլորը)
+  // Գրված / թելադրված պատվերներ իմ սպառողներից (ղեկավարը տեսնում է բոլորը)
   const textOrders = s.textOrders.filter((t) => t.status === 'new' && t.firmId === me.firmId && (t.managerId === me.id || me.role === 'admin'));
   // Խնդիրներ՝ իմ պատվերների (մենեջեր) կամ ֆիրմայի (մյուսները); չլուծվածները՝ վերևում
   const issues = s.issues
@@ -111,7 +111,7 @@ export default function Inbox() {
   const firmOrders = s.orders.filter((o) => o.firmId === me.firmId);
   const myOrders = firmOrders.filter((o) => seesAll || o.managerId === me.id);
   const myDebt = s.debts.filter((d) => d.firmId === me.firmId && myLinks.some((l) => l.shopId === d.shopId)).reduce((a, d) => a + Math.max(0, d.debt), 0);
-  // §125. հաշվապահ՝ իմ գրանցած վճարումները և միջին ժամանակը (խանութը նշեց → ես գրանցեցի)
+  // §125. հաշվապահ՝ իմ գրանցած վճարումները և միջին ժամանակը (սպառողը նշեց → ես գրանցեցի)
   const myConfirmed = s.payments.filter((p) => p.firmId === me.firmId && p.confirmedBy === me.id && p.confirmedAt);
   const avgHours = (() => {
     const xs = myConfirmed.filter((p) => p.markedAt).slice(0, 50).map((p) => (new Date(p.confirmedAt!).getTime() - new Date(p.markedAt!).getTime()) / 3600e3);
@@ -153,7 +153,7 @@ export default function Inbox() {
   const firm = s.firms.find((f) => f.id === me.firmId);
   const solo = me.role === 'manager' && !firmHasAdmin(s.employees, firm);
   const firmProducts = s.products.filter((p) => p.firmId === me.firmId && !p.archived).length;
-  // §134. «Գտեք խանութներ»՝ հանված (առանց տնօրենի Հետախույզը փակ է, քարտը չէր ավարտվի). Հետախույզը՝ ներքևի քառակուսիներում
+  // §134. «Գտեք սպառողներ»՝ հանված (առանց տնօրենի Հետախույզը փակ է, քարտը չէր ավարտվի). Հետախույզը՝ ներքևի քառակուսիներում
   const steps = { products: '🛒 Ավելացրեք ապրանքները', areas: '📍 Նշեք ձեր թաղամասերը', line: '🛣 Առաքման օրեր և ժամ' };
   const firmLines = s.lines.filter((x) => x.firmId === me.firmId);
   const startSteps: StartStep[] = [
@@ -162,7 +162,7 @@ export default function Inbox() {
     { label: steps.line, done: firmLines.some((x) => x.deliveryDays.length > 0 || !!x.orderCutoff), onPress: () => router.push(s.perms.includes('lines') ? '/firm/lines' : '/chats') },
   ];
   const start = me.role === 'manager' && startSteps.some((x) => !x.done) ? startSteps : null;
-  const tabTitle: Record<Tab, string> = { home: '', orders: '🧾 Պատվերներ', issues: '⚠️ Խնդիրներ', shops: '🏪 Իմ խանութները', line: '🛣 Իմ գիծը', payments: '💳 Վճարումներ', pick: '➕ Ո՞ր խանութի համար' };
+  const tabTitle: Record<Tab, string> = { home: '', orders: '🧾 Պատվերներ', issues: '⚠️ Խնդիրներ', shops: '🏪 Իմ սպառողները', line: '🛣 Իմ գիծը', payments: '💳 Վճարումներ', pick: '➕ Ո՞ր սպառողի համար' };
 
   return (
     <Screen>
@@ -208,7 +208,7 @@ export default function Inbox() {
                   subject={{ kind: 'user', id: s.userId, fix: () => router.push('/me') }}
                   chips={[
                     { value: month?.count ?? 0, label: 'պատվեր', onPress: () => setTab('orders') },
-                    { value: monthDistinct(myOrders, (o) => o.createdAt, (o) => o.shopId), label: 'խանութ', onPress: () => setTab('shops') },
+                    { value: monthDistinct(myOrders, (o) => o.createdAt, (o) => o.shopId), label: 'սպառող', onPress: () => setTab('shops') },
                     ...(s.moneyHidden ? [] : [{ value: formatAmd(myDebt), label: 'պարտք', warn: myDebt > 0, onPress: () => router.push(`/lists?kind=debts&scope=${seesAll ? 'firm' : 'mine'}`) }]),
                   ]}
                   onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
@@ -238,7 +238,7 @@ export default function Inbox() {
                 chips={[
                   { value: firmOrders.filter((o) => dayOf(o.packedAt) === today).length, label: 'այսօր', onPress: () => setTab('orders') },
                   { value: waiting.length, label: 'պատրաստելու', warn: waiting.length > 0, onPress: () => setTab('orders') },
-                  { value: monthDistinct(firmOrders, (o) => o.packedAt, (o) => o.shopId), label: 'խանութ', onPress: () => setTab('orders') },
+                  { value: monthDistinct(firmOrders, (o) => o.packedAt, (o) => o.shopId), label: 'սպառող', onPress: () => setTab('orders') },
                 ]}
               />
             )}
@@ -298,9 +298,9 @@ export default function Inbox() {
             {start ? <StartCard steps={start} action={start.find((x) => !x.done)?.label === steps.products ? '+ Ավելացնել առաջին ապրանքը' : 'Շարունակել'} /> : null}
             <Shortcuts
               items={isManager ? [
-                { icon: '🏪', label: 'Իմ խանութները', sub: `${myLinks.length ? `${myLinks.length} խանութ` : 'դեռ չկա'}${requests.length ? ` · ${requests.length} հայտ` : ''}`, badge: requests.length, onPress: () => setTab('shops') },
+                { icon: '🏪', label: 'Իմ սպառողները', sub: `${myLinks.length ? `${myLinks.length} սպառող` : 'դեռ չկա'}${requests.length ? ` · ${requests.length} հայտ` : ''}`, badge: requests.length, onPress: () => setTab('shops') },
                 // §134. Հետախույզը՝ միշտ (առանց տնօրենի՝ 🔒 և «Հրավիրել տնօրենին»)
-                { icon: '🕵️', label: 'Հետախույզ օգնական', sub: firmHasAdmin(s.employees, firm) ? 'նոր խանութներ' : '🔒 թիմով ընկերությունների համար', onPress: () => router.push('/firm/shops?demand=1') },
+                { icon: '🕵️', label: 'Հետախույզ օգնական', sub: firmHasAdmin(s.employees, firm) ? 'նոր սպառողներ' : '🔒 թիմով ընկերությունների համար', onPress: () => router.push('/firm/shops?demand=1') },
                 ...(start ? [] : [
                   { icon: '🟢', label: 'Live շուկա', sub: 'առաջարկ և պահանջարկ', onPress: () => router.push('/market') },
                 ]),
@@ -323,7 +323,7 @@ export default function Inbox() {
 
         {tab === 'pick'
           ? myLinks.length === 0
-            ? <Text style={styles.muted}>Դեռ խանութ չունեք</Text>
+            ? <Text style={styles.muted}>Դեռ սպառող չունեք</Text>
             : myLinks.map((l) => {
                 const shop = s.shops.find((x) => x.id === l.shopId);
                 return <RowCard key={l.shopId} left={<ShopLogo name={shop?.name ?? ''} uri={shop?.logoUrl} />} title={shop?.name ?? ''} sub={placeLine(shop?.district, shop?.address, ' · ')} onPress={() => router.push(`/manager/new-order/${l.shopId}`)} />;
@@ -339,7 +339,7 @@ export default function Inbox() {
           </>
         ) : null}
 
-        {/* §118. պահեստ՝ [Պատվերներ | 📋 Իմ ապրանքները], ինչպես խանութում */}
+        {/* §118. պահեստ՝ [Պատվերներ | 📋 Իմ ապրանքները], ինչպես սպառողում */}
         {tab === 'orders' && warehouse ? <ItemsTabs items={sub === 'items'} onChange={(v) => router.setParams({ sub: v ? 'items' : '' })} /> : null}
         {tab === 'orders' && warehouse && sub === 'items' ? (
           <MyItems firm={{ id: me.firmId, canEdit: s.perms.includes('stock'), onPick: (pid) => router.push({ pathname: '/firm/stock', params: { product: pid } }) }} />
@@ -362,7 +362,7 @@ export default function Inbox() {
             {reviewCards.length ? <FocusCards items={reviewCards} /> : null}
             {backPanel}
             <Text style={[styles.strong, { fontSize: 15 }]}>Նոր պատվերներ · {waiting.length}</Text>
-            {/* §117. պահեստ՝ 🖨 տպել բոլորը (ինչպես խանութի պահեստում) */}
+            {/* §117. պահեստ՝ 🖨 տպել բոլորը (ինչպես սպառողի պահեստում) */}
             {waiting.length > 1 ? <Button kind="outline" icon="🖨" label={`Տպել բոլոր պատվերները (${waiting.length})`} onPress={() => void printOrders(waiting, s)} /> : null}
             {waiting.length === 0 ? <Text style={styles.muted}>Նոր պատվեր չկա</Text> : null}
             {[...waiting].sort((a, b) => Number(b.id === openId) - Number(a.id === openId)).map((o) => (
@@ -434,7 +434,7 @@ export default function Inbox() {
                 {o.assigneeId === me.id && o.packedAt ? <DeliverButtons order={o} /> : null}
               </Pressable>
             ))}
-            {/* §104. այսօր առաքվածները՝ մինչև 00:00, հետո՝ միայն խանութի «📒 Հաշվի պատմություն»-ում */}
+            {/* §104. այսօր առաքվածները՝ մինչև 00:00, հետո՝ միայն սպառողի «📒 Հաշվի պատմություն»-ում */}
             {deliveredToday.length > 0 ? <Text style={[styles.strong, { fontSize: 15, marginTop: 8 }]}>✓ Այսօր առաքված · {deliveredToday.length}</Text> : null}
             {deliveredToday.map((o) => (
               <Pressable key={o.id} accessibilityRole="button" onPress={() => router.push(`/firm/order/${o.id}`)} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
@@ -452,9 +452,9 @@ export default function Inbox() {
         {tab === 'shops' ? (
           <>
             {requests.map((l) => <JoinRequest key={l.shopId} shopId={l.shopId} />)}
-            <TextInput accessibilityLabel="Փնտրել խանութ" value={shopQ} onChangeText={setShopQ} placeholder="🔎 Փնտրել խանութ…" placeholderTextColor={colors.textMuted} importantForAutofill="no"
+            <TextInput accessibilityLabel="Փնտրել սպառող" value={shopQ} onChangeText={setShopQ} placeholder="🔎 Փնտրել սպառող…" placeholderTextColor={colors.textMuted} importantForAutofill="no"
               style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
-            {myLinks.length === 0 ? <Text style={styles.muted}>Դեռ խանութ չունեք։ Գտեք նոր հաճախորդներ ներքևի կոճակով</Text> : null}
+            {myLinks.length === 0 ? <Text style={styles.muted}>Դեռ սպառող չունեք։ Գտեք նոր հաճախորդներ ներքևի կոճակով</Text> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {myShops.map(({ link: l, shop, debt }) => (
                 <Pressable key={l.shopId} accessibilityRole="button" accessibilityLabel={shop?.name} onPress={() => router.push(`/firm/shop/${l.shopId}`)}
@@ -474,7 +474,7 @@ export default function Inbox() {
         {tab === 'line' ? (
           <View style={[styles.card, { gap: 8 }]}>
             <Text style={styles.strong}>Իմ թաղամասերը</Text>
-            <Text style={styles.muted}>Այս թաղամասերի խանութների հայտերը կգան ձեզ, և խանութները որոնման մեջ ձեզ կտեսնեն որպես իրենց մենեջեր</Text>
+            <Text style={styles.muted}>Այս թաղամասերի սպառողների հայտերը կգան ձեզ, և սպառողները որոնման մեջ ձեզ կտեսնեն որպես իրենց մենեջեր</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {districts.map((d) => {
                 const on = (me.districts ?? []).includes(d);
@@ -500,7 +500,7 @@ export default function Inbox() {
             <Button kind="outline" label="🔍 Գտնել վարորդ" onPress={() => router.push('/firm/drivers')} />
           </View>
         ) : null}
-        {/* §58. գծերը՝ փակ քարտեր; սեղմելիս՝ գծի խանութները (միայն դիտելու, գիծը դնում են խանութի էջից) */}
+        {/* §58. գծերը՝ փակ քարտեր; սեղմելիս՝ գծի սպառողները (միայն դիտելու, գիծը դնում են սպառողի էջից) */}
         {tab === 'line'
           ? [...s.lines.filter((x) => x.firmId === me.firmId).map((x) => ({ key: x.id, line: x, shops: myLinks.filter((l) => l.lineId === x.id) })),
              { key: 'none', line: null, shops: myLinks.filter((l) => !l.lineId || !s.lines.some((x) => x.id === l.lineId)) }]
@@ -519,7 +519,7 @@ export default function Inbox() {
                           </Text>
                         ) : null}
                       </View>
-                      <Text style={styles.muted}>{g.shops.length} խանութ {isOpen ? '▴' : '▾'}</Text>
+                      <Text style={styles.muted}>{g.shops.length} սպառող {isOpen ? '▴' : '▾'}</Text>
                     </Pressable>
                     {isOpen
                       ? g.shops.length
@@ -527,7 +527,7 @@ export default function Inbox() {
                             const shop = s.shops.find((x) => x.id === l.shopId);
                             return <RowCard key={l.shopId} left={<ShopLogo name={shop?.name ?? ''} uri={shop?.logoUrl} />} title={shop?.name ?? ''} sub={placeLine(shop?.district, shop?.address, ' · ')} onPress={() => router.push(`/firm/shop/${l.shopId}`)} />;
                           })
-                        : <Text style={styles.muted}>Այս գծում ձեր խանութներից չկա</Text>
+                        : <Text style={styles.muted}>Այս գծում ձեր սպառողներից չկա</Text>
                       : null}
                   </View>
                 );
@@ -548,7 +548,7 @@ export default function Inbox() {
   );
 }
 
-// §117. 🖨 պատվերի թերթիկ՝ «Տրված» դատարկ սյունով (նույնը, ինչ խանութի պահեստում)
+// §117. 🖨 պատվերի թերթիկ՝ «Տրված» դատարկ սյունով (նույնը, ինչ սպառողի պահեստում)
 function printOrders(list: Order[], s: ReturnType<typeof useStore>) {
   return printInternalOrders(list.map((o) => ({
     shop: s.shops.find((x) => x.id === o.shopId)?.name ?? '', warehouse: s.firms.find((f) => f.id === o.firmId)?.name ?? '', created_at: o.createdAt,
@@ -603,8 +603,8 @@ function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; act
                 <Text style={styles.muted}>{p ? formatQty(p, it.sentQty ?? it.qty) : it.qty}</Text>
               </View>
               <ItemChange item={it} unit={p?.unit} />
-              {it.subStatus === 'proposed' ? <Text style={styles.muted}>🔄 Փոխարինումը սպասում է խանութի պատասխանին</Text> : null}
-              {it.subStatus === 'rejected' ? <Text style={{ color: colors.warnText, fontSize: 13 }}>❌ Խանութը մերժեց փոխարինումը</Text> : null}
+              {it.subStatus === 'proposed' ? <Text style={styles.muted}>🔄 Փոխարինումը սպասում է սպառողի պատասխանին</Text> : null}
+              {it.subStatus === 'rejected' ? <Text style={{ color: colors.warnText, fontSize: 13 }}>❌ Սպառողը մերժեց փոխարինումը</Text> : null}
             </View>
           );
         })

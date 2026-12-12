@@ -51,7 +51,7 @@ const P = (n) => `(select id from products where name = '${n}' and firm_id = ${F
   await vis(a, 'Կաթնամթերք', { exact: true }).click();
   await vis(a, 'Պահել', { exact: true }).click(); await a.waitForTimeout(3000);
   ok('19. կատեգորիան ընտրված է', sql(`select category_auto from products where id = ${P('Թեստ պանիր')}`).includes('false'));
-  ok('19. հետո հարցնում է պահեստի քանակը', (await a.getByText(/Որ ապրանքը երևա խանութներին/).count()) === 1);
+  ok('19. հետո հարցնում է պահեստի քանակը', (await a.getByText(/Որ ապրանքը երևա սպառողներին/).count()) === 1);
   await a.getByLabel('Քանակ պահեստում').fill('5');
   await vis(a, 'Միացնել', { exact: true }).click(); await a.waitForTimeout(3000);
   ok('19. քանակից հետո՝ «Կա»', sql(`select in_stock from products where id = ${P('Թեստ պանիր')}`).includes('true'));
@@ -74,7 +74,7 @@ const P = (n) => `(select id from products where name = '${n}' and firm_id = ${F
   sql(`delete from stock_moves where product_id = ${P('Թեստ ձու')}; update products set in_stock = true where id = ${P('Թեստ ձու')};`);
   // 24. Վճարման ժամկետ
   await a.goto(BASE + '/admin'); await a.waitForTimeout(2500);
-  await vis(a, 'Խանութներ', { exact: true }).click(); await a.waitForTimeout(900);
+  await vis(a, 'Սպառողներ', { exact: true }).click(); await a.waitForTimeout(900);
   await vis(a, 'Թեստ խանութ').click(); await a.waitForTimeout(2000);
   await a.getByLabel('Վճարման ժամկետ՝ առաքումից քանի օր հետո').fill('7');
   await vis(a, 'Պահել պայմանները').click(); await a.waitForTimeout(2500);
@@ -105,8 +105,8 @@ const P = (n) => `(select id from products where name = '${n}' and firm_id = ${F
   const oid = JSON.parse(sql(`select order_id from order_items where sub_status = 'proposed'`).match(/\[.*\]/s)[0])[0].order_id;
   const s = await login(b, 't-shop@demo.matakarar.com');
   await s.goto(BASE + '/shop/order/' + oid); await s.waitForTimeout(3000);
-  ok('22. խանութը տեսնում է առաջարկը', (await s.getByText(/Մատակարարը առաջարկում է փոխարինել/).count()) === 1);
-  ok('21. խանութը տեսնում է ուղղումը', (await s.getByText(/✏️/).filter({ visible: true }).count()) >= 1);
+  ok('22. սպառողը տեսնում է առաջարկը', (await s.getByText(/Մատակարարը առաջարկում է փոխարինել/).count()) === 1);
+  ok('21. սպառողը տեսնում է ուղղումը', (await s.getByText(/✏️/).filter({ visible: true }).count()) >= 1);
   await s.screenshot({ path: S + '/s22-shop.png' });
   await vis(s, '✅ Համաձայն եմ').click(); await s.waitForTimeout(2500);
   ok('22. ընդունվեց', sql(`select count(*) n from order_items where sub_status = 'accepted' and product_id = ${P('Թեստ պանիր')}`).includes('"n":1'));
@@ -114,7 +114,7 @@ const P = (n) => `(select id from products where name = '${n}' and firm_id = ${F
   await m.goto(BASE + '/market'); await m.waitForTimeout(2500);
   await m.getByLabel('Ինչ եք առաջարկում').fill('Թեստ ակցիա հաճախորդներին');
   await vis(m, '🤝 Միայն իմ հաճախորդներին').click();
-  await vis(m, '📣 Առաջարկել խանութներին').click(); await m.waitForTimeout(2500);
+  await vis(m, '📣 Առաջարկել սպառողներին').click(); await m.waitForTimeout(2500);
   ok('23. audience = clients', sql(`select audience from supplier_deals where text = 'Թեստ ակցիա հաճախորդներին'`).includes('clients'));
   const s2 = await login(b, 't-shop2@demo.matakarar.com');
   await s2.goto(BASE + '/market'); await s2.waitForTimeout(2500);

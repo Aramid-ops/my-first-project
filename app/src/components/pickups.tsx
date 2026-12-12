@@ -1,4 +1,4 @@
-// ↩️ Վարորդի «վերցնելու բան կա» (SPEC §47). «✓ Վերցրի» → խանութի պարտքը նվազում է
+// ↩️ Վարորդի «վերցնելու բան կա» (SPEC §47). «✓ Վերցրի» → սպառողի պարտքը նվազում է
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
@@ -33,7 +33,7 @@ export function PickupsCard() {
             <Button label="✓ Վերցրի" style={{ flex: 1 }}
               onPress={async () => {
                 const { data, error } = await supabase.rpc('pick_return', { p_issue: p.issue_id });
-                setMsg(error ? error.message : `✓ Վերցված է · խանութի պարտքը նվազեց ${formatAmd(Number(data ?? 0))}`);
+                setMsg(error ? error.message : `✓ Վերցված է · սպառողի պարտքը նվազեց ${formatAmd(Number(data ?? 0))}`);
                 load();
               }} />
           </View>

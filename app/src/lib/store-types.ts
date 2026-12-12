@@ -37,11 +37,11 @@ export interface Data {
   categories: string[];
   /** Իմ ֆիրմայի բաժինները (աշխատողի համար) */
   departments: string[];
-  /** Խանութի անհատական գները՝ ըստ ապրանքի */
+  /** Սպառողի անհատական գները՝ ըստ ապրանքի */
   prices: Record<string, number>;
   /** Կրեդիտի սահմանաչափ և օգտագործված մասը (SPEC §83) */
   credit: { shopId: string; firmId: string; limit: number; used: number; block: boolean }[];
-  /** Իմ խանութներն ու պահեստները (⇄ փոխարկիչ, SPEC §94) */
+  /** Իմ սպառողներն ու պահեստները (⇄ փոխարկիչ, SPEC §94) */
   myPlaces: string[];
   /** Պահեստի աշխատող՝ գումարները չի տեսնում (միայն պահեստապետ/տնօրեն) */
   moneyHidden?: boolean;
@@ -95,7 +95,7 @@ export interface CartActions {
   applyList: (list: SavedList) => number;
   saveList: (name: string) => Result;
   deleteList: (id: string) => Promise<void>;
-  /** Խանութի իրական գինը (զեղչով / անհատական) */
+  /** Սպառողի իրական գինը (զեղչով / անհատական) */
   priceOf: (p: Product) => number;
 }
 

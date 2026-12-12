@@ -35,7 +35,7 @@ const light = {
   blue: '#0EA5E9', // «պատրաստվում է», վերադարձ
   focusBlue: '#0E5A70', // կապույտ «հաջորդ գործ» քարտ
   focusBlueLabel: '#A5F3FC', // վերնապիտակ focusBlue-ի վրա
-  purple: '#8B5CF6', // պահեստ՝ ելք խանութին
+  purple: '#8B5CF6', // պահեստ՝ ելք սպառողին
   danger: '#D9534F', // կարմիր՝ խնդիր, «Չի գնում»
   // Իկոններ (SPEC §75)
   iconTruck: '#4F1C27',

@@ -96,7 +96,7 @@ export default function Permissions() {
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="permissions" />
-        <Text style={styles.muted}>Նշեք ամբողջ խմբի համար։ Եթե մեկին պետք է այլ կերպ, սեղմեք նրա անունը և փոխեք միայն նրա համար։ Մենեջերը աշխատում է իր խանութների վրա, ներքին աշխատողը՝ բոլորի։</Text>
+        <Text style={styles.muted}>Նշեք ամբողջ խմբի համար։ Եթե մեկին պետք է այլ կերպ, սեղմեք նրա անունը և փոխեք միայն նրա համար։ Մենեջերը աշխատում է իր սպառողների վրա, ներքին աշխատողը՝ բոլորի։</Text>
         <RowCard title="📥 Ով է ստանում ընդունված պատվերը" sub="լռելյայն՝ բոլոր ներքին աշխատողները" onPress={() => router.push('/firm/recipients')} />
         <View style={[styles.card, { gap: 10 }]}>
           <Text style={styles.strong}>👔 Մենեջերներ</Text>

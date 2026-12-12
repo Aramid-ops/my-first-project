@@ -1,4 +1,4 @@
-// Բոլոր խանութները (ռեստորաններ, սրճարաններ...)՝ մատակարարի համար. գտնել, զանգել, առաջարկել
+// Բոլոր սպառողները (ռեստորաններ, սրճարաններ...)՝ մատակարարի համար. գտնել, զանգել, առաջարկել
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { BadgeLine } from '@/components/score';
 import { useBadges } from '@/lib/scores';
@@ -38,7 +38,7 @@ const MAX_OFFER = 8;
 export default function AllShops() {
   const { session, perms, offerPartnership, links, shops, employees, firms, sync, products } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
-  // լռելյայն՝ «Բոլորը», մենեջերի թաղամասերի խանութները՝ վերևում ⭐-ով (SPEC §86)
+  // լռելյայն՝ «Բոլորը», մենեջերի թաղամասերի սպառողները՝ վերևում ⭐-ով (SPEC §86)
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const myDistricts = me?.role === 'manager' ? (me.districts ?? []) : [];
   // §125. Հետախույզ՝ միայն տնօրեն ունեցող ֆիրմային (բազան էլ է փակում)
@@ -77,7 +77,7 @@ export default function AllShops() {
   const lvl = (id: string) => badge(id)?.level ?? 1;
   const mine = (r: Row) => myDistricts.includes(r.district ?? '');
   const base = ((demand ?? rows ?? []) as (Row & Partial<Demand>)[]).filter((r) => f === 'all' || f === 'near' || f === 'many' ? true : r.price_status === f);
-  // թաղամասերը՝ խանութների թվով (SPEC §88.8), շատը՝ առաջինը
+  // թաղամասերը՝ սպառողների թվով (SPEC §88.8), շատը՝ առաջինը
   const byDistrict = [...base.reduce((m, r) => (r.district ? m.set(r.district, (m.get(r.district) ?? 0) + 1) : m), new Map<string, number>())]
     .filter(([d]) => districts.includes(d)).sort((a, b) => b[1] - a[1]);
   const list = base
@@ -132,7 +132,7 @@ export default function AllShops() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={rows ? `${rows.length} խանութ, ռեստորան, սրճարան` : undefined}>🕵️ Հետախույզ օգնական</Title>
+        <Title sub={rows ? `${rows.length} սպառող (սպառող, ռեստորան, սրճարան…)` : undefined}>🕵️ Հետախույզ օգնական</Title>
       </View>
       <TextInput placeholderTextColor={colors.textMuted}
         importantForAutofill="no"

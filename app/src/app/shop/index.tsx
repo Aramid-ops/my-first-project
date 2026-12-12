@@ -1,4 +1,4 @@
-// Խանութի գլխավոր էջը (§108). որոնում → օղակ (ընթացքում/ճանապարհին/առաքված, պարտք) → քարտեր → Մատակարարներ, Live շուկա → 📣 Առաջարկվող (գովազդ)
+// Սպառողի գլխավոր էջը (§108). որոնում → օղակ (ընթացքում/ճանապարհին/առաքված, պարտք) → քարտեր → Մատակարարներ, Live շուկա → 📣 Առաջարկվող (գովազդ)
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { ShopBlocked } from '@/components/shop-blocked';
 import { useCallback, useState } from 'react';
@@ -139,7 +139,7 @@ export default function ShopHome() {
           primary: last ? { label: '🔁 Կրկնել', onPress: () => { repeatOrder(last); router.push('/shop/cart'); } } : { label: '🛒 Պատվիրել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
         } as Focus;
       }),
-    // §123. ⏰ Հիշեցում «📋 Իմ ապրանքները»-ից (խանութի նշած օրերով կամ 🤖). միանգամից մեկը՝ ամենաուշացածը; «✕»՝ մինչև հաջորդ պատվերը
+    // §123. ⏰ Հիշեցում «📋 Իմ ապրանքները»-ից (սպառողի նշած օրերով կամ 🤖). միանգամից մեկը՝ ամենաուշացածը; «✕»՝ մինչև հաջորդ պատվերը
     ...reminders.slice(0, 1),
   ];
 
@@ -159,9 +159,9 @@ export default function ShopHome() {
           <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)</Text>
         </Pressable>
 
-        {/* §131. նոր խանութ՝ առաջին քայլերը (հասցեն գրանցվելիս է գրված. նորից չենք հարցնում) */}
+        {/* §131. նոր սպառող՝ առաջին քայլերը (հասցեն գրանցվելիս է գրված. նորից չենք հարցնում) */}
         <RoleStart who="shop" action="🏭 Գտնել մատակարար" steps={[
-          ...(shop.lat == null ? [{ label: '📍 Նշեք խանութի տեղը', sub: 'երբ խանութում լինեք · կարող եք բաց թողնել', done: false, soft: true, onPress: () => router.push('/shop/profile') }] : []),
+          ...(shop.lat == null ? [{ label: '📍 Նշեք ձեր տեղը', sub: 'երբ տեղում լինեք · կարող եք բաց թողնել', done: false, soft: true, onPress: () => router.push('/shop/profile') }] : []),
           { label: '🏭 Գտեք մատակարար և միացեք', done: myLinks.length > 0, onPress: () => router.push('/shop/suppliers') },
           { label: '🛒 Ուղարկեք առաջին պատվերը', done: mine.length > 0, onPress: () => router.push('/shop/suppliers') },
           { label: '📥 Ստացեք պատվերը («✓ Ստացա»)', done: mine.some((o) => o.status === 'delivered'), onPress: () => router.push('/shop/orders') },

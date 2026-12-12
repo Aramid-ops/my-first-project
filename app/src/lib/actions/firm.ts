@@ -1,4 +1,4 @@
-// Ֆիրմայի կառավարում՝ ապրանքներ, աշխատողներ, խանութների պայմաններ, գծեր, խմբեր։
+// Ֆիրմայի կառավարում՝ ապրանքներ, աշխատողներ, սպառողների պայմաններ, գծեր, խմբեր։
 import type { ActionCtx, FirmActions } from '../store-types';
 import { supabase } from '../supabase';
 import { local, run } from './common';
@@ -47,7 +47,7 @@ export function firmActions(c: ActionCtx): FirmActions {
     setLinkLine: (shopId, firmId, lineId) => link(shopId, firmId, { line_id: lineId }),
     setLinkManager: (shopId, firmId, managerId) => link(shopId, firmId, { manager_id: managerId }),
     setLinkBlocked: async (shopId, firmId, blocked, reason) => {
-      // պատճառը՝ առանձին աղյուսակում, որ խանութը չտեսնի
+      // պատճառը՝ առանձին աղյուսակում, որ սպառողը չտեսնի
       const note = blocked
         ? await supabase.from('link_block_notes').upsert({ shop_id: shopId, firm_id: firmId, reason: reason ?? '' })
         : await supabase.from('link_block_notes').delete().eq('shop_id', shopId).eq('firm_id', firmId);

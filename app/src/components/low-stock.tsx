@@ -43,7 +43,7 @@ export function refill(id: string, canProducts: boolean) {
 
 export function lowText({ p, left, state }: LowItem) {
   return state === 'out'
-    ? `⛔ ${p.name}-ն վերջացավ · խանութները չեն տեսնում`
+    ? `⛔ ${p.name}-ն վերջացավ · սպառողները չեն տեսնում`
     : `🔴 ${p.name}-ն պակասում է · մնացել է ${+left.toFixed(3)} ${p.unit}${p.stockBase ? ` (${+p.stockBase.toFixed(3)}-ից)` : ''}`;
 }
 

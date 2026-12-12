@@ -1,6 +1,6 @@
 // 🟢 Live շուկա (SPEC §61). միանգամից մեծ դիտում, վեր սահեցնել՝ հաջորդը
-//   🛒 Պահանջարկ — խանութը գրում է ինչ է պետք → մատակարարը «🏷 Առաջարկել գին»
-//   🏷 Առաջարկ   — մատակարարը գրում է առաջարկը → խանութը «🙋 Հետաքրքրված եմ»
+//   🛒 Պահանջարկ — սպառողը գրում է ինչ է պետք → մատակարարը «🏷 Առաջարկել գին»
+//   🏷 Առաջարկ   — մատակարարը գրում է առաջարկը → սպառողը «🙋 Հետաքրքրված եմ»
 // Ժապավենը միշտ մուգ է (ինչպես տեսանյութ), իսկ ձևերը՝ ընթացիկ թեմայով։
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
@@ -188,13 +188,13 @@ export default function LiveMarket() {
               ]
             : r.mine
               ? [
-                  // §103. պահանջը մնում է, մինչև խանութը հանի կամ ստանա ապրանքը
+                  // §103. պահանջը մնում է, մինչև սպառողը հանի կամ ստանա ապրանքը
                   { label: '🗑 Հանել պահանջը', onPress: () => closeReq(r) },
                   { label: r.offers ? `💬 Առաջարկները · ${r.offers}` : 'Դեռ առաջարկ չկա', onPress: () => router.push('/chats'), main: !!r.offers },
                 ]
               : []
         }
-        who={{ name: r.shop_name ?? (r.hidden ? '🙈 Խանութ' : 'Խանութ'), sub: r.district ? `📍 ${r.district}` : '', logo: r.shop_logo, id: r.id }}
+        who={{ name: r.shop_name ?? (r.hidden ? '🙈 Սպառող' : 'Սպառող'), sub: r.district ? `📍 ${r.district}` : '', logo: r.shop_logo, id: r.id }}
         onCall={me && r.phone ? () => Linking.openURL(`tel:${r.phone}`) : undefined}
       />
     );
@@ -219,7 +219,7 @@ export default function LiveMarket() {
               ]
             : d.mine
               ? [
-                  { label: `🙋 ${d.interests ?? 0} խանութ`, onPress: () => setSheet({ kind: 'who', deal: d }), main: true },
+                  { label: `🙋 ${d.interests ?? 0} սպառող`, onPress: () => setSheet({ kind: 'who', deal: d }), main: true },
                   { label: '🗑 Հանել առաջարկը', onPress: () => closeDeal(d) },
                 ]
               : []
@@ -467,7 +467,7 @@ function PostForm({ isShop, folder, onSubmit }: {
       </View>
       <Chips options={units.map((u) => ({ value: u, label: u }))} value={unit} onChange={setUnit} />
       {!isShop ? (
-        <Chips options={[{ value: 'all', label: '🌍 Բոլոր խանութներին' }, { value: 'clients', label: '🤝 Միայն իմ հաճախորդներին' }]} value={audience} onChange={setAudience} />
+        <Chips options={[{ value: 'all', label: '🌍 Բոլոր սպառողներին' }, { value: 'clients', label: '🤝 Միայն իմ հաճախորդներին' }]} value={audience} onChange={setAudience} />
       ) : null}
       <Pressable accessibilityRole="switch" accessibilityState={{ checked: hidden }} onPress={() => setHidden(!hidden)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: hidden ? colors.primary : colors.borderStrong, backgroundColor: hidden ? colors.primarySoft : colors.card }}>

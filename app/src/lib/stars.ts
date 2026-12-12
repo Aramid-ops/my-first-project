@@ -9,7 +9,7 @@ export type TopMe = { name: string; place: number | null; points: number; need: 
 export type Top = { rows: TopRow[]; me: TopMe | null };
 
 export const TOP_TABS: { value: TopTab; label: string }[] = [
-  { value: 'shop', label: '🏪 Խանութներ' },
+  { value: 'shop', label: '🏪 Սպառողներ' },
   { value: 'firm', label: '🏭 Մատակարարներ' },
   { value: 'manager', label: '💼 Մենեջերներ' },
   { value: 'staff', label: '👥 Այլ աշխատողներ' },
@@ -19,7 +19,7 @@ const MONTHS = ['Հունվար', 'Փետրվար', 'Մարտ', 'Ապրիլ', '�
 /** «Նոյեմբեր 2026» */
 export const monthName = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 
-/** Ում աստղերն են իմ գլխավոր էջում. խանութ՝ խանութինը, ղեկավար՝ ֆիրմայինը, մնացածը՝ իրենը */
+/** Ում աստղերն են իմ գլխավոր էջում. սպառող՝ սպառողինը, ղեկավար՝ ֆիրմայինը, մնացածը՝ իրենը */
 export function useStarSubject(): { kind: ScoreKind; id: string; tab: TopTab } | null {
   const { session, employees, userId } = useStore();
   if (!session) return null;

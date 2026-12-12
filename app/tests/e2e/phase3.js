@@ -22,10 +22,10 @@ const go = async (m, path) => { await m.evaluate((p) => window.history.pushState
 (async () => {
   const order = sql(`select o.id from orders o join shops s on s.id = o.shop_id where s.name = 'Թեստ խանութ' and o.status = 'delivered' limit 1`);
   const b = await chromium.launch();
-  // 1. Խանութ. 👍 մենեջերին, Ես էջում՝ լևել և ցանկ (մուգ թեմա)
+  // 1. Սպառող. 👍 մենեջերին, Ես էջում՝ լևել և ցանկ (մուգ թեմա)
   const s = await login(b, 't-shop@demo.matakarar.com', true);
   await go(s, `/shop/order/${order}`);
-  ok('խանութ՝ «Գնահատեք» քարտ', (await s.getByText('Գնահատեք').count()) === 1);
+  ok('սպառող՝ «Գնահատեք» քարտ', (await s.getByText('Գնահատեք').count()) === 1);
   await s.getByLabel('Լավ').first().click(); await s.waitForTimeout(2500);
   ok('👍 պահված', (await s.getByText('👍 Լավ').count()) === 1);
   ok('մենեջերի միավոր 1045', sql(`select points from scores where kind = 'user' and id = (select id from auth.users where email = 't-man@demo.matakarar.com')`) === '1045');
@@ -39,7 +39,7 @@ const go = async (m, path) => { await m.evaluate((p) => window.history.pushState
   await s.getByLabel('Պատճառ').fill('Թեստ բողոք');
   await s.getByText('Ուղարկել', { exact: true }).click(); await s.waitForTimeout(2500);
   ok('բողոքն ուղարկված', (await s.getByText(/Բողոքն ուղարկված է/).count()) === 1);
-  ok('խանութ՝ JS սխալ չկա', s.errs.length === 0 || (console.log(s.errs), false));
+  ok('սպառող՝ JS սխալ չկա', s.errs.length === 0 || (console.log(s.errs), false));
   // 3. Ֆիրմա. ապրանքի տողում ❤ (թուղթը՝ SQL-ով, ֆայլ ընտրելը բրաուզերում չենք ստուգում)
   const f = await login(b, 't-boss@demo.matakarar.com', false);
   await go(f, '/firm/products');
@@ -47,7 +47,7 @@ const go = async (m, path) => { await m.evaluate((p) => window.history.pushState
   sql(`insert into health_certs (product_id, firm_id, photo_url) select id, firm_id, 'https://example.com/t.jpg' from products where sku = 'TQ0001'`);
   await go(f, '/account');
   ok('ղեկավար՝ ֆիրմայի լևել', (await f.getByText(/📈 Լևել/).count()) === 1);
-  // 4. Ադմին. հաստատել թուղթը, տեսնել բողոքը, գտնել խանութը կոդով
+  // 4. Ադմին. հաստատել թուղթը, տեսնել բողոքը, գտնել սպառողը կոդով
   await go(f, '/platform');
   await f.getByText(/Թղթեր, բողոքներ/).click(); await f.waitForTimeout(2000);
   ok('ադմին՝ բողոքը երևում է', (await f.getByText('«Թեստ բողոք»').count()) === 1);
@@ -57,7 +57,7 @@ const go = async (m, path) => { await m.evaluate((p) => window.history.pushState
   await f.getByText('👤 Մարդիկ').click();
   await f.getByLabel('Կոդ').fill(sql(`select code from shops where name = 'Թեստ խանութ'`));
   await f.getByText('Գտնել', { exact: true }).click(); await f.waitForTimeout(2500);
-  ok('ադմին՝ խանութը գտնվեց', (await f.getByText(/Լևել 1 · 1010 միավոր · 👍/).count()) === 0 && (await f.getByText(/Լևել 1 ·/).count()) >= 1);
+  ok('ադմին՝ սպառողը գտնվեց', (await f.getByText(/Լևել 1 · 1010 միավոր · 👍/).count()) === 0 && (await f.getByText(/Լևել 1 ·/).count()) >= 1);
   await f.getByText('⚙️ Միավորներ').click(); await f.waitForTimeout(1500);
   ok('ադմին՝ կարգավորումներ', (await f.getByText('Պահել լևելները').count()) === 1);
   await f.screenshot({ path: S + '/p3-admin-settings.png' });

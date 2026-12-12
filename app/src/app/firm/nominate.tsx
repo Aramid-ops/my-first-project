@@ -1,4 +1,4 @@
-// SPEC §142. ⭐ Առաջադրում ադմինին. ղեկավարը (առանց ղեկավարի՝ մենեջերը) առաջադրում է իր աշխատողին կամ խանութին։
+// SPEC §142. ⭐ Առաջադրում ադմինին. ղեկավարը (առանց ղեկավարի՝ մենեջերը) առաջադրում է իր աշխատողին կամ սպառողին։
 // Գինը՝ գովազդային միավորից (ադմինը փոխում է)։ Ադմինը հաստատում է (→ ⭐ + 🏆) կամ մերժում պատճառով, վերադարձը՝ իր որոշմամբ։
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -98,7 +98,7 @@ export default function Nominate() {
 
         <Card style={{ gap: 10 }}>
           <Chips value={kind} onChange={(v) => { setKind(v); setPick(null); }}
-            options={[{ value: 'user', label: '👤 Աշխատող' }, { value: 'shop', label: '🏪 Խանութ' }]} />
+            options={[{ value: 'user', label: '👤 Աշխատող' }, { value: 'shop', label: '🏪 Սպառող' }]} />
           {list.length ? list.map((x) => {
             const on = x.id === pick;
             const busyName = pending.has(x.name);
@@ -113,7 +113,7 @@ export default function Nominate() {
                 <Text style={{ fontSize: 18 }}>{on ? '⭐' : '☆'}</Text>
               </Pressable>
             );
-          }) : <Text style={styles.muted}>{kind === 'user' ? 'Թիմում հավելվածում գրանցված աշխատող չկա' : 'Ակտիվ խանութ չկա'}</Text>}
+          }) : <Text style={styles.muted}>{kind === 'user' ? 'Թիմում հավելվածում գրանցված աշխատող չկա' : 'Ակտիվ սպառող չկա'}</Text>}
           {chosen ? (
             <>
               <Field label="Ինչու է լավագույնը (կտեսնի նաև ինքը)" value={note} onChangeText={setNote} placeholder="օր.՝ ամսվա ամենաշատ առաքումները" />

@@ -1,6 +1,6 @@
 // Բոլոր մատակարարները՝ քառակուսիներով, ըստ ոլորտի. սեղմելով՝ ֆիրմայի էջը (տվյալներ, տեսականի, «Միանալ»)
 // §111. 📲 ծրագրում չեղող մատակարարները (external_suppliers)՝ նույն ցուցակում, «+»-ով ավելացնել
-// Բիզնես ունեցողի համար (SPEC §49). վերևում «Ում համար» (խանութ / պահեստ) և «📦 Մեր պահեստը»՝ առաջին քարտը
+// Բիզնես ունեցողի համար (SPEC §49). վերևում «Ում համար» (սպառող / պահեստ) և «📦 Մեր պահեստը»՝ առաջին քարտը
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -161,6 +161,8 @@ export default function AllSuppliers() {
         ))}
         {list.map((f) => {
           const st = statusOf(f.id);
+          // §145. 🤝 սպառողի անհատական զեղչը
+          const disc = st === 'active' ? links.find((l) => l.shopId === curId && l.firmId === f.id)?.discountPct ?? 0 : 0;
           return (
             <Pressable
               key={f.id}
@@ -169,6 +171,7 @@ export default function AllSuppliers() {
               style={({ pressed }) => [styles.card, { width: '47%', flexGrow: 1, gap: 8, opacity: pressed ? 0.8 : 1 }]}>
               <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={56} />
               <Text style={styles.strong} numberOfLines={2}>{f.name}</Text>
+              {disc ? <Text style={{ alignSelf: 'flex-start', fontSize: 12, fontWeight: '800', color: '#fff', backgroundColor: colors.danger, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>🏷 Ձեզ՝ −{disc}%</Text> : null}
               {checked(f) ? <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primaryText }}>✓ Ստուգված</Text> : null}
               <BadgeLine kind="firm" id={f.id} />
               <Text style={styles.muted} numberOfLines={2}>{catsOf(f).join(', ') || ' '}</Text>

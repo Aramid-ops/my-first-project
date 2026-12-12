@@ -41,8 +41,8 @@ const F = `(select id from firms where name = 'Թեստ Ֆիրմա')`;
   // «Մալաթիա-Սեբաստիա»-ն մնում է միայն առաքման տարածքում (1 անգամ), գրասենյակում՝ մարզերը
   ok('6. «Մարզ» ընտրելիս՝ միայն մարզերը', (await a.getByText('Կոտայք', { exact: true }).filter({ visible: true }).count()) >= 1 && (await a.getByText('Մալաթիա-Սեբաստիա', { exact: true }).filter({ visible: true }).count()) === 1);
   await a.screenshot({ path: S + '/p-warehouse.png', fullPage: true });
-  // Խանութի քարտ. պայմաններ և գիծ
-  await vis(a, 'Խանութներ', { exact: true }).click(); await a.waitForTimeout(1000);
+  // Սպառողի քարտ. պայմաններ և գիծ
+  await vis(a, 'Սպառողներ', { exact: true }).click(); await a.waitForTimeout(1000);
   await vis(a, 'Թեստ խանութ').click(); await a.waitForTimeout(2000);
   ok('4. «Պահել պայմանները» չի երևում, երբ ոչինչ չի փոխվել', (await a.getByText('Պահել պայմանները').count()) === 0 && (await a.getByText(/✓ Զեղչ 0%/).count()) === 1);
   await a.getByLabel('Զեղչ, %').fill('5'); await a.waitForTimeout(300);
@@ -56,7 +56,7 @@ const F = `(select id from firms where name = 'Թեստ Ֆիրմա')`;
   // Ապրանք. «Ավելանում է»
   await a.goto(BASE + '/firm/products'); await a.waitForTimeout(2500);
   await vis(a, 'Թեստ ձու', { exact: true }).click(); await a.waitForTimeout(1000);
-  ok('1. «Ավելանում է՝ քանի-քանի» + օրինակ', (await a.getByText('Ավելանում է՝ քանի-քանի').count()) === 1 && (await a.getByText(/Խանութը կպատվիրի՝ 10, 20, 30/).count()) === 1);
+  ok('1. «Ավելանում է՝ քանի-քանի» + օրինակ', (await a.getByText('Ավելանում է՝ քանի-քանի').count()) === 1 && (await a.getByText(/Սպառողը կպատվիրի՝ 10, 20, 30/).count()) === 1);
   ok('JS սխալ չկա', errs.length === 0 || (console.log(errs), false));
   await b.close();
 })().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

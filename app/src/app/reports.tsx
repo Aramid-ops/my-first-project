@@ -1,5 +1,5 @@
-// SPEC §65, §93 (ըստ պատվերի օրվա, ✓ առաքվածների թիվ), §104 (🔎 խանութ → 📒 պատմություն, № → պատվեր; ցանկ չկա). 📊 Հաշվետվություն՝ ժամանակահատվածով. խանութ՝ ըստ մատակարարների; ղեկավար/ներքին աշխատող՝ ֆիրման
-// (մենեջերներ, խանութներ, գծեր); մենեջեր՝ իր խանութները + ամսվա պլան; վարորդ՝ իր առաքումները։
+// SPEC §65, §93 (ըստ պատվերի օրվա, ✓ առաքվածների թիվ), §104 (🔎 սպառող → 📒 պատմություն, № → պատվեր; ցանկ չկա). 📊 Հաշվետվություն՝ ժամանակահատվածով. սպառող՝ ըստ մատակարարների; ղեկավար/ներքին աշխատող՝ ֆիրման
+// (մենեջերներ, սպառողներ, գծեր); մենեջեր՝ իր սպառողները + ամսվա պլան; վարորդ՝ իր առաքումները։
 // 🖨 Տպել / PDF (կայքում), ⬇️ Excel (CSV)։ Ղեկավարն ու մենեջերը ընտրում են, երբ ստանալ ինքնաշխատ ամփոփումը։ 🎯 Պլանը՝ `/firm/plan` (§105)։
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -47,7 +47,7 @@ export default function Reports() {
   const [range, setRange] = useState<Range>(params.from && params.to ? { from: params.from, to: params.to } : presetRange('today'));
   const { from, to } = range;
   const [rep, setRep] = useState<Report | null | undefined>(undefined);
-  // §104. 🔎 խանութ (խանութի մոտ՝ մատակարար) → տողերը; թիվ → պատվեր №
+  // §104. 🔎 սպառող (սպառողի մոտ՝ մատակարար) → տողերը; թիվ → պատվեր №
   const [q, setQ] = useState('');
   const [found, setFound] = useState<{ id: string; no: number; name: string }[] | null>(null);
   const [freq, setFreq] = useState<{ freq: Freq; weekday: number; monthday: number; hour: number } | null>(null);
@@ -154,7 +154,7 @@ export default function Reports() {
 
             {rep.scope !== 'driver' ? (
               <Card style={{ gap: 6 }}>
-                <TextInput accessibilityLabel="Փնտրել" value={q} onChangeText={(v) => { setQ(v); setFound(null); }} placeholder={rep.scope === 'shop' ? '🔎 Մատակարար կամ պատվերի №' : '🔎 Խանութ կամ պատվերի №'}
+                <TextInput accessibilityLabel="Փնտրել" value={q} onChangeText={(v) => { setQ(v); setFound(null); }} placeholder={rep.scope === 'shop' ? '🔎 Մատակարար կամ պատվերի №' : '🔎 Սպառող կամ պատվերի №'}
                   placeholderTextColor={colors.textMuted} importantForAutofill="no"
                   style={{ minHeight: 44, borderWidth: 1.5, borderColor: colors.dark, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
                 {isNo && found && !found.length ? <Text style={styles.muted}>Այդ №-ով պատվեր չկա</Text> : null}

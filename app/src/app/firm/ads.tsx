@@ -1,13 +1,13 @@
 // SPEC §73, §140. 📣 Գովազդ. «Գովազդային միավոր» բալանս (1 ֏ = 1), լիցքավորում բանկով, ֆիրման ինքն է միացնում.
 // 👁 ցուցադրում (ֆիրմա / կատեգորիա / ապրանք)՝ ամեն դիտման համար view_price, մինչև գումարը վերջանա (կանգնեցնել չկա);
-// 🔔 ծանուցում՝ push_price ամեն ստացող խանութի համար։ Կառավարում է ղեկավարը, առանց ղեկավարի՝ մենեջերը։
+// 🔔 ծանուցում՝ push_price ամեն ստացող սպառողի համար։ Կառավարում է ղեկավարը, առանց ղեկավարի՝ մենեջերը։
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { netOf, useAdSettings } from '@/lib/ads';
-import { company } from '@/lib/company';
+import { useCompany } from '@/lib/company';
 import { pickAndUpload } from '@/lib/media';
 import { firmHasAdmin, formatAmd } from '@/lib/rules';
 import { matches } from '@/lib/search';
@@ -17,7 +17,7 @@ import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
 import { HelpBox } from '@/components/guide';
 
-type Move = { id: string; delta: number; reason: 'activation' | 'topup' | 'ad' | 'star'; days: number | null; created_at: string };
+type Move = { id: string; delta: number; reason: 'activation' | 'topup' | 'ad' | 'star' | 'admin'; days: number | null; created_at: string };
 type Topup = { id: string; amount: number; status: 'pending' | 'approved' | 'rejected'; created_at: string };
 type Camp = {
   id: string; kind: 'show' | 'push'; target: Target; category: string | null; product_id: string | null; body: string | null;
@@ -26,7 +26,7 @@ type Camp = {
 type Kind = 'show' | 'push';
 type Target = 'firm' | 'category' | 'product';
 
-const reasonLabel: Record<Move['reason'], string> = { activation: '🏦 Ակտիվացում', topup: '🏦 Լիցքավորում', ad: '📣 Գովազդ', star: '⭐ Առաջադրում' };
+const reasonLabel: Record<Move['reason'], string> = { activation: '🏦 Ակտիվացում', topup: '🏦 Լիցքավորում', ad: '📣 Գովազդ', star: '⭐ Առաջադրում', admin: '🛡 «Մատակարար»-ից' };
 const fmtDate = (d: string) => d.slice(0, 10).split('-').reverse().join('.');
 /** միավորներ՝ «5 000 միավոր» */
 const pts = (n: number) => `${Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' ')} միավոր`;
@@ -50,6 +50,7 @@ function confirm(text: string): Promise<boolean> {
 export default function Ads() {
   const { session, employees, firms, products } = useStore();
   const ads = useAdSettings();
+  const company = useCompany();
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const firm = me ? firms.find((f) => f.id === me.firmId) : undefined;
   const [balance, setBalance] = useState<number | null>(null);
@@ -100,7 +101,6 @@ export default function Ads() {
   const pending = topups.find((t) => t.status === 'pending');
   const lastRejected = topups[0]?.status === 'rejected' ? topups[0] : null;
   const top = Number(amount) || 0;
-  const ready = !!company.account;
   const titleOf = (c: Camp) => (c.target === 'firm' ? firm.name : c.target === 'category' ? `📂 ${c.category}` : `🏷 ${mine.find((p) => p.id === c.product_id)?.name ?? 'Ապրանք'}`);
   const ok = (m: string | null) => !!m && (m.startsWith('✓') || m.startsWith('⏳'));
 
@@ -128,10 +128,10 @@ export default function Ads() {
     setPreview(Number((data as { shops: number }[])?.[0]?.shops ?? 0));
   };
   const sendPush = async () => {
-    if (!(await confirm(`Ուղարկե՞լ ${pushCount} խանութի՝ ${pts(pushCount * ads.push_price)}։ Ուղարկելուց հետո հետ կանչել հնարավոր չէ։`))) return;
+    if (!(await confirm(`Ուղարկե՞լ ${pushCount} սպառողի՝ ${pts(pushCount * ads.push_price)}։ Ուղարկելուց հետո հետ կանչել հնարավոր չէ։`))) return;
     setBusy(true);
     const { data, error } = await supabase.rpc('send_push_ad', { p_target: target, p_category: category, p_product: productId, p_text: text.trim(), p_max: Number(maxShops) || null });
-    done(error, `✓ Ուղարկված է ${data ?? ''} խանութի`);
+    done(error, `✓ Ուղարկված է ${data ?? ''} սպառողի`);
   };
   const topup = async () => {
     setBusy(true);
@@ -171,11 +171,11 @@ export default function Ads() {
           <Text style={styles.strong}>+ Նոր գովազդ</Text>
           <Chips<Kind> value={kind} onChange={reset(setKind)} options={[
             { value: 'show', label: '👁 Ցուցադրում', hint: `${ads.view_price} / դիտում` },
-            { value: 'push', label: '🔔 Ծանուցում', hint: `${ads.push_price} / խանութ` },
+            { value: 'push', label: '🔔 Ծանուցում', hint: `${ads.push_price} / սպառող` },
           ]} />
           <Text style={styles.muted}>{kind === 'show'
-            ? 'Երևում է Live շուկայում, «🔥 Առաջարկվող»-ում, «⭐ Վստահելի գործընկերներ»-ում (✓ ստուգված ֆիրմաներին) և որոնման մեջ։ Նախ՝ այն խանութներին, որոնք գնում կամ փնտրում են նման ապրանք։'
-            : 'Ձեր գրած առաջարկը կգա push ծանուցումով այն խանութներին, որոնք գնում են այս ապրանքը կամ կատեգորիան։'}</Text>
+            ? 'Երևում է Live շուկայում, «🔥 Առաջարկվող»-ում, «⭐ Վստահելի գործընկերներ»-ում (✓ ստուգված ֆիրմաներին) և որոնման մեջ։ Նախ՝ այն սպառողներին, որոնք գնում կամ փնտրում են նման ապրանք։'
+            : 'Ձեր գրած առաջարկը կգա push ծանուցումով այն սպառողներին, որոնք գնում են այս ապրանքը կամ կատեգորիան։'}</Text>
 
           <Text style={styles.muted}>Ի՞նչ եք գովազդում</Text>
           <Chips<Target> value={target} onChange={reset(setTarget)} options={[
@@ -220,12 +220,12 @@ export default function Ads() {
             <>
               <Field label={`Առաջարկ (${text.length}/150)`} value={text} onChangeText={(v) => setText(v.slice(0, 150))} placeholder="օր.՝ Այս շաբաթ պանիրը 10% զեղչով" />
               {preview == null ? (
-                <Button kind="outline" label={busy ? '…' : '🔎 Քանի՞ խանութ կստանա'} disabled={busy || !targetOk} onPress={checkPush} />
+                <Button kind="outline" label={busy ? '…' : '🔎 Քանի՞ սպառող կստանա'} disabled={busy || !targetOk} onPress={checkPush} />
               ) : (
                 <>
-                  <Text style={styles.strong}>Կստանա {pushCount} խանութ · {pts(pushCount * ads.push_price)}</Text>
-                  {preview > 0 ? <Field label={`Առավելագույնը քանի խանութ (մինչև ${preview})`} value={maxShops} onChangeText={(v) => setMaxShops(digits(v))} keyboardType="number-pad" placeholder={String(preview)} /> : null}
-                  <Text style={[styles.muted, { fontSize: 13 }]}>Խանութը շաբաթը ստանում է ամենաշատը 2 գովազդ, ձեզանից՝ 1։</Text>
+                  <Text style={styles.strong}>Կստանա {pushCount} սպառող · {pts(pushCount * ads.push_price)}</Text>
+                  {preview > 0 ? <Field label={`Առավելագույնը քանի սպառող (մինչև ${preview})`} value={maxShops} onChangeText={(v) => setMaxShops(digits(v))} keyboardType="number-pad" placeholder={String(preview)} /> : null}
+                  <Text style={[styles.muted, { fontSize: 13 }]}>Սպառողը շաբաթը ստանում է ամենաշատը 2 գովազդ, ձեզանից՝ 1։</Text>
                   <Button label={busy ? '…' : `🔔 Ուղարկել · ${pts(pushCount * ads.push_price)}`}
                     disabled={busy || !pushCount || text.trim().length < 5 || balance == null || balance < pushCount * ads.push_price} onPress={sendPush} />
                 </>
@@ -249,7 +249,7 @@ export default function Ads() {
             ) : (
               <>
                 <Text style={styles.body}>💬 {c.body}</Text>
-                <Text style={styles.body}>🔔 {c.sent} խանութ · {pts(c.spent)}</Text>
+                <Text style={styles.body}>🔔 {c.sent} սպառող · {pts(c.spent)}</Text>
               </>
             )}
             <Text style={styles.muted}>{fmtDate(c.created_at)}</Text>
@@ -269,9 +269,10 @@ export default function Ads() {
               </Text>
               <Text style={[styles.muted, { fontSize: 13 }]}>Ֆիրմայի հաշվից վճարելիս կստանաք հաշիվ-ապրանքագիր։</Text>
               <CopyRow label="Կոդ (նպատակ)" value={firm.code ?? '—'} />
-              {ready ? (
+              {company.ready ? (
                 <>
                   <CopyRow label="Ստացող" value={company.name} />
+                  {company.tax_id ? <CopyRow label="ՀՎՀՀ" value={company.tax_id} /> : null}
                   <CopyRow label="Բանկ" value={company.bank} />
                   <CopyRow label="Հաշիվ" value={company.account} />
                 </>
@@ -279,7 +280,7 @@ export default function Ads() {
                 <Text style={{ color: colors.warnText }}>Մեր բանկային հաշվի տվյալները շուտով կավելացվեն (մանրամասները՝ ադմինից)։</Text>
               )}
               <Field label="Գումար, ֏" value={amount} onChangeText={(v) => setAmount(digits(v))} keyboardType="number-pad" placeholder="օր.՝ 20000" />
-              <Button label="Վճարել եմ ✓" disabled={busy || !ready || top < 1000} onPress={topup} />
+              <Button label="Վճարել եմ ✓" disabled={busy || !company.ready || top < 1000} onPress={topup} />
             </>
           )}
         </Card>

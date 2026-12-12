@@ -76,7 +76,7 @@ export default function Chats() {
                   <Text style={styles.muted}>{c.subtitle}</Text>
                 </Pressable>
               ))}
-            {contacts.length === 0 ? <Text style={styles.muted}>Դեռ կոնտակտ չկա. նրանք կհայտնվեն, երբ աշխատեք մատակարարների / խանութների / գործընկերների հետ</Text> : null}
+            {contacts.length === 0 ? <Text style={styles.muted}>Դեռ կոնտակտ չկա. նրանք կհայտնվեն, երբ աշխատեք մատակարարների / սպառողների / գործընկերների հետ</Text> : null}
           </>
         )}
       </RefreshScroll>

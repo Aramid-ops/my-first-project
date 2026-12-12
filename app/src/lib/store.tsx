@@ -5,7 +5,7 @@
 //   store-types.ts  — տիպեր (Session, Store, Data)
 //   data.ts         — բազայից բեռնում + պահում հեռախոսում (առանց ինտերնետի)
 //   mappers.ts      — բազայի տողեր → հավելվածի տիպեր
-//   actions/*.ts    — գործողություններ՝ ըստ թեմայի (պատվերներ, զամբյուղ, խանութ, ֆիրմա)
+//   actions/*.ts    — գործողություններ՝ ըստ թեմայի (պատվերներ, զամբյուղ, սպառող, ֆիրմա)
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session as AuthSession } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';

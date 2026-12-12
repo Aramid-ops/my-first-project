@@ -6,6 +6,7 @@ import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-nat
 
 import { AdCard, useAds } from '@/components/ads';
 import { HeartMark } from '@/components/score';
+import { PriceTag } from '@/components/product-photo';
 import { formatAmd } from '@/lib/rules';
 import { matches, startsWithWord } from '@/lib/search';
 import { useStore } from '@/lib/store';
@@ -32,6 +33,8 @@ type Hit = {
   unit: string;
   pack_note: string | null;
   price: number;
+  /** §145. հիմնական գինը (զեղչից առաջ) */
+  old_price: number;
   in_stock: boolean;
   sold: number;
   link_status: 'active' | 'pending' | null;
@@ -46,7 +49,7 @@ export default function Search() {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<Sort>('best');
   const [hits, setHits] = useState<Hit[]>([]);
-  // §140. 📣 գովազդ՝ արդյունքների ամեն 5-րդ տեղում (նախ փնտրածին մոտը)
+  // §140, §143. 📣 գովազդ՝ ամեն 8-րդ արդյունքի տակ (նախ փնտրածին մոտը)
   const ads = useAds('search', 8, q);
   const [loading, setLoading] = useState(false);
   const seq = useRef(0);
@@ -84,7 +87,9 @@ export default function Search() {
   // Շուկայի գները՝ նույն միավորի առկա ապրանքների համար (առաջին արդյունքի միավորով)
   const same = hits.filter((h) => h.in_stock && h.unit === hits[0]?.unit).map((h) => Number(h.price));
   const market = same.length >= 2 ? { min: Math.min(...same), max: Math.max(...same), avg: Math.round(same.reduce((a, b) => a + b, 0) / same.length) } : null;
-  const open = (firmId: string) => router.push(linkFor(firmId)?.status === 'active' ? `/shop/supplier/${firmId}` : `/shop/firm/${firmId}`);
+  // §146. ապրանքից բացելիս՝ այն էջի վերևում (`?p=`)
+  const open = (firmId: string, productId?: string) =>
+    router.push(linkFor(firmId)?.status === 'active' ? `/shop/supplier/${firmId}` : `/shop/firm/${firmId}${productId ? `?p=${productId}` : ''}`);
 
   return (
     <Screen>
@@ -117,7 +122,7 @@ export default function Search() {
           <Text style={styles.muted}>Որակի (լաբորատոր) թղթով ապրանքներ, ստուգված մեր կողմից</Text>
           {healthy === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
           {(healthy ?? []).filter((h) => !q.trim() || matches(`${h.name} ${h.firm_name} ${h.sku ?? ''}`, q)).map((h) => (
-            <Pressable key={h.product_id} accessibilityRole="button" onPress={() => open(h.firm_id)} style={[styles.card, { gap: 4 }]}>
+            <Pressable key={h.product_id} accessibilityRole="button" onPress={() => open(h.firm_id, h.product_id)} style={[styles.card, { gap: 4 }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={[styles.strong, { flex: 1 }]}>{h.name} <HeartMark size={13} /></Text>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{formatAmd(Number(h.price))}</Text>
@@ -158,10 +163,10 @@ export default function Search() {
         {joinMsg ? <Text style={{ color: colors.warnText }}>{joinMsg}</Text> : null}
         {hits.map((h, i) => (
           <Fragment key={h.product_id}>
-          <Pressable accessibilityRole="button" onPress={() => open(h.firm_id)} style={[styles.card, { gap: 4, opacity: h.in_stock ? 1 : 0.55 }]}>
+          <Pressable accessibilityRole="button" onPress={() => open(h.firm_id, h.product_id)} style={[styles.card, { gap: 4, opacity: h.in_stock ? 1 : 0.55 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <Text style={[styles.strong, { flex: 1 }]}>{h.name}</Text>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{formatAmd(Number(h.price))}</Text>
+              <PriceTag price={Number(h.price)} base={Number(h.old_price)} />
             </View>
             <Text style={styles.muted}>
               {h.unit}

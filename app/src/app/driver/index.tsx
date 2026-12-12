@@ -184,7 +184,7 @@ export default function DriverStops() {
         ]} />
       ) : (
         <RoleStart who="driver" steps={[
-          { label: '📍 Թույլատրեք տեղորոշումը', sub: 'որ խանութը տեսնի, որ մոտենում եք', done: geoOk, soft: true,
+          { label: '📍 Թույլատրեք տեղորոշումը', sub: 'որ սպառողը տեսնի, որ մոտենում եք', done: geoOk, soft: true,
             onPress: () => { Location.requestForegroundPermissionsAsync().then((r) => setGeoOk(r.granted)).catch(() => {}); } },
           { label: '🚚 Սեղմեք «Մեկնեցի»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && (o.status === 'on_the_way' || o.status === 'delivered')), onPress: () => {} },
           { label: '✓ Սեղմեք «Իջեցված է»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered'), onPress: () => {} },
@@ -266,7 +266,7 @@ export default function DriverStops() {
               {shop.phone ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Զանգել խանութին"
+                  accessibilityLabel="Զանգել սպառողին"
                   onPress={() => Linking.openURL(`tel:${shop.phone}`)}
                   style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.darkSoft, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ fontSize: 16 }}>📞</Text>
@@ -439,7 +439,7 @@ function CrewButtons({ o, loader, meId, hasLoader, wrong, setWrong, onStep, onUn
   );
 }
 
-/** Ներքևի գոտու «🧭 Ճանապարհ» (?tab=route). բացում է ընթացիկ խանութի ճանապարհը և մաքրում պարամետրը (SPEC §52) */
+/** Ներքևի գոտու «🧭 Ճանապարհ» (?tab=route). բացում է ընթացիկ սպառողի ճանապարհը և մաքրում պարամետրը (SPEC §52) */
 function RouteOpener({ shop }: { shop?: Shop }) {
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   useEffect(() => {

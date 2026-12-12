@@ -1,4 +1,4 @@
-// Մենեջերի «Գծեր, առաքման օրեր և վերջնաժամ». իր խանութների գծերը, իսկ եթե ֆիրման ղեկավար չունի՝ բոլորը
+// Մենեջերի «Գծեր, առաքման օրեր և վերջնաժամ». իր սպառողների գծերը, իսկ եթե ֆիրման ղեկավար չունի՝ բոլորը
 import { Redirect, router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -14,7 +14,7 @@ export default function ManagerLines() {
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   if (!me) return <Redirect href="/" />;
   const hasAdmin = firmHasAdmin(employees, firms.find((f) => f.id === me.firmId));
-  // մենեջերը տեսնում է բոլոր գծերը, խանութների ցուցակում՝ միայն իրենները (ներքին աշխատողը՝ բոլորը)
+  // մենեջերը տեսնում է բոլոր գծերը, սպառողների ցուցակում՝ միայն իրենները (ներքին աշխատողը՝ բոլորը)
   const mine = lines.filter((l) => l.firmId === me.firmId);
   const shopIds = links.filter((x) => x.firmId === me.firmId && x.status === 'active' && (me.role !== 'manager' || !hasAdmin || x.managerId === me.id)).map((x) => x.shopId);
   return (

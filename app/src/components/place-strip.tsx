@@ -1,5 +1,5 @@
 // ⇄ Որտեղ եմ ես (SPEC §111). մի քանի տեղ ունեցողին՝ ամեն էջի վերևում գունավոր շերտ
-// (կանաչ՝ խանութ, նարնջագույն՝ պահեստ) + տեղերի ընտրություն + փոխելիս մեծ հաղորդագրություն։
+// (կանաչ՝ կետ, նարնջագույն՝ պահեստ) + տեղերի ընտրություն + փոխելիս մեծ հաղորդագրություն։
 // ui.tsx-ից չի ներմուծում (Screen-ն է սա ներմուծում)։
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
@@ -29,14 +29,14 @@ export function PlaceStrip() {
   }, []);
   if (session?.kind !== 'shop' || myPlaces.length < 2) return null;
   const cur = shops.find((x) => x.id === session.shopId);
-  const kind = (w?: boolean) => (w ? { icon: '📦', word: 'պահեստ', color: WAREHOUSE } : { icon: '🏪', word: 'խանութ', color: SHOP });
+  const kind = (w?: boolean) => (w ? { icon: '📦', word: 'պահեստ', color: WAREHOUSE } : { icon: '🏪', word: 'կետ', color: SHOP });
   const k = kind(cur?.isWarehouse);
   const go = async (id: string) => {
     setOpen(false);
     if (id === session.shopId) return;
     const p = shops.find((x) => x.id === id);
     const pk = kind(p?.isWarehouse);
-    remember(`${pk.icon} Դուք հիմա ${p?.isWarehouse ? 'պահեստում' : 'խանութում'} եք\n${p?.name ?? ''}`);
+    remember(`${pk.icon} Դուք հիմա ${p?.isWarehouse ? 'պահեստում' : 'կետում'} եք\n${p?.name ?? ''}`);
     await AsyncStorage.setItem(PLACE_KEY, id);
     await reload();
     router.replace('/');

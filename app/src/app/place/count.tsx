@@ -190,7 +190,7 @@ export default function StockCount() {
         {canClose ? (
           <Button label="✓ Փակել" onPress={async () => {
             const { error } = await supabase.rpc('close_count', { p_count: count!.id });
-            setMsg(error ? { ok: false, text: error.message } : { ok: true, text: 'Փակված է ✓ Արդյունքն ուղարկվեց տնօրենին և խանութին' });
+            setMsg(error ? { ok: false, text: error.message } : { ok: true, text: 'Փակված է ✓ Արդյունքն ուղարկվեց տնօրենին և կետին' });
             if (!error) load(count!.id);
           }} />
         ) : null}
