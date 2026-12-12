@@ -23,6 +23,8 @@ update shop_firm_links set discount_pct = 10 where shop_id = '30000000-0000-0000
 
 create or replace function pg_temp.as_user(uid text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', uid, false); $$;
+-- §137. հեռախոսի կոդն անցած (aal2). հարթակի ադմինի ստուգումները՝ դրանով, առանց դրա՝ §137 թեստերում
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
 
 set role authenticated;
 
