@@ -423,17 +423,17 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- Կետ
 select place_order('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001', current_date + 1,
   '[{"product_id":"40000000-0000-0000-0000-000000000002","qty":12}]') as o9 \gset
 select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- Անի
-select edit_order_item((select id from order_items where order_id = :'o9'), 10, 300);
+select edit_order_item((select id from order_items where order_id = :'o9'), 10);
 do $$ begin assert (select sent_qty from order_items where order_id = current_setting('o9.id', true)::uuid) is null or true; end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 do $$ begin
-  begin perform edit_order_item((select id from order_items limit 1), 1, 1); raise exception 'պետք է մերժվեր';
+  begin perform edit_order_item((select id from order_items limit 1), 1); raise exception 'պետք է մերժվեր';
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 update orders set status = 'delivered' where id = :'o9';
-do $$ begin assert exists (select 1 from order_items where sent_qty = 10 and final_price = 300), 'ուղղումը պետք է պահվեր'; end $$;
+do $$ begin assert exists (select 1 from order_items where sent_qty = 10 and final_price is null), 'ուղղումը պետք է պահվեր'; end $$;
 
 -- 29. Փոխարինող ապրանք. մատակարարը առաջարկում է, խանութը ընդունում
 set role authenticated;
@@ -481,13 +481,13 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false);
 do $$ begin assert not exists (select 1 from shop_firm_links where payment_days = 99), 'առանց իրավունքի չպետք է փոխվեր'; end $$;
 
--- 34. Ուղղված գինը չի կարելի փոխել ուղիղ աղյուսակով (միայն edit_order_item-ով)
+-- 34. Պատվերի գինը չի կարելի փոխել ուղիղ աղյուսակով (§145՝ ոչ էլ edit_order_item-ով)
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
-update order_items set final_price = 0, sub_status = 'proposed' where final_price = 300;
+update order_items set final_price = 0, sub_status = 'proposed' where sent_qty = 10;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
-do $$ begin assert exists (select 1 from order_items where final_price = 300 and sub_status is null), 'ուղիղ UPDATE-ը չպետք է փոխեր'; end $$;
+do $$ begin assert exists (select 1 from order_items where sent_qty = 10 and final_price is null and sub_status is null), 'ուղիղ UPDATE-ը չպետք է փոխեր'; end $$;
 
 -- 35. Կատեգորիաների միավորում, «Կա»՝ քանակով ապրանքը միայն պահեստով (§103)
 set role authenticated;
@@ -2209,7 +2209,7 @@ do $$ begin
   begin update orders set pack_state = 'review' where id = current_setting('test.o115')::uuid; raise exception 'պետք է մերժվեր';
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
 end $$;
-select edit_order_item((select id from order_items where order_id = :'o115' limit 1), 10, null);
+select edit_order_item((select id from order_items where order_id = :'o115' limit 1), 10);
 do $$ begin assert pack_order(current_setting('test.o115')::uuid) = 'review', 'փոփոխված՝ մենեջերին'; end $$;
 select pg_temp.as_user(:'mgr115');
 do $$ begin
@@ -2278,7 +2278,7 @@ select set_config('request.jwt.claim.sub', '', false);
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
 do $$ begin
-  begin perform edit_order_item((select id from order_items where order_id = current_setting('test.o115')::uuid limit 1), 8, null); raise exception 'պետք է մերժվեր';
+  begin perform edit_order_item((select id from order_items where order_id = current_setting('test.o115')::uuid limit 1), 8); raise exception 'պետք է մերժվեր';
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
 end $$;
 reset role;
@@ -2292,7 +2292,7 @@ update orders set status = 'preparing', assignee_id = (select id from employees 
 select set_config('test.o116', :'o116', false);
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
-select edit_order_item((select id from order_items where order_id = :'o116' limit 1), 10, null);
+select edit_order_item((select id from order_items where order_id = :'o116' limit 1), 10);
 do $$ begin
   begin update orders set assignee_id = '20000000-0000-0000-0000-000000000004' where id = current_setting('test.o116')::uuid; raise exception 'պետք է մերժվեր';
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
@@ -2710,6 +2710,50 @@ do $$ begin
     join shop_members m on m.shop_id = l.shop_id and m.user_id = auth.uid()), 'աշխատող ֆիրմաները չեն գովազդվում';
   assert (select value ->> 'mode' from platform_settings where key = 'photo') = 'reject', 'նկարի կարգավորում';
 end $$;
+reset role;
+
+-- §145. ⏰ Գների կանոն, 🏷 զեղչ, 💲 18:00-ի ծանուցում, 🔒 պատվերի գինը
+reset role;
+insert into products (id, firm_id, name, unit, price, min_qty, step, in_stock, created_at, category, category_auto)
+  values ('70000000-0000-0000-0000-000000000145', '10000000-0000-0000-0000-000000000001', 'Թեստ Գին', 'հատ', 1000, 1, 1, true, now() - interval '2 days', 'Կաթնամթերք', false);
+insert into orders (id, shop_id, firm_id, manager_id, delivery_date) select '71000000-0000-0000-0000-000000000145', '30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', id, current_date from employees where user_id = '00000000-0000-0000-0000-000000000002';
+insert into order_items (order_id, product_id, qty, price) values ('71000000-0000-0000-0000-000000000145', '70000000-0000-0000-0000-000000000145', 1, 0);
+do $$ begin assert (select price from order_items where order_id = '71000000-0000-0000-0000-000000000145') = 900, 'պատվերի գինը՝ խանութի 10% զեղչով'; end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- Արամ (տնօրեն)
+set app.test_hour = '20';
+do $$ begin
+  begin update products set price = 1200 where id = '70000000-0000-0000-0000-000000000145'; raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+set app.test_hour = '13';
+update products set price = 1200 where id = '70000000-0000-0000-0000-000000000145';
+do $$ begin assert (select (price, next_price) = (1000::numeric, 1200::numeric) from products where id = '70000000-0000-0000-0000-000000000145'), '⏳ նոր գինը՝ 18:00-ին'; end $$;
+set app.test_hour = '20';
+update products set sale_price = 800, sale_until = now() + interval '3 days' where id = '70000000-0000-0000-0000-000000000145';   -- 🏷 զեղչը՝ միշտ
+do $$ begin
+  begin update products set sale_price = null where id = '70000000-0000-0000-0000-000000000145'; raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  assert price_for('30000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000145') = 800, 'զեղչը ավելի էժան է, քան 10%-ը';
+  assert not exists (select 1 from pg_proc where proname = 'edit_order_item' and pronargs = 3), 'պատվերի գինը չի փոխվում';
+end $$;
+reset role;
+set app.test_hour = '18';
+select price_tick();
+do $$ begin
+  assert (select (price, next_price) is not distinct from (1200::numeric, null::numeric) from products where id = '70000000-0000-0000-0000-000000000145'), 'նոր գինը ուժի մեջ';
+  assert not exists (select 1 from price_changes where not notified), 'ծանուցված է';
+  assert (select price from order_items where order_id = '71000000-0000-0000-0000-000000000145') = 900, 'տրված պատվերի գինը չի փոխվում';
+end $$;
+reset app.test_hour;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert (select count(*) from my_price_changes('30000000-0000-0000-0000-000000000001') where product_id = '70000000-0000-0000-0000-000000000145') = 2, 'խանութը տեսնում է գինը և զեղչը';
+  assert (select old_price from market_search('Թեստ Գին') where product_id = '70000000-0000-0000-0000-000000000145') = 1200, 'որոնման հիմնական գինը';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin assert (select count(*) from my_price_changes('30000000-0000-0000-0000-000000000001')) = 0, 'ուրիշի խանութը՝ ոչ'; end $$;
 reset role;
 
 reset role;

@@ -135,6 +135,10 @@ export const mapProduct = (r: any): Product => ({
   stockBase: r.stock_base == null ? undefined : Number(r.stock_base),
   category: r.category ?? undefined,
   categoryAuto: r.category_auto ?? true,
+  nextPrice: r.next_price == null ? undefined : Number(r.next_price),
+  salePrice: r.sale_price == null ? undefined : Number(r.sale_price),
+  saleUntil: r.sale_until ?? undefined,
+  createdAt: r.created_at ?? undefined,
 });
 
 export const mapOrder = (r: any): Order => ({

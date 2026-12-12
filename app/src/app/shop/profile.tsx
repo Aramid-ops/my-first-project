@@ -121,6 +121,7 @@ export default function ShopProfile() {
           <ThemeSwitch />
         </Card>
         <View style={{ marginTop: 12 }}><PasswordChange /></View>
+        <View style={{ marginTop: 12 }}><RowCard title="💲 Գների փոփոխություններ" sub="ձեր գնած ապրանքների գները և զեղչերը" onPress={() => router.push('/shop/prices')} /></View>
         <View style={{ marginTop: 12 }}><RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />

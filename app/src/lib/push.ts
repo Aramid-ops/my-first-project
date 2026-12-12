@@ -32,14 +32,16 @@ export async function registerPush(userId: string) {
   }
 }
 
-/** §120. ծանուցման վրա սեղմելիս՝ ճիշտ էջը ({tab:'items'} → «📋 Իմ ապրանքները»). կայքում՝ ոչինչ */
+/** §120. ծանուցման վրա սեղմելիս՝ ճիշտ էջը ({tab:'items'} → «📋 Իմ ապրանքները», {url}՝ այդ էջը). կայքում՝ ոչինչ */
 export function usePushTap(kind: string | undefined) {
   useEffect(() => {
     if (Platform.OS === 'web' || !kind) return;
     const open = (r: Notifications.NotificationResponse | null) => {
-      const data = r?.notification.request.content.data as { tab?: string } | undefined;
+      const data = r?.notification.request.content.data as { tab?: string; url?: string } | undefined;
       if (data?.tab === 'agent' && kind === 'shop') router.push('/shop/cart');
       else if (data?.tab === 'items') router.push(kind === 'shop' ? '/shop/orders?tab=items' : '/manager?tab=orders&sub=items');
+      // §145. {url:'/shop/prices'} և այլն՝ հենց այդ էջը
+      else if (typeof data?.url === 'string' && data.url.startsWith('/')) router.push(data.url as never);
       else return;
       void Notifications.clearLastNotificationResponseAsync();
     };

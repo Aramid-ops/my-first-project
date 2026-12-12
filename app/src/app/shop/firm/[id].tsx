@@ -3,7 +3,8 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { ProductPhoto } from '@/components/product-photo';
+import { PriceTag, ProductPhoto } from '@/components/product-photo';
+import { offPct } from '@/lib/prices';
 import { BadgeLine, HeartMark } from '@/components/score';
 import { formatAmd } from '@/lib/rules';
 import { useHealthy } from '@/lib/scores';
@@ -12,7 +13,7 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Logo, Pill, Screen, styles } from '@/lib/ui';
 
-type Item = { id: string; sku: string | null; name: string; image_url: string | null; unit: string; pack_note: string | null; in_stock: boolean; price: number };
+type Item = { id: string; sku: string | null; name: string; image_url: string | null; unit: string; pack_note: string | null; in_stock: boolean; price: number; old_price: number };
 
 export default function FirmProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -95,10 +96,10 @@ export default function FirmProfile() {
           {(items ?? []).map((p) => (
             <View key={p.id} style={[styles.card, { width: '47%', flexGrow: 1, gap: 6, opacity: p.in_stock ? 1 : 0.55 }]}>
               {p.image_url ? (
-                <ProductPhoto uri={p.image_url} width="100%" height={90} radius={radius.sm} label={p.name} />
+                <ProductPhoto uri={p.image_url} width="100%" height={90} radius={radius.sm} label={p.name} off={offPct(Number(p.price), Number(p.old_price))} />
               ) : null}
               <Text style={styles.body} numberOfLines={3}>{p.name}{healthy.has(p.id) ? <> <HeartMark size={13} /></> : null}</Text>
-              <Text style={{ fontWeight: '700', color: colors.text }}>{formatAmd(Number(p.price))} / {p.unit}</Text>
+              <View style={{ alignSelf: 'flex-start' }}><PriceTag price={Number(p.price)} base={Number(p.old_price)} suffix={` / ${p.unit}`} /></View>
               <Text style={styles.muted}>
                 {p.pack_note ?? ''}
                 {p.in_stock ? '' : ' · Չկա'}

@@ -267,6 +267,12 @@ export interface Product {
   trackStock?: boolean;
   /** վերջին մուտքից/ուղղումից հետո մնացորդը. 10%-ից ցածր՝ «պակասում է» */
   stockBase?: number;
+  /** §145. ⏳ նոր գին՝ ուժի մեջ 18:00-ին */
+  nextPrice?: number;
+  /** §145. 🏷 զեղչի գին բոլորի համար՝ մինչև saleUntil */
+  salePrice?: number;
+  saleUntil?: string;
+  createdAt?: string;
 }
 
 export type OrderStatus =
