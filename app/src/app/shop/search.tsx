@@ -158,7 +158,6 @@ export default function Search() {
         {joinMsg ? <Text style={{ color: colors.warnText }}>{joinMsg}</Text> : null}
         {hits.map((h, i) => (
           <Fragment key={h.product_id}>
-          {i > 0 && i % 4 === 0 && ads[i / 4 - 1] ? <AdCard ad={ads[i / 4 - 1]} place="search" /> : null}
           <Pressable accessibilityRole="button" onPress={() => open(h.firm_id)} style={[styles.card, { gap: 4, opacity: h.in_stock ? 1 : 0.55 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <Text style={[styles.strong, { flex: 1 }]}>{h.name}</Text>
@@ -197,6 +196,8 @@ export default function Search() {
               </View>
             ) : null}
           </Pressable>
+          {/* §143. ամեն 8-րդ արդյունքի տակ՝ նեղ գովազդ (փնտրածին մոտը՝ առաջինը) */}
+          {(i + 1) % 8 === 0 && ads[(i + 1) / 8 - 1] ? <AdCard ad={ads[(i + 1) / 8 - 1]} place="search" /> : null}
           </Fragment>
         ))}
 

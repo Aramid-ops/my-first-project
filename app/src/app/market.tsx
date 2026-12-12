@@ -112,7 +112,8 @@ export default function LiveMarket() {
       ? (reqs ?? []).filter((r) => matches(`${r.text} ${r.category ?? ''} ${r.shop_name ?? ''} ${r.district ?? ''}`, q))
       : deals.filter((d) => matches(`${d.text} ${d.category ?? ''} ${d.firm_name}`, q));
   const feed: (Req | Deal | AdItem)[] = items.flatMap((x, i) => {
-    const ad = (i + 1) % 4 === 0 ? ads[((i + 1) / 4 - 1) % Math.max(ads.length, 1)] : undefined;
+    // §143. գովազդը՝ միայն «🏷 Առաջարկ» բաժնում
+    const ad = tab === 'offers' && (i + 1) % 4 === 0 ? ads[((i + 1) / 4 - 1) % Math.max(ads.length, 1)] : undefined;
     return ad ? [x, { id: `ad-${ad.id}-${i}`, ad }] : [x];
   });
 

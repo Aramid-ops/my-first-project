@@ -1,14 +1,13 @@
 // Ֆիրմայի ապրանքներ (📦 «Ապրանքներ» իրավունքով). ավելացնել, փոխել, նկար, «Չկա», Excel/CSV ներմուծում՝ նախադիտումով
-import { Image } from 'expo-image';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-const STOCK_HINT = 'Եթե նշեք քանակը, խանութները դրանից ավել չեն կարող պատվիրել, իսկ վերջանալուց հետո ապրանքը չի երևա։ 10% մնալիս՝ «⚠️ Խնդիրներ»-ում կտեսնեք «պակասում է»։ Առանց քանակի՝ ապրանքը միշտ երևում է։';
 import { Linking, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 
 import { CategoryPicker } from '@/components/category-picker';
 import { HealthRow, useFirmHealth } from '@/components/health-cert';
-import { pickAndUpload } from '@/lib/media';
+import { pickProductPhoto } from '@/lib/media';
+import { ProductPhoto } from '@/components/product-photo';
 import { supabase } from '@/lib/supabase';
 import { pickTable } from '@/components/excel-import';
 import { buildPreview, type ImportPreview } from '@/lib/product-import';
@@ -20,6 +19,8 @@ import { colors, radius } from '@/lib/theme';
 import { units, type Product, type Unit } from '@/lib/types';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
 import { HelpBox } from '@/components/guide';
+
+const STOCK_HINT = 'Եթե նշեք քանակը, խանութները դրանից ավել չեն կարող պատվիրել, իսկ վերջանալուց հետո ապրանքը չի երևա։ 10% մնալիս՝ «⚠️ Խնդիրներ»-ում կտեսնեք «պակասում է»։ Առանց քանակի՝ ապրանքը միշտ երևում է։';
 
 // Նմուշը դրված է կայքում (public/products-template.xlsx)
 const TEMPLATE_URL = 'https://aramid-ops.github.io/my-first-project/products-template.xlsx';
@@ -241,13 +242,14 @@ export default function FirmProducts() {
               accessibilityRole="button"
               accessibilityLabel="Ընտրել նկար"
               onPress={async () => {
-                const r = await pickAndUpload(`firm/${me.firmId}`);
+                const r = await pickProductPhoto(me.firmId);
                 if (r.url) set({ imageUrl: r.url });
-                if (r.error) setMsg(r.error);
+                setMsg(r.error ?? r.warn ?? null);
               }}
               style={{ alignSelf: 'flex-start', width: 96, height: 96, borderRadius: radius.md, backgroundColor: colors.muteBg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {draft.imageUrl ? <Image source={{ uri: draft.imageUrl }} style={{ width: 96, height: 96 }} contentFit="cover" /> : <Text style={styles.muted}>+ Նկար</Text>}
+              {draft.imageUrl ? <ProductPhoto uri={draft.imageUrl} width={96} height={96} radius={radius.md} /> : <Text style={styles.muted}>+ Նկար</Text>}
             </Pressable>
+            <Text style={styles.muted}>💡 Նկարեք սպիտակ կամ միագույն ֆոնի վրա</Text>
             <Field label="Անվանում" value={draft.name} onChangeText={(v) => set({ name: v })} />
             <Text style={styles.muted}>
               Կատեգորիա{draft.categoryAuto && draft.category && draft.category !== 'Այլ' ? ` · առաջարկ՝ ${draft.category} (ընտրեք, որ ապրանքը կարողանա երևալ)` : draft.categoryAuto ? ' · ընտրեք, որ ապրանքը կարողանա երևալ' : ''}
@@ -322,7 +324,7 @@ export default function FirmProducts() {
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <Pressable accessibilityRole="button" onPress={() => { setMsg(null); setNewCat(null); setActivate(null); setCatFor(null); openDraft(p); }}
                         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: p.inStock ? 1 : 0.6 }}>
-                        {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={{ width: 44, height: 44, borderRadius: 10 }} contentFit="cover" /> : <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.muteBg }} />}
+                        {p.imageUrl ? <ProductPhoto uri={p.imageUrl} width={44} height={44} radius={10} /> : <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.muteBg }} />}
                         <View style={{ flex: 1 }}>
                           <Text style={styles.body}>{p.name}</Text>
                           <Text style={styles.muted}>
