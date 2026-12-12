@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Link } from 'expo-router';
 
+import { StarMark } from '@/components/stars';
 import { levelMark, levelName, pct, shieldItemLabel, useBadges, useScoreCard, type ScoreKind } from '@/lib/scores';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -43,6 +44,7 @@ export function BadgeLine({ kind, id }: { kind: ScoreKind; id: string | undefine
       {p != null ? <Text style={[styles.muted, { fontSize: 13 }]}>👍 {p}%</Text> : null}
       {b.shield ? <ShieldMark size={14} /> : <Text style={[styles.muted, { fontSize: 12 }]}>չստուգված</Text>}
       {b.heart ? <HeartMark size={13} /> : null}
+      {id && b.stars ? <StarMark kind={kind} id={id} n={b.stars} /> : null}
     </View>
   );
 }

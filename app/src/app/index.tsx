@@ -1,7 +1,7 @@
 // Մուտք էլ. փոստով և գաղտնաբառով (Supabase Auth)
 import { Image } from 'expo-image';
 import { ActivationCard } from '@/components/activation-card';
-import { Link, Redirect, router } from 'expo-router';
+import { Link, Redirect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
@@ -35,14 +35,10 @@ export default function SignIn() {
   }, [session]);
   useEffect(() => {
     if (session?.kind !== 'none') return;
-    // հարթակի ադմին → ստուգումների էջ; ֆիրմայի փոխանցում՝ այստեղ; մնացածը՝ դատարկ հաշվի էջ (/nowork)
-    Promise.all([
-      supabase.from('firm_claims').select('verification_code, paid_at').eq('status', 'pending').maybeSingle(),
-      supabase.from('platform_admins').select('user_id').maybeSingle(),
-    ]).then(([c, a]) => {
+    // ֆիրմայի փոխանցում՝ այստեղ; մնացածը՝ դատարկ հաշվի էջ (/nowork)
+    supabase.from('firm_claims').select('verification_code, paid_at').eq('status', 'pending').maybeSingle().then((c) => {
       setClaim(c.data);
-      if (a.data) router.replace('/platform');
-      else setNoneChecked(true);
+      setNoneChecked(true);
     });
   }, [session]);
 

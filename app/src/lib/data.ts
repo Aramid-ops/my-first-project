@@ -21,7 +21,6 @@ export const emptyData: Data = {
   payments: [],
   savedLists: [],
   driverProfile: null,
-  isPlatformAdmin: false,
   prices: {},
   credit: [],
   myPlaces: [],
@@ -59,7 +58,6 @@ export async function loadData(uid: string): Promise<Data | null> {
     supabase.from('order_issues').select('*').order('created_at', { ascending: false }),
     supabase.rpc('debts'),
     supabase.from('payments').select('*').order('marked_paid_by_shop_at', { ascending: false }),
-    supabase.from('platform_admins').select('user_id').maybeSingle(),
     supabase.from('categories').select('name'),
     supabase.from('driver_profiles').select('*').eq('user_id', uid).maybeSingle(),
     supabase.from('employees').select('id, role, active, pending').eq('user_id', uid).order('active', { ascending: false }).limit(1).maybeSingle(),
@@ -82,7 +80,7 @@ export async function loadData(uid: string): Promise<Data | null> {
   // ընտրվածը (նաև պահեստը՝ մատակարարներից պատվիրելու համար), այլապես՝ առաջին խանութը
   const shopId = memberIds.includes(placePref ?? '') ? placePref! : (memberIds.find((id) => !whIds.has(id)) ?? memberIds[0]);
   const biz = shopId ? null : (await supabase.from('business_staff').select('id').eq('user_id', uid).not('user_id', 'is', null).is('archived_at', null).limit(1)).data?.[0];
-  const [f, e, s, l, p, o, ln, iss, dbt, pay, pa, cats, dp, me, free, , txt] = res;
+  const [f, e, s, l, p, o, ln, iss, dbt, pay, cats, dp, me, free, , txt] = res;
   // ժամկետանց պարտքեր. սխալի դեպքում՝ պարզապես դատարկ (մնացածը չի տուժում)
   const overdue = ((await supabase.rpc('overdue_debts')).data ?? []) as { shop_id: string; firm_id: string; overdue: number; days_late: number }[];
 
@@ -126,7 +124,6 @@ export async function loadData(uid: string): Promise<Data | null> {
       return x ? { ...d, overdue: Number(x.overdue), daysLate: x.days_late } : d;
     }),
     payments: (pay.data ?? []).map(mapPayment),
-    isPlatformAdmin: !!pa.data,
     perms: [],
     // այբբենական, «Այլ»-ը՝ վերջում
     categories: ((cats.data ?? []) as { name: string }[]).map((c) => c.name).sort((a, b) => (a === 'Այլ' ? 1 : b === 'Այլ' ? -1 : a.localeCompare(b, 'hy'))),

@@ -1,13 +1,13 @@
 // Ղեկավար. կարգավորում է գծերը (վարորդ), խմբերը (անդամներ) և խանութները (մենեջեր, գիծ)։
 // Պարզության կանոն. սա մեկ անգամ կարգավորվող էջ է, սովորական աշխատողը այն չի տեսնում։
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { RewardBadge, useTeamBadges } from '@/components/reward';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { formatAmd, normalizePhone, toISODate } from '@/lib/rules';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
-import { PlatformLink } from '@/components/chat-button';
 import { DepartmentsEditor } from '@/components/departments-editor';
 import { Territories } from '@/components/territories';
 import { WarehouseLocation } from '@/components/warehouse-location';
@@ -57,6 +57,7 @@ export default function Admin() {
   const month = useMonthStats();
   // ներդիրը պահվում է հասցեում (?tab=…), որ ներքևի գոտին և էջի կոճակները համաձայն լինեն (SPEC §52)
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const badges = useTeamBadges();   // §142. ⭐ աստղերը
   const tab: AdminTab = ADMIN_TABS.includes(tabParam as AdminTab) ? (tabParam as AdminTab) : 'today';
   const setTab = (t: AdminTab) => router.setParams({ tab: t });
   const [inv, setInv] = useState<{ name: string; role: 'manager' | 'staff' | 'driver'; department: string; phone: string }>({ name: '', role: 'driver', department: '', phone: '' });
@@ -97,7 +98,7 @@ export default function Admin() {
   return (
     <Screen>
       {tab === 'today' ? (
-        <DHeader sub={firm.name} right={<><BranchSwitcher /><PlatformLink /></>} />
+        <DHeader sub={firm.name} right={<BranchSwitcher />} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => setTab('today')} hitSlop={12}>
@@ -152,6 +153,7 @@ export default function Admin() {
                   { icon: '💳', title: 'Վճարումներ', sub: pend.length ? `${pend.length} սպասում է հաստատման` : totalDebt >= 0 ? `պարտք՝ ${formatAmd(totalDebt)}` : `կանխավճար՝ ${formatAmd(-totalDebt)}`, warn: pend.length > 0, onPress: () => router.push('/manager?tab=payments') },
                   { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', onPress: () => router.push('/firm/stock') },
                   { icon: '🏢', title: 'Ֆիրմա', sub: 'պրոֆիլ, պահեստի տեղը', onPress: () => setTab('firm') },
+                  { icon: '⭐', title: 'Առաջադրել', sub: 'լավագույն աշխատող կամ խանութ', onPress: () => router.push('/firm/nominate') },
                 ]} />
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Մենեջերներ</Text>
                 {managers.map((m) => (
@@ -248,6 +250,7 @@ export default function Admin() {
                   <Text style={[styles.strong, { flex: 1 }]}>{e.name}{e.id === me.id ? ' (դուք)' : ''}</Text>
                   <Text style={styles.muted}>{roleName(e.role, e.department)}</Text>
                 </View>
+                {badges[e.id] ? <RewardBadge star={badges[e.id]} /> : null}
                 {e.role === 'manager' ? <MergedWork employeeId={e.id} /> : null}
                 {e.id !== me.id && e.role !== 'admin' ? (
                   <ArchiveButton kind="employee" refId={e.id} title={`🗄 Հեռացնել՝ ${e.name}`}>

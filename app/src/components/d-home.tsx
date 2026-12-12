@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
+import { StarButton } from '@/components/stars';
 import { ThemeToggle } from '@/components/theme-switch';
 import { colors, radius } from '@/lib/theme';
 import { styles } from '@/lib/ui';
@@ -25,6 +26,7 @@ export function DHeader({ sub, right }: { sub?: string; right?: ReactNode }) {
         <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }} numberOfLines={1}>{hello}</Text>
         {sub ? <Text style={styles.muted} numberOfLines={1}>{sub}</Text> : null}
       </View>
+      <StarButton />
       {right}
       <ThemeToggle />
       <View style={{ minWidth: 48, height: 52, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>

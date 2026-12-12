@@ -20,7 +20,14 @@ create schema if not exists extensions;
 create schema net; create table net.q (id serial, url text, body jsonb);
 create function net.http_post(url text, body jsonb, headers jsonb) returns bigint language sql as $$ insert into net.q(url, body) values (url, body) returning id $$;
 SQL
-for f in supabase/migrations/*.sql; do
+# իրական բազայի հերթականությամբ. ադմինի 0500–0501-ը կիրառվել են 0137-ից առաջ, 0502+-ը՝ վերջում
+ordered=$(ls supabase/migrations/*.sql | python3 -c "
+import sys,re
+fs=[l.strip() for l in sys.stdin]
+n=lambda f:int(re.search(r'/(\d+)_',f).group(1))
+early=[f for f in fs if n(f) in (500,501)]
+print('\n'.join([f for f in fs if n(f)<=136]+early+[f for f in fs if 136<n(f)<500]+[f for f in fs if n(f)>501]))")
+for f in $ordered; do
   case "$f" in *_cron.sql) continue;; esac
   # տեղում չկան pg_net, storage — դրանց մասերը բաց ենք թողնում
   python3 - "$f" <<'PY'

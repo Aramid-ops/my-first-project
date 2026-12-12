@@ -17,7 +17,7 @@ import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
 import { HelpBox } from '@/components/guide';
 
-type Move = { id: string; delta: number; reason: 'activation' | 'topup' | 'ad'; days: number | null; created_at: string };
+type Move = { id: string; delta: number; reason: 'activation' | 'topup' | 'ad' | 'star'; days: number | null; created_at: string };
 type Topup = { id: string; amount: number; status: 'pending' | 'approved' | 'rejected'; created_at: string };
 type Camp = {
   id: string; kind: 'show' | 'push'; target: Target; category: string | null; product_id: string | null; body: string | null;
@@ -26,7 +26,7 @@ type Camp = {
 type Kind = 'show' | 'push';
 type Target = 'firm' | 'category' | 'product';
 
-const reasonLabel: Record<Move['reason'], string> = { activation: '🏦 Ակտիվացում', topup: '🏦 Լիցքավորում', ad: '📣 Գովազդ' };
+const reasonLabel: Record<Move['reason'], string> = { activation: '🏦 Ակտիվացում', topup: '🏦 Լիցքավորում', ad: '📣 Գովազդ', star: '⭐ Առաջադրում' };
 const fmtDate = (d: string) => d.slice(0, 10).split('-').reverse().join('.');
 /** միավորներ՝ «5 000 միավոր» */
 const pts = (n: number) => `${Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' ')} միավոր`;

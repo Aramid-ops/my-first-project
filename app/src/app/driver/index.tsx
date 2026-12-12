@@ -13,7 +13,6 @@ import { driverDays, earlierThanUsualMin, type FinishedDayRow } from '@/lib/driv
 import { currentPoint } from '@/lib/geo';
 import { orderByNearest } from '@/lib/route';
 import { formatQty, formatTime, toISODate, placeLine } from '@/lib/rules';
-import { PlatformLink } from '@/components/chat-button';
 import { DHeader, monthCount } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
 import { VerificationBanner } from '@/components/verification-banner';
@@ -175,8 +174,7 @@ export default function DriverStops() {
 
   return (
     <Screen>
-      <DHeader
-        right={<PlatformLink />} />
+      <DHeader />
       <PickupsCard />
       {/* §131. առաջին քայլերը */}
       {loader ? (

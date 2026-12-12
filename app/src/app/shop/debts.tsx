@@ -70,7 +70,7 @@ export default function ShopDebts() {
                   <Field label={`Գումար (առավելագույնը՝ ${formatAmd(open)})`} value={draft.amount} onChangeText={(v) => set({ amount: v.replace(/\D/g, '') })} keyboardType="number-pad" />
                   <Text style={styles.muted}>Ինչպես եք վճարել</Text>
                   <Chips
-                    options={(Object.keys(paymentMethodLabel) as PaymentMethod[]).map((m) => ({ value: m, label: paymentMethodLabel[m] }))}
+                    options={(Object.keys(paymentMethodLabel) as PaymentMethod[]).filter((m) => m !== 'admin').map((m) => ({ value: m, label: paymentMethodLabel[m] }))}
                     value={draft.method}
                     onChange={(m) => set({ method: m })}
                   />
