@@ -23,6 +23,8 @@ update shop_firm_links set discount_pct = 10 where shop_id = '30000000-0000-0000
 
 create or replace function pg_temp.as_user(uid text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', uid, false); $$;
+-- §137. հեռախոսի կոդն անցած (aal2). հարթակի ադմինի ստուգումները՝ դրանով, առանց դրա՝ §137 թեստերում
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
 
 set role authenticated;
 
@@ -2621,6 +2623,107 @@ do $$ declare n int; m int; begin
     assert m = n - 1, 'մեկ ֆիրմայից՝ շաբաթը մեկ';
   end if;
   begin perform send_push_ad('firm', null, null, 'կարճ', null); assert false, 'տեքստը կարճ է'; exception when raise_exception then null; end;
+end $$;
+
+-- §137. «Մատակարար Ադմին». տեսնում է միայն ադմինը՝ aal2-ով, մատյանը չի փոխվում, բլոկ, պարգև, գովազդի բլոկ, փողի ուղղումներ
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into platform_admins values ('00000000-0000-0000-0000-000000000007') on conflict do nothing;
+insert into ad_campaigns (id, firm_id, kind, target, price, budget)
+  values ('70000000-0000-0000-0000-000000000137', '10000000-0000-0000-0000-000000000001', 'show', 'firm', 5, 100);
+select set_config('test.debt0', coalesce((select debt from _admin_debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001'), 0)::text, false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ՝ ոչ ադմին
+do $$ begin
+  begin perform admin_overview(); assert false, 'ոչ ադմինը չի տեսնում'; exception when raise_exception then null; end;
+  begin perform admin_block('shop', '30000000-0000-0000-0000-000000000001', 7, 'x'); assert false, 'ոչ ադմինը չի բլոկավորում'; exception when raise_exception then null; end;
+  begin perform admin_debt_fix('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 1, 'Թեստ'); assert false, 'ոչ ադմինը փող չի փոխում'; exception when raise_exception then null; end;
+  begin perform * from admin_log; assert false, 'մատյանը ուղիղ չի կարդացվում'; exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- հարթակի ադմին
+select set_config('request.jwt.claims', '{"aal":"aal1"}', false);
+do $$ begin
+  assert not is_platform_admin(), 'առանց հեռախոսի կոդի՝ ադմին չէ';
+  begin perform admin_overview(); assert false, 'առանց aal2՝ ոչ'; exception when raise_exception then null; end;
+end $$;
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
+do $$ declare o uuid; begin
+  assert (admin_overview() -> 'people' ->> 'shops')::int >= 1, 'ամփոփ';
+  assert jsonb_array_length(admin_search('Կետ')) >= 1, 'որոնում';
+  assert jsonb_array_length(admin_list('shop')) >= 1 and jsonb_array_length(admin_list('firm', 'Աթենք')) = 1, 'ցուցակներ';
+  perform admin_list('user'); perform admin_list('order');
+  assert admin_shop('30000000-0000-0000-0000-000000000001') -> 'shop' ->> 'name' is not null, 'խանութի քարտ';
+  assert admin_firm('10000000-0000-0000-0000-000000000001') -> 'firm' ->> 'name' = 'Աթենք', 'ֆիրմայի քարտ';
+  perform admin_person('00000000-0000-0000-0000-000000000001');
+  perform admin_reward_candidates(); perform admin_payments('30000000-0000-0000-0000-000000000001');
+  assert exists (select 1 from jsonb_array_elements(admin_ads() -> 'campaigns') c where c ->> 'id' = '70000000-0000-0000-0000-000000000137'), 'գովազդի վիճակագրություն';
+  select id into o from orders limit 1;
+  if o is not null then assert admin_order(o) -> 'order' ->> 'id' = o::text, 'պատվերի քարտ'; end if;
+  -- ⚙ գովազդի գներ
+  perform admin_set_setting('ads', (select value from platform_settings where key = 'ads') || '{"view_price":6}');
+  assert setting_int('ads', 'view_price') = 6, 'դիտման գինը փոխվեց';
+  -- 🚫 բլոկ
+  begin perform admin_block('shop', '30000000-0000-0000-0000-000000000001', 7, ''); assert false, 'պատճառը պարտադիր է'; exception when raise_exception then null; end;
+  begin perform admin_block('user', '00000000-0000-0000-0000-000000000007', 1, 'x'); assert false, 'ադմինին չի կարելի'; exception when raise_exception then null; end;
+  perform admin_block('shop', '30000000-0000-0000-0000-000000000001', 7, 'Թեստ բլոկ');
+  perform admin_block('user', '00000000-0000-0000-0000-000000000002', -1, 'Թեստ բլոկ');
+  perform admin_block('ad', '70000000-0000-0000-0000-000000000137', -1, 'Թեստ գովազդի բլոկ');
+  begin perform admin_block('ad', '70000000-0000-0000-0000-000000000137', 0, null); assert false, 'գովազդը չի բացվում'; exception when raise_exception then null; end;
+  assert jsonb_array_length(admin_blocked()) >= 3, 'բլոկավորվածների ցուցակ';
+  -- 🏆 պարգև
+  perform admin_reward('shop', '30000000-0000-0000-0000-000000000001', 'Թեստ շնորհակալություն', '⭐ Ամսվա լավագույն խանութ', 10);
+  begin perform admin_reward('shop', '30000000-0000-0000-0000-000000000001', 'Թեստ', null, -5); assert false, 'պարգևի միավորը՝ միայն +'; exception when raise_exception then null; end;
+  -- 💰 փող
+  begin perform admin_debt_fix('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 100, ''); assert false, 'պատճառը պարտադիր է'; exception when raise_exception then null; end;
+  perform set_config('test.pay', admin_debt_fix('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 500, 'Թեստ ուղղում')::text, false);
+end $$;
+reset role;
+do $$ declare d0 numeric := current_setting('test.debt0')::numeric; s uuid := '30000000-0000-0000-0000-000000000001'; f uuid := '10000000-0000-0000-0000-000000000001'; begin
+  assert (select blocked_until > now() + interval '6 days' from shops where id = s), 'խանութը բլոկավորված է';
+  assert (select banned_until > now() from auth.users where id = '00000000-0000-0000-0000-000000000002'), 'մարդը մուտք չի գործում';
+  assert (select status from ad_campaigns where id = '70000000-0000-0000-0000-000000000137') = 'blocked', 'գովազդը կանգնեց';
+  begin insert into orders (shop_id, firm_id) values (s, f); assert false, 'բլոկավորված խանութը չի պատվիրում'; exception when raise_exception then null; end;
+  assert (select debt from _admin_debts() where shop_id = s and firm_id = f) = d0 + 500, 'պարտքը մեծացավ 500-ով';
+  assert (select count(*) from rewards where subject = s) = 1, 'պարգև';
+  assert (select count(*) from admin_log where action in ('block', 'reward', 'debt_fix', 'admin_set_setting')) >= 6, 'ամեն քայլ՝ մատյանում';
+  begin delete from admin_log; assert false, 'մատյանը չի ջնջվում'; exception when raise_exception then null; end;
+  begin update admin_log set note = 'x'; assert false, 'մատյանը չի փոխվում'; exception when raise_exception then null; end;
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ declare r jsonb := my_rewards(); begin
+  assert jsonb_array_length(r -> 'new') = 1 and r ->> 'badge' like '⭐%', 'խանութը տեսնում է պարգևը';
+  perform reward_seen((r -> 'new' -> 0 ->> 'id')::uuid);
+  assert jsonb_array_length(my_rewards() -> 'new') = 0, 'տեսնված';
+  begin perform admin_payment_fix(current_setting('test.pay')::uuid, null, 'Թեստ'); assert false, 'խանութը չի ուղղում'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ begin
+  perform admin_payment_fix(current_setting('test.pay')::uuid, -200, 'Թեստ ուղղում 2');
+end $$;
+reset role;
+do $$ begin
+  assert (select debt from _admin_debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001') = current_setting('test.debt0')::numeric + 200, 'վճարման ուղղում';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ declare it uuid; begin
+  perform admin_payment_fix(current_setting('test.pay')::uuid, null, 'Թեստ չեղարկում');
+  perform admin_block('shop', '30000000-0000-0000-0000-000000000001', 0, null);
+  perform admin_block('user', '00000000-0000-0000-0000-000000000002', 0, null);
+  perform admin_set_setting('ads', (select value from platform_settings where key = 'ads') || '{"view_price":5}');
+  select i.id into it from order_items i join orders o on o.id = i.order_id where o.shop_id = '30000000-0000-0000-0000-000000000001' limit 1;
+  if it is not null then
+    perform admin_order_item_fix(it, 0, null, 'Թեստ ուղղում պատվերում');
+    assert (select actual_qty from order_items where id = it) = 0, 'պատվերի քանակը փոխվեց';
+  end if;
+end $$;
+reset role;
+do $$ begin
+  assert (select debt from _admin_debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001')
+    <= current_setting('test.debt0')::numeric, 'չեղարկումից հետո՝ ոչ ավել, քան սկզբում';
+  assert (select blocked_until from shops where id = '30000000-0000-0000-0000-000000000001') is null, 'բացվեց';
+  assert not exists (select 1 from user_blocks where user_id = '00000000-0000-0000-0000-000000000002'), 'մարդը բացվեց';
 end $$;
 
 reset role;
