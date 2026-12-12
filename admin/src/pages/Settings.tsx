@@ -6,7 +6,7 @@ import { call, toast } from '../lib/util';
 import { pointLabel } from '../lib/labels';
 import { Card, go } from '../ui';
 
-const roleLabel: Record<string, string> = { shop: '🏪 Խանութ', firm: '🏢 Ֆիրմա', manager: '👔 Մենեջեր', driver: '🚗 Վարորդ', accountant: '🧮 Ազատ հաշվետար', staff: '🏢 Ներքին աշխատող' };
+const roleLabel: Record<string, string> = { shop: '🏪 Սպառող', firm: '🏢 Ֆիրմա', manager: '👔 Մենեջեր', driver: '🚗 Վարորդ', accountant: '🧮 Ազատ հաշվետար', staff: '🏢 Ներքին աշխատող' };
 const catalog: Record<string, string[]> = {
   shop: ['phone', 'logo', 'gps', 'tax_id', 'legal_name'], firm: ['phone', 'logo', 'tax_id', 'legal_name', 'address', 'activated'],
   manager: ['phone', 'verified_firm'], driver: ['phone', 'license', 'vehicle'], accountant: ['phone'], staff: ['phone'],
@@ -160,7 +160,7 @@ export function Settings({ tab = 'prices' }: { tab?: string }) {
         <Group title="🥇 Ոսկե նշան" note="Վստահության ինդեքսը հաշվվում է ամեն գիշեր. փոփոխությունը կերևա հաջորդ օրը։"
           onSave={() => save('gold', { ...s.gold, index: Math.min(100, Math.max(0, s.gold?.index ?? 90)) })}>
           <Num label="Վստահության ինդեքս" help="Ոսկե նշանը՝ սկսած այս թվից (0–100)" value={s.gold?.index} onChange={(v) => set('gold', 'index', v)} />
-          <Num label="Խանութի պատվերներ" help="90 օրում՝ լրիվ միավորի համար" value={s.gold?.shop_orders} onChange={(v) => set('gold', 'shop_orders', v)} />
+          <Num label="Սպառողի պատվերներ" help="90 օրում՝ լրիվ միավորի համար" value={s.gold?.shop_orders} onChange={(v) => set('gold', 'shop_orders', v)} />
           <Num label="Ֆիրմայի պատվերներ" help="90 օրում՝ լրիվ միավորի համար" value={s.gold?.firm_orders} onChange={(v) => set('gold', 'firm_orders', v)} />
           <Num label="Վճարումներ" help="Լրիվ միավորի համար" value={s.gold?.pay_count} onChange={(v) => set('gold', 'pay_count', v)} />
         </Group>
@@ -190,10 +190,10 @@ export function Settings({ tab = 'prices' }: { tab?: string }) {
       const bad = !(h.open >= 0 && h.open < h.close && h.close <= h.apply && h.apply <= 23);
       body = (
         <Group title="🕒 Գների ժամեր · Երևանի ժամով" disabled={bad} onSave={() => save('prices', { open: h.open, close: h.close, apply: h.apply })}
-          note={bad ? '⚠️ Պետք է՝ 0 ≤ սկիզբ < ավարտ ≤ ուժի մեջ ≤ 23' : `Մատակարարները գները փոխում են ${h.open}:00–${h.close}:00, նոր գները գործում են ${h.apply}:00-ից, և խանութները ստանում են ծանուցում։`}>
+          note={bad ? '⚠️ Պետք է՝ 0 ≤ սկիզբ < ավարտ ≤ ուժի մեջ ≤ 23' : `Մատակարարները գները փոխում են ${h.open}:00–${h.close}:00, նոր գները գործում են ${h.apply}:00-ից, և սպառողները ստանում են ծանուցում։`}>
           <Num label="Սկիզբ" help="Այս ժամից մատակարարները կարող են փոխել գները" unit="ժ" value={h.open} onChange={(v) => set('prices', 'open', Math.min(23, Math.abs(v)))} />
           <Num label="Ավարտ" help="Այս ժամից հետո գները փոխել չի կարելի" unit="ժ" value={h.close} onChange={(v) => set('prices', 'close', Math.min(23, Math.abs(v)))} />
-          <Num label="Ուժի մեջ" help="Նոր գները գործում են, խանութներին՝ ծանուցում" unit="ժ" value={h.apply} onChange={(v) => set('prices', 'apply', Math.min(23, Math.abs(v)))} />
+          <Num label="Ուժի մեջ" help="Նոր գները գործում են, սպառողներին՝ ծանուցում" unit="ժ" value={h.apply} onChange={(v) => set('prices', 'apply', Math.min(23, Math.abs(v)))} />
         </Group>);
       break;
     }
@@ -204,7 +204,7 @@ export function Settings({ tab = 'prices' }: { tab?: string }) {
         onSave={() => save('ads', s.ads)}>
         <Num label="Ակտիվացում" help="Նոր ֆիրման վճարում է մեկ անգամ" unit="֏" value={s.ads?.activation_fee} onChange={(v) => set('ads', 'activation_fee', Math.abs(v))} />
         <Num label="👁 1 դիտում" help="Գովազդի մեկ ցուցադրման գինը" unit="միավ." value={s.ads?.view_price} onChange={(v) => set('ads', 'view_price', Math.abs(v))} />
-        <Num label="🔔 1 ծանուցում" help="Մեկ խանութին ուղարկված ծանուցման գինը" unit="միավ." value={s.ads?.push_price} onChange={(v) => set('ads', 'push_price', Math.abs(v))} />
+        <Num label="🔔 1 ծանուցում" help="Մեկ սպառողին ուղարկված ծանուցման գինը" unit="միավ." value={s.ads?.push_price} onChange={(v) => set('ads', 'push_price', Math.abs(v))} />
         <Num label="Հարկ" help="Լիցքավորումից հանվում է. 0-ի դեպքում 1 ֏ = 1 միավոր" unit="%" value={s.ads?.tax_pct} onChange={(v) => set('ads', 'tax_pct', Math.abs(v))} />
       </Group>);
   }

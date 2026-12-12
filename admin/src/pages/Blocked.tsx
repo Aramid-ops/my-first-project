@@ -1,9 +1,9 @@
-// 🚫 Հիմա բլոկավորված. խանութ, ֆիրմա, մարդ, ապրանք, գովազդ (վաղաժամ բացում)
+// 🚫 Հիմա բլոկավորված. սպառող, ֆիրմա, մարդ, ապրանք, գովազդ (վաղաժամ բացում)
 import { call, date, useRpc } from '../lib/util';
 import { BlockButton, Card, Empty, go, Pill } from '../ui';
 
 type B = { kind: 'shop' | 'firm' | 'user' | 'product' | 'ad'; id: string; name: string; note: string | null; until: string | null };
-const label = { shop: '🏪 Խանութ', firm: '🏭 Ֆիրմա', user: '👤 Մարդ', product: '⛔ Ապրանք', ad: '📣 Գովազդ' };
+const label = { shop: '🏪 Սպառող', firm: '🏭 Ֆիրմա', user: '👤 Մարդ', product: '⛔ Ապրանք', ad: '📣 Գովազդ' };
 
 export function Blocked() {
   const { data, reload } = useRpc<B[]>('admin_blocked');

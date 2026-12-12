@@ -81,7 +81,7 @@ export function RewardButton({ kind, id, onDone }: { kind: 'shop' | 'firm' | 'us
       setOpen(false); setMsg(''); setBadge(''); setPts(''); onDone();
     }
   };
-  const badges = { shop: 'Ամսվա լավագույն խանութ', firm: 'Ամսվա լավագույն մատակարար', user: 'Ամսվա լավագույն աշխատող' };
+  const badges = { shop: 'Ամսվա լավագույն սպառող', firm: 'Ամսվա լավագույն մատակարար', user: 'Ամսվա լավագույն աշխատող' };
   return (
     <>
       <button className="btn ok" onClick={() => setOpen(true)}>🏆 Պարգևատրել</button>

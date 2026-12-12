@@ -24,7 +24,7 @@ export function Rewards() {
             {!d.people.some((p) => p.grp === g) ? <Empty>Թեկնածու չկա</Empty> : null}
           </Card>
         ))}
-        <Card title="🏪 Խանութներ">
+        <Card title="🏪 Սպառողներ">
           {d.shops.map((s) => <div key={s.id} className="row" style={{ marginBottom: 6 }}><span style={{ cursor: 'pointer' }} onClick={() => go(`/shop/${s.id}`)}><b>{s.name}</b> <span className="muted small">{short(s.sum)} ֏</span></span><span style={{ marginLeft: 'auto' }}><RewardButton kind="shop" id={s.id} onDone={reload} /></span></div>)}
           {!d.shops.length ? <Empty>Թեկնածու չկա</Empty> : null}
         </Card>

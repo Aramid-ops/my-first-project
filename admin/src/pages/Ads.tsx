@@ -74,7 +74,7 @@ export function Ads({ onChange }: { onChange: () => void }) {
               <Stat label={c.kind === 'push' ? '🔔 Ստացան' : '💰 Ծախս'} value={c.kind === 'push' ? num(c.sent) : amd(c.spent)} />
             </div>
             <table style={{ marginTop: 10 }}><thead><tr><th /><th className="r">30 օր առաջ</th><th className="r">Գովազդով</th><th className="r">Փոփոխ.</th></tr></thead><tbody>
-              <tr><td>🤝 Նոր խանութներ</td><td className="r">{c.joined_before}</td><td className="r down">{c.joined}</td><td className="r">{pct(c.joined, c.joined_before) ?? '—'}{c.joined_before ? '%' : ''}</td></tr>
+              <tr><td>🤝 Նոր սպառողներ</td><td className="r">{c.joined_before}</td><td className="r down">{c.joined}</td><td className="r">{pct(c.joined, c.joined_before) ?? '—'}{c.joined_before ? '%' : ''}</td></tr>
               <tr><td>🛒 Վաճառք</td><td className="r">{short(c.sales_before)}</td><td className="r down">{short(c.sales)}</td><td className="r">{pct(c.sales, c.sales_before) ?? '—'}{c.sales_before ? '%' : ''}</td></tr>
             </tbody></table>
             <div className="small muted" style={{ marginTop: 8 }}>

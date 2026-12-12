@@ -20,7 +20,7 @@ import { Search } from './pages/Search';
 
 const sections = [
   ['', '📊 Ամփոփ'],
-  ['shops', '🏪 Խանութներ'],
+  ['shops', '🏪 Սպառողներ'],
   ['firms', '🏭 Ֆիրմաներ'],
   ['people', '👤 Մարդիկ'],
   ['orders', '🛒 Պատվերներ'],

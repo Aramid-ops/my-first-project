@@ -1,4 +1,4 @@
-// 🔎 Քարտեր՝ խանութ, ֆիրմա, մարդ, պատվեր։ Ադմինը կարող է ամեն ինչ. բլոկ, պարգև, միավոր, վահան, փողի ուղղում (պատճառով)
+// 🔎 Քարտեր՝ սպառող, ֆիրմա, մարդ, պատվեր։ Ադմինը կարող է ամեն ինչ. բլոկ, պարգև, միավոր, վահան, փողի ուղղում (պատճառով)
 import { useState } from 'react';
 
 import { supabase } from '../lib/supabase';
@@ -97,10 +97,10 @@ export function ShopCard({ id }: { id: string }) {
   return (
     <>
       <div className="top">
-        <h2>🏪 {s.name}</h2>{s.verified ? <Pill kind="g">✓ Ստուգված</Pill> : null}{blocked ? <Pill kind="r">🚫 մինչև {date(s.blocked_until)} · {s.blocked_note}</Pill> : null}
+        <h2>🏪 {s.name}</h2><Pill>{s.kind ?? 'Այլ'}</Pill>{s.verified ? <Pill kind="g">✓ Ստուգված</Pill> : null}{blocked ? <Pill kind="r">🚫 մինչև {date(s.blocked_until)} · {s.blocked_note}</Pill> : null}
       </div>
       <div className="row" style={{ marginBottom: 12 }}>
-        <span className="muted small">{[s.kind, s.district, s.address, s.code, s.tax_id && `ՀՎՀՀ ${s.tax_id}`, s.phone, `գրանցված ${date(s.created_at)}`].filter(Boolean).join(' · ')}</span>
+        <span className="muted small">{[s.district, s.address, s.code, s.tax_id && `ՀՎՀՀ ${s.tax_id}`, s.phone, `գրանցված ${date(s.created_at)}`].filter(Boolean).join(' · ')}</span>
         <span style={{ flex: 1 }} />
         <button className="btn" onClick={() => call('admin_set_listed', { p_shop: id, p_listed: s.listed === false }, '✓ Պահված է').then((r) => r && reload())}>{s.listed === false ? '👁 Ցույց տալ ցուցակում' : '🙈 Թաքցնել ցուցակից'}</button>
         <RewardButton kind="shop" id={id} onDone={reload} />
@@ -184,7 +184,7 @@ export function FirmCard({ id }: { id: string }) {
       </div>
       <div className="grid g6">
         <Stat hot label="Վաճառք · 30 օր" value={`${short(d.month.sum)} ֏`} delta={`${d.month.n} պատվեր`} />
-        <Stat label="Խանութներ" value={`${d.shops.active} / ${d.shops.all}`} delta={d.shops.discount ? `${d.shops.discount} զեղչով · ${d.shops.avg_discount}%` : undefined} />
+        <Stat label="Սպառողներ" value={`${d.shops.active} / ${d.shops.all}`} delta={d.shops.discount ? `${d.shops.discount} զեղչով · ${d.shops.avg_discount}%` : undefined} />
         <Stat label="Վերադարձ" value={`${d.all.n ? Math.round((100 * d.all.returned) / d.all.n) : 0}%`} />
         <Stat label="Իրեն պարտք են" value={amd(d.debt)} delta={d.overdue ? `ուշ՝ ${amd(d.overdue)}` : undefined} bad={!!d.overdue} />
         <Stat label="Ապրանքներ" value={num(d.products.all)} delta={d.products.blocked ? `⛔ ${d.products.blocked}` : undefined} bad={!!d.products.blocked} />

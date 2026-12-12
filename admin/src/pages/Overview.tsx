@@ -33,7 +33,7 @@ export function Overview({ data: d }: { data: OverviewData | null }) {
     <>
       <div className="top"><h2>Ամփոփ</h2><span className="live">կենդանի</span></div>
       <div className="grid g6">
-        <Stat label="🏪 Խանութներ" value={num(d.people.shops)} delta={`+${d.people.shops_new} ամիս`} />
+        <Stat label="🏪 Սպառողներ" value={num(d.people.shops)} delta={`+${d.people.shops_new} ամիս`} />
         <Stat label="🏭 Ֆիրմաներ · 👥 աշխատող" value={`${num(d.people.firms)} · ${num(d.people.employees)}`} delta={`+${d.people.firms_new} · +${d.people.employees_new}`} />
         <Stat label="🚚 Վարորդներ · 👤 հաշիվներ" value={`${num(d.people.drivers)} · ${num(d.people.users)}`} delta={`+${d.people.drivers_new}`} />
         <Stat hot label="Շրջանառություն · 30 օր" value={`${short(d.trade.month.sum)} ֏`} delta={ch == null ? undefined : `${ch >= 0 ? '+' : ''}${ch}% նախորդից`} />
@@ -86,13 +86,13 @@ export function Overview({ data: d }: { data: OverviewData | null }) {
           {!d.debts.top.length ? <Empty>Պարտք չկա</Empty> : null}
         </Card>
         <Card title={`🏷 Զեղչեր · ${d.discounts.links} կապ · միջինը ${d.discounts.avg ?? 0}%`}>
-          <table><tbody>{d.discounts.top.map((f) => <tr key={f.id} className="click" onClick={() => go(`/firm/${f.id}`)}><td>{f.name}</td><td className="r">{f.n} խանութ · {f.avg}%</td></tr>)}</tbody></table>
+          <table><tbody>{d.discounts.top.map((f) => <tr key={f.id} className="click" onClick={() => go(`/firm/${f.id}`)}><td>{f.name}</td><td className="r">{f.n} սպառող · {f.avg}%</td></tr>)}</tbody></table>
           {!d.discounts.top.length ? <Empty>Զեղչ չկա</Empty> : null}
         </Card>
         <Card title="🏆 Լավագույնները · 30 օր">
           <div className="small muted">Ֆիրմաներ</div>
           {d.top_firms.slice(0, 3).map((f) => <div key={f.id} className="row click" style={{ cursor: 'pointer' }} onClick={() => go(`/firm/${f.id}`)}>{f.name}<span className="muted small" style={{ marginLeft: 'auto' }}>{short(f.sum)} ֏</span></div>)}
-          <div className="small muted" style={{ marginTop: 6 }}>Խանութներ</div>
+          <div className="small muted" style={{ marginTop: 6 }}>Սպառողներ</div>
           {d.top_shops.slice(0, 3).map((f) => <div key={f.id} className="row" style={{ cursor: 'pointer' }} onClick={() => go(`/shop/${f.id}`)}>{f.name}<span className="muted small" style={{ marginLeft: 'auto' }}>{short(f.sum)} ֏</span></div>)}
           <div className="small muted" style={{ marginTop: 6 }}>Թաղամասեր՝ {d.top_districts.slice(0, 3).map((x) => x.name).join(', ')}</div>
         </Card>

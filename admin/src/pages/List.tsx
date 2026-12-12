@@ -5,7 +5,7 @@ import { amd, date, num, useRpc } from '../lib/util';
 import { Card, go, Pill } from '../ui';
 
 type Kind = 'shop' | 'firm' | 'user' | 'order';
-const title: Record<Kind, string> = { shop: '🏪 Խանութներ', firm: '🏭 Ֆիրմաներ', user: '👤 Մարդիկ', order: '🛒 Պատվերներ' };
+const title: Record<Kind, string> = { shop: '🏪 Սպառողներ', firm: '🏭 Ֆիրմաներ', user: '👤 Մարդիկ', order: '🛒 Պատվերներ' };
 export const statusLabel: Record<string, [string, 'g' | 'o' | 'r' | undefined]> = {
   sent: ['Ուղարկված', 'o'], accepted: ['Ընդունված', undefined], preparing: ['Հավաքվում է', undefined], on_the_way: ['Ճանապարհին', undefined], delivered: ['Առաքված', 'g'], returned: ['Վերադարձ', 'r'],
 };
@@ -22,7 +22,7 @@ export function List({ kind }: { kind: Kind }) {
       <div className="top"><h2>{title[kind]}</h2></div>
       <Card>
         <div className="row" style={{ marginBottom: 10 }}>
-          <input className="in" style={{ width: 320 }} placeholder={kind === 'order' ? 'Խանութ, ֆիրմա կամ պատվերի №' : 'Անուն, կոդ…'} value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
+          <input className="in" style={{ width: 320 }} placeholder={kind === 'order' ? 'Սպառող, ֆիրմա կամ պատվերի №' : 'Անուն, կոդ…'} value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
           <span className="grow" style={{ flex: 1 }} />
           <button className="btn" disabled={!page} onClick={() => setPage(page - 1)}>←</button>
           <span className="small muted">էջ {page + 1}</span>
@@ -30,10 +30,10 @@ export function List({ kind }: { kind: Kind }) {
         </div>
         <table>
           <thead>
-            {kind === 'shop' ? <tr><th>Խանութ</th><th>Կոդ</th><th>Տեսակ · թաղամաս</th><th className="r">Մատակարար</th><th className="r">30 օր</th><th>Գրանցված</th><th /></tr> : null}
-            {kind === 'firm' ? <tr><th>Ֆիրմա</th><th>Կոդ · ՀՎՀՀ</th><th className="r">Թիմ</th><th className="r">Խանութ</th><th className="r">30 օր</th><th>Գրանցված</th><th /></tr> : null}
+            {kind === 'shop' ? <tr><th>Սպառող</th><th>Կոդ</th><th>Տեսակ · թաղամաս</th><th className="r">Մատակարար</th><th className="r">30 օր</th><th>Գրանցված</th><th /></tr> : null}
+            {kind === 'firm' ? <tr><th>Ֆիրմա</th><th>Կոդ · ՀՎՀՀ</th><th className="r">Թիմ</th><th className="r">Սպառող</th><th className="r">30 օր</th><th>Գրանցված</th><th /></tr> : null}
             {kind === 'user' ? <tr><th>Անուն</th><th>Էլ. փոստ</th><th>Կոդ</th><th>Վերջին մուտք</th><th>Գրանցված</th><th /></tr> : null}
-            {kind === 'order' ? <tr><th>№</th><th>Օր</th><th>Խանութ</th><th>Ֆիրմա</th><th className="r">Գումար</th><th>Վիճակ</th></tr> : null}
+            {kind === 'order' ? <tr><th>№</th><th>Օր</th><th>Սպառող</th><th>Ֆիրմա</th><th className="r">Գումար</th><th>Վիճակ</th></tr> : null}
           </thead>
           <tbody>
             {rows.map((r) => (
