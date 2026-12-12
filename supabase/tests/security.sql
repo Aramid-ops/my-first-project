@@ -2633,6 +2633,7 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանութ՝ ոչ ադմին
 do $$ begin
   begin perform admin_overview(); assert false, 'ոչ ադմինը չի տեսնում'; exception when raise_exception then null; end;
+  begin perform admin_badges('{}'); assert false, 'ոչ ադմինը թվեր չի տեսնում'; exception when raise_exception then null; end;
   begin perform admin_block('shop', '30000000-0000-0000-0000-000000000001', 7, 'x'); assert false, 'ոչ ադմինը չի բլոկավորում'; exception when raise_exception then null; end;
   begin perform admin_debt_fix('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 1, 'Թեստ'); assert false, 'ոչ ադմինը փող չի փոխում'; exception when raise_exception then null; end;
   begin perform admin_ad_adjust('10000000-0000-0000-0000-000000000001', 100, 'Թեստ'); assert false, 'ոչ ադմինը միավոր չի լիցքավորում'; exception when raise_exception then null; end;
@@ -2647,6 +2648,10 @@ end $$;
 select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
 do $$ declare o uuid; begin
   assert (admin_overview() -> 'people' ->> 'shops')::int >= 1, 'ամփոփ';
+  assert (admin_badges('{"shops": "2000-01-01"}') -> 'new' ->> 'shops')::int >= 1, 'նոր խանութներ';
+  assert (admin_badges('{}') -> 'new' ->> 'shops')::int = 0, 'չբացված բաժինը՝ առանց «նոր»-ի';
+  assert (admin_badges('{}') -> 'pending' ->> 'stars') is not null, 'սպասող առաջադրումներ';
+  assert jsonb_array_length(admin_overview() -> 'feed') >= 1, 'հոսք';
   assert jsonb_array_length(admin_search('Կետ')) >= 1, 'որոնում';
   assert jsonb_array_length(admin_list('shop')) >= 1 and jsonb_array_length(admin_list('firm', 'Աթենք')) = 1, 'ցուցակներ';
   perform admin_list('user'); perform admin_list('order');
@@ -2687,6 +2692,7 @@ reset role;
 do $$ declare d0 numeric := current_setting('test.debt0')::numeric; s uuid := '30000000-0000-0000-0000-000000000001'; f uuid := '10000000-0000-0000-0000-000000000001'; begin
   assert (select blocked_until > now() + interval '6 days' from shops where id = s), 'խանութը բլոկավորված է';
   assert (select count(*) from admin_log where action = 'ad_adjust') = 2, 'միավորների ուղղումը՝ մատյանում';
+  assert position('''stars''' in pg_get_functiondef('admin_overview()'::regprocedure)) > 0, 'Ամփոփում՝ սպասող առաջադրումներ';
   assert (select banned_until > now() from auth.users where id = '00000000-0000-0000-0000-000000000002'), 'մարդը մուտք չի գործում';
   assert (select status from ad_campaigns where id = '70000000-0000-0000-0000-000000000137') = 'blocked', 'գովազդը կանգնեց';
   begin insert into orders (shop_id, firm_id) values (s, f); assert false, 'բլոկավորված խանութը չի պատվիրում'; exception when raise_exception then null; end;

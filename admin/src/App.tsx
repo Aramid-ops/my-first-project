@@ -41,16 +41,39 @@ function useTheme() {
   return [t, () => setT(t === 'dark' ? 'light' : 'dark')] as const;
 }
 
+type Badges = { pending: Record<string, number>; new: Record<string, number> };
+
+/** Ամեն բաժնի վերջին բացման պահը (այս դիտարկիչում). բաց բաժինը միշտ «տեսած» է */
+function useSeen(cur: string) {
+  const [seen, setSeen] = useState<Record<string, string>>(() => {
+    const now = new Date().toISOString();
+    const old = JSON.parse(localStorage.getItem('seen') ?? '{}') as Record<string, string>;
+    return Object.fromEntries(sections.map(([k]) => [k, old[k] ?? now]));
+  });
+  useEffect(() => {
+    const mark = () => setSeen((s) => {
+      const n = { ...s, [cur]: new Date().toISOString() };
+      localStorage.setItem('seen', JSON.stringify(n));
+      return n;
+    });
+    mark();
+    const t = setInterval(mark, 60000);
+    return () => clearInterval(t);
+  }, [cur]);
+  return seen;
+}
+
 function Shell({ onOut }: { onOut: () => void }) {
   const route = useRoute();
   const [theme, toggle] = useTheme();
-  const ov = useRpc<OverviewData>('admin_overview', undefined, 30000);
+  const ov = useRpc<OverviewData>('admin_overview', undefined, 60000);
   const [me, setMe] = useState('');
   useEffect(() => { supabase.auth.getUser().then(({ data }) => setMe(data.user?.email ?? '')); }, []);
-  const q = ov.data?.queues;
-  const counts: Record<string, number | undefined> = { checks: q ? q.drivers + q.firms : undefined, heart: q?.heart, ads: ov.data?.ads.topups_pending };
   const [page, id] = route;
   const cur = { shop: 'shops', firm: 'firms', user: 'people', order: 'orders' }[page ?? ''] ?? page ?? '';
+  const seen = useSeen(cur);
+  const badges = useRpc<Badges>('admin_badges', { p_seen: seen }, 30000);
+  const refresh = () => { ov.reload(); badges.reload(); };
   let body;
   switch (page) {
     case undefined: body = <Overview data={ov.data} />; break;
@@ -63,12 +86,12 @@ function Shell({ onOut }: { onOut: () => void }) {
     case 'user': body = <PersonCard id={id} />; break;
     case 'order': body = <OrderCard id={id} />; break;
     case 'products': body = <Products data={ov.data} />; break;
-    case 'ads': body = <Ads onChange={ov.reload} />; break;
-    case 'checks': body = <Checks onChange={ov.reload} />; break;
-    case 'heart': body = <Heart onChange={ov.reload} />; break;
+    case 'ads': body = <Ads onChange={refresh} />; break;
+    case 'checks': body = <Checks onChange={refresh} />; break;
+    case 'heart': body = <Heart onChange={refresh} />; break;
     case 'blocked': body = <Blocked />; break;
     case 'rewards': body = <Rewards />; break;
-    case 'stars': body = <Stars />; break;
+    case 'stars': body = <Stars pending={badges.data?.pending.stars} onChange={refresh} />; break;
     case 'journal': body = <Journal />; break;
     case 'settings': body = <Settings />; break;
     default: body = <div className="muted">Էջը չի գտնվել</div>;
@@ -80,7 +103,9 @@ function Shell({ onOut }: { onOut: () => void }) {
         <div className="sub">Մատակարար</div>
         {sections.map(([k, l]) => (
           <button key={k} className={`nav${cur === k ? ' on' : ''}`} onClick={() => go(`/${k}`)}>
-            {l}{counts[k] ? <span className="n">{counts[k]}</span> : null}
+            {l}
+            {badges.data?.pending[k] ? <span className="n" title="Սպասում է ձեր որոշմանը">{badges.data.pending[k]}</span> : null}
+            {badges.data?.new[k] && cur !== k ? <span className="n new" title="Նոր՝ վերջին բացումից հետո">+{badges.data.new[k]}</span> : null}
           </button>
         ))}
         <div className="foot">

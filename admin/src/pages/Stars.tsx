@@ -14,37 +14,39 @@ type Votes = { month: string; min_votes: number;
 const link = (kind: string, id: string) => go(`/${kind}/${id}`);
 const monthStart = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
 
-export function Stars() {
+export function Stars({ pending, onChange }: { pending?: number; onChange: () => void }) {
   const [tab, setTab] = useState<'nom' | 'vote' | 'set'>('nom');
   return (
     <>
       <div className="top"><h2>⭐ Աստղեր</h2></div>
       <div className="row" style={{ marginBottom: 12 }}>
         {([['nom', '⭐ Առաջադրումներ'], ['vote', '🗳 Քվեարկություն'], ['set', '⚙ Կարգավորում']] as const).map(([k, l]) => (
-          <button key={k} className={`btn${tab === k ? ' dark' : ''}`} onClick={() => setTab(k)}>{l}</button>
+          <button key={k} className={`btn${tab === k ? ' dark' : ''}`} onClick={() => setTab(k)}>{l}{k === 'nom' && pending ? <span className="cnt">{pending}</span> : null}</button>
         ))}
       </div>
-      {tab === 'nom' ? <Nominations /> : tab === 'vote' ? <Voting /> : <StarSettings />}
+      {tab === 'nom' ? <Nominations onChange={onChange} /> : tab === 'vote' ? <Voting /> : <StarSettings />}
     </>
   );
 }
 
-function Nominations() {
+function Nominations({ onChange }: { onChange: () => void }) {
   const [status, setStatus] = useState('pending');
-  const { data, reload } = useRpc<Nom[]>('admin_nominations', { p_status: status });
+  const { data, reload } = useRpc<Nom[]>('admin_nominations', { p_status: status }, 30000);
+  const pend = useRpc<Nom[]>('admin_nominations', { p_status: 'pending' }, 30000);
+  const done = () => { reload(); pend.reload(); onChange(); };
   const [rej, setRej] = useState<Nom | null>(null);
   const [note, setNote] = useState('');
   const [refund, setRefund] = useState(false);
-  const approve = (n: Nom) => call('admin_decide_nomination', { p_id: n.id, p_approve: true }, `✓ ${n.name ?? ''}՝ ⭐`).then((r) => r && reload());
+  const approve = (n: Nom) => call('admin_decide_nomination', { p_id: n.id, p_approve: true }, `✓ ${n.name ?? ''}՝ ⭐`).then((r) => r && done());
   const reject = async () => {
     if (!rej) return;
-    if (await call('admin_decide_nomination', { p_id: rej.id, p_approve: false, p_note: note, p_refund: refund }, '✓ Մերժված է')) { setRej(null); setNote(''); setRefund(false); reload(); }
+    if (await call('admin_decide_nomination', { p_id: rej.id, p_approve: false, p_note: note, p_refund: refund }, '✓ Մերժված է')) { setRej(null); setNote(''); setRefund(false); done(); }
   };
   return (
     <Card title="Առաջադրումներ">
       <div className="row" style={{ marginBottom: 10 }}>
         {([['pending', 'Սպասող'], ['approved', 'Հաստատված'], ['rejected', 'Մերժված']] as const).map(([k, l]) => (
-          <button key={k} className={`btn${status === k ? ' dark' : ''}`} onClick={() => setStatus(k)}>{l}</button>
+          <button key={k} className={`btn${status === k ? ' dark' : ''}`} onClick={() => setStatus(k)}>{l}{k === 'pending' && pend.data?.length ? <span className="cnt">{pend.data.length}</span> : null}</button>
         ))}
       </div>
       {!data ? <div className="muted">Բեռնվում է…</div> : !data.length ? <Empty>Առաջադրում չկա</Empty> : (

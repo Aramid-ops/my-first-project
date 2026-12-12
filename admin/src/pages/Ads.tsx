@@ -58,7 +58,7 @@ export function Ads({ onChange }: { onChange: () => void }) {
         <Stat label="Լիցքավորման հայտեր" value={d.topup_queue.length} delta="սպասում են" bad={!!d.topup_queue.length} />
       </div>
       <div className="grid g2" style={{ marginTop: 12 }}>
-        <Card title="💳 Լիցքավորման հայտեր · համեմատել քաղվածքի հետ (կոդ + ՀՎՀՀ + գումար)">
+        <Card title={`💳 Լիցքավորման հայտեր · ${d.topup_queue.length} · համեմատել քաղվածքի հետ (կոդ + ՀՎՀՀ + գումար)`}>
           {d.topup_queue.map((t) => (
             <div key={t.id} className="row" style={{ borderBottom: '1px solid var(--line)', padding: '6px 0' }}>
               <b style={{ cursor: 'pointer' }} onClick={() => go(`/firm/${t.firm_id}`)}>{t.firm_name}</b><span className="small muted">{t.firm_code} · ՀՎՀՀ {t.tax_id}</span>

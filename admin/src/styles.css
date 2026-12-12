@@ -17,7 +17,7 @@ a { color: inherit; }
 .nav { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px; cursor: pointer; border: 0; background: none; color: #fff; text-align: left; width: 100%; }
 .nav:hover { background: rgba(255,255,255,.08); }
 .nav.on { background: rgba(255,255,255,.16); font-weight: 600; }
-.nav .n { margin-left: auto; background: var(--orange); color: #1c1917; border-radius: 9px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
+.nav .n { margin-left: 6px; background: var(--orange); color: #1c1917; border-radius: 9px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
 .side .foot { margin-top: auto; font-size: 12px; opacity: .75; padding: 8px; border-top: 1px solid rgba(255,255,255,.15); display: grid; gap: 6px; }
 .side .foot button { background: none; border: 0; color: #fff; text-align: left; padding: 0; cursor: pointer; opacity: .9; }
 .main { flex: 1; padding: 22px 26px 40px; min-width: 0; }
@@ -74,3 +74,6 @@ tr.click { cursor: pointer; } tr.click:hover td { background: var(--soft); }
 .tabs button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
 img.doc { width: 160px; height: 110px; object-fit: cover; border-radius: 8px; cursor: zoom-in; }
 span.click { cursor: pointer; } span.click:hover { text-decoration: underline; }
+.nav .n:first-of-type { margin-left: auto; }
+.nav .n.new { background: var(--green); color: #fff; }
+.cnt { margin-left: 6px; background: var(--orange); color: #1c1917; border-radius: 9px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
