@@ -206,6 +206,7 @@ export function FirmCard({ id }: { id: string }) {
             {d.team.map((e) => (
               <tr key={e.id} className={e.user_id ? 'click' : ''} onClick={() => e.user_id && go(`/user/${e.user_id}`)}>
                 <td>{e.name}{e.active ? '' : ' (դուրս եկած)'}</td><td className="small muted">{e.role === 'staff' ? e.department ?? roleLabel.staff : roleLabel[e.role] ?? e.role}</td>
+                <td className="small">{e.phone ? <a href={`tel:${e.phone}`} onClick={(ev) => ev.stopPropagation()}>📞 {e.phone}</a> : null}</td>
                 <td className="r">{e.work}</td><td className="small muted">{date(e.last_sign_in_at)}</td>
               </tr>
             ))}
@@ -259,10 +260,12 @@ export function PersonCard({ id }: { id: string }) {
     const { error } = await supabase.auth.resetPasswordForEmail(u.email, { redirectTo: RESET_LINK });
     if (error) toast(error.status === 429 ? 'Շատ փորձեր. փորձեք մի քիչ ուշ' : error.message, true); else { toast(`✓ Հղումն ուղարկված է՝ ${u.email}`); setSent(true); }
   };
+  const phones = [...new Set([...d.jobs.filter((j) => j.active).map((j) => j.phone), d.driver?.phone, ...d.jobs.map((j) => j.phone)].filter((p): p is string => !!p))];
   return (
     <>
       <div className="top"><h2>👤 {u.name ?? u.email}</h2>{u.platform_admin ? <Pill kind="g">🛡 Ադմին</Pill> : null}{blocked ? <Pill kind="r">🚫 {u.block_note}</Pill> : null}</div>
       <div className="row" style={{ marginBottom: 12 }}>
+        {phones.map((p) => <a key={p} className="btn" href={`tel:${p}`}>📞 {p}</a>)}
         <span className="muted small">{[u.email, u.code, `գրանցված ${date(u.created_at)}`, `վերջին մուտք ${time(u.last_sign_in_at)}`].filter(Boolean).join(' · ')}</span>
         <span style={{ flex: 1 }} />
         <button className="btn" disabled={sent} onClick={reset}>🔑 Գաղտնաբառի հղում</button>
@@ -274,6 +277,7 @@ export function PersonCard({ id }: { id: string }) {
           {d.jobs.map((j) => (
             <div key={j.id} className="row" style={{ cursor: 'pointer', marginBottom: 6 }} onClick={() => go(`/firm/${j.firm_id}`)}>
               <b>{j.firm}</b><span className="small muted">{j.role === 'staff' ? j.department : roleLabel[j.role] ?? j.role}</span>
+              {j.phone ? <span className="small">📞 {j.phone}</span> : null}
               <span className="small muted" style={{ marginLeft: 'auto' }}>{j.active ? `${date(j.created_at)}-ից` : `դուրս՝ ${date(j.left_at)}`}</span>
             </div>
           ))}
