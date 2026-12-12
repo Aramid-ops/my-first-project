@@ -105,6 +105,7 @@ export function Settings() {
     <>
       <div className="top"><h2>⚙️ Կարգավորումներ</h2></div>
       <div className="grid g3" style={{ alignItems: 'start' }}>
+        <CompanyCard value={s.company} onSave={(v) => save('company', v)} />
         <Card title="⭐ Միավորներ">
           {Object.keys(pointLabel).map((k) => <Num key={k} label={pointLabel[k]} value={s.points?.[k]} onChange={(v) => setS({ ...s, points: { ...s.points, [k]: v } })} />)}
           <button className="btn dark" onClick={() => save('points', s.points)}>Պահել միավորները</button>
@@ -126,6 +127,14 @@ export function Settings() {
             <button className="btn dark" onClick={() => save('heart', s.heart)}>Պահել</button>
           </Card>
           <PhotoCard value={s.photo} onSave={(v) => save('photo', v)} />
+          <Card title="🥇 Ոսկե նշան (վստահություն)">
+            <Num label="Վստահության ինդեքս՝ սկսած (0–100)" value={s.gold?.index} onChange={(v) => setS({ ...s, gold: { ...s.gold, index: v } })} />
+            <Num label="Խանութի պատվերներ 90 օրում (լրիվ միավորի համար)" value={s.gold?.shop_orders} onChange={(v) => setS({ ...s, gold: { ...s.gold, shop_orders: v } })} />
+            <Num label="Ֆիրմայի պատվերներ 90 օրում (լրիվ միավորի համար)" value={s.gold?.firm_orders} onChange={(v) => setS({ ...s, gold: { ...s.gold, firm_orders: v } })} />
+            <Num label="Վճարումներ (լրիվ միավորի համար)" value={s.gold?.pay_count} onChange={(v) => setS({ ...s, gold: { ...s.gold, pay_count: v } })} />
+            <div className="muted small" style={{ marginBottom: 6 }}>Ինդեքսը հաշվվում է ամեն գիշեր. փոփոխությունը կերևա հաջորդ օրը։</div>
+            <button className="btn dark" onClick={() => save('gold', { ...s.gold, index: Math.min(100, Math.max(0, s.gold?.index ?? 90)) })}>Պահել</button>
+          </Card>
         </div>
         <Card title="✓ Վահանի ցանկեր՝ ըստ դերի">
           {Object.keys(catalog).map((role) => (
@@ -174,6 +183,31 @@ function PhotoCard({ value, onSave }: { value?: Partial<Photo>; onSave: (v: Phot
         </select>
       </div>
       <button className="btn dark" onClick={() => onSave({ ...p, strict_pct: clamp(p.strict_pct, 50, 100), min_px: clamp(p.min_px, 0, 4000) })}>Պահել</button>
+    </Card>
+  );
+}
+
+// 🏦 «Մատակարար»-ի ռեկվիզիտները. ֆիրմաները տեսնում են ակտիվացման և գովազդի լիցքավորման էջերում
+type Company = { name: string; tax_id: string; bank: string; account: string; phone: string; email: string };
+const companyFields: [keyof Company, string, string][] = [
+  ['name', 'Ստացող', '«Մատակարար» ՍՊԸ'], ['tax_id', 'ՀՎՀՀ', '0xxxxxxx'], ['bank', 'Բանկ', 'օր.՝ Ամերիաբանկ'],
+  ['account', 'Հաշվեհամար', '1570000000000000'], ['phone', 'Հեռախոս', '+374 …'], ['email', 'Էլ. փոստ', '…@…'],
+];
+
+function CompanyCard({ value, onSave }: { value?: Partial<Company>; onSave: (v: Company) => void }) {
+  const empty: Company = { name: '', tax_id: '', bank: '', account: '', phone: '', email: '' };
+  const [c, setC] = useState<Company>({ ...empty, ...value });
+  useEffect(() => setC({ ...empty, ...value }), [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Card title="🏦 Մեր ռեկվիզիտներ · ակտիվացման և գովազդի վճարման համար">
+      {companyFields.map(([k, l, ph]) => (
+        <div key={k} className="row" style={{ marginBottom: 4 }}>
+          <span style={{ width: 110 }}>{l}</span>
+          <input className="in" style={{ flex: 1 }} placeholder={ph} value={c[k]} onChange={(e) => setC({ ...c, [k]: e.target.value })} />
+        </div>
+      ))}
+      <div className="muted small" style={{ margin: '4px 0 6px' }}>Մինչ բանկն ու հաշվեհամարը լրացված չեն, ֆիրմաները տեսնում են «շուտով կավելացվեն»։</div>
+      <button className="btn dark" disabled={!c.name.trim()} onClick={() => onSave(Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v.trim()])) as Company)}>Պահել</button>
     </Card>
   );
 }

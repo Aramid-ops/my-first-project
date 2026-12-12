@@ -2634,6 +2634,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- խանու�
 do $$ begin
   begin perform admin_overview(); assert false, 'ոչ ադմինը չի տեսնում'; exception when raise_exception then null; end;
   begin perform admin_badges('{}'); assert false, 'ոչ ադմինը թվեր չի տեսնում'; exception when raise_exception then null; end;
+  begin perform admin_set_setting('company', '{"bank":"x"}'); assert false, 'ոչ ադմինը ռեկվիզիտ չի փոխում'; exception when raise_exception then null; end;
   begin perform admin_block('shop', '30000000-0000-0000-0000-000000000001', 7, 'x'); assert false, 'ոչ ադմինը չի բլոկավորում'; exception when raise_exception then null; end;
   begin perform admin_debt_fix('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 1, 'Թեստ'); assert false, 'ոչ ադմինը փող չի փոխում'; exception when raise_exception then null; end;
   begin perform admin_ad_adjust('10000000-0000-0000-0000-000000000001', 100, 'Թեստ'); assert false, 'ոչ ադմինը միավոր չի լիցքավորում'; exception when raise_exception then null; end;
@@ -2651,6 +2652,8 @@ do $$ declare o uuid; begin
   assert (admin_badges('{"shops": "2000-01-01"}') -> 'new' ->> 'shops')::int >= 1, 'նոր խանութներ';
   assert (admin_badges('{}') -> 'new' ->> 'shops')::int = 0, 'չբացված բաժինը՝ առանց «նոր»-ի';
   assert (admin_badges('{}') -> 'pending' ->> 'stars') is not null, 'սպասող առաջադրումներ';
+  perform admin_set_setting('company', '{"name":"Թեստ ՍՊԸ","tax_id":"","bank":"Թեստ բանկ","account":"1234","phone":"","email":""}');
+  assert (select value ->> 'bank' from platform_settings where key = 'company') = 'Թեստ բանկ', 'ռեկվիզիտներ';
   assert jsonb_array_length(admin_overview() -> 'feed') >= 1, 'հոսք';
   assert jsonb_array_length(admin_search('Կետ')) >= 1, 'որոնում';
   assert jsonb_array_length(admin_list('shop')) >= 1 and jsonb_array_length(admin_list('firm', 'Աթենք')) = 1, 'ցուցակներ';
