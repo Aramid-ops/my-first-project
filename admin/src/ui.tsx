@@ -70,7 +70,7 @@ export function BlockButton({ kind, id, blocked, onDone, label }: { kind: 'shop'
   );
 }
 
-/** 🏆 Պարգև. խոսք + նշան (30 օր) + բոնուս միավոր */
+/** 🏆 Պարգև. խոսք + ⭐ նշան (միշտ) + բոնուս միավոր */
 export function RewardButton({ kind, id, onDone }: { kind: 'shop' | 'firm' | 'user'; id: string; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState('');
@@ -81,14 +81,14 @@ export function RewardButton({ kind, id, onDone }: { kind: 'shop' | 'firm' | 'us
       setOpen(false); setMsg(''); setBadge(''); setPts(''); onDone();
     }
   };
-  const badges = { shop: '⭐ Ամսվա լավագույն խանութ', firm: '⭐ Ամսվա լավագույն մատակարար', user: '⭐ Ամսվա լավագույն աշխատակից' };
+  const badges = { shop: 'Ամսվա լավագույն խանութ', firm: 'Ամսվա լավագույն մատակարար', user: 'Ամսվա լավագույն աշխատող' };
   return (
     <>
       <button className="btn ok" onClick={() => setOpen(true)}>🏆 Պարգևատրել</button>
       {open ? (
         <Modal title="🏆 Պարգև" onClose={() => setOpen(false)}>
           <textarea className="in" rows={3} placeholder="Շնորհակալության խոսք (կերևա անիմացիայով)" value={msg} onChange={(e) => setMsg(e.target.value)} />
-          <label className="row small"><input type="checkbox" checked={!!badge} onChange={(e) => setBadge(e.target.checked ? badges[kind] : '')} /> {badges[kind]} (30 օր)</label>
+          <label className="row small"><input type="checkbox" checked={!!badge} onChange={(e) => setBadge(e.target.checked ? badges[kind] : '')} /> ⭐ {badges[kind]} (աստղը մնում է միշտ)</label>
           <input className="in" placeholder="Բոնուս միավոր (ըստ ցանկության)" inputMode="numeric" value={pts} onChange={(e) => setPts(e.target.value.replace(/\D/g, ''))} />
           <button className="btn ok" disabled={msg.trim().length < 2} onClick={send}>Ուղարկել</button>
         </Modal>

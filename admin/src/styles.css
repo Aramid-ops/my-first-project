@@ -73,3 +73,4 @@ tr.click { cursor: pointer; } tr.click:hover td { background: var(--soft); }
 .tabs button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 .tabs button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
 img.doc { width: 160px; height: 110px; object-fit: cover; border-radius: 8px; cursor: zoom-in; }
+span.click { cursor: pointer; } span.click:hover { text-decoration: underline; }

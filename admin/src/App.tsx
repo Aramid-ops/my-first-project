@@ -14,6 +14,7 @@ import { Overview, type OverviewData } from './pages/Overview';
 import { Products } from './pages/Products';
 import { Rewards } from './pages/Rewards';
 import { Settings } from './pages/Settings';
+import { Stars } from './pages/Stars';
 import { go, useRoute } from './ui';
 import { Search } from './pages/Search';
 
@@ -29,6 +30,7 @@ const sections = [
   ['heart', '❤️ Բողոքներ'],
   ['blocked', '🚫 Բլոկավորված'],
   ['rewards', '🏆 Պարգևներ'],
+  ['stars', '⭐ Աստղեր'],
   ['journal', '📒 Մատյան'],
   ['settings', '⚙️ Կարգավորումներ'],
 ] as const;
@@ -66,6 +68,7 @@ function Shell({ onOut }: { onOut: () => void }) {
     case 'heart': body = <Heart onChange={ov.reload} />; break;
     case 'blocked': body = <Blocked />; break;
     case 'rewards': body = <Rewards />; break;
+    case 'stars': body = <Stars />; break;
     case 'journal': body = <Journal />; break;
     case 'settings': body = <Settings />; break;
     default: body = <div className="muted">Էջը չի գտնվել</div>;

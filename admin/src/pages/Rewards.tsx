@@ -11,7 +11,7 @@ export function Rewards() {
   return (
     <>
       <div className="top"><h2>🏆 Պարգևներ · ամսվա թեկնածուներ</h2></div>
-      <div className="muted small" style={{ marginBottom: 10 }}>Պարգևը հավելվածում բացվում է շնորհակալության անիմացիայով, նշանը՝ 30 օր, բոնուս միավորը՝ միայն +։</div>
+      <div className="muted small" style={{ marginBottom: 10 }}>Պարգևը հավելվածում բացվում է շնորհակալության անիմացիայով (push չկա), նշանը դառնում է ⭐ աստղ և մնում է միշտ, բոնուս միավորը՝ միայն +։</div>
       <div className="grid g3">
         {Object.keys(grp).map((g) => (
           <Card key={g} title={grp[g]}>

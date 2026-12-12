@@ -8,3 +8,5 @@ export const pointLabel: Record<string, string> = {
 
 export const reasonLabel: Record<string, string> = { ...pointLabel, shield: '✓ Ցանկի կետ', admin: '🛡 Ադմին', brought: '📥 Բերած դիրք', reset: '↺ ՀՎՀՀ փոխվեց՝ զրոյից' };
 export const adStatus: Record<string, string> = { active: 'Գործում է', done: 'Ավարտված', blocked: 'Արգելափակված' };
+
+export const adMoveLabel: Record<string, string> = { topup: '💳 Լիցքավորում (հայտով)', admin: '🛡 Ադմին', ad: '📣 Գովազդ', star: '⭐ Առաջադրում', activation: '✓ Ակտիվացում' };

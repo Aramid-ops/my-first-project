@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { amd, call, date, num, short, time, toast, useRpc } from '../lib/util';
 import { BlockButton, Card, Empty, FixButton, go, Pill, RewardButton, Stat } from '../ui';
-import { adStatus, reasonLabel } from '../lib/labels';
+import { adMoveLabel, adStatus, reasonLabel } from '../lib/labels';
 import { statusLabel } from './List';
 import { workLabel } from './Overview';
 
@@ -188,7 +188,7 @@ export function FirmCard({ id }: { id: string }) {
         <Stat label="Վերադարձ" value={`${d.all.n ? Math.round((100 * d.all.returned) / d.all.n) : 0}%`} />
         <Stat label="Իրեն պարտք են" value={amd(d.debt)} delta={d.overdue ? `ուշ՝ ${amd(d.overdue)}` : undefined} bad={!!d.overdue} />
         <Stat label="Ապրանքներ" value={num(d.products.all)} delta={d.products.blocked ? `⛔ ${d.products.blocked}` : undefined} bad={!!d.products.blocked} />
-        <Stat label="📣 Գովազդի բալանս" value={amd(d.firm.ad_balance)} />
+        <Stat label="📣 Գովազդային միավորներ" value={num(d.firm.ad_balance)} />
       </div>
       <div className="grid g3" style={{ marginTop: 12 }}>
         <Card title="🔥 Թոփ ապրանքներ · 30 օր">
@@ -211,6 +211,22 @@ export function FirmCard({ id }: { id: string }) {
               </tr>
             ))}
           </tbody></table>
+        </Card>
+        <Card title="📣 Գովազդային միավորներ">
+          <div className="row" style={{ marginBottom: 8 }}>
+            <b style={{ fontSize: 20 }}>{num(d.firm.ad_balance)}</b>
+            <span style={{ marginLeft: 'auto' }}>
+              <FixButton label="➕ Լիցքավորել / ուղղել" title="📣 Գովազդային միավորներ" hint={`Հիմա՝ ${num(d.firm.ad_balance)}։ Գրեք + (լիցքավորում) կամ − (ուղղում), օր.՝ 5000 կամ -1000։ Մնացորդը 0-ից չի իջնի։`}
+                onSave={(v, note) => call('admin_ad_adjust', { p_firm: id, p_amount: Math.round(v ?? 0), p_note: note }, '✓ Միավորները թարմացված են').then((r) => { if (r) reload(); return r; })} />
+            </span>
+          </div>
+          <table><tbody>
+            {d.ad_moves.map((m, i) => (
+              <tr key={i}><td className="small muted">{time(m.created_at)}</td><td className="small">{adMoveLabel[m.reason] ?? m.reason}</td>
+                <td className="r">{m.delta > 0 ? '+' : ''}{num(m.delta)}</td></tr>
+            ))}
+          </tbody></table>
+          {!d.ad_moves.length ? <Empty>Շարժ չկա</Empty> : null}
         </Card>
         <Card title="🛒 Վերջին պատվերները">
           <table><tbody>

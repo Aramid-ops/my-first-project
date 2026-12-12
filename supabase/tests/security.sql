@@ -2635,6 +2635,7 @@ do $$ begin
   begin perform admin_overview(); assert false, 'ոչ ադմինը չի տեսնում'; exception when raise_exception then null; end;
   begin perform admin_block('shop', '30000000-0000-0000-0000-000000000001', 7, 'x'); assert false, 'ոչ ադմինը չի բլոկավորում'; exception when raise_exception then null; end;
   begin perform admin_debt_fix('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 1, 'Թեստ'); assert false, 'ոչ ադմինը փող չի փոխում'; exception when raise_exception then null; end;
+  begin perform admin_ad_adjust('10000000-0000-0000-0000-000000000001', 100, 'Թեստ'); assert false, 'ոչ ադմինը միավոր չի լիցքավորում'; exception when raise_exception then null; end;
   begin perform * from admin_log; assert false, 'մատյանը ուղիղ չի կարդացվում'; exception when insufficient_privilege then null; end;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- հարթակի ադմին
@@ -2672,11 +2673,20 @@ do $$ declare o uuid; begin
   begin perform admin_reward('shop', '30000000-0000-0000-0000-000000000001', 'Թեստ', null, -5); assert false, 'պարգևի միավորը՝ միայն +'; exception when raise_exception then null; end;
   -- 💰 փող
   begin perform admin_debt_fix('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 100, ''); assert false, 'պատճառը պարտադիր է'; exception when raise_exception then null; end;
+  -- 📣 գովազդային միավորներ
+  declare b0 numeric := coalesce((select sum(delta) from ad_moves where firm_id = '10000000-0000-0000-0000-000000000001'), 0); begin
+    begin perform admin_ad_adjust('10000000-0000-0000-0000-000000000001', 0, 'Թեստ'); assert false, 'զրո չի կարելի'; exception when raise_exception then null; end;
+    begin perform admin_ad_adjust('10000000-0000-0000-0000-000000000001', 100, ' '); assert false, 'պատճառը պարտադիր է'; exception when raise_exception then null; end;
+    assert admin_ad_adjust('10000000-0000-0000-0000-000000000001', 700, 'Թեստ լիցքավորում') = b0 + 700, 'լիցքավորում';
+    begin perform admin_ad_adjust('10000000-0000-0000-0000-000000000001', -(b0 + 701)::int, 'Թեստ'); assert false, '0-ից չի իջնում'; exception when raise_exception then null; end;
+    assert admin_ad_adjust('10000000-0000-0000-0000-000000000001', -700, 'Թեստ ուղղում') = b0, 'ուղղում';
+  end;
   perform set_config('test.pay', admin_debt_fix('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 500, 'Թեստ ուղղում')::text, false);
 end $$;
 reset role;
 do $$ declare d0 numeric := current_setting('test.debt0')::numeric; s uuid := '30000000-0000-0000-0000-000000000001'; f uuid := '10000000-0000-0000-0000-000000000001'; begin
   assert (select blocked_until > now() + interval '6 days' from shops where id = s), 'խանութը բլոկավորված է';
+  assert (select count(*) from admin_log where action = 'ad_adjust') = 2, 'միավորների ուղղումը՝ մատյանում';
   assert (select banned_until > now() from auth.users where id = '00000000-0000-0000-0000-000000000002'), 'մարդը մուտք չի գործում';
   assert (select status from ad_campaigns where id = '70000000-0000-0000-0000-000000000137') = 'blocked', 'գովազդը կանգնեց';
   begin insert into orders (shop_id, firm_id) values (s, f); assert false, 'բլոկավորված խանութը չի պատվիրում'; exception when raise_exception then null; end;
@@ -2724,8 +2734,8 @@ do $$ begin
 end $$;
 
 reset role;
-delete from platform_admins where user_id = '00000000-0000-0000-0000-000000000007';
-delete from rewards where message = 'Թեստ շնորհակալություն';   -- §142-ի աստղերի հաշիվը չխանգարի   -- §137-ի ադմինը՝ հետ, հաջորդ թեստերում 0007-ը ղեկավար է
+delete from platform_admins where user_id = '00000000-0000-0000-0000-000000000007';   -- §137-ի ադմինը՝ հետ, հաջորդ թեստերում 0007-ը ղեկավար է
+delete from rewards where message = 'Թեստ շնորհակալություն';   -- §142-ի աստղերի հաշիվը չխանգարի
 
 -- §141. ⭐ թիմի նշանները՝ միայն իմ ֆիրմայի համար (rewards-ը ադմինի 0500-ից, տեղում կարող է չլինել)
 set role authenticated;
