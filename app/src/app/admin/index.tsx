@@ -113,11 +113,11 @@ export default function Admin() {
       <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {tab === 'today' ? <InvitesCard /> : null}
         {tab === 'today' ? <TourCard who="boss" groups={bossTour} /> : null}
-        {/* Հիշեցում. պահեստի տեղը (հեռավորության համար) */}
+        {/* Հիշեցում. պահեստի տեղը (վարորդի կմ և երթուղի) */}
         {tab === 'today' && firm.baseLat == null ? (
           <Pressable accessibilityRole="button" onPress={() => setTab('firm')} style={[styles.card, { backgroundColor: colors.warmBg, borderColor: colors.warmBg }]}>
             <Text style={[styles.strong, { color: colors.warnText }]}>📍 Նշեք պահեստի տեղը</Text>
-            <Text style={styles.body}>որ խանութները տեսնեն՝ որքան մոտ եք · «Ֆիրմա» ներդիր →</Text>
+            <Text style={styles.body}>վարորդի կիլոմետրերը և երթուղին հաշվելու համար · «Ֆիրմա» ներդիր →</Text>
           </Pressable>
         ) : null}
         {tab === 'today' ? (

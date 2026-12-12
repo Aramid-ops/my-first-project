@@ -1,4 +1,4 @@
-// 📍 Պահեստ (որտեղից են գնում ապրանքները). խանութից հեռավորությունը և վարորդի երթուղին հաշվվում են այստեղից։
+// 📍 Պահեստ (որտեղից են գնում ապրանքները). վարորդի կիլոմետրերը և երթուղին հաշվվում են այստեղից։
 // Նշել՝ «Ես հիմա պահեստում եմ» (GPS) կամ հասցեով որոնելով; ստուգել՝ «Բացել քարտեզում»։
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
@@ -30,7 +30,7 @@ export function WarehouseLocation({ firm }: { firm: Firm }) {
   return (
     <View style={{ gap: 8, backgroundColor: set ? colors.primarySoft : colors.warmBg, borderRadius: radius.md, padding: 12 }}>
       <Text style={styles.strong}>📍 Պահեստ (որտեղից են գնում ապրանքները)</Text>
-      <Text style={styles.muted}>Խանութից հեռավորությունը և վարորդի երթուղին հաշվվում են այստեղից։</Text>
+      <Text style={styles.muted}>Վարորդի կիլոմետրերը և երթուղին հաշվվում են այստեղից։</Text>
       {set ? (
         <View style={{ gap: 2 }}>
           <Text style={styles.body}>✓ {firm.baseAddress ?? 'Տեղը նշված է'}</Text>
@@ -39,7 +39,7 @@ export function WarehouseLocation({ firm }: { firm: Firm }) {
           </Pressable>
         </View>
       ) : (
-        <Text style={{ color: colors.warnText, fontWeight: '600' }}>Պահեստի տեղը նշված չէ. խանութները չեն տեսնի՝ որքան մոտ եք</Text>
+        <Text style={{ color: colors.warnText, fontWeight: '600' }}>Պահեստի տեղը նշված չէ. վարորդի կիլոմետրերը և երթուղին չեն հաշվվի</Text>
       )}
       <Button
         kind="outline"

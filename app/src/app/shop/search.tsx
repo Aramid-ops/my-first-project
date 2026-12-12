@@ -17,7 +17,7 @@ const sorts: { value: Sort; label: string }[] = [
   { value: 'best', label: 'Համապատասխան' },
   { value: 'cheap', label: 'Էժանից' },
   { value: 'expensive', label: 'Թանկից' },
-  { value: 'near', label: '📍 Մոտիկից' },
+  { value: 'near', label: '📍 Իմ թաղամասում' },
   { value: 'popular', label: '🔥 Շատ վաճառվող' },
 ];
 
@@ -37,7 +37,6 @@ type Hit = {
   manager_name: string | null;
   manager_phone: string | null;
   serves_district: boolean;
-  distance_km: number | null;
 };
 
 export default function Search() {
@@ -108,11 +107,6 @@ export default function Search() {
         </Pressable>
         {!heart ? <Chips options={sorts} value={sort} onChange={setSort} /> : null}
       </View>
-      {sort === 'near' && shop && shop.lat == null ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/shop/profile')} style={{ marginBottom: 8 }}>
-          <Text style={{ color: colors.warnText }}>📍 Նշեք ձեր տեղը «Իմ տվյալները»-ում, որ ճիշտ հաշվենք հեռավորությունը →</Text>
-        </Pressable>
-      ) : null}
 
       {heart ? (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
@@ -177,7 +171,6 @@ export default function Search() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
               {linkFor(h.firm_id)?.status === 'active' ? <Pill text="Իմ մատակարարը · իմ գինը" /> : linkFor(h.firm_id)?.status === 'pending' ? <Pill text="Հայտը ուղարկված է" tone="info" /> : null}
               {h.serves_district && shop?.district ? <Pill text={`Աշխատում է ${shop.district}-ում`} tone="info" /> : null}
-              {h.distance_km != null ? <Text style={styles.muted}>📍 {h.distance_km} կմ</Text> : null}
               {Number(h.sold) > 0 ? <Text style={styles.muted}>🔥 {Number(h.sold)} վաճառված</Text> : null}
               {market && h.in_stock && h.unit === hits[0].unit && Number(h.price) < market.avg ? <Pill text={`Միջինից ${Math.round((1 - Number(h.price) / market.avg) * 100)}% էժան`} /> : null}
               {linkFor(h.firm_id)?.status !== 'active' && h.manager_phone ? (
