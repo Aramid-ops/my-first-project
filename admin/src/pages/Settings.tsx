@@ -1,10 +1,10 @@
-// ⚙️ Կարգավորումներ. միավորներ, դիրքեր, ✓ վահանի ցանկեր, ակտիվացում/հարկ, ❤ առողջ սնունդ, 🏷 կատեգորիաներ
+// ⚙️ Կարգավորումներ՝ խմբերով (ներդիրներ). ամեն խումբ՝ մեկ «Պահել», ամեն դաշտ՝ կարճ բացատրությամբ
 import { useCallback, useEffect, useState } from 'react';
 
 import { supabase } from '../lib/supabase';
 import { call, toast } from '../lib/util';
 import { pointLabel } from '../lib/labels';
-import { Card } from '../ui';
+import { Card, go } from '../ui';
 
 const roleLabel: Record<string, string> = { shop: '🏪 Խանութ', firm: '🏢 Ֆիրմա', manager: '👔 Մենեջեր', driver: '🚗 Վարորդ', accountant: '🧮 Ազատ հաշվետար', staff: '🏢 Ներքին աշխատող' };
 const catalog: Record<string, string[]> = {
@@ -18,12 +18,37 @@ const itemLabel: Record<string, string> = {
 type S = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const n = (v: string) => Number(v.replace(/[^\d-]/g, '')) || 0;
 
-function Num({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+/** Դաշտ. անուն + բացատրություն ձախում, արժեքը՝ աջում */
+function Field({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
   return (
-    <div className="row" style={{ marginBottom: 4 }}>
-      <span style={{ flex: 1 }}>{label}</span>
-      <input className="in r" style={{ width: 90 }} value={String(value ?? 0)} onChange={(e) => onChange(n(e.target.value))} />
+    <div className="field">
+      <div><div>{label}</div>{help ? <div className="muted small">{help}</div> : null}</div>
+      <div className="fv">{children}</div>
     </div>
+  );
+}
+
+function Num({ label, help, value, onChange, unit }: { label: string; help?: string; value: number | undefined; onChange: (v: number) => void; unit?: string }) {
+  return (
+    <Field label={label} help={help}>
+      <input className="in r" style={{ width: 100 }} inputMode="numeric" value={String(value ?? 0)} onChange={(e) => onChange(n(e.target.value))} />
+      {unit ? <span className="muted small" style={{ width: 44 }}>{unit}</span> : <span style={{ width: 44 }} />}
+    </Field>
+  );
+}
+
+function Check({ label, help, value, onChange }: { label: string; help?: string; value: boolean; onChange: (v: boolean) => void }) {
+  return <Field label={label} help={help}><input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} /></Field>;
+}
+
+/** Խմբի քարտ՝ վերնագիր, դաշտեր, ներքևում մեկ «Պահել» */
+function Group({ title, note, onSave, disabled, children }: { title: string; note?: string; onSave?: () => void; disabled?: boolean; children: React.ReactNode }) {
+  return (
+    <Card title={title}>
+      {children}
+      {note ? <div className="muted small" style={{ marginTop: 8 }}>{note}</div> : null}
+      {onSave ? <div className="save"><button className="btn dark" disabled={disabled} onClick={onSave}>Պահել</button></div> : null}
+    </Card>
   );
 }
 
@@ -53,6 +78,7 @@ function Categories() {
   };
   return (
     <Card title="🏷 Կատեգորիաներ · ֆիրմաները ընտրում են միայն այս ցանկից">
+      <div className="muted small" style={{ marginBottom: 10 }}>Բանալի բառերով նոր ապրանքը ինքն է ընկնում ճիշտ կատեգորիա։ Անունը փոխելիս եղած կատեգորիայի անունով՝ երկուսը կմիավորվեն։</div>
       <div className="row" style={{ marginBottom: 10 }}>
         <input className="in" style={{ flex: 1 }} placeholder="Նոր կատեգորիա, օր.՝ Կենդանիների կեր" value={add} onChange={(e) => setAdd(e.target.value)} />
         <button className="btn ok" disabled={add.trim().length < 2} onClick={async () => { const { error } = await supabase.from('categories').insert({ name: add.trim().replace(/\s+/g, ' ') }); if (fail(error, '✓ Ավելացված է')) setAdd(''); }}>+ Ավելացնել</button>
@@ -92,7 +118,18 @@ function Categories() {
   );
 }
 
-export function Settings() {
+const tabs = [
+  ['prices', '💰 Գներ'],
+  ['points', '⭐ Միավորներ'],
+  ['stars', '🏅 Աստղեր և ոսկե'],
+  ['shield', '✓ Վահան'],
+  ['photo', '📷 Նկարներ'],
+  ['heart', '❤ Առողջ սնունդ'],
+  ['company', '🏦 Ռեկվիզիտներ'],
+  ['categories', '🏷 Կատեգորիաներ'],
+] as const;
+
+export function Settings({ tab = 'prices' }: { tab?: string }) {
   const [s, setS] = useState<S | null>(null);
   const load = useCallback(async () => {
     const { data } = await supabase.from('platform_settings').select('key, value');
@@ -101,98 +138,109 @@ export function Settings() {
   useEffect(() => { load(); }, [load]);
   if (!s) return <div className="muted">Բեռնվում է…</div>;
   const save = (key: string, value: unknown) => call('admin_set_setting', { p_key: key, p_value: value }, '✓ Պահված է').then(load);
+  const set = (key: string, k: string, v: unknown) => setS({ ...s, [key]: { ...s[key], [k]: v } });
+  let body;
+  switch (tab) {
+    case 'points': body = (
+      <div className="grid g2">
+        <Group title="⭐ Միավորներ ըստ գործողության" note="Բացասական թիվը՝ հանում է։ Ազդում է միայն նոր գործողությունների վրա։" onSave={() => save('points', s.points)}>
+          {Object.keys(pointLabel).map((k) => <Num key={k} label={pointLabel[k]} value={s.points?.[k]} onChange={(v) => set('points', k, v)} />)}
+        </Group>
+        <Group title="📶 Դիրքեր" note="Դիրք 1-ը՝ մինչև առաջին շեմը։ Պահելիս շեմերը դասավորվում են աճման կարգով։" onSave={() => save('levels', [...s.levels].sort((a: number, b: number) => a - b))}>
+          {(s.levels as number[] ?? []).map((v, i) => <Num key={i} label={`Դիրք ${i + 2}`} help="միավորներ՝ սկսած" value={v} onChange={(x) => setS({ ...s, levels: s.levels.map((y: number, j: number) => (j === i ? x : y)) })} />)}
+        </Group>
+      </div>); break;
+    case 'stars': body = (
+      <div className="grid g2">
+        <Group title="⭐ Աստղեր" note="Առաջադրումները և քվեարկությունը՝ «⭐ Աստղեր» բաժնում։" disabled={(s.stars?.min_votes ?? 0) < 1} onSave={() => save('stars', s.stars)}>
+          <Num label="Առաջադրման գինը" help="Ֆիրման վճարում է գովազդային միավորով" unit="միավ." value={s.stars?.nominate_price} onChange={(v) => set('stars', 'nominate_price', v)} />
+          <Num label="Նվազագույն ձայներ" help="Այսքան և ավելի ձայնի դեպքում՝ ⭐ ամսվա վերջում" value={s.stars?.min_votes} onChange={(v) => set('stars', 'min_votes', v)} />
+        </Group>
+        <Group title="🥇 Ոսկե նշան" note="Վստահության ինդեքսը հաշվվում է ամեն գիշեր. փոփոխությունը կերևա հաջորդ օրը։"
+          onSave={() => save('gold', { ...s.gold, index: Math.min(100, Math.max(0, s.gold?.index ?? 90)) })}>
+          <Num label="Վստահության ինդեքս" help="Ոսկե նշանը՝ սկսած այս թվից (0–100)" value={s.gold?.index} onChange={(v) => set('gold', 'index', v)} />
+          <Num label="Խանութի պատվերներ" help="90 օրում՝ լրիվ միավորի համար" value={s.gold?.shop_orders} onChange={(v) => set('gold', 'shop_orders', v)} />
+          <Num label="Ֆիրմայի պատվերներ" help="90 օրում՝ լրիվ միավորի համար" value={s.gold?.firm_orders} onChange={(v) => set('gold', 'firm_orders', v)} />
+          <Num label="Վճարումներ" help="Լրիվ միավորի համար" value={s.gold?.pay_count} onChange={(v) => set('gold', 'pay_count', v)} />
+        </Group>
+      </div>); break;
+    case 'shield': body = (
+      <Group title="✓ Վահանի ցանկեր՝ ըստ դերի" note="Ով լրացնում է իր դերի բոլոր նշված կետերը, ստանում է ✓ վահան։" onSave={() => save('shield', s.shield)}>
+        {Object.keys(catalog).map((role) => (
+          <div key={role} className="field col">
+            <div>{roleLabel[role]}</div>
+            <div className="row">
+              {catalog[role].map((it) => {
+                const on = (s.shield?.[role] ?? []).includes(it);
+                return <button key={it} className={`btn${on ? ' ok' : ''}`} onClick={() => setS({ ...s, shield: { ...s.shield, [role]: on ? s.shield[role].filter((x: string) => x !== it) : [...(s.shield?.[role] ?? []), it] } })}>{on ? '✓ ' : ''}{itemLabel[it]}</button>;
+              })}
+            </div>
+          </div>
+        ))}
+      </Group>); break;
+    case 'photo': body = <PhotoCard value={s.photo} onSave={(v) => save('photo', v)} />; break;
+    case 'heart': body = (
+      <Group title="❤ Առողջ սնունդ" onSave={() => save('heart', s.heart)}>
+        <Num label="Թղթի ժամկետը" help="Որակի թուղթը վավեր է այսքան ամիս" unit="ամիս" value={s.heart?.valid_months} onChange={(v) => set('heart', 'valid_months', v)} />
+        <Num label="Հիշեցում" help="Ֆիրման ծանուցում է ստանում ժամկետից այսքան առաջ" unit="օր" value={s.heart?.remind_days} onChange={(v) => set('heart', 'remind_days', v)} />
+      </Group>); break;
+    case 'company': body = <CompanyCard value={s.company} onSave={(v) => save('company', v)} />; break;
+    case 'categories': body = <Categories />; break;
+    default: body = (
+      <Group title="💰 Գներ և վճարներ" note="Արդեն միացված գովազդը շարունակում է իր գնով։ Ամեն փոփոխություն՝ 📒 մատյանում։" disabled={!s.ads?.view_price || !s.ads?.push_price}
+        onSave={() => save('ads', s.ads)}>
+        <Num label="Ակտիվացում" help="Նոր ֆիրման վճարում է մեկ անգամ" unit="֏" value={s.ads?.activation_fee} onChange={(v) => set('ads', 'activation_fee', Math.abs(v))} />
+        <Num label="👁 1 դիտում" help="Գովազդի մեկ ցուցադրման գինը" unit="միավ." value={s.ads?.view_price} onChange={(v) => set('ads', 'view_price', Math.abs(v))} />
+        <Num label="🔔 1 ծանուցում" help="Մեկ խանութին ուղարկված ծանուցման գինը" unit="միավ." value={s.ads?.push_price} onChange={(v) => set('ads', 'push_price', Math.abs(v))} />
+        <Num label="Հարկ" help="Լիցքավորումից հանվում է. 0-ի դեպքում 1 ֏ = 1 միավոր" unit="%" value={s.ads?.tax_pct} onChange={(v) => set('ads', 'tax_pct', Math.abs(v))} />
+      </Group>);
+  }
   return (
     <>
       <div className="top"><h2>⚙️ Կարգավորումներ</h2></div>
-      <div className="grid g3" style={{ alignItems: 'start' }}>
-        <CompanyCard value={s.company} onSave={(v) => save('company', v)} />
-        <Card title="⭐ Միավորներ">
-          {Object.keys(pointLabel).map((k) => <Num key={k} label={pointLabel[k]} value={s.points?.[k]} onChange={(v) => setS({ ...s, points: { ...s.points, [k]: v } })} />)}
-          <button className="btn dark" onClick={() => save('points', s.points)}>Պահել միավորները</button>
-        </Card>
-        <div className="grid">
-          <Card title="Դիրքեր (միավորների շեմ)">
-            {(s.levels as number[] ?? []).map((v, i) => <Num key={i} label={`Դիրք ${i + 2}՝ սկսած`} value={v} onChange={(x) => setS({ ...s, levels: s.levels.map((y: number, j: number) => (j === i ? x : y)) })} />)}
-            <button className="btn dark" onClick={() => save('levels', [...s.levels].sort((a: number, b: number) => a - b))}>Պահել դիրքերը</button>
-          </Card>
-          <Card title="🏦 Ակտիվացում և հարկ, ֏">
-            <Num label="Ակտիվացում (մեկ անգամ)" value={s.ads?.activation_fee} onChange={(v) => setS({ ...s, ads: { ...s.ads, activation_fee: Math.abs(v) } })} />
-            <Num label="Հարկ, % (հանվում է բալանսից)" value={s.ads?.tax_pct} onChange={(v) => setS({ ...s, ads: { ...s.ads, tax_pct: Math.abs(v) } })} />
-            <div className="muted small" style={{ marginBottom: 6 }}>Գովազդի գները՝ «📣 Գովազդ» բաժնում։</div>
-            <button className="btn dark" onClick={() => save('ads', s.ads)}>Պահել</button>
-          </Card>
-          <Card title="❤ Առողջ սնունդ">
-            <Num label="Թղթի ժամկետ (ամիս)" value={s.heart?.valid_months} onChange={(v) => setS({ ...s, heart: { ...s.heart, valid_months: v } })} />
-            <Num label="Հիշեցում՝ ժամկետից առաջ (օր)" value={s.heart?.remind_days} onChange={(v) => setS({ ...s, heart: { ...s.heart, remind_days: v } })} />
-            <button className="btn dark" onClick={() => save('heart', s.heart)}>Պահել</button>
-          </Card>
-          <PhotoCard value={s.photo} onSave={(v) => save('photo', v)} />
-          <Card title="🥇 Ոսկե նշան (վստահություն)">
-            <Num label="Վստահության ինդեքս՝ սկսած (0–100)" value={s.gold?.index} onChange={(v) => setS({ ...s, gold: { ...s.gold, index: v } })} />
-            <Num label="Խանութի պատվերներ 90 օրում (լրիվ միավորի համար)" value={s.gold?.shop_orders} onChange={(v) => setS({ ...s, gold: { ...s.gold, shop_orders: v } })} />
-            <Num label="Ֆիրմայի պատվերներ 90 օրում (լրիվ միավորի համար)" value={s.gold?.firm_orders} onChange={(v) => setS({ ...s, gold: { ...s.gold, firm_orders: v } })} />
-            <Num label="Վճարումներ (լրիվ միավորի համար)" value={s.gold?.pay_count} onChange={(v) => setS({ ...s, gold: { ...s.gold, pay_count: v } })} />
-            <div className="muted small" style={{ marginBottom: 6 }}>Ինդեքսը հաշվվում է ամեն գիշեր. փոփոխությունը կերևա հաջորդ օրը։</div>
-            <button className="btn dark" onClick={() => save('gold', { ...s.gold, index: Math.min(100, Math.max(0, s.gold?.index ?? 90)) })}>Պահել</button>
-          </Card>
-        </div>
-        <Card title="✓ Վահանի ցանկեր՝ ըստ դերի">
-          {Object.keys(catalog).map((role) => (
-            <div key={role} style={{ marginBottom: 10 }}>
-              <div className="small" style={{ marginBottom: 4 }}>{roleLabel[role]}</div>
-              <div className="row">
-                {catalog[role].map((it) => {
-                  const on = (s.shield?.[role] ?? []).includes(it);
-                  return <button key={it} className={`btn${on ? ' ok' : ''}`} onClick={() => setS({ ...s, shield: { ...s.shield, [role]: on ? s.shield[role].filter((x: string) => x !== it) : [...(s.shield?.[role] ?? []), it] } })}>{on ? '✓ ' : ''}{itemLabel[it]}</button>;
-                })}
-              </div>
-            </div>
-          ))}
-          <button className="btn dark" onClick={() => save('shield', s.shield)}>Պահել ցանկերը</button>
-        </Card>
+      <div className="row" style={{ marginBottom: 12 }}>
+        {tabs.map(([k, l]) => <button key={k} className={`btn${(tab ?? 'prices') === k ? ' dark' : ''}`} onClick={() => go(`/settings/${k}`)}>{l}</button>)}
       </div>
-      <div style={{ marginTop: 12 }}><Categories /></div>
+      <div className="settings">{body}</div>
     </>
   );
 }
 
-// ⚙ Նկարներ. ապրանքի նկարի ֆոնի ստուգումը (հավելվածում՝ վերբեռնելիս)
+// 📷 Նկարներ. ապրանքի նկարի ֆոնի ստուգումը (հավելվածում՝ վերբեռնելիս)
 type Photo = { on: boolean; strict_pct: number; bg: 'any' | 'light' | 'white'; min_px: number; square: boolean; mode: 'reject' | 'warn' };
 const photoDefault: Photo = { on: true, strict_pct: 80, bg: 'any', min_px: 600, square: false, mode: 'reject' };
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 function PhotoCard({ value, onSave }: { value?: Partial<Photo>; onSave: (v: Photo) => void }) {
   const [p, setP] = useState<Photo>({ ...photoDefault, ...value });
-  const key = JSON.stringify(value ?? null);   // միայն պահված արժեքը փոխվելիս (այլ քարտ պահելիս՝ սևագիրը մնում է)
+  const key = JSON.stringify(value ?? null);   // միայն պահված արժեքը փոխվելիս
   useEffect(() => setP({ ...photoDefault, ...JSON.parse(key) }), [key]);
   return (
-    <Card title="⚙ Նկարներ · ապրանքի նկարի ֆոնի ստուգում">
-      <label className="row small" style={{ marginBottom: 6 }}><input type="checkbox" checked={p.on} onChange={(e) => setP({ ...p, on: e.target.checked })} /> Ստուգումը միացված է</label>
-      <Num label="Եզրի միագույն մասը, % (50–100)" value={p.strict_pct} onChange={(v) => setP({ ...p, strict_pct: v })} />
-      <div className="row" style={{ marginBottom: 4 }}>
-        <span style={{ flex: 1 }}>Ֆոնի գույնը</span>
+    <Group title="📷 Ապրանքի նկարի ստուգում" note="Ստուգվում է, երբ ֆիրման ապրանքի նկար է վերբեռնում։"
+      onSave={() => onSave({ ...p, strict_pct: clamp(p.strict_pct, 50, 100), min_px: clamp(p.min_px, 0, 4000) })}>
+      <Check label="Ստուգումը միացված է" value={p.on} onChange={(v) => setP({ ...p, on: v })} />
+      <Num label="Միագույն եզր" help="Նկարի եզրի քանի տոկոսը պիտի լինի միագույն (50–100)" unit="%" value={p.strict_pct} onChange={(v) => setP({ ...p, strict_pct: v })} />
+      <Field label="Ֆոնի գույնը" help="Ինչ ֆոն է ընդունելի">
         <select className="in" value={p.bg} onChange={(e) => setP({ ...p, bg: e.target.value as Photo['bg'] })}>
           <option value="any">Ցանկացած միագույն</option><option value="light">Բաց</option><option value="white">Սպիտակ</option>
         </select>
-      </div>
-      <Num label="Նվազագույն կողմը, պիքսել (0–4000)" value={p.min_px} onChange={(v) => setP({ ...p, min_px: v })} />
-      <label className="row small" style={{ marginBottom: 4 }}><input type="checkbox" checked={p.square} onChange={(e) => setP({ ...p, square: e.target.checked })} /> Կտրել քառակուսի</label>
-      <div className="row" style={{ marginBottom: 8 }}>
-        <span style={{ flex: 1 }}>Եթե չի համապատասխանում</span>
+      </Field>
+      <Num label="Նվազագույն չափը" help="Նկարի փոքր կողմը (0–4000)" unit="px" value={p.min_px} onChange={(v) => setP({ ...p, min_px: v })} />
+      <Check label="Կտրել քառակուսի" help="Նկարը ավտոմատ կտրվում է քառակուսի" value={p.square} onChange={(v) => setP({ ...p, square: v })} />
+      <Field label="Եթե չի համապատասխանում" help="Չընդունել նկարը, թե միայն զգուշացնել">
         <select className="in" value={p.mode} onChange={(e) => setP({ ...p, mode: e.target.value as Photo['mode'] })}>
           <option value="reject">Չընդունել</option><option value="warn">Միայն զգուշացնել</option>
         </select>
-      </div>
-      <button className="btn dark" onClick={() => onSave({ ...p, strict_pct: clamp(p.strict_pct, 50, 100), min_px: clamp(p.min_px, 0, 4000) })}>Պահել</button>
-    </Card>
+      </Field>
+    </Group>
   );
 }
 
 // 🏦 «Մատակարար»-ի ռեկվիզիտները. ֆիրմաները տեսնում են ակտիվացման և գովազդի լիցքավորման էջերում
 type Company = { name: string; tax_id: string; bank: string; account: string; phone: string; email: string };
-const companyFields: [keyof Company, string, string][] = [
-  ['name', 'Ստացող', '«Մատակարար» ՍՊԸ'], ['tax_id', 'ՀՎՀՀ', '0xxxxxxx'], ['bank', 'Բանկ', 'օր.՝ Ամերիաբանկ'],
-  ['account', 'Հաշվեհամար', '1570000000000000'], ['phone', 'Հեռախոս', '+374 …'], ['email', 'Էլ. փոստ', '…@…'],
+const companyFields: [keyof Company, string, string, string][] = [
+  ['name', 'Ստացող', 'Ընկերության անունը', '«Մատակարար» ՍՊԸ'], ['tax_id', 'ՀՎՀՀ', '', '0xxxxxxx'], ['bank', 'Բանկ', '', 'օր.՝ Ամերիաբանկ'],
+  ['account', 'Հաշվեհամար', 'Ֆիրմաները փոխանցում են այստեղ', '1570000000000000'], ['phone', 'Հեռախոս', 'Հարցերի համար', '+374 …'], ['email', 'Էլ. փոստ', 'Հարցերի համար', '…@…'],
 ];
 
 function CompanyCard({ value, onSave }: { value?: Partial<Company>; onSave: (v: Company) => void }) {
@@ -201,15 +249,13 @@ function CompanyCard({ value, onSave }: { value?: Partial<Company>; onSave: (v: 
   const key = JSON.stringify(value ?? null);
   useEffect(() => setC({ ...empty, ...JSON.parse(key) }), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Card title="🏦 Մեր ռեկվիզիտներ · ակտիվացման և գովազդի վճարման համար">
-      {companyFields.map(([k, l, ph]) => (
-        <div key={k} className="row" style={{ marginBottom: 4 }}>
-          <span style={{ width: 110 }}>{l}</span>
-          <input className="in" style={{ flex: 1 }} placeholder={ph} value={c[k]} onChange={(e) => setC({ ...c, [k]: e.target.value })} />
-        </div>
+    <Group title="🏦 Մեր ռեկվիզիտներ" note="Ֆիրմաները տեսնում են ակտիվացման և գովազդի լիցքավորման էջերում։ Մինչ բանկն ու հաշվեհամարը լրացված չեն՝ «շուտով կավելացվեն»։"
+      disabled={!c.name.trim()} onSave={() => onSave(Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v.trim()])) as Company)}>
+      {companyFields.map(([k, l, h, ph]) => (
+        <Field key={k} label={l} help={h || undefined}>
+          <input className="in" style={{ width: 260 }} placeholder={ph} value={c[k]} onChange={(e) => setC({ ...c, [k]: e.target.value })} />
+        </Field>
       ))}
-      <div className="muted small" style={{ margin: '4px 0 6px' }}>Մինչ բանկն ու հաշվեհամարը լրացված չեն, ֆիրմաները տեսնում են «շուտով կավելացվեն»։</div>
-      <button className="btn dark" disabled={!c.name.trim()} onClick={() => onSave(Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v.trim()])) as Company)}>Պահել</button>
-    </Card>
+    </Group>
   );
 }

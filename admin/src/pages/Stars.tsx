@@ -1,7 +1,6 @@
-// ⭐ Աստղեր (SPEC §142). առաջադրումներ (հաստատել / մերժել, միավորի վերադարձ), 🗳 քվեարկություն (ով ում, չեղարկել), ⚙ կարգավորում
-import { useCallback, useEffect, useState } from 'react';
+// ⭐ Աստղեր (SPEC §142). առաջադրումներ (հաստատել / մերժել, միավորի վերադարձ), 🗳 քվեարկություն (ով ում, չեղարկել). կարգավորումը՝ ⚙️-ում
+import { useState } from 'react';
 
-import { supabase } from '../lib/supabase';
 import { call, num, time, useRpc } from '../lib/util';
 import { Card, Empty, go, Modal, Pill } from '../ui';
 
@@ -15,16 +14,16 @@ const link = (kind: string, id: string) => go(`/${kind}/${id}`);
 const monthStart = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
 
 export function Stars({ pending, onChange }: { pending?: number; onChange: () => void }) {
-  const [tab, setTab] = useState<'nom' | 'vote' | 'set'>('nom');
+  const [tab, setTab] = useState<'nom' | 'vote'>('nom');
   return (
     <>
-      <div className="top"><h2>⭐ Աստղեր</h2></div>
+      <div className="top"><h2>⭐ Աստղեր</h2><span className="grow" /><button className="btn" onClick={() => go('/settings/stars')}>⚙ Կարգավորում →</button></div>
       <div className="row" style={{ marginBottom: 12 }}>
-        {([['nom', '⭐ Առաջադրումներ'], ['vote', '🗳 Քվեարկություն'], ['set', '⚙ Կարգավորում']] as const).map(([k, l]) => (
+        {([['nom', '⭐ Առաջադրումներ'], ['vote', '🗳 Քվեարկություն']] as const).map(([k, l]) => (
           <button key={k} className={`btn${tab === k ? ' dark' : ''}`} onClick={() => setTab(k)}>{l}{k === 'nom' && pending ? <span className="cnt">{pending}</span> : null}</button>
         ))}
       </div>
-      {tab === 'nom' ? <Nominations pending={pending} onChange={onChange} /> : tab === 'vote' ? <Voting /> : <StarSettings />}
+      {tab === 'nom' ? <Nominations pending={pending} onChange={onChange} /> : <Voting />}
     </>
   );
 }
@@ -134,25 +133,5 @@ function Voting() {
         </Modal>
       ) : null}
     </>
-  );
-}
-
-function StarSettings() {
-  const [v, setV] = useState<{ nominate_price: number; min_votes: number } | null>(null);
-  const load = useCallback(async () => {
-    const { data } = await supabase.from('platform_settings').select('value').eq('key', 'stars').maybeSingle();
-    setV(data?.value ?? { nominate_price: 1000, min_votes: 10 });
-  }, []);
-  useEffect(() => { load(); }, [load]);
-  if (!v) return <div className="muted">Բեռնվում է…</div>;
-  const n = (s: string) => Number(s.replace(/\D/g, '')) || 0;
-  return (
-    <Card title="⚙ Աստղեր">
-      <label className="row small" style={{ marginBottom: 8 }}>Առաջադրման գինը (գովազդային միավոր)
-        <input className="in" style={{ marginLeft: 'auto', width: 120 }} inputMode="numeric" value={v.nominate_price} onChange={(e) => setV({ ...v, nominate_price: n(e.target.value) })} /></label>
-      <label className="row small" style={{ marginBottom: 8 }}>Քվեարկությամբ ⭐-ի նվազագույն ձայները
-        <input className="in" style={{ marginLeft: 'auto', width: 120 }} inputMode="numeric" value={v.min_votes} onChange={(e) => setV({ ...v, min_votes: n(e.target.value) })} /></label>
-      <button className="btn dark" disabled={v.min_votes < 1} onClick={() => call('admin_set_setting', { p_key: 'stars', p_value: v }, '✓ Պահված է').then(load)}>Պահել</button>
-    </Card>
   );
 }

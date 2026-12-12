@@ -98,7 +98,7 @@ function Shell({ onOut }: { onOut: () => void }) {
     case 'rewards': body = <Rewards />; break;
     case 'stars': body = <Stars pending={badges.data?.pending.stars} onChange={refresh} />; break;
     case 'journal': body = <Journal />; break;
-    case 'settings': body = <Settings />; break;
+    case 'settings': body = <Settings tab={id} />; break;
     default: body = <div className="muted">Էջը չի գտնվել</div>;
   }
   return (

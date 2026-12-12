@@ -77,3 +77,14 @@ span.click { cursor: pointer; } span.click:hover { text-decoration: underline; }
 .nav .n:first-of-type { margin-left: auto; }
 .nav .n.new { background: var(--green); color: #fff; }
 .cnt { margin-left: 6px; background: var(--orange); color: #1c1917; border-radius: 9px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
+/* ⚙️ Կարգավորումներ */
+.settings { max-width: 1100px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 1000px) { .g2 { grid-template-columns: 1fr; } }
+.settings > .card { max-width: 720px; }
+.field { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.field:last-of-type { border-bottom: 0; }
+.field > div:first-child { flex: 1; min-width: 0; }
+.field .fv { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.card .save { display: flex; justify-content: flex-end; margin-top: 12px; }
+.field.col { flex-direction: column; align-items: stretch; gap: 6px; }

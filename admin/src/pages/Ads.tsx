@@ -1,9 +1,8 @@
 // 📣 Գովազդ (§140). գներ, լիցքավորման հայտեր, գովազդներ՝ դիտում/սեղմում/ծախս, «մինչև և հետո», արգելափակում
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { adStatus } from '../lib/labels';
-import { supabase } from '../lib/supabase';
-import { amd, call, date, num, pct, short, toast, useRpc } from '../lib/util';
+import { amd, call, date, num, pct, short, useRpc } from '../lib/util';
 import { BlockButton, Card, Empty, go, Pill, Stat } from '../ui';
 
 type Campaign = {
@@ -13,27 +12,6 @@ type Campaign = {
 };
 type Topup = { id: string; firm_id: string; firm_name: string; firm_code: string | null; tax_id: string | null; amount: number; created_at: string };
 type AdsData = { income: number; topups: number; balances: number; prices: { view_price: number; push_price: number }; campaigns: Campaign[]; topup_queue: Topup[] };
-
-function Prices({ prices, onSaved }: { prices: AdsData['prices']; onSaved: () => void }) {
-  const [v, setV] = useState(prices);
-  useEffect(() => setV(prices), [prices]);
-  const save = async () => {
-    // մնացած բանալիները (ակտիվացում, հարկ) պահպանվում են. կարդալը չստացվեց՝ չպահել
-    const { data: s, error } = await supabase.from('platform_settings').select('value').eq('key', 'ads').single();
-    if (error || !s?.value) { toast(error?.message ?? 'Կարգավորումը չգտնվեց', true); return; }
-    if (await call('admin_set_setting', { p_key: 'ads', p_value: { ...s.value, view_price: Number(v.view_price), push_price: Number(v.push_price) } }, '✓ Գները պահված են')) onSaved();
-  };
-  return (
-    <Card title="⚙ Գովազդի գներ, ֏ (1 ֏ = 1 միավոր)">
-      <div className="row">
-        <label className="small">👁 1 դիտում <input className="in" style={{ width: 80 }} inputMode="numeric" value={v.view_price} onChange={(e) => setV({ ...v, view_price: Number(e.target.value.replace(/\D/g, '')) })} /></label>
-        <label className="small">🔔 1 ծանուցում <input className="in" style={{ width: 80 }} inputMode="numeric" value={v.push_price} onChange={(e) => setV({ ...v, push_price: Number(e.target.value.replace(/\D/g, '')) })} /></label>
-        <button className="btn dark" disabled={!v.view_price || !v.push_price} onClick={save}>Պահել</button>
-      </div>
-      <div className="muted small" style={{ marginTop: 6 }}>Արդեն միացված գովազդը շարունակում է իր գնով։ Փոփոխությունը՝ մատյանում։</div>
-    </Card>
-  );
-}
 
 export function Ads({ onChange }: { onChange: () => void }) {
   const { data: d, reload } = useRpc<AdsData>('admin_ads');
@@ -69,7 +47,10 @@ export function Ads({ onChange }: { onChange: () => void }) {
           ))}
           {!d.topup_queue.length ? <Empty>Սպասող հայտ չկա</Empty> : null}
         </Card>
-        <Prices prices={d.prices} onSaved={reload} />
+        <Card title="⚙ Գովազդի գներ">
+          <div className="row"><span>👁 1 դիտում՝ <b>{num(d.prices?.view_price)}</b></span><span>🔔 1 ծանուցում՝ <b>{num(d.prices?.push_price)}</b> միավոր</span>
+            <button className="btn" style={{ marginLeft: 'auto' }} onClick={() => go('/settings/prices')}>Փոխել →</button></div>
+        </Card>
       </div>
       <div className="grid g2" style={{ marginTop: 12 }}>
         <Card title="Գովազդներ և արդյունքը · վերջին 90 օր">
