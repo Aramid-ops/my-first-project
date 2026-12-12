@@ -1,4 +1,4 @@
-// SPEC §66. 📋 Գույքագրում և 📊 պահեստի շարժ։
+// SPEC §66, §139. 📋 Գույքագրում (+ 🗓 ժամանակացույց) և 📊 պահեստի շարժ։
 // Ղեկավարը (առանց ղեկավարի՝ մենեջերը) պահանջում է կամ պահեստը ինքն է սկսում (§120) → պահեստի աշխատողը լրացնում է իրական քանակը, երբ հարմար է
 // (հաշվով մնացորդը չի տեսնում) → «📤 Ուղարկել» կամ «🖨 Տպել» դատարկ ցուցակ։ Արդյունքը՝ տարբերությամբ, ղեկավարին և հաշվապահին։
 import { Redirect, router } from 'expo-router';
@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import type { Product } from '@/lib/types';
 import { Button, Card, Field, Screen, styles, Title } from '@/lib/ui';
+import { CountSchedule } from '@/components/count-schedule';
 import { HelpBox } from '@/components/guide';
 
 type Count = { id: string; status: 'open' | 'sent' | 'cancelled'; note: string | null; requested_by: string | null; sent_by: string | null; sent_at: string | null; created_at: string };
@@ -141,6 +142,7 @@ export default function InventoryCount() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="count" />
         {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
+        {canRequest || canFill ? <CountSchedule edit={canRequest} /> : null}
 
         {!open && (canRequest || selfStart) ? (
           <Card style={{ gap: 10 }}>

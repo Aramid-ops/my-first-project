@@ -2535,5 +2535,44 @@ do $$ declare w text; begin
   end if;
 end $$;
 
+-- §139. Գույքագրման ժամանակացույց
+reset role;
+do $$ declare s count_schedules; begin
+  s := row(null, 'month', 31, null, null, current_date, null, now())::count_schedules;
+  assert count_next(s, '2027-02-10') = '2027-02-28', 'կարճ ամիս՝ վերջին օրը';
+  s.day := 1;
+  assert count_next(s, '2027-02-10') = '2027-03-01', 'հաջորդ ամսի 1-ը';
+  assert count_next(s, '2027-03-01') = '2027-03-01', 'այսօրը՝ ներառյալ';
+  s := row(null, 'every', null, 7, '2027-01-03', current_date, null, now())::count_schedules;
+  assert count_next(s, '2027-01-01') = '2027-01-03', 'սկիզբը';
+  assert count_next(s, '2027-01-04') = '2027-01-10', '7 օր հետո';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');   -- մենեջեր ղեկավարով ֆիրմայում
+do $$ begin
+  begin perform set_count_schedule('month', 1); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');   -- ղեկավար
+do $$ begin
+  begin perform set_count_schedule('every', null, 2, current_date - 1); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- անցած օր
+  assert set_count_schedule('every', null, 1, current_date) = current_date, 'ամեն օր՝ այսօրից';
+  begin update count_schedules set every = 9; raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ declare f uuid := (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000061'); begin
+  update inventory_counts set status = 'cancelled' where firm_id = f and status = 'open';
+  update count_schedules set next_date = (now() at time zone 'Asia/Yerevan')::date where firm_id = f;
+  assert count_schedule_tick() >= 1, 'բացվեց';
+  assert exists (select 1 from inventory_counts where firm_id = f and status = 'open' and requested_by is null), 'ինքնաշխատ գույքագրում';
+  assert (select next_date from count_schedules where firm_id = f) = (now() at time zone 'Asia/Yerevan')::date + 1, 'հաջորդը՝ վաղը';
+  update count_schedules set next_date = (now() at time zone 'Asia/Yerevan')::date where firm_id = f;
+  perform count_schedule_tick();
+  assert (select count(*) from inventory_counts where firm_id = f and status = 'open') = 1, 'բաց կա՝ նորը չի բացվում';
+  update inventory_counts set status = 'cancelled' where firm_id = f and status = 'open';
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
