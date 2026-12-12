@@ -2651,6 +2651,7 @@ do $$ declare o uuid; begin
   assert (admin_overview() -> 'people' ->> 'shops')::int >= 1, 'ամփոփ';
   assert (admin_badges('{"shops": "2000-01-01"}') -> 'new' ->> 'shops')::int >= 1, 'նոր խանութներ';
   assert (admin_badges('{}') -> 'new' ->> 'shops')::int = 0, 'չբացված բաժինը՝ առանց «նոր»-ի';
+  assert (admin_badges('{"shops": "xx"}') -> 'new' ->> 'shops')::int = 0, 'սխալ ժամը չի կոտրում';
   assert (admin_badges('{}') -> 'pending' ->> 'stars') is not null, 'սպասող առաջադրումներ';
   perform admin_set_setting('company', '{"name":"Թեստ ՍՊԸ","tax_id":"","bank":"Թեստ բանկ","account":"1234","phone":"","email":""}');
   assert (select value ->> 'bank' from platform_settings where key = 'company') = 'Թեստ բանկ', 'ռեկվիզիտներ';
@@ -2695,7 +2696,7 @@ reset role;
 do $$ declare d0 numeric := current_setting('test.debt0')::numeric; s uuid := '30000000-0000-0000-0000-000000000001'; f uuid := '10000000-0000-0000-0000-000000000001'; begin
   assert (select blocked_until > now() + interval '6 days' from shops where id = s), 'խանութը բլոկավորված է';
   assert (select count(*) from admin_log where action = 'ad_adjust') = 2, 'միավորների ուղղումը՝ մատյանում';
-  assert position('''stars''' in pg_get_functiondef('admin_overview()'::regprocedure)) > 0, 'Ամփոփում՝ սպասող առաջադրումներ';
+  assert position('queues' in pg_get_functiondef('admin_overview()'::regprocedure)) = 0, 'Ամփոփում՝ առանց հերթերի (թվերը՝ admin_badges)';
   assert (select banned_until > now() from auth.users where id = '00000000-0000-0000-0000-000000000002'), 'մարդը մուտք չի գործում';
   assert (select status from ad_campaigns where id = '70000000-0000-0000-0000-000000000137') = 'blocked', 'գովազդը կանգնեց';
   begin insert into orders (shop_id, firm_id) values (s, f); assert false, 'բլոկավորված խանութը չի պատվիրում'; exception when raise_exception then null; end;

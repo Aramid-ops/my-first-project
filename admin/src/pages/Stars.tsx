@@ -24,16 +24,15 @@ export function Stars({ pending, onChange }: { pending?: number; onChange: () =>
           <button key={k} className={`btn${tab === k ? ' dark' : ''}`} onClick={() => setTab(k)}>{l}{k === 'nom' && pending ? <span className="cnt">{pending}</span> : null}</button>
         ))}
       </div>
-      {tab === 'nom' ? <Nominations onChange={onChange} /> : tab === 'vote' ? <Voting /> : <StarSettings />}
+      {tab === 'nom' ? <Nominations pending={pending} onChange={onChange} /> : tab === 'vote' ? <Voting /> : <StarSettings />}
     </>
   );
 }
 
-function Nominations({ onChange }: { onChange: () => void }) {
+function Nominations({ pending, onChange }: { pending?: number; onChange: () => void }) {
   const [status, setStatus] = useState('pending');
   const { data, reload } = useRpc<Nom[]>('admin_nominations', { p_status: status }, 30000);
-  const pend = useRpc<Nom[]>('admin_nominations', { p_status: 'pending' }, 30000);
-  const done = () => { reload(); pend.reload(); onChange(); };
+  const done = () => { reload(); onChange(); };
   const [rej, setRej] = useState<Nom | null>(null);
   const [note, setNote] = useState('');
   const [refund, setRefund] = useState(false);
@@ -46,7 +45,7 @@ function Nominations({ onChange }: { onChange: () => void }) {
     <Card title="Առաջադրումներ">
       <div className="row" style={{ marginBottom: 10 }}>
         {([['pending', 'Սպասող'], ['approved', 'Հաստատված'], ['rejected', 'Մերժված']] as const).map(([k, l]) => (
-          <button key={k} className={`btn${status === k ? ' dark' : ''}`} onClick={() => setStatus(k)}>{l}{k === 'pending' && pend.data?.length ? <span className="cnt">{pend.data.length}</span> : null}</button>
+          <button key={k} className={`btn${status === k ? ' dark' : ''}`} onClick={() => setStatus(k)}>{l}{k === 'pending' && pending ? <span className="cnt">{pending}</span> : null}</button>
         ))}
       </div>
       {!data ? <div className="muted">Բեռնվում է…</div> : !data.length ? <Empty>Առաջադրում չկա</Empty> : (
@@ -72,7 +71,7 @@ function Nominations({ onChange }: { onChange: () => void }) {
         </tbody></table>
       )}
       {rej ? (
-        <Modal title={`Մերժել՝ ${rej.name ?? ''}`} onClose={() => setRej(null)}>
+        <Modal title={`Մերժել՝ ${rej.name ?? ''}`} onClose={() => { setRej(null); setNote(''); setRefund(false); }}>
           <input className="in" placeholder="Պատճառը (ֆիրման կտեսնի)" value={note} onChange={(e) => setNote(e.target.value)} />
           <label className="row small"><input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} /> Վերադարձնել {num(rej.price)} գովազդային միավորը</label>
           <button className="btn warn" disabled={note.trim().length < 2} onClick={reject}>Մերժել</button>
@@ -129,7 +128,7 @@ function Voting() {
         </div>
       )}
       {cancel ? (
-        <Modal title={`Չեղարկել աստղը՝ ${cancel.name ?? ''}`} onClose={() => setCancel(null)}>
+        <Modal title={`Չեղարկել աստղը՝ ${cancel.name ?? ''}`} onClose={() => { setCancel(null); setNote(''); }}>
           <input className="in" placeholder="Պատճառը (օր.՝ արհեստական ձայներ)" value={note} onChange={(e) => setNote(e.target.value)} />
           <button className="btn warn" disabled={note.trim().length < 2} onClick={doCancel}>Չեղարկել</button>
         </Modal>

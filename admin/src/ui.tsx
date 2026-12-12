@@ -106,7 +106,7 @@ export function FixButton({ label, title, hint, onSave, allowEmpty, initial }: {
   const [v, setV] = useState(initial ?? '');
   const [note, setNote] = useState('');
   const save = async (value: number | null) => {
-    if (await onSave(value, note)) { setOpen(false); setNote(''); }
+    if (await onSave(value, note)) { setOpen(false); setNote(''); setV(initial ?? ''); }
   };
   return (
     <>

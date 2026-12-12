@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Login } from './Login';
 import { supabase } from './lib/supabase';
@@ -41,25 +41,28 @@ function useTheme() {
   return [t, () => setT(t === 'dark' ? 'light' : 'dark')] as const;
 }
 
-type Badges = { pending: Record<string, number>; new: Record<string, number> };
+type Badges = { now: string; pending: Record<string, number>; new: Record<string, number> };
 
 /** Ամեն բաժնի վերջին բացման պահը (այս դիտարկիչում). բաց բաժինը միշտ «տեսած» է */
-function useSeen(cur: string) {
+function useSeen(cur: string, serverNow: React.MutableRefObject<string | null>) {
   const [seen, setSeen] = useState<Record<string, string>>(() => {
     const now = new Date().toISOString();
-    const old = JSON.parse(localStorage.getItem('seen') ?? '{}') as Record<string, string>;
-    return Object.fromEntries(sections.map(([k]) => [k, old[k] ?? now]));
+    let old: Record<string, unknown> = {};
+    try { old = JSON.parse(localStorage.getItem('seen') ?? '{}') ?? {}; } catch { /* վնասված՝ զրոյից */ }
+    const ok = (v: unknown) => typeof v === 'string' && !isNaN(Date.parse(v));
+    return Object.fromEntries(sections.map(([k]) => [k, ok(old[k]) ? (old[k] as string) : now]));
   });
   useEffect(() => {
-    const mark = () => setSeen((s) => {
-      const n = { ...s, [cur]: new Date().toISOString() };
+    // սերվերի ժամով (համակարգչի ժամը կարող է սխալ լինել)
+    const mark = (k: string) => setSeen((s) => {
+      const n = { ...s, [k]: serverNow.current ?? new Date().toISOString() };
       localStorage.setItem('seen', JSON.stringify(n));
       return n;
     });
-    mark();
-    const t = setInterval(mark, 60000);
-    return () => clearInterval(t);
-  }, [cur]);
+    mark(cur);
+    const t = setInterval(() => mark(cur), 60000);
+    return () => { clearInterval(t); mark(cur); };   // դուրս գալիս էլ՝ «տեսա»
+  }, [cur, serverNow]);
   return seen;
 }
 
@@ -71,8 +74,10 @@ function Shell({ onOut }: { onOut: () => void }) {
   useEffect(() => { supabase.auth.getUser().then(({ data }) => setMe(data.user?.email ?? '')); }, []);
   const [page, id] = route;
   const cur = { shop: 'shops', firm: 'firms', user: 'people', order: 'orders' }[page ?? ''] ?? page ?? '';
-  const seen = useSeen(cur);
+  const serverNow = useRef<string | null>(null);
+  const seen = useSeen(cur, serverNow);
   const badges = useRpc<Badges>('admin_badges', { p_seen: seen }, 30000);
+  serverNow.current = badges.data?.now ?? null;
   const refresh = () => { ov.reload(); badges.reload(); };
   let body;
   switch (page) {

@@ -163,7 +163,8 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 function PhotoCard({ value, onSave }: { value?: Partial<Photo>; onSave: (v: Photo) => void }) {
   const [p, setP] = useState<Photo>({ ...photoDefault, ...value });
-  useEffect(() => setP({ ...photoDefault, ...value }), [value]);
+  const key = JSON.stringify(value ?? null);   // միայն պահված արժեքը փոխվելիս (այլ քարտ պահելիս՝ սևագիրը մնում է)
+  useEffect(() => setP({ ...photoDefault, ...JSON.parse(key) }), [key]);
   return (
     <Card title="⚙ Նկարներ · ապրանքի նկարի ֆոնի ստուգում">
       <label className="row small" style={{ marginBottom: 6 }}><input type="checkbox" checked={p.on} onChange={(e) => setP({ ...p, on: e.target.checked })} /> Ստուգումը միացված է</label>
@@ -197,7 +198,8 @@ const companyFields: [keyof Company, string, string][] = [
 function CompanyCard({ value, onSave }: { value?: Partial<Company>; onSave: (v: Company) => void }) {
   const empty: Company = { name: '', tax_id: '', bank: '', account: '', phone: '', email: '' };
   const [c, setC] = useState<Company>({ ...empty, ...value });
-  useEffect(() => setC({ ...empty, ...value }), [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const key = JSON.stringify(value ?? null);
+  useEffect(() => setC({ ...empty, ...JSON.parse(key) }), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Card title="🏦 Մեր ռեկվիզիտներ · ակտիվացման և գովազդի վճարման համար">
       {companyFields.map(([k, l, ph]) => (

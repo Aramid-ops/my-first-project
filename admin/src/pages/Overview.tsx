@@ -15,8 +15,7 @@ export type OverviewData = {
   debts: { total: number; overdue: number; top: { id: string; name: string; debt: number }[] };
   discounts: { links: number; firms: number; avg: number | null; top: { id: string; name: string; n: number; avg: number }[] };
   work: { by: Record<string, number>; idle: number };
-  ads: { active: number; income: number; topups_pending: number };
-  queues: { drivers: number; firms: number; heart: number };
+  ads: { active: number; income: number };
   feed: { at: string; kind: string; id: string; txt: string }[];
 };
 
