@@ -16,7 +16,7 @@ import { Button, Card, Logo, Pill, Screen, styles } from '@/lib/ui';
 type Item = { id: string; sku: string | null; name: string; image_url: string | null; unit: string; pack_note: string | null; in_stock: boolean; price: number; old_price: number };
 
 export default function FirmProfile() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, p: hitId } = useLocalSearchParams<{ id: string; p?: string }>();
   const { session, firms, links, requestJoin } = useStore();
   const [items, setItems] = useState<Item[] | null>(null);
   const healthy = useHealthy();
@@ -40,6 +40,28 @@ export default function FirmProfile() {
     ['Նվազագույն պատվեր', f.minOrderAmount ? formatAmd(f.minOrderAmount) : undefined],
   ];
 
+  // §146. որոնումից եկած ապրանքը՝ վերևում, տակը՝ առաջարկի կոճակը
+  const hit = hitId ? items?.find((x) => x.id === hitId) : undefined;
+  const join = (
+    <>
+      {st === 'pending' ? (
+        <Pill text="Հայտը ուղարկված է. մենեջերը կկապվի ձեզ հետ" tone="info" />
+      ) : (
+        <Button
+          label={busy ? 'Ուղարկվում է…' : '📨 Ուղարկել համագործակցության առաջարկ'}
+          disabled={busy}
+          onPress={async () => {
+            setBusy(true);
+            setMsg(await requestJoin(f.id));
+            setBusy(false);
+          }}
+        />
+      )}
+      {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
+      <Text style={styles.muted}>Մենեջերը կկապվի ձեզ հետ։ Հայտի հետ մատակարարը կտեսնի ձեր խանութի տվյալները (անվանում, ՀՎՀՀ, հասցե, հեռախոս)։ Միանալուց հետո կպատվիրեք ձեր գնով։</Text>
+    </>
+  );
+
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
@@ -55,6 +77,22 @@ export default function FirmProfile() {
       </View>
 
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
+        {hit ? (
+          <>
+            <Card style={{ gap: 8, borderWidth: 2, borderColor: colors.primary }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primaryText }}>🔍 Դուք փնտրում էիք</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                {hit.image_url ? <ProductPhoto uri={hit.image_url} width={76} height={76} label={hit.name} off={offPct(Number(hit.price), Number(hit.old_price))} /> : null}
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.strong}>{hit.name}</Text>
+                  <Text style={styles.muted}>{hit.unit}{hit.pack_note ? ` · ${hit.pack_note}` : ''}{hit.in_stock ? '' : ' · Չկա'}</Text>
+                  <View style={{ alignSelf: 'flex-start' }}><PriceTag price={Number(hit.price)} base={Number(hit.old_price)} /></View>
+                </View>
+              </View>
+            </Card>
+            {join}
+          </>
+        ) : null}
         {f.description ? <Text style={styles.body}>{f.description}</Text> : null}
         <Card style={{ gap: 8 }}>
           {rows.map(([k, v]) =>
@@ -74,21 +112,7 @@ export default function FirmProfile() {
           {rows.every(([, v]) => !v) && !f.phone ? <Text style={styles.muted}>Մատակարարը դեռ չի լրացրել իր տվյալները</Text> : null}
         </Card>
 
-        {st === 'pending' ? (
-          <Pill text="Հայտը ուղարկված է. մենեջերը կկապվի ձեզ հետ" tone="info" />
-        ) : (
-          <Button
-            label={busy ? 'Ուղարկվում է…' : 'Միանալ որպես հաճախորդ'}
-            disabled={busy}
-            onPress={async () => {
-              setBusy(true);
-              setMsg(await requestJoin(f.id));
-              setBusy(false);
-            }}
-          />
-        )}
-        {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
-        <Text style={styles.muted}>Հայտի հետ մատակարարը կտեսնի ձեր խանութի տվյալները (անվանում, ՀՎՀՀ, հասցե, հեռախոս)։ Գները ընդհանուր են. միանալուց հետո մատակարարը կարող է ձեզ զեղչ տալ։</Text>
+        {hit ? null : join}
 
         <Text style={[styles.strong, { marginTop: 4 }]}>Տեսականի{items ? ` · ${items.length}` : ''}</Text>
         {items?.length === 0 ? <Text style={styles.muted}>Ապրանքներ դեռ չկան</Text> : null}

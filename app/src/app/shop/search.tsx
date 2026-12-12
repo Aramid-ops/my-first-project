@@ -87,7 +87,9 @@ export default function Search() {
   // Շուկայի գները՝ նույն միավորի առկա ապրանքների համար (առաջին արդյունքի միավորով)
   const same = hits.filter((h) => h.in_stock && h.unit === hits[0]?.unit).map((h) => Number(h.price));
   const market = same.length >= 2 ? { min: Math.min(...same), max: Math.max(...same), avg: Math.round(same.reduce((a, b) => a + b, 0) / same.length) } : null;
-  const open = (firmId: string) => router.push(linkFor(firmId)?.status === 'active' ? `/shop/supplier/${firmId}` : `/shop/firm/${firmId}`);
+  // §146. ապրանքից բացելիս՝ այն էջի վերևում (`?p=`)
+  const open = (firmId: string, productId?: string) =>
+    router.push(linkFor(firmId)?.status === 'active' ? `/shop/supplier/${firmId}` : `/shop/firm/${firmId}${productId ? `?p=${productId}` : ''}`);
 
   return (
     <Screen>
@@ -120,7 +122,7 @@ export default function Search() {
           <Text style={styles.muted}>Որակի (լաբորատոր) թղթով ապրանքներ, ստուգված մեր կողմից</Text>
           {healthy === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
           {(healthy ?? []).filter((h) => !q.trim() || matches(`${h.name} ${h.firm_name} ${h.sku ?? ''}`, q)).map((h) => (
-            <Pressable key={h.product_id} accessibilityRole="button" onPress={() => open(h.firm_id)} style={[styles.card, { gap: 4 }]}>
+            <Pressable key={h.product_id} accessibilityRole="button" onPress={() => open(h.firm_id, h.product_id)} style={[styles.card, { gap: 4 }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={[styles.strong, { flex: 1 }]}>{h.name} <HeartMark size={13} /></Text>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{formatAmd(Number(h.price))}</Text>
@@ -161,7 +163,7 @@ export default function Search() {
         {joinMsg ? <Text style={{ color: colors.warnText }}>{joinMsg}</Text> : null}
         {hits.map((h, i) => (
           <Fragment key={h.product_id}>
-          <Pressable accessibilityRole="button" onPress={() => open(h.firm_id)} style={[styles.card, { gap: 4, opacity: h.in_stock ? 1 : 0.55 }]}>
+          <Pressable accessibilityRole="button" onPress={() => open(h.firm_id, h.product_id)} style={[styles.card, { gap: 4, opacity: h.in_stock ? 1 : 0.55 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <Text style={[styles.strong, { flex: 1 }]}>{h.name}</Text>
               <PriceTag price={Number(h.price)} base={Number(h.old_price)} />
