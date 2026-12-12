@@ -125,6 +125,7 @@ export function Settings() {
             <Num label="Հիշեցում՝ ժամկետից առաջ (օր)" value={s.heart?.remind_days} onChange={(v) => setS({ ...s, heart: { ...s.heart, remind_days: v } })} />
             <button className="btn dark" onClick={() => save('heart', s.heart)}>Պահել</button>
           </Card>
+          <PhotoCard value={s.photo} onSave={(v) => save('photo', v)} />
         </div>
         <Card title="✓ Վահանի ցանկեր՝ ըստ դերի">
           {Object.keys(catalog).map((role) => (
@@ -143,5 +144,36 @@ export function Settings() {
       </div>
       <div style={{ marginTop: 12 }}><Categories /></div>
     </>
+  );
+}
+
+// ⚙ Նկարներ. ապրանքի նկարի ֆոնի ստուգումը (հավելվածում՝ վերբեռնելիս)
+type Photo = { on: boolean; strict_pct: number; bg: 'any' | 'light' | 'white'; min_px: number; square: boolean; mode: 'reject' | 'warn' };
+const photoDefault: Photo = { on: true, strict_pct: 80, bg: 'any', min_px: 600, square: false, mode: 'reject' };
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+function PhotoCard({ value, onSave }: { value?: Partial<Photo>; onSave: (v: Photo) => void }) {
+  const [p, setP] = useState<Photo>({ ...photoDefault, ...value });
+  useEffect(() => setP({ ...photoDefault, ...value }), [value]);
+  return (
+    <Card title="⚙ Նկարներ · ապրանքի նկարի ֆոնի ստուգում">
+      <label className="row small" style={{ marginBottom: 6 }}><input type="checkbox" checked={p.on} onChange={(e) => setP({ ...p, on: e.target.checked })} /> Ստուգումը միացված է</label>
+      <Num label="Եզրի միագույն մասը, % (50–100)" value={p.strict_pct} onChange={(v) => setP({ ...p, strict_pct: v })} />
+      <div className="row" style={{ marginBottom: 4 }}>
+        <span style={{ flex: 1 }}>Ֆոնի գույնը</span>
+        <select className="in" value={p.bg} onChange={(e) => setP({ ...p, bg: e.target.value as Photo['bg'] })}>
+          <option value="any">Ցանկացած միագույն</option><option value="light">Բաց</option><option value="white">Սպիտակ</option>
+        </select>
+      </div>
+      <Num label="Նվազագույն կողմը, պիքսել (0–4000)" value={p.min_px} onChange={(v) => setP({ ...p, min_px: v })} />
+      <label className="row small" style={{ marginBottom: 4 }}><input type="checkbox" checked={p.square} onChange={(e) => setP({ ...p, square: e.target.checked })} /> Կտրել քառակուսի</label>
+      <div className="row" style={{ marginBottom: 8 }}>
+        <span style={{ flex: 1 }}>Եթե չի համապատասխանում</span>
+        <select className="in" value={p.mode} onChange={(e) => setP({ ...p, mode: e.target.value as Photo['mode'] })}>
+          <option value="reject">Չընդունել</option><option value="warn">Միայն զգուշացնել</option>
+        </select>
+      </div>
+      <button className="btn dark" onClick={() => onSave({ ...p, strict_pct: clamp(p.strict_pct, 50, 100), min_px: clamp(p.min_px, 0, 4000) })}>Պահել</button>
+    </Card>
   );
 }
