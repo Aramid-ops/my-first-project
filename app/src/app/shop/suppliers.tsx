@@ -6,17 +6,17 @@ import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { SupplierAds } from '@/components/ads';
 import { BadgeLine } from '@/components/score';
 import { useBadges } from '@/lib/scores';
 import { PLACE_KEY } from '@/lib/data';
 import { CategorySelect } from '@/components/category-select';
 import { fuzzyMatch, startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
-import { radius } from '@/lib/theme';
 
 import { useStore } from '@/lib/store';
 import { whCatsLabel } from '@/lib/warehouse';
-import { colors } from '@/lib/theme';
+import { colors, radius } from '@/lib/theme';
 import { Chips, Logo, Screen, styles, Title } from '@/lib/ui';
 
 const YELLOW_BG = '#FFF1DC';
@@ -126,6 +126,7 @@ export default function AllSuppliers() {
         </View>
       ) : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 24 }}>
+        {!q.trim() ? <SupplierAds /> : null}
         {whs.length && !curIsWh && !q.trim() ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/shop/warehouse')}
             style={({ pressed }) => [styles.card, { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}>

@@ -4,7 +4,7 @@ import { ShopBlocked } from '@/components/shop-blocked';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { AdStrip } from '@/components/ads';
+import { ShopHomeAds } from '@/components/ads';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { VoteCard } from '@/components/vote-card';
@@ -203,9 +203,9 @@ export default function ShopHome() {
           // մնացածը (Հաշիվներ, Դրսի, Մուտքեր, Իմ բիզնեսը)՝ ներքևի սահող գոտում (SPEC §52)
         ]} />
         {/* §140. ⭐ ստուգված և գովազդ միացրած ֆիրմաներ */}
-        <AdStrip place="trusted" title="⭐ Վստահելի գործընկերներ" />
+        <ShopHomeAds at="trusted" />
 
-        <AdStrip place="home" title="🔥 Առաջարկվող" />
+        <ShopHomeAds at="home" />
       </RefreshScroll>
 
     </Screen>

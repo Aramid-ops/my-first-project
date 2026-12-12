@@ -2824,5 +2824,16 @@ end $$;
 reset role;
 update platform_settings set value = '{"nominate_price":1000,"min_votes":10}' where key = 'stars';
 
+
+-- §143. 📣 «Մատակարարներ» տեղում՝ միայն այն ֆիրմաները, որոնց հետ խանութը դեռ չի աշխատում
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert not exists (select 1 from ads_for('suppliers', null, 10) a join shop_firm_links l on l.firm_id = a.firm_id
+    join shop_members m on m.shop_id = l.shop_id and m.user_id = auth.uid()), 'աշխատող ֆիրմաները չեն գովազդվում';
+  assert (select value ->> 'mode' from platform_settings where key = 'photo') = 'reject', 'նկարի կարգավորում';
+end $$;
+reset role;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

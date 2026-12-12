@@ -1,9 +1,9 @@
 // Մատակարարի էջ (դեռ միացած չեմ). տվյալներ, տեսականի ընդհանուր գներով և «Միանալ» հայտ
-import { Image } from 'expo-image';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { ProductPhoto } from '@/components/product-photo';
 import { BadgeLine, HeartMark } from '@/components/score';
 import { formatAmd } from '@/lib/rules';
 import { useHealthy } from '@/lib/scores';
@@ -95,7 +95,7 @@ export default function FirmProfile() {
           {(items ?? []).map((p) => (
             <View key={p.id} style={[styles.card, { width: '47%', flexGrow: 1, gap: 6, opacity: p.in_stock ? 1 : 0.55 }]}>
               {p.image_url ? (
-                <Image source={{ uri: p.image_url }} style={{ width: '100%', height: 90, borderRadius: radius.sm }} contentFit="cover" accessibilityLabel={p.name} />
+                <ProductPhoto uri={p.image_url} width="100%" height={90} radius={radius.sm} label={p.name} />
               ) : null}
               <Text style={styles.body} numberOfLines={3}>{p.name}{healthy.has(p.id) ? <> <HeartMark size={13} /></> : null}</Text>
               <Text style={{ fontWeight: '700', color: colors.text }}>{formatAmd(Number(p.price))} / {p.unit}</Text>

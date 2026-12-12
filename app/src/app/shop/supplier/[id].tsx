@@ -1,8 +1,8 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { ProductPhoto } from '@/components/product-photo';
 import { matches } from '@/lib/search';
 import { xnum, type Col, type XRow } from '@/lib/excel';
 import { decQty, formatAmd, incQty, isValidQty, orderDeadlineLabel } from '@/lib/rules';
@@ -107,7 +107,7 @@ export default function SupplierCatalog() {
           const qty = cart[p.id] ?? 0;
           return (
             <View key={p.id} style={[styles.card, { gap: 6, opacity: p.inStock ? 1 : 0.55 }]}>
-              {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={{ width: '100%', height: 140, borderRadius: radius.md }} contentFit="cover" accessibilityLabel={p.name} /> : null}
+              {p.imageUrl ? <ProductPhoto uri={p.imageUrl} width="100%" height={140} radius={radius.md} label={p.name} /> : null}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={[styles.strong, { flex: 1 }]}>{p.name}</Text>
                 {p.sku ? <Text style={{ fontSize: 12, fontWeight: '700', color: colors.brandText }}>{p.sku}</Text> : null}

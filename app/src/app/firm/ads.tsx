@@ -208,6 +208,9 @@ export default function Ads() {
                   : <Logo name={firm.name} bg={firm.color.bg} fg={firm.color.fg} size={72} />}
                 <Button kind="outline" label="📷 Այլ նկար" onPress={pickImage} />
               </View>
+              {image ? <Text style={styles.muted}>📷 Ձեր ընտրած նկարը</Text>
+                : target === 'product' && product?.imageUrl ? <Text style={[styles.muted, { color: colors.primaryText }]}>✓ Ապրանքի նկարը</Text>
+                : target === 'product' && product ? <Text style={[styles.muted, { color: colors.warnText }]}>⚠️ Այս ապրանքը նկար չունի. ավելացրեք «🛒 Ապրանքներ»-ում կամ ընտրեք այլ նկար</Text> : null}
               <Field label={`Գումար, միավոր (նվազագույնը ${minBudget})`} value={budget} onChangeText={(v) => setBudget(digits(v))} keyboardType="number-pad" placeholder="օր.՝ 5000" />
               {sum && ads.view_price ? <Text style={styles.muted}>≈ {Math.floor(sum / ads.view_price)} դիտում։ Գովազդը կերևա, մինչև գումարը վերջանա։</Text> : null}
               <Field label="Օրական սահման (ըստ ցանկության)" value={daily} onChangeText={(v) => setDaily(digits(v))} keyboardType="number-pad" placeholder="օր.՝ 1000" />
