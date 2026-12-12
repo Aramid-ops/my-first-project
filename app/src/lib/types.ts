@@ -22,7 +22,6 @@ export interface Firm {
   baseAddress?: string;
   baseLng?: number;
   /** Վճարովի «առաջարկվող» տեղը՝ մինչև այս օրը */
-  featuredUntil?: string;
   minOrderAmount?: number;
   /** 'unclaimed' = ֆիրման ինքը դեռ չի գրանցվել, աշխատում են նրա մենեջերները */
   status?: 'active' | 'unclaimed';
@@ -91,6 +90,8 @@ export interface Shop {
   isWarehouse?: boolean;
   /** Երևա՞լ «Բոլոր խանութները» ցուցակում (մատակարարներին) */
   listed?: boolean;
+  /** §140. 📣 գովազդային ծանուցումներն անջատված են */
+  adPushOff?: boolean;
   /** §102. «Իմ ապրանքները»՝ կարմիր, եթե այսքան օր չի պատվիրել */
   staleDays?: number;
 }

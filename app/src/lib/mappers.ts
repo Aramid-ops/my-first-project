@@ -31,7 +31,6 @@ export const mapFirm = (r: any): Firm => ({
   baseLat: r.base_lat ?? undefined,
   baseAddress: r.base_address ?? undefined,
   baseLng: r.base_lng ?? undefined,
-  featuredUntil: r.featured_until ?? undefined,
   minOrderAmount: num(r.min_order_amount),
   status: r.status ?? 'active',
   description: r.description ?? undefined,
@@ -85,6 +84,7 @@ export const mapShop = (r: any): Shop => ({
   businessId: r.business_id ?? undefined,
   isWarehouse: !!r.is_warehouse,
   listed: r.listed ?? true,
+  adPushOff: r.ad_push_off ?? false,
   staleDays: r.stale_days ?? 0,
 });
 

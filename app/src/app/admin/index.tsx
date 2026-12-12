@@ -261,7 +261,7 @@ export default function Admin() {
         ) : null}
 
         {tab === 'firm' ? <HelpBox id="firm" /> : null}
-        {tab === 'firm' ? <RowCard title="📣 Գովազդ" sub="ձեր ֆիրման՝ առաջինը ցանկում և որոնման մեջ" onPress={() => router.push('/firm/ads')} /> : null}
+        {tab === 'firm' ? <RowCard title="📣 Գովազդ" sub="Live շուկա, Առաջարկվող, որոնում, ծանուցում" onPress={() => router.push('/firm/ads')} /> : null}
         {tab === 'firm' ? (
           <Card style={{ gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

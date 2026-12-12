@@ -18,6 +18,7 @@ import { useStore } from '@/lib/store';
 import { channelName, supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Chips, Logo, styles } from '@/lib/ui';
+import { AdSlide, useAds, type Ad } from '@/components/ads';
 import { HelpBox } from '@/components/guide';
 
 type Req = {
@@ -29,6 +30,8 @@ type Deal = {
   employee_name: string | null; phone: string | null; mine: boolean; interested: boolean; interests: number | null; qty: number | null; unit: string | null; audience: 'all' | 'clients'; photo_url: string | null;
 };
 type Tab = 'wants' | 'offers';
+/** §140. 📣 գովազդ՝ ժապավենի ամեն 5-րդ տեղում */
+type AdItem = { id: string; ad: Ad };
 type Sheet = { kind: 'post' } | { kind: 'offer'; req: Req } | { kind: 'who'; deal: Deal } | null;
 
 // Մուգ ժապավենի գույները. կանաչ՝ պահանջարկ, բորդո՝ առաջարկ
@@ -65,7 +68,8 @@ export default function LiveMarket() {
   const [hint, setHint] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const listRef = useRef<FlatList<Req | Deal>>(null);
+  const listRef = useRef<FlatList<Req | Deal | AdItem>>(null);
+  const ads = useAds('live', 5);
   const [pulling, setPulling] = useState(false);
 
   const load = useCallback(async () => {
@@ -107,6 +111,10 @@ export default function LiveMarket() {
     tab === 'wants'
       ? (reqs ?? []).filter((r) => matches(`${r.text} ${r.category ?? ''} ${r.shop_name ?? ''} ${r.district ?? ''}`, q))
       : deals.filter((d) => matches(`${d.text} ${d.category ?? ''} ${d.firm_name}`, q));
+  const feed: (Req | Deal | AdItem)[] = items.flatMap((x, i) => {
+    const ad = (i + 1) % 4 === 0 ? ads[((i + 1) / 4 - 1) % Math.max(ads.length, 1)] : undefined;
+    return ad ? [x, { id: `ad-${ad.id}-${i}`, ad }] : [x];
+  });
 
   // ներդիրը կամ որոնումը փոխվեց → ժապավենը սկզբից
   const toTop = () => {
@@ -270,7 +278,7 @@ export default function LiveMarket() {
           {h > 0 && items.length ? (
             <FlatList
               ref={listRef}
-              data={items}
+              data={feed}
               keyExtractor={(x) => x.id}
               pagingEnabled
               snapToInterval={h}
@@ -289,12 +297,12 @@ export default function LiveMarket() {
                 }
               }}
               getItemLayout={(_, i) => ({ length: h, offset: h * i, index: i })}
-              renderItem={({ item }) => <View style={{ height: h }}>{tab === 'wants' ? renderReq(item as Req) : renderDeal(item as Deal)}</View>}
+              renderItem={({ item, index: i }) => <View style={{ height: h }}>{'ad' in item ? <AdSlide ad={item.ad} current={i === index} /> : tab === 'wants' ? renderReq(item as Req) : renderDeal(item as Deal)}</View>}
             />
           ) : null}
           {items.length ? (
             <View pointerEvents="none" style={{ position: 'absolute', top: 10, right: 16, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{Math.min(index + 1, items.length)} / {items.length}</Text>
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{Math.min(index + 1, feed.length)} / {feed.length}</Text>
             </View>
           ) : null}
           {hint && items.length > 1 && index === 0 ? (
