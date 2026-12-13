@@ -1,6 +1,7 @@
 // SPEC §143. 📷 Ապրանքի նկարի ֆոնի ավտոմատ ստուգում։ Հավելվածը նկարը բեռնում է media/firm/<firmId>/…, հետո կանչում է այս ֆունկցիան։
 // Նայում ենք նկարի եզրերին. եթե strict_pct%-ը մեկ գույն է (և bg-ի պահանջով՝ բաց/սպիտակ), ֆոնը ճիշտ է։
-// Կարգավորումները՝ platform_settings.photo (ադմինը փոխում է)։ mode = reject՝ սխալ նկարը ջնջվում է։
+// Կարգավորումները՝ platform_settings.photo (ադմինը փոխում է)։ mode = reject՝ սխալ նկարը ջնջվում է
+// (միայն firm/<id>/p/ պանակից և միայն բեռնողի իրավունքով՝ media_own_delete, §148)։
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { decode, Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
 
@@ -46,9 +47,8 @@ Deno.serve(async (req) => {
   if (!u) return json({ error: 'Մուտք գործեք' }, 401);
 
   const { path } = await req.json().catch(() => ({ path: null }));
-  if (typeof path !== 'string' || !/^firm\/[0-9a-f-]{36}\/[\w.-]+$/.test(path)) return json({ error: 'Սխալ նկար' }, 400);
-  // ստուգումները՝ մարդու իրավունքներով (RLS), ջնջումը՝ ծառայողական բանալիով
-  const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  if (typeof path !== 'string' || !/^firm\/[0-9a-f-]{36}\/p\/[\w.-]+$/.test(path)) return json({ error: 'Սխալ նկար' }, 400);
+  // ամեն ինչ՝ մարդու իրավունքներով (RLS)
   const firmId = path.split('/')[1];
   const { data: emp } = await user.from('employees').select('id').eq('user_id', u.id).eq('firm_id', firmId).eq('active', true).limit(1);
   if (!emp?.length) return json({ error: 'Հասանելի չէ' }, 403);
@@ -75,9 +75,6 @@ Deno.serve(async (req) => {
   } catch {
     reason = 'format';
   }
-  if (reason && cfg.mode === 'reject') {
-    const { data: gone } = await user.storage.from('media').remove([path]);
-    if (!gone?.length) await admin.storage.from('media').remove([path]);
-  }
+  if (reason && cfg.mode === 'reject') await user.storage.from('media').remove([path]);
   return json({ ok: !reason, reason, cfg });
 });

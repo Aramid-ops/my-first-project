@@ -15,11 +15,11 @@ export function SaleBox({ p, onDone }: { p: Product; onDone: (msg: string) => vo
   const hours = usePriceHours();
   const cur = saleNow(p);
   const [val, setVal] = useState('');
+  const [mode, setMode] = useState<'pct' | 'amd'>('pct');
   const [days, setDays] = useState(7);
   const [busy, setBusy] = useState(false);
   const v = Number(val.replace(',', '.')) || 0;
-  // մինչև 90-ը՝ տոկոս, ավելին՝ նոր գին
-  const salePrice = v > 0 && v < 90 ? Math.round(p.price * (1 - v / 100)) : v;
+  const salePrice = mode === 'pct' ? (v > 0 && v < 100 ? Math.round(p.price * (1 - v / 100)) : 0) : v;
   const ok = salePrice > 0 && salePrice < p.price && (!cur || salePrice <= cur);
 
   const save = async (price: number | null) => {
@@ -40,7 +40,8 @@ export function SaleBox({ p, onDone }: { p: Product; onDone: (msg: string) => vo
           Հիմա՝ {formatAmd(cur)} (−{offPct(cur, p.price)}%) · մինչև {new Date(p.saleUntil!).toLocaleDateString('hy-AM')}
         </Text>
       ) : null}
-      <Field label="Զեղչ՝ % (օր.՝ 10) կամ նոր գին ֏ (օր.՝ 590)" value={val} onChangeText={(t) => setVal(t.replace(/[^\d.,]/g, ''))} keyboardType="number-pad" />
+      <Chips options={[{ value: 'pct', label: '% զեղչ' }, { value: 'amd', label: '֏ նոր գին' }]} value={mode} onChange={(m) => { setMode(m as 'pct' | 'amd'); setVal(''); }} />
+      <Field label={mode === 'pct' ? 'Զեղչ՝ % (օր.՝ 10)' : 'Նոր գին՝ ֏ (օր.՝ 590)'} value={val} onChangeText={(t) => setVal(t.replace(/[^\d.,]/g, ''))} keyboardType="number-pad" />
       {ok ? <Text style={styles.muted}>Սպառողները կտեսնեն {formatAmd(p.price)} → {formatAmd(salePrice)} (−{offPct(salePrice, p.price)}%)</Text> : null}
       <Chips options={DAYS.map((d) => ({ value: String(d), label: `${d} օր` }))} value={String(days)} onChange={(d) => setDays(Number(d))} />
       <Button label={busy ? '…' : '🏷 Դնել զեղչը'} disabled={busy || !ok} onPress={() => save(salePrice)} />

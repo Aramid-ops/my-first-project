@@ -2595,10 +2595,15 @@ do $$ declare cid uuid := current_setting('test.ad')::uuid; begin
   perform ad_interests_refresh();
 end $$;
 set role authenticated;
-select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- §148. ֆիրմայի աշխատողը՝ անվճար
 do $$ begin perform ad_seen(current_setting('test.ad')::uuid, 'home'); end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
 do $$ begin perform ad_seen(current_setting('test.ad')::uuid, 'home'); end $$;
+reset role;
+do $$ begin assert (select spent from ad_campaigns where id = current_setting('test.ad')::uuid) = 995, 'աշխատողների դիտումը չի գանձվում'; end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin perform ad_seen(current_setting('test.ad')::uuid, 'search'); perform ad_seen(current_setting('test.ad')::uuid, 'trusted'); end $$;
 reset role;
 do $$ declare cid uuid := current_setting('test.ad')::uuid; begin
   assert (select spent from ad_campaigns where id = cid) = 1000, 'բյուջեից ավել չի հանվում';
@@ -2762,6 +2767,35 @@ do $$ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f' and pg_get_functiondef(p.oid) ~ '[Խխ]անութ'), 'մնացել է «խանութ»';
 end $$;
+
+-- §148. /code-review-ի ուղղումներ
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- հարթակի ադմին
+do $$ begin
+  begin perform admin_set_setting('prices', '{"close":17,"apply":18}'); assert false, 'առանց open՝ ոչ';
+  exception when raise_exception then assert sqlerrm like 'Գների ժամեր%', sqlerrm; end;
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from pg_proc where proname = 'send_push_ad' and pg_get_functiondef(oid) like '%?product=%'), 'push-ը՝ ?p=';
+end $$;
+update products set archived_at = now() where id = '70000000-0000-0000-0000-000000000145';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert not exists (select 1 from market_search('Թեստ Գին') where product_id = '70000000-0000-0000-0000-000000000145'), 'արխիվացվածը որոնման մեջ չէ';
+  assert not exists (select 1 from firm_assortment((select firm_id from products where id = '70000000-0000-0000-0000-000000000145')) where id = '70000000-0000-0000-0000-000000000145'), 'արխիվացվածը մատակարարի էջում չէ';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+do $$ declare f uuid := (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000007'); begin
+  begin perform start_show_ad('firm', null, null, 'https://tracker.example/x.png', 1000); assert false, 'արտաքին նկար՝ ոչ';
+  exception when raise_exception then assert sqlerrm like 'Նկարը%', sqlerrm; end;
+  begin insert into products (firm_id, name, unit, price, sale_price, sale_until) values (f, 'Թեստ Զեղչ', 'հատ', 100, 50, now() + interval '1 year');
+    assert false, 'զեղչ 60 օրից ավել՝ ոչ';
+  exception when raise_exception then assert sqlerrm like 'Զեղչի ժամկետը%', sqlerrm; end;
+end $$;
+reset role;
+update products set archived_at = null where id = '70000000-0000-0000-0000-000000000145';
 
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
