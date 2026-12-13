@@ -50,7 +50,7 @@ function useSeen() {
 }
 
 /** «ⓘ Ինչպես է աշխատում». id-ն՝ `lib/guide.ts`-ից */
-export function HelpBox({ id, closed, brief }: { id: GuideId; /** միշտ ծալված սկսի (օր.՝ Live շուկայի ժապավենում) */ closed?: boolean; /** միայն բացատրությունը՝ առանց քայլերի և 💡-ի (օր.՝ 🔒 փակ էջում) */ brief?: boolean }) {
+export function HelpBox({ id, closed, brief, noSteps }: { id: GuideId; /** միշտ ծալված սկսի (օր.՝ Live շուկայի ժապավենում) */ closed?: boolean; /** միայն բացատրությունը՝ առանց քայլերի և 💡-ի (օր.՝ 🔒 փակ էջում) */ brief?: boolean; /** առանց քայլերի, 💡-ը՝ մնում է (§159) */ noSteps?: boolean }) {
   const { ready, fresh } = useSeen();
   const boss = useBoss();
   const [open, setOpen] = useState<boolean | null>(null);
@@ -72,7 +72,7 @@ export function HelpBox({ id, closed, brief }: { id: GuideId; /** միշտ ծա�
       {shown ? (
         <>
           <Text style={styles.body}>{g.what}</Text>
-          {brief ? null : g.steps.map((x, i) => <Text key={x} style={styles.body}>{i + 1}. {x}</Text>)}
+          {brief || noSteps ? null : g.steps.map((x, i) => <Text key={x} style={styles.body}>{i + 1}. {x}</Text>)}
           {!brief && g.tips ? g.tips.map((x) => <Text key={x} style={[styles.muted, { fontSize: 13 }]}>💡 {x}</Text>) : null}
         </>
       ) : null}

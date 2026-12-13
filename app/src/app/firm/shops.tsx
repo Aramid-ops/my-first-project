@@ -203,7 +203,8 @@ export default function AllShops() {
         </ScrollView>
       </View>
       <RefreshScroll onRefresh={loadDirectory} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
-        <HelpBox id="scout" />
+        {/* §159. առանց 1–4 քայլերի; 💡 «հրավիրեք տնօրենին»՝ միայն մենեջերին */}
+        <HelpBox id="scout" noSteps brief={me?.role === 'admin'} />
         {rows && list.length === 0 && !(demand && !demand.length) ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
         {/* §152. ամփոփումը՝ վերևում (ներքևում կտրվում էր) */}
         {list.length > 0 && perms.includes('shops_new') ? (
