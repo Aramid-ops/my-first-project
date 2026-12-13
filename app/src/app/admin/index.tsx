@@ -152,7 +152,8 @@ export default function Admin() {
                   { icon: '🏪', title: 'Սպառողներ', sub: 'տարածքներ, մենեջերներ', onPress: () => setTab('shops') },
                   { icon: '💳', title: 'Վճարումներ', sub: pend.length ? `${pend.length} սպասում է հաստատման` : totalDebt >= 0 ? `պարտք՝ ${formatAmd(totalDebt)}` : `կանխավճար՝ ${formatAmd(-totalDebt)}`, warn: pend.length > 0, onPress: () => router.push('/manager?tab=payments') },
                   { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', onPress: () => router.push('/firm/stock') },
-                  { icon: '🏢', title: 'Ֆիրմա', sub: 'պրոֆիլ, պահեստի տեղը', onPress: () => setTab('firm') },
+                  // §158. «🏢 Ֆիրմա»-ի տեղում՝ Հետախույզ (Ֆիրման՝ ներքևի գոտում)
+                  { icon: '🕵️', title: 'Հետախույզ օգնական', sub: 'նոր սպառողներ', onPress: () => router.push('/firm/shops?demand=1') },
                   { icon: '⭐', title: 'Առաջադրել', sub: 'լավագույն աշխատող կամ սպառող', onPress: () => router.push('/firm/nominate') },
                 ]} />
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Մենեջերներ</Text>
@@ -298,7 +299,7 @@ export default function Admin() {
         ) : null}
 
         {tab === 'shops' ? <HelpBox id="territories" /> : null}
-        {tab === 'shops' ? <Button kind="dark" label="🏪 Բոլոր սպառողները (նոր հաճախորդներ)" onPress={() => router.push('/firm/shops')} /> : null}
+        {tab === 'shops' ? <Button kind="dark" label="🕵️ Հետախույզ՝ նոր սպառողներ" onPress={() => router.push('/firm/shops?demand=1')} /> : null}
         {tab === 'shops' ? <Territories firmId={me.firmId} /> : null}
         {tab === 'shops'
           ? // Սպառողները՝ ըստ թաղամասերի. սեղմելով՝ սպառողի քարտ (ամփոփում, պայմաններ, պատվերներ)
