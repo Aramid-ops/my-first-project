@@ -1934,16 +1934,23 @@ reset role;
 do $$ begin assert (select active from employees where user_id = '00000000-0000-0000-0000-000000000030'), 'աշխատողը վերադարձավ'; end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
--- §79. Առաջարկներ՝ օրական առավելագույնը 8
+-- §79, §160. Առաջարկներ՝ ամեն մարդուն օրը 3 (ուրիշի ուղարկածը չի հաշվվում)
 reset role;
-insert into shops (id, name, tax_id, city, listed) select ('79000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, 'Թեստ Խանութ 79-' || g, '79' || lpad(g::text, 6, '0'), 'Երևան', true from generate_series(1, 9) g;
-insert into shop_firm_links (shop_id, firm_id, status, initiated_by)
-  select ('79000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000020'), 'pending', 'firm'
-  from generate_series(1, 8) g;
+insert into shops (id, name, tax_id, city, listed) select ('79000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, 'Թեստ Խանութ 79-' || g, '79' || lpad(g::text, 6, '0'), 'Երևան', true from generate_series(1, 12) g;
+update shop_firm_links set offered_by = null where offered_by is not null;   -- նախորդ թեստերի առաջարկները՝ հաշվից դուրս
+-- ուրիշի 8-ը (offered_by՝ null) + իմ 2-ը
+insert into shop_firm_links (shop_id, firm_id, status, initiated_by, offered_by)
+  select ('79000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000020'), 'pending', 'firm',
+         case when g > 8 then (select id from employees where user_id = '00000000-0000-0000-0000-000000000020') end
+  from generate_series(1, 10) g;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000020');
 do $$ begin
-  begin perform offer_partnership('79000000-0000-0000-0000-000000000009'); assert false, '9-րդը՝ ոչ'; exception when raise_exception then null; end;
+  assert offers_left() = 1, 'մնաց 1';
+  perform offer_partnership('79000000-0000-0000-0000-000000000011');   -- 3-րդը՝ այո
+  assert offers_left() = 0, 'մնաց 0';
+  begin perform offer_partnership('79000000-0000-0000-0000-000000000012'); assert false, '4-րդը՝ ոչ';
+  exception when raise_exception then assert sqlerrm like 'Այսօրվա 3 առաջարկն%', sqlerrm; end;
 end $$;
 select set_config('request.jwt.claim.sub', '', false);
 

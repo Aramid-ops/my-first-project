@@ -32,11 +32,11 @@ type Filter = 'all' | 'near' | 'many' | 'pricier' | 'cheaper' | 'none';
 const bands = ['մինչև 10', '10–50', '50–100', '100–300', '300–500', '500–1000', '1000+'];
 const bandRank = (b: string | null | undefined) => (b ? bands.indexOf(b) : -1);
 
-/** մեկ անգամում՝ առավելագույնը (որ սպամ չլինի) */
-const MAX_OFFER = 8;
+/** §160. օրը՝ ամեն մենեջերին/տնօրենին առանձին (բազան էլ է ստուգում՝ offers_left) */
+const DAY_OFFERS = 3;
 
 export default function AllShops() {
-  const { session, perms, offerPartnership, links, shops, employees, firms, sync, products } = useStore();
+  const { session, perms, offerPartnership, links, shops, employees, firms, products } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
   // լռելյայն՝ «Բոլորը», մենեջերի թաղամասերի սպառողները՝ վերևում ⭐-ով (SPEC §86)
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
@@ -47,9 +47,9 @@ export default function AllShops() {
   const own = products.filter((p) => p.firmId === me?.firmId && !p.archived);
   const ownCats = [...new Set(own.map((p) => p.category).filter((c): c is string => !!c))];
   const [sent, setSent] = useState<Record<string, string>>({});
-  // «Առաջարկել ընտրվածներին» (SPEC §79)
-  const [pick, setPick] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  // §160. այսօր դեռ քանի առաջարկ կարող եմ ուղարկել
+  const [left, setLeft] = useState<number | null>(null);
+  const loadLeft = () => supabase.rpc('offers_left').then(({ data }) => setLeft(typeof data === 'number' ? data : null));
   const [rows, setRows] = useState<Row[] | null>(null);
   const [district, setDistrict] = useState('all');
   // մեկ ֆիլտր (SPEC §61). մոտիկից/շատ է գնում՝ դասավորում են, մյուսները՝ ըստ ձեր գնի համեմատության
@@ -61,6 +61,7 @@ export default function AllShops() {
   const loadDirectory = () => supabase.rpc('shop_directory').then(({ data }) => setRows((data ?? []) as Row[]));
   useEffect(() => {
     loadDirectory();
+    loadLeft();
   }, []);
   // «Ով է գնում ձու». փոքր դադարով
   useEffect(() => {
@@ -89,25 +90,10 @@ export default function AllShops() {
 
   const canOffer = (r: Row) => !r.is_client && perms.includes('shops_new') && !links.some((l) => l.shopId === r.id) && !sent[r.id];
   const offerable = list.filter(canOffer);
-  const picked = pick.filter((id) => offerable.some((r) => r.id === id));
-  const toggle = (id: string) => setPick(pick.includes(id) ? pick.filter((x) => x !== id) : [...pick, id]);
+  const dayDone = left === 0;
   // ինչու միայն N (SPEC §88.7)
   const clients = list.filter((r) => r.is_client).length;
   const waiting = list.filter((r) => !r.is_client && (links.some((l) => l.shopId === r.id) || sent[r.id])).length;
-  const allOn = offerable.length > 0 && offerable.slice(0, MAX_OFFER).every((r) => pick.includes(r.id));
-  const sendMany = async () => {
-    setBusy(true);
-    const res: Record<string, string> = {};
-    for (const id of picked.slice(0, MAX_OFFER)) {
-      const { error } = await supabase.rpc('offer_partnership', { p_shop: id });
-      res[id] = error ? error.message : '✓ Առաջարկը ուղարկված է';
-    }
-    setSent({ ...sent, ...res });
-    setPick([]);
-    setBusy(false);
-    sync();
-  };
-
   if (locked) {
     return (
       <Screen>
@@ -212,21 +198,14 @@ export default function AllShops() {
             {offerable.length}-ին կարող եք առաջարկել{clients ? ` · ${clients}-ը ձեր հաճախորդն է` : ''}{waiting ? ` · ${waiting}-ին արդեն առաջարկել եք` : ''}
           </Text>
         ) : null}
-        {offerable.length > 1 ? (
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: allOn }} onPress={() => setPick(allOn ? [] : offerable.slice(0, MAX_OFFER).map((r) => r.id))}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ fontSize: 20, color: colors.primaryText }}>{allOn ? '☑' : '☐'}</Text>
-            <Text style={styles.body}>{offerable.length > MAX_OFFER ? `Ընտրել առաջին ${MAX_OFFER}-ը (մեկ անգամում՝ մինչև ${MAX_OFFER})` : `Ընտրել բոլորը (${offerable.length})`}</Text>
-          </Pressable>
+        {list.length > 0 && perms.includes('shops_new') && left != null ? (
+          <Text style={[styles.strong, { color: dayDone ? colors.warnText : colors.primaryText }]}>
+            {dayDone ? `Այսօրվա ${DAY_OFFERS} առաջարկն ուղարկված է. շարունակեք վաղը` : `🤝 Այսօր դեռ կարող եք առաջարկել՝ ${left} / ${DAY_OFFERS}`}
+          </Text>
         ) : null}
         {list.map((r) => (
           <View key={r.id} style={[styles.card, { gap: 4 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-              {canOffer(r) ? (
-                <Pressable accessibilityRole="checkbox" accessibilityLabel={`Ընտրել՝ ${r.name}`} accessibilityState={{ checked: pick.includes(r.id) }} onPress={() => toggle(r.id)} hitSlop={8} style={{ justifyContent: 'center' }}>
-                  <Text style={{ fontSize: 22, color: colors.primaryText }}>{pick.includes(r.id) ? '☑' : '☐'}</Text>
-                </Pressable>
-              ) : null}
               <ShopLogo name={r.name} uri={r.logo_url ?? shops.find((x) => x.id === r.id)?.logoUrl} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.strong}>{mine(r) ? '⭐ ' : ''}{r.name}</Text>
@@ -255,20 +234,20 @@ export default function AllShops() {
             {!r.is_client && perms.includes('shops_new') ? (
               links.some((l) => l.shopId === r.id) || sent[r.id] ? (
                 <Text style={styles.muted}>{sent[r.id] ?? 'Առաջարկը / հայտը սպասում է'}</Text>
-              ) : (
+              ) : dayDone ? null : (
                 <Button
                   kind="outline"
                   label="🤝 Առաջարկել համագործակցություն"
-                  onPress={async () => setSent({ ...sent, [r.id]: (await offerPartnership(r.id)) ?? '✓ Առաջարկը ուղարկված է' })}
+                  onPress={async () => {
+                    setSent({ ...sent, [r.id]: (await offerPartnership(r.id)) ?? '✓ Առաջարկը ուղարկված է' });
+                    loadLeft();
+                  }}
                 />
               )
             ) : null}
           </View>
         ))}
       </RefreshScroll>
-      {picked.length ? (
-        <Button label={busy ? 'Ուղարկվում է…' : `🤝 Առաջարկել ընտրվածներին (${Math.min(picked.length, MAX_OFFER)})`} disabled={busy} onPress={sendMany} style={{ marginTop: 8 }} />
-      ) : null}
     </Screen>
   );
 }
