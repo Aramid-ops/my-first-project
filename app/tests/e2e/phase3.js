@@ -1,4 +1,4 @@
-// Բրաուզերային թեստ՝ SPEC §45 (Փուլ 3). 👍/👎, լևել և վահանի ցանկ, ❤ թուղթ → ադմին → ❤ էջ, բողոք արտիկուլով, ադմին՝ կոդով որոնում
+// Բրաուզերային թեստ՝ SPEC §45 (Փուլ 3). 👍/👎, լևել և վահանի ցանկ, ❤ թուղթ → հաստատում (SQL) → ❤ էջ, բողոք արտիկուլով
 // Գործարկում. node tests/e2e/phase3.js <scratchpad> <q.py>  (կայքը՝ localhost:8100/my-first-project)
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
@@ -47,20 +47,9 @@ const go = async (m, path) => { await m.evaluate((p) => window.history.pushState
   sql(`insert into health_certs (product_id, firm_id, photo_url) select id, firm_id, 'https://example.com/t.jpg' from products where sku = 'TQ0001'`);
   await go(f, '/account');
   ok('ղեկավար՝ ֆիրմայի լևել', (await f.getByText(/📈 Լևել/).count()) === 1);
-  // 4. Ադմին. հաստատել թուղթը, տեսնել բողոքը, գտնել սպառողը կոդով
-  await go(f, '/platform');
-  await f.getByText(/Թղթեր, բողոքներ/).click(); await f.waitForTimeout(2000);
-  ok('ադմին՝ բողոքը երևում է', (await f.getByText('«Թեստ բողոք»').count()) === 1);
-  await f.getByText('Հաստատել ❤').click(); await f.waitForTimeout(2500);
+  // 4. Թուղթը հաստատում է ադմինը (առանձին ծրագիր, §137)՝ այստեղ SQL-ով
+  sql(`update health_certs set status = 'approved', decided_at = now() where product_id = (select id from products where sku = 'TQ0001') and status = 'pending'`);
   ok('❤ հաստատված', sql(`select is_healthy(id) from products where sku = 'TQ0001'`) === 'True');
-  await f.screenshot({ path: S + '/p3-admin-heart.png', fullPage: true });
-  await f.getByText('👤 Մարդիկ').click();
-  await f.getByLabel('Կոդ').fill(sql(`select code from shops where name = 'Թեստ խանութ'`));
-  await f.getByText('Գտնել', { exact: true }).click(); await f.waitForTimeout(2500);
-  ok('ադմին՝ սպառողը գտնվեց', (await f.getByText(/Լևել 1 · 1010 միավոր · 👍/).count()) === 0 && (await f.getByText(/Լևել 1 ·/).count()) >= 1);
-  await f.getByText('⚙️ Միավորներ').click(); await f.waitForTimeout(1500);
-  ok('ադմին՝ կարգավորումներ', (await f.getByText('Պահել լևելները').count()) === 1);
-  await f.screenshot({ path: S + '/p3-admin-settings.png' });
   await go(f, '/healthy');
   ok('❤ էջում՝ Թեստ Կաթ', (await f.getByText(/Թեստ Կաթ/).count()) === 1);
   ok('ֆիրմա՝ JS սխալ չկա', f.errs.length === 0 || (console.log(f.errs), false));
