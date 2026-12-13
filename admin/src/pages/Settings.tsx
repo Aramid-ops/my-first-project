@@ -186,14 +186,24 @@ export function Settings({ tab = 'prices' }: { tab?: string }) {
         <Num label="Հիշեցում" help="Ֆիրման ծանուցում է ստանում ժամկետից այսքան առաջ" unit="օր" value={s.heart?.remind_days} onChange={(v) => set('heart', 'remind_days', v)} />
       </Group>); break;
     case 'hours': {
-      const h = { open: 12, close: 17, apply: 18, ...s.prices };
-      const bad = !(h.open >= 0 && h.open < h.close && h.close <= h.apply && h.apply <= 23);
+      // §148. երեք ժամն էլ պարտադիր են (դատարկը՝ չի պահվում)
+      const h = (s.prices ?? {}) as Record<'open' | 'close' | 'apply', number | null | undefined>;
+      const ok = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 23;
+      const empty = !ok(h.open) || !ok(h.close) || !ok(h.apply);
+      const bad = empty || !(h.open! < h.close! && h.close! <= h.apply!);
+      const hour = (k: 'open' | 'close' | 'apply', label: string, help: string) => (
+        <Field label={`${label} *`} help={help}>
+          <input className="in r" style={{ width: 100 }} inputMode="numeric" placeholder="0–23" value={h[k] ?? ''}
+            onChange={(e) => { const t = e.target.value.replace(/\D/g, ''); set('prices', k, t === '' ? null : Math.min(23, Number(t))); }} />
+          <span className="muted small" style={{ width: 44 }}>ժ</span>
+        </Field>
+      );
       body = (
         <Group title="🕒 Գների ժամեր · Երևանի ժամով" disabled={bad} onSave={() => save('prices', { open: h.open, close: h.close, apply: h.apply })}
-          note={bad ? '⚠️ Պետք է՝ 0 ≤ սկիզբ < ավարտ ≤ ուժի մեջ ≤ 23' : `Մատակարարները գները փոխում են ${h.open}:00–${h.close}:00, նոր գները գործում են ${h.apply}:00-ից, և սպառողները ստանում են ծանուցում։`}>
-          <Num label="Սկիզբ" help="Այս ժամից մատակարարները կարող են փոխել գները" unit="ժ" value={h.open} onChange={(v) => set('prices', 'open', Math.min(23, Math.abs(v)))} />
-          <Num label="Ավարտ" help="Այս ժամից հետո գները փոխել չի կարելի" unit="ժ" value={h.close} onChange={(v) => set('prices', 'close', Math.min(23, Math.abs(v)))} />
-          <Num label="Ուժի մեջ" help="Նոր գները գործում են, սպառողներին՝ ծանուցում" unit="ժ" value={h.apply} onChange={(v) => set('prices', 'apply', Math.min(23, Math.abs(v)))} />
+          note={empty ? '⚠️ Երեք ժամն էլ պարտադիր են (0–23)' : bad ? '⚠️ Պետք է՝ սկիզբ < ավարտ ≤ ուժի մեջ' : `Մատակարարները գները փոխում են ${h.open}:00–${h.close}:00, նոր գները գործում են ${h.apply}:00-ից, և սպառողները ստանում են ծանուցում։`}>
+          {hour('open', 'Սկիզբ', 'Այս ժամից մատակարարները կարող են փոխել գները')}
+          {hour('close', 'Ավարտ', 'Այս ժամից հետո գները փոխել չի կարելի')}
+          {hour('apply', 'Ուժի մեջ', 'Նոր գները գործում են, սպառողներին՝ ծանուցում')}
         </Group>);
       break;
     }
