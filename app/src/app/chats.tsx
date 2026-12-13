@@ -1,5 +1,5 @@
 // Զրույցներ + «Նոր զրույց» (միայն նրանց հետ, ում հետ կապ ունեմ)
-// §151. «👥 Իմ թիմը»՝ վերևում, թիմակիցները՝ միանգամից, առանց փնտրելու
+// §151, §153. «👥 Իմ թիմը»՝ վերնագրի աջ կողմում. սեղմել → թիմակիցները, սեղմել անունը → զրույց
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -14,7 +14,7 @@ import { HelpBox } from '@/components/guide';
 
 export default function Chats() {
   const { list, reload: reloadChats } = useConversations();
-  const [tab, setTab] = useState<'chats' | 'new'>('chats');
+  const [tab, setTab] = useState<'chats' | 'new' | 'team'>('chats');
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [q, setQ] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -22,9 +22,7 @@ export default function Chats() {
     loadContacts().then(setContacts);
   }, []);
   const team = contacts.filter((c) => c.team);
-  const teamIds = new Set(team.map((c) => c.userId));
   const byUser = new Map(list.map((c) => [c.other, c]));
-  const others = list.filter((c) => !teamIds.has(c.other));
   const open = async (c: Contact) => {
     const known = byUser.get(c.userId);
     if (known) return router.push(`/chat/${known.id}`);
@@ -39,45 +37,50 @@ export default function Chats() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title>Չաթ</Title>
+        <View style={{ flex: 1 }}>
+          <Title>Չաթ</Title>
+        </View>
+        {team.length ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: tab === 'team' }} onPress={() => setTab(tab === 'team' ? 'chats' : 'team')}
+            style={{ paddingHorizontal: 12, minHeight: 40, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: tab === 'team' ? colors.dark : colors.card }}>
+            <Text style={{ fontWeight: '700', color: tab === 'team' ? '#FFFFFF' : colors.text }}>👥 Իմ թիմը · {team.length}</Text>
+          </Pressable>
+        ) : null}
       </View>
       <View style={{ marginBottom: 12 }}>
-        <Chips options={[{ value: 'chats', label: 'Զրույցներ' }, { value: 'new', label: '+ Նոր զրույց' }]} value={tab} onChange={setTab} />
+        <Chips options={[{ value: 'chats', label: 'Զրույցներ' }, { value: 'new', label: '+ Նոր զրույց' }]} value={tab === 'team' ? null : tab} onChange={setTab} />
       </View>
       {err ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>{err}</Text> : null}
 
       <RefreshScroll onRefresh={reloadChats} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
         <HelpBox id="chats" />
-        {tab === 'chats' ? (
-          <>
-            {team.length ? <Text style={[styles.strong, { marginTop: 4 }]}>👥 Իմ թիմը · {team.length}</Text> : null}
-            {team.map((c) => {
-              const conv = byUser.get(c.userId);
-              return (
-                <Pressable key={c.userId} accessibilityRole="button" accessibilityLabel={`Գրել ${c.name}-ին`} onPress={() => open(c)} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.strong} numberOfLines={1}>{c.name}</Text>
-                    <Text style={styles.muted} numberOfLines={1}>{conv?.lastText || c.subtitle}</Text>
-                  </View>
-                  <Meta c={conv} />
-                </Pressable>
-              );
-            })}
-            {team.length && others.length ? <Text style={[styles.strong, { marginTop: 8 }]}>💬 Զրույցներ</Text> : null}
-            {others.length === 0 && !team.length ? (
-              <Text style={styles.muted}>Դեռ զրույց չկա. սեղմեք «+ Նոր զրույց»</Text>
-            ) : (
-              others.map((c) => (
-                <Pressable key={c.id} accessibilityRole="button" onPress={() => router.push(`/chat/${c.id}`)} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.strong} numberOfLines={1}>{c.title}</Text>
-                    <Text style={styles.muted} numberOfLines={1}>{c.lastText ?? ''}</Text>
-                  </View>
-                  <Meta c={c} />
-                </Pressable>
-              ))
-            )}
-          </>
+        {tab === 'team' ? (
+          team.map((c) => {
+            const conv = byUser.get(c.userId);
+            return (
+              <Pressable key={c.userId} accessibilityRole="button" accessibilityLabel={`Գրել ${c.name}-ին`} onPress={() => open(c)} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.strong} numberOfLines={1}>{c.name}</Text>
+                  <Text style={styles.muted} numberOfLines={1}>{c.subtitle}{conv?.lastText ? ` · ${conv.lastText}` : ''}</Text>
+                </View>
+                <Meta c={conv} />
+              </Pressable>
+            );
+          })
+        ) : tab === 'chats' ? (
+          list.length === 0 ? (
+            <Text style={styles.muted}>Դեռ զրույց չկա. սեղմեք «+ Նոր զրույց»{team.length ? ' կամ «👥 Իմ թիմը»' : ''}</Text>
+          ) : (
+            list.map((c) => (
+              <Pressable key={c.id} accessibilityRole="button" onPress={() => router.push(`/chat/${c.id}`)} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.strong} numberOfLines={1}>{c.title}</Text>
+                  <Text style={styles.muted} numberOfLines={1}>{c.lastText ?? ''}</Text>
+                </View>
+                <Meta c={c} />
+              </Pressable>
+            ))
+          )
         ) : (
           <>
             <Field label="Փնտրել" value={q} onChangeText={setQ} />
