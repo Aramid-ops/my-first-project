@@ -36,9 +36,10 @@ const shopKinds = ['Խանութ', 'Սուպերմարկետ', 'Ռեստորան
 const emailOk = (e: string) => /^\S+@\S+\.\S+$/.test(e);
 
 export default function SignUp() {
-  const { code: linkCode, dcode } = useLocalSearchParams<{ code?: string; dcode?: string }>();
+  // §154. mgr՝ մենեջերի հրավերի հղումից (սպառողը գրանցվելիս՝ միանալու հայտ այդ մենեջերին)
+  const { code: linkCode, dcode, mgr } = useLocalSearchParams<{ code?: string; dcode?: string; mgr?: string }>();
   // 👑 Տնօրենի կոդով (§63)՝ միանգամից «Ֆիրմա», մենեջերի ֆիրման ընտրված
-  const [kind, setKind] = useState<Kind | null>(linkCode ? 'employee' : dcode ? 'firm' : null);
+  const [kind, setKind] = useState<Kind | null>(linkCode ? 'employee' : dcode ? 'firm' : mgr ? 'shop' : null);
   const [dFirm, setDFirm] = useState<{ firm_id: string; name: string } | null | undefined>(dcode ? undefined : null);
   const [point, setPoint] = useState<Point | null>(null);
   const [locating, setLocating] = useState(false);
@@ -103,7 +104,7 @@ export default function SignUp() {
         return {
           kind, shop_kind: f.shop_kind, name: noName ? '' : f.shop_name.trim(), legal_name: noName ? f.legal_name.trim() : '',
           city: inYerevan ? 'Երևան' : `${f.city.trim()}, ${f.region}`, district: inYerevan ? f.district : f.region, address: f.address.trim(),
-          phone, email: f.email, contact_person: f.name, lat: point?.lat ?? null, lng: point?.lng ?? null,
+          phone, email: f.email, contact_person: f.name, lat: point?.lat ?? null, lng: point?.lng ?? null, mgr: mgr ?? null,
         };
       case 'manager':
         return { kind, name: f.name, phone, firm_id: solo ? null : f.firm_id || null, firm_name: solo ? '' : f.firm_name, category: f.category, districts: areas };

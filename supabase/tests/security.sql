@@ -2842,5 +2842,27 @@ do $$ begin
     where e.user_id = c.user_id and e.active)), 'թիմում՝ միայն իր ֆիրման';
 end $$;
 
+-- §154. ads_for-ը տալիս է off_pct (միայն ապրանքի գործող զեղչի դեպքում)
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert not exists (select 1 from ads_for('live', null, 10) a where a.off_pct is not null and (a.target <> 'product' or a.off_pct not between 1 and 99)), 'off_pct՝ միայն ապրանքի զեղչ';
+end $$;
+
+-- §154. 📲 մենեջերի հրավերի հղումով գրանցված սպառողը՝ միանգամից հայտ (pending) այդ մենեջերին; սխալ mgr՝ ոչինչ
+reset role;
+select id as mgr154, firm_id as firm154 from employees where role in ('admin', 'manager') and active and firm_id = '10000000-0000-0000-0000-000000000001' limit 1 \gset
+insert into auth.users values ('00000000-0000-0000-0000-000000000154', 't-154@demo.matakarar.com',
+  jsonb_build_object('kind', 'shop', 'name', 'Թեստ Հրավեր', 'district', 'Ավան', 'mgr', :'mgr154'));
+insert into auth.users values ('00000000-0000-0000-0000-000000000155', 't-155@demo.matakarar.com',
+  '{"kind":"shop","name":"Թեստ Հրավեր 2","district":"Ավան","mgr":"00000000-0000-0000-0000-000000000999"}');
+select set_config('test.mgr154', :'mgr154', false);
+do $$ begin
+  assert exists (select 1 from shop_firm_links l join shop_members m on m.shop_id = l.shop_id
+    where m.user_id = '00000000-0000-0000-0000-000000000154' and l.status = 'pending' and l.manager_id = current_setting('test.mgr154')::uuid), 'հայտ՝ հրավիրող մենեջերին';
+  assert not exists (select 1 from shop_firm_links l join shop_members m on m.shop_id = l.shop_id
+    where m.user_id = '00000000-0000-0000-0000-000000000155'), 'սխալ mgr՝ հայտ չկա';
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
