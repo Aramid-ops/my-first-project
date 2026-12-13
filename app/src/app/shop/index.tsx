@@ -1,11 +1,13 @@
-// Խանութի գլխավոր էջը (§108). որոնում → օղակ (ընթացքում/ճանապարհին/առաքված, պարտք) → քարտեր → Մատակարարներ, Live շուկա → 📣 Առաջարկվող (գովազդ)
+// Սպառողի գլխավոր էջը (§108). որոնում → օղակ (ընթացքում/ճանապարհին/առաքված, պարտք) → քարտեր → Մատակարարներ, Live շուկա → 📣 Առաջարկվող (գովազդ)
 import { Redirect, router, useFocusEffect } from 'expo-router';
+import { ShopBlocked } from '@/components/shop-blocked';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { ShopHomeAds } from '@/components/ads';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
-import { PlatformLink } from '@/components/chat-button';
+import { VoteCard } from '@/components/vote-card';
 import { DHeader, FocusCards, monthDistinct, useMonthStats, Tiles, type Focus } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
 import type { Order } from '@/lib/types';
@@ -15,11 +17,12 @@ import { staleOf } from '@/lib/stale';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Logo, Screen, styles } from '@/lib/ui';
+import { Button, Screen, styles } from '@/lib/ui';
+import { RoleStart } from '@/components/guide';
 
 
 export default function ShopHome() {
-  const { session, shops, links, lines, firms, orders, debts, products, deliveryDate, deliveryText, cutoffOf, repeatOrder, setQty, cart, answerPartnership, moneyHidden } = useStore();
+  const { sync, session, shops, links, lines, firms, orders, debts, products, deliveryDate, deliveryText, cutoffOf, repeatOrder, setQty, cart, answerPartnership, moneyHidden } = useStore();
   const shut = useDismissed(session?.kind === 'shop' ? session.shopId : '-');
   const [ownItems, setOwnItems] = useState<{ id: string; name: string; created_at: string }[]>([]);
   const [liveNew, setLiveNew] = useState(0);
@@ -43,7 +46,7 @@ export default function ShopHome() {
   // «🤝 X-ը ցանկանում է լինել ձեր մատակարարը»
   const offers = links.filter((l) => l.shopId === shop.id && l.status === 'pending' && l.initiatedBy === 'firm');
   const today = toISODate(new Date());
-  const featured = firms.filter((f) => f.featuredUntil && f.featuredUntil >= today && !myLinks.some((l) => l.firmId === f.id));
+  const mine = orders.filter((o) => o.shopId === shop?.id);
   const debt = debts.filter((d) => d.shopId === shop.id).reduce((s, d) => s + d.debt, 0);
   const total = (o: Order) => o.items.reduce((sum, i) => sum + (i.actualQty ?? i.sentQty ?? i.qty) * (i.finalPrice ?? i.price ?? 0), 0);
   const itemLine = (o: Order) => [
@@ -136,14 +139,14 @@ export default function ShopHome() {
           primary: last ? { label: '🔁 Կրկնել', onPress: () => { repeatOrder(last); router.push('/shop/cart'); } } : { label: '🛒 Պատվիրել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
         } as Focus;
       }),
-    // §123. ⏰ Հիշեցում «📋 Իմ ապրանքները»-ից (խանութի նշած օրերով կամ 🤖). միանգամից մեկը՝ ամենաուշացածը; «✕»՝ մինչև հաջորդ պատվերը
+    // §123. ⏰ Հիշեցում «📋 Իմ ապրանքները»-ից (սպառողի նշած օրերով կամ 🤖). միանգամից մեկը՝ ամենաուշացածը; «✕»՝ մինչև հաջորդ պատվերը
     ...reminders.slice(0, 1),
   ];
 
   return (
     <Screen>
-      <DHeader sub={shops.filter((x) => x.businessId && x.businessId === shop.businessId).length > 1 ? `${shop.isWarehouse ? '📦' : '🏪'} ${shop.name}` : undefined}
-        right={<PlatformLink />} />
+      <DHeader sub={shops.filter((x) => x.businessId && x.businessId === shop.businessId).length > 1 ? `${shop.isWarehouse ? '📦' : '🏪'} ${shop.name}` : undefined} />
+      <ShopBlocked shop={shop} />
 
       <RefreshScroll contentContainerStyle={{ gap: 6, paddingBottom: 12 }}>
         <InvitesCard />
@@ -156,7 +159,31 @@ export default function ShopHome() {
           <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)</Text>
         </Pressable>
 
+        {/* §131. նոր սպառող՝ առաջին քայլերը (հասցեն գրանցվելիս է գրված. նորից չենք հարցնում) */}
+        <RoleStart who="shop" action="🏭 Գտնել մատակարար" steps={[
+          ...(shop.lat == null ? [{ label: '📍 Նշեք ձեր տեղը', sub: 'երբ տեղում լինեք · կարող եք բաց թողնել', done: false, soft: true, onPress: () => router.push('/shop/profile') }] : []),
+          { label: '🏭 Գտեք մատակարար և միացեք', done: myLinks.length > 0, onPress: () => router.push('/shop/suppliers') },
+          { label: '🛒 Ուղարկեք առաջին պատվերը', done: mine.length > 0, onPress: () => router.push('/shop/suppliers') },
+          { label: '📥 Ստացեք պատվերը («✓ Ստացա»)', done: mine.some((o) => o.status === 'delivered'), onPress: () => router.push('/shop/orders') },
+        ]} />
+        {/* §131. վարորդը իջեցրեց հեռու՝ հասցեն ստուգել */}
+        {shop.addrOffM ? (
+          <View style={[styles.card, { backgroundColor: colors.warnBg, borderColor: colors.warnBg, gap: 8 }]}>
+            <Text style={[styles.strong, { color: colors.warnText }]}>⚠️ Հասցեն տարբերվում է</Text>
+            <Text style={styles.body}>Վարորդը պատվերը իջեցրեց {shop.addrOffM >= 1000 ? `${(shop.addrOffM / 1000).toFixed(1).replace('.', ',')} կմ` : `${shop.addrOffM} մ`} հեռու։ Ստուգեք հասցեն</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button kind="outline" label="📍 Ճիշտ է՝ վարորդի տեղը" style={{ flex: 1 }} onPress={async () => { await supabase.rpc('shop_addr_use_driver', { p_shop: shop.id }); sync(); }} />
+              <Button kind="outline" label="✏️ Փոխել հասցեն" style={{ flex: 1 }} onPress={() => router.push('/shop/profile')} />
+            </View>
+          </View>
+        ) : null}
         <MonthRing tone="shop" title="Գնումներ" stats={month} moneyHidden={moneyHidden} goldLabel="Ոսկե գնորդ"
+          today={[
+            { color: '#2E9E5B', value: mine.filter((o) => o.status === 'delivered' && o.deliveryDate === today).length, label: 'առաքված', onPress: () => router.push('/shop/orders') },
+            { color: '#2F6FD6', value: mine.filter((o) => o.status === 'on_the_way').length, label: 'ճանապարհին', onPress: () => router.push('/shop/orders') },
+            { color: '#E08A1E', value: mine.filter((o) => o.status === 'sent' || o.status === 'accepted' || o.status === 'preparing').length, label: 'սպասում են', onPress: () => router.push('/shop/orders') },
+          ]}
+          avg={!moneyHidden && month?.count ? `միջին պատվեր՝ ${formatAmd(Math.round(month.amount / month.count))}` : undefined}
           subject={{ kind: 'shop', id: shop.id, fix: () => router.push('/shop/profile') }}
           chips={[
             { value: month?.count ?? 0, label: 'պատվեր', onPress: () => router.push('/shop/orders') },
@@ -168,28 +195,17 @@ export default function ShopHome() {
 
         {/* «Գտնել մատակարար»՝ միայն սալիկով (կրկնություն չլինի) */}
         <FocusCards items={focus} />
+        <VoteCard shopId={shop.id} />
 
         <Tiles items={[
           { icon: '🏭', title: 'Մատակարարներ', sub: pending.length ? `${myLinks.length} իմ · ${pending.length} հայտ սպասում է` : myLinks.length ? `${myLinks.length} իմ մատակարար` : 'Գտեք և միացեք →', onPress: () => router.push('/shop/suppliers') },
           { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', onPress: () => router.push('/market') },
           // մնացածը (Հաշիվներ, Դրսի, Մուտքեր, Իմ բիզնեսը)՝ ներքևի սահող գոտում (SPEC §52)
         ]} />
+        {/* §140. ⭐ ստուգված և գովազդ միացրած ֆիրմաներ */}
+        <ShopHomeAds at="trusted" />
 
-        {featured.length ? (
-          <>
-            {/* §108. գովազդի տեղ (հետագայում՝ 2–4 և ավելի մատակարար/ապրանք) */}
-            <Text style={[styles.strong, { fontSize: 14, color: colors.textMuted, marginTop: 6 }]}>📣 Առաջարկվող</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-              {featured.map((f) => (
-                <Pressable key={f.id} accessibilityRole="button" onPress={() => router.push(`/shop/firm/${f.id}`)} style={[styles.card, { width: 150, gap: 6 }]}>
-                  <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={36} />
-                  <Text style={styles.strong} numberOfLines={1}>{f.name}</Text>
-                  <Text style={styles.muted} numberOfLines={1}>{f.categories?.length ? f.categories.join(', ') : f.category}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </>
-        ) : null}
+        <ShopHomeAds at="home" />
       </RefreshScroll>
 
     </Screen>

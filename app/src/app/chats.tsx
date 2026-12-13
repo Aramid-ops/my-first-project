@@ -9,6 +9,7 @@ import { formatTime } from '@/lib/rules';
 import { startsWithWord } from '@/lib/search';
 import { colors } from '@/lib/theme';
 import { Chips, Field, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 export default function Chats() {
   const { list, reload: reloadChats } = useConversations();
@@ -34,6 +35,7 @@ export default function Chats() {
       {err ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>{err}</Text> : null}
 
       <RefreshScroll onRefresh={reloadChats} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
+        <HelpBox id="chats" />
         {tab === 'chats' ? (
           list.length === 0 ? (
             <Text style={styles.muted}>Դեռ զրույց չկա. սեղմեք «+ Նոր զրույց»</Text>
@@ -74,7 +76,7 @@ export default function Chats() {
                   <Text style={styles.muted}>{c.subtitle}</Text>
                 </Pressable>
               ))}
-            {contacts.length === 0 ? <Text style={styles.muted}>Դեռ կոնտակտ չկա. նրանք կհայտնվեն, երբ աշխատեք մատակարարների / խանութների / գործընկերների հետ</Text> : null}
+            {contacts.length === 0 ? <Text style={styles.muted}>Դեռ կոնտակտ չկա. նրանք կհայտնվեն, երբ աշխատեք մատակարարների / սպառողների / գործընկերների հետ</Text> : null}
           </>
         )}
       </RefreshScroll>

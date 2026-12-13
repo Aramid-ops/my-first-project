@@ -1,0 +1,209 @@
+<!doctype html><html lang="hy"><meta charset="utf-8"><style>
+*{box-sizing:border-box}
+body{margin:0;background:#cfd3d9;font-family:system-ui,'Noto Sans Armenian',sans-serif;padding:24px;width:1340px;color:#1F2937}
+.cap{font-weight:800;font-size:16px;margin:0 0 8px;color:#4F1C27}
+.win{width:1290px;background:#F3F4F6;border-radius:14px;box-shadow:0 10px 34px #0003;overflow:hidden;margin-bottom:28px}
+.bar{height:34px;background:#2b0f16;display:flex;align-items:center;gap:7px;padding:0 12px;color:#ffffffcc;font-size:13px}
+.bar i{width:11px;height:11px;border-radius:6px;background:#ffffff40;display:inline-block}.bar span{margin-left:10px}
+.app{display:flex;min-height:640px}
+.side{width:220px;background:#4F1C27;color:#fff;padding:18px 12px}
+.logo{font-weight:900;font-size:18px;margin:0 8px 18px}.logo small{display:block;font-weight:500;font-size:12px;color:#ffffff99}
+.nav{padding:9px 10px;border-radius:10px;font-size:14px;margin-bottom:2px;color:#ffffffd9;display:flex;justify-content:space-between}
+.nav.on{background:#ffffff1f;color:#fff;font-weight:800}.nav b{background:#D99A1E;color:#2b0f16;border-radius:8px;padding:0 6px;font-size:12px}
+.who{margin-top:30px;border-top:1px solid #ffffff22;padding:12px 8px 0;font-size:12px;color:#ffffffaa}
+.main{flex:1;padding:20px 24px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}.top h1{font-size:22px;margin:0;flex:1}
+.search{width:360px;background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:9px 12px;color:#9CA3AF;font-size:14px}
+.live{font-size:12px;color:#228E5C;font-weight:700}
+.sec{font-size:12px;font-weight:800;color:#6B7280;letter-spacing:.5px;margin:16px 0 8px}
+.k{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.kpi{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:10px 12px}.kpi small{color:#6B7280;font-size:12px}.kpi b{display:block;font-size:20px;margin:2px 0}.kpi i{font-style:normal;color:#228E5C;font-size:12px;font-weight:700}
+.kpi.dark{background:#4F1C27;color:#fff;border:0}.kpi.dark small{color:#ffffffaa}.kpi.dark i{color:#7fd6a8}
+.g3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:12px 14px}
+.card h3{margin:0 0 8px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:#6B7280;font-weight:600;text-align:left;padding:5px 4px;border-bottom:1px solid #E5E7EB}td{padding:6px 4px;border-bottom:1px solid #F0F1F3}
+td.r,th.r{text-align:right}
+.up{color:#C2410C;font-weight:800}.dn{color:#228E5C;font-weight:800}
+.tag{font-size:11px;border-radius:7px;padding:2px 7px;font-weight:700;white-space:nowrap}
+.tg{background:#E3F1E9;color:#1B6E47}.to{background:#FFF1E0;color:#9A4B00}.tr{background:#FDE8E7;color:#B3261E}.tn{background:#EEF0F2;color:#4B5563}
+.chart{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:6px}.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;font-size:10px;color:#9CA3AF}.chart i{width:100%;background:#4F1C27;border-radius:4px 4px 0 0}
+.chart i.ad{background:#228E5C}
+.mut{color:#6B7280;font-size:12px}
+.hb{height:6px;border-radius:3px;background:#EEF0F2;width:90px;display:inline-block;vertical-align:middle}.hb i{display:block;height:6px;border-radius:3px;background:#4F1C27}
+.ro{background:#EEF0F2;border-radius:8px;padding:6px 10px;font-size:12px;color:#5B635F;display:inline-block}
+.btnr{border:1.5px solid #B3261E;color:#B3261E;border-radius:10px;padding:8px 14px;font-weight:800;font-size:13px;display:inline-block}
+.btng{background:#228E5C;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800;font-size:13px;display:inline-block}
+.funnel{display:flex;gap:8px}.funnel div{flex:1;background:#F7F8F9;border-radius:10px;padding:10px;text-align:center}.funnel b{display:block;font-size:20px}.funnel small{font-size:12px;color:#6B7280}
+.login{display:flex;justify-content:center;align-items:center;min-height:430px;background:linear-gradient(135deg,#4F1C27,#2b0f16)}
+.lbox{width:380px;background:#fff;border-radius:16px;padding:26px}
+.lbox h2{margin:0 0 4px}.in{border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 12px;margin-top:6px;font-size:14px;color:#6B7280}
+.code{display:flex;gap:8px;margin-top:6px}.code span{flex:1;border:1.5px solid #228E5C;border-radius:10px;height:46px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
+</style>
+
+<!-- 1. Մուտք -->
+<div class="cap">1 · Մուտք (առանց գրանցման) · գաղտնաբառ + հեռախոսի կոդ</div>
+<div class="win"><div class="bar"><i></i><i></i><i></i><span>Մատակարար Ադմին</span></div>
+  <div class="login">
+    <div class="lbox" style="margin-right:26px">
+      <h2>🛡 Մատակարար Ադմին</h2><div class="mut">Միայն ադմինիստրացիայի համար</div>
+      <div class="mut" style="margin-top:14px">Էլ. փոստ</div><div class="in">anun@matakarar.am</div>
+      <div class="mut" style="margin-top:10px">Գաղտնաբառ</div><div class="in">••••••••••</div>
+      <div class="btng" style="display:block;text-align:center;margin-top:16px">Շարունակել</div>
+      <div class="mut" style="margin-top:12px">Հաշիվ չունե՞ք. դիմեք ղեկավարին</div>
+    </div>
+    <div class="lbox">
+      <h2>📱 Հեռախոսի կոդը</h2><div class="mut">Բացեք Google Authenticator-ը</div>
+      <div class="code"><span>4</span><span>8</span><span>1</span><span>2</span><span>0</span><span>7</span></div>
+      <div class="btng" style="display:block;text-align:center;margin-top:16px">Մուտք</div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Ամփոփ -->
+<div class="cap">2 · 📊 Ամփոփ — ամեն ինչ մեկ էջում, կենդանի</div>
+<div class="win"><div class="bar"><i></i><i></i><i></i><span>Մատակարար Ադմին — Ամփոփ</span></div>
+<div class="app">
+  <div class="side">
+    <div class="logo">🛡 Ադմին<small>Մատակարար</small></div>
+    <div class="nav on">📊 Ամփոփ</div><div class="nav">🔎 Խանութներ</div><div class="nav">🏭 Ֆիրմաներ</div><div class="nav">👤 Մարդիկ</div>
+    <div class="nav">🔥 Ապրանքներ և գներ</div><div class="nav">📣 Գովազդ <b>2</b></div><div class="nav">✅ Ստուգումներ <b>5</b></div>
+    <div class="nav">❤️ Բողոքներ <b>1</b></div><div class="nav">🚫 Բլոկավորված</div><div class="nav">📒 Մատյան</div><div class="nav">⚙️ Կարգավորումներ</div>
+    <div class="who">Թեստ Ադմին<br>մուտք՝ 09:12</div>
+  </div>
+  <div class="main">
+    <div class="top"><h1>Ամփոփ</h1><span class="live">● կենդանի</span><div class="search">🔎 Խանութ, ֆիրմա, մարդ, հեռախոս…</div></div>
+    <div class="sec">👥 ԳՐԱՆՑՎԱԾՆԵՐ · 💰 ԱՌԵՎՏՈՒՐ</div>
+    <div class="k">
+      <div class="kpi"><small>🏪 Խանութ</small><b>1 248</b><i>+86 ամիս</i></div>
+      <div class="kpi"><small>🏭 Ֆիրմա · ճյուղ</small><b>94 · 131</b><i>+7</i></div>
+      <div class="kpi"><small>👤 Աշխատող · 🚚 վարորդ</small><b>612 · 203</b><i>+53</i></div>
+      <div class="kpi dark"><small>Շրջանառություն · ամիս</small><b>184,6 մլն ֏</b><i>+12% նախորդից</i></div>
+      <div class="kpi"><small>Պատվեր · միջին</small><b>9 412</b><small>19 600 ֏</small></div>
+      <div class="kpi"><small>Պարտք · ուշացած</small><b>23,1 մլն</b><small class="up">3,4 մլն</small></div>
+    </div>
+    <div class="g3" style="margin-top:12px">
+      <div class="card"><h3>Շրջանառություն ըստ շաբաթների <span class="mut">· կանաչ՝ գովազդի շաբաթներ</span></h3>
+        <div class="chart"><div><i style="height:40px"></i>Հկ1</div><div><i style="height:52px"></i>2</div><div><i style="height:48px"></i>3</div><div><i style="height:61px"></i>4</div><div><i class="ad" style="height:72px"></i>Նյ1</div><div><i style="height:66px"></i>2</div><div><i class="ad" style="height:86px"></i>3</div><div><i style="height:80px"></i>4</div><div><i class="ad" style="height:104px"></i>Դկ1</div><div><i style="height:110px"></i>2</div></div>
+        <div class="mut">Վերադարձ՝ 1,8% · Չեղարկված՝ 0,9% · Զեղչ տվող ֆիրմա՝ 31 (միջինը 4,5%)</div></div>
+      <div class="card"><h3>🔥 Ամենաշատ վաճառվողը</h3><table>
+        <tr><td>Թեստ Ձեթ 1 լ</td><td><span class="hb"><i style="width:100%"></i></span></td><td class="r">8,2 մլն</td></tr>
+        <tr><td>Թեստ Կաթ 3.2%</td><td><span class="hb"><i style="width:78%"></i></span></td><td class="r">6,4 մլն</td></tr>
+        <tr><td>Թեստ Լավաշ</td><td><span class="hb"><i style="width:61%"></i></span></td><td class="r">5,0 մլն</td></tr>
+        <tr><td>Թեստ Ջուր 0.5</td><td><span class="hb"><i style="width:44%"></i></span></td><td class="r">3,6 մլն</td></tr>
+      </table><div class="mut" style="margin-top:6px">Կաթնամթերք 22% · Ըմպելիք 17% · Հաց 12%</div></div>
+      <div class="card"><h3>📈 Գնաճ · 30 օր <span class="up">+2,4%</span></h3><table>
+        <tr><th>Ֆիրմա · ապրանք</th><th class="r">Փոփոխ.</th></tr>
+        <tr><td>Թեստ Ֆիրմա Ա · Ձեթ</td><td class="r up">+18%</td></tr>
+        <tr><td>Թեստ Ֆիրմա Բ · Շաքար</td><td class="r up">+11%</td></tr>
+        <tr><td>Թեստ Ֆիրմա Է · Կաթ</td><td class="r up">+7%</td></tr>
+        <tr><td>Թեստ Ֆիրմա Գ · Ալյուր</td><td class="r dn">−6%</td></tr>
+      </table></div>
+    </div>
+    <div class="g3" style="margin-top:12px">
+      <div class="card"><h3>🛡 Բարեխիղճ ֆիրմաներ</h3><table>
+        <tr><th>Ֆիրմա</th><th>Ժամանակին</th><th>Վերադարձ</th><th class="r">Ինդեքս</th></tr>
+        <tr><td>🥇 Թեստ Ֆիրմա Դ</td><td>99%</td><td>0,4%</td><td class="r"><span class="tag tg">96</span></td></tr>
+        <tr><td>🥇 Թեստ Ֆիրմա Ե</td><td>97%</td><td>0,9%</td><td class="r"><span class="tag tg">93</span></td></tr>
+        <tr><td>⚠️ Թեստ Ֆիրմա Զ</td><td class="up">86%</td><td class="up">4,8%</td><td class="r"><span class="tag tr">41</span></td></tr>
+      </table></div>
+      <div class="card"><h3>⚙️ Ով ինչքան է աշխատում · ամիս</h3><table>
+        <tr><td>📋 Մենեջերներ · պատվեր</td><td class="r">7 980</td></tr>
+        <tr><td>📦 Պահեստ · հավաքած</td><td class="r">8 655</td></tr>
+        <tr><td>🚚 Վարորդներ · առաքում</td><td class="r">8 102</td></tr>
+        <tr><td>🧾 Հաշվապահ · վճարում</td><td class="r">3 410</td></tr>
+        <tr><td>😴 30 օր գործ չունեն</td><td class="r"><span class="tag to">57</span></td></tr>
+      </table></div>
+      <div class="card"><h3>🕒 Հենց հիմա</h3><table>
+        <tr><td class="mut">09:41</td><td>🏪 Նոր խանութ՝ Թեստ Սրճարան</td></tr>
+        <tr><td class="mut">09:40</td><td>🛒 Պատվեր 48 000 ֏ · Թեստ Ֆիրմա Ա</td></tr>
+        <tr><td class="mut">09:38</td><td>📣 Գովազդ միացավ · Թեստ Ֆիրմա Է</td></tr>
+        <tr><td class="mut">09:35</td><td>👎 Բողոք · Թեստ Խանութ 3</td></tr>
+      </table></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- 3. Գովազդ -->
+<div class="cap">3 · 📣 Գովազդ — ինչ է տալիս գովազդը</div>
+<div class="win"><div class="bar"><i></i><i></i><i></i><span>Մատակարար Ադմին — Գովազդ</span></div>
+<div class="app">
+  <div class="side">
+    <div class="logo">🛡 Ադմին<small>Մատակարար</small></div>
+    <div class="nav">📊 Ամփոփ</div><div class="nav">🔎 Խանութներ</div><div class="nav">🏭 Ֆիրմաներ</div><div class="nav">👤 Մարդիկ</div>
+    <div class="nav">🔥 Ապրանքներ և գներ</div><div class="nav on">📣 Գովազդ <b>2</b></div><div class="nav">✅ Ստուգումներ <b>5</b></div>
+    <div class="nav">❤️ Բողոքներ <b>1</b></div><div class="nav">🚫 Բլոկավորված</div><div class="nav">📒 Մատյան</div><div class="nav">⚙️ Կարգավորումներ</div>
+  </div>
+  <div class="main">
+    <div class="top"><h1>📣 Գովազդ</h1><span class="live">● կենդանի</span></div>
+    <div class="k">
+      <div class="kpi dark"><small>Եկամուտ · ամիս</small><b>1,2 մլն ֏</b><i>+30%</i></div>
+      <div class="kpi"><small>Հիմա գովազդվում են</small><b>9</b></div>
+      <div class="kpi"><small>Բալանսներում</small><b>2,8 մլն</b></div>
+      <div class="kpi"><small>1 ֏ գովազդը բերեց</small><b>14 ֏</b><small>պատվեր</small></div>
+      <div class="kpi"><small>Նոր խանութ գովազդից</small><b>71</b></div>
+      <div class="kpi"><small>Լիցքավորման հայտ</small><b>2</b><small class="up">սպասում են</small></div>
+    </div>
+    <div class="g2" style="margin-top:12px">
+      <div class="card"><h3>Հիմա գովազդվում են · արդյունք</h3><table>
+        <tr><th>Ֆիրմա</th><th>Թիրախ</th><th>Մինչև</th><th class="r">👁</th><th class="r">👆</th><th class="r">🤝</th><th class="r">🛒 ֏</th><th></th></tr>
+        <tr><td>Թեստ Ֆիրմա Է</td><td>Արաբկիր, Կենտրոն</td><td>19.12</td><td class="r">3 210</td><td class="r">412</td><td class="r">18</td><td class="r dn">2,1 մլն</td><td><span class="tag tr">Անջատել</span></td></tr>
+        <tr><td>Թեստ Ֆիրմա Ա</td><td>Բոլորը</td><td>02.01</td><td class="r">5 870</td><td class="r">390</td><td class="r">9</td><td class="r">1,4 մլն</td><td><span class="tag tr">Անջատել</span></td></tr>
+        <tr><td>Թեստ Ֆիրմա Բ</td><td>Ռեստորաններ</td><td>15.12</td><td class="r">980</td><td class="r">22</td><td class="r">0</td><td class="r up">0</td><td><span class="tag tr">Անջատել</span></td></tr>
+      </table><div class="mut" style="margin-top:6px">👁 տեսան · 👆 սեղմեցին · 🤝 նոր խանութ միացավ · 🛒 այդ խանութների պատվերները</div></div>
+      <div class="card"><h3>Թեստ Ֆիրմա Է · մինչև և հետո գովազդի</h3>
+        <div class="funnel"><div><small>👁 Տեսան</small><b>3 210</b></div><div><small>👆 Սեղմեցին</small><b>412</b><small>13%</small></div><div><small>🤝 Միացան</small><b>18</b><small>4%</small></div><div><small>🛒 Պատվեր</small><b>2,1 մլն</b></div></div>
+        <table style="margin-top:10px"><tr><th></th><th class="r">2 շաբ. առաջ</th><th class="r">Գովազդով</th></tr>
+          <tr><td>Նոր խանութներ</td><td class="r">3</td><td class="r dn">18</td></tr>
+          <tr><td>Պատվերներ</td><td class="r">41</td><td class="r dn">96</td></tr>
+          <tr><td>Շրջանառություն</td><td class="r">0,9 մլն</td><td class="r dn">2,1 մլն</td></tr></table>
+        <div class="mut" style="margin-top:6px">Լավագույն թաղամաս՝ Արաբկիր · Կատեգորիա՝ Կաթնամթերք</div></div>
+    </div>
+    <div class="card" style="margin-top:12px"><h3>💳 Լիցքավորման հայտեր</h3><table>
+      <tr><td>Թեստ Ֆիրմա Ը · F-10234</td><td>50 000 ֏</td><td class="mut">այսօր 08:50</td><td class="r"><span class="btng">Ստացվել է ✓</span> <span class="btnr">Փոխանցում չկա</span></td></tr>
+    </table></div>
+  </div>
+</div></div>
+
+<!-- 4. Խանութի քարտ -->
+<div class="cap">4 · 🔎 Խանութի քարտ — միայն դիտում + 🚫 բլոկավորում</div>
+<div class="win"><div class="bar"><i></i><i></i><i></i><span>Մատակարար Ադմին — Թեստ Խանութ</span></div>
+<div class="app">
+  <div class="side">
+    <div class="logo">🛡 Ադմին<small>Մատակարար</small></div>
+    <div class="nav">📊 Ամփոփ</div><div class="nav on">🔎 Խանութներ</div><div class="nav">🏭 Ֆիրմաներ</div><div class="nav">👤 Մարդիկ</div>
+    <div class="nav">🔥 Ապրանքներ և գներ</div><div class="nav">📣 Գովազդ <b>2</b></div><div class="nav">✅ Ստուգումներ <b>5</b></div>
+    <div class="nav">❤️ Բողոքներ <b>1</b></div><div class="nav">🚫 Բլոկավորված</div><div class="nav">📒 Մատյան</div><div class="nav">⚙️ Կարգավորումներ</div>
+  </div>
+  <div class="main">
+    <div class="top"><h1>🏪 Թեստ Խանութ <span class="tag tg">✓ Ստուգված</span> <span class="tag tn">🛡 78</span></h1><span class="ro">👁 Միայն դիտում</span><span class="btnr">🚫 Բլոկավորել</span></div>
+    <div class="mut" style="margin:-8px 0 10px">Մթերային · Արաբկիր, Թեստ փողոց 1 · գրանցված 03.2026 · 📞 +374 ** *** **1</div>
+    <div class="k">
+      <div class="kpi dark"><small>Գնումներ · ամիս</small><b>1,9 մլն</b></div>
+      <div class="kpi"><small>Պատվեր</small><b>46</b></div>
+      <div class="kpi"><small>Վերադարձ</small><b>1%</b></div>
+      <div class="kpi"><small>Պարտք</small><b>168 000</b><small class="up">ուշ՝ 48 000</small></div>
+      <div class="kpi"><small>👍 / 👎</small><b>34 / 2</b></div>
+      <div class="kpi"><small>Մատակարար</small><b>3</b></div>
+    </div>
+    <div class="g3" style="margin-top:12px">
+      <div class="card"><h3>🏭 Մատակարարներ · զեղչ · պարտք</h3><table>
+        <tr><th>Ֆիրմա</th><th>Զեղչ</th><th class="r">Ամիս</th><th class="r">Պարտք</th></tr>
+        <tr><td>Թեստ Ֆիրմա Ա</td><td><span class="tag tg">−5%</span></td><td class="r">1,1 մլն</td><td class="r">120 000</td></tr>
+        <tr><td>Թեստ Ֆիրմա Բ</td><td>—</td><td class="r">0,5 մլն</td><td class="r up">48 000 ⏰</td></tr>
+        <tr><td>Թեստ Ֆիրմա Դ</td><td>—</td><td class="r">0,3 մլն</td><td class="r">0</td></tr>
+      </table></div>
+      <div class="card"><h3>🛒 Վերջին պատվերներ</h3><table>
+        <tr><td class="mut">11.12</td><td>Թեստ Ֆիրմա Ա</td><td class="r">52 000</td><td><span class="tag tg">Առաքված</span></td></tr>
+        <tr><td class="mut">10.12</td><td>Թեստ Ֆիրմա Բ</td><td class="r">48 000</td><td><span class="tag to">Չվճարված</span></td></tr>
+        <tr><td class="mut">08.12</td><td>Թեստ Ֆիրմա Դ</td><td class="r">31 500</td><td><span class="tag tn">Վերադարձ</span></td></tr>
+      </table></div>
+      <div class="card"><h3>👤 Մարդիկ · 📒 պատմություն</h3><table>
+        <tr><td>Թեստ Սեփականատեր</td><td class="mut r">մուտք՝ այսօր</td></tr>
+        <tr><td>Թեստ Աշխատող</td><td class="mut r">3 օր առաջ</td></tr>
+        <tr><td class="mut">05.12</td><td>👎 «ուշ վճարեց» · Թեստ Ֆիրմա Բ</td></tr>
+        <tr><td class="mut">03.2026</td><td>✓ Ստուգված</td></tr>
+      </table></div>
+    </div>
+  </div>
+</div></div>

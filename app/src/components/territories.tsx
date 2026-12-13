@@ -1,5 +1,5 @@
-// 📍 Տարածքներ (ղեկավար, Խանութներ ներդիր). թաղամաս → պատասխանատու մենեջեր։
-// Այդ թաղամասի նոր խանութների հայտերը գնում են նրան, և որոնման մեջ խանութները նրան են տեսնում որպես իրենց մենեջեր։
+// 📍 Տարածքներ (ղեկավար, Սպառողներ ներդիր). թաղամաս → պատասխանատու մենեջեր։
+// Այդ թաղամասի նոր սպառողների հայտերը գնում են նրան, և որոնման մեջ սպառողները նրան են տեսնում որպես իրենց մենեջեր։
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -17,20 +17,20 @@ export function Territories({ firmId }: { firmId: string }) {
   const managers = employees.filter((e) => e.firmId === firmId && e.role === 'manager' && e.active !== false);
   const shopCount = (d: string) => links.filter((l) => l.firmId === firmId && l.status === 'active' && shops.find((s) => s.id === l.shopId)?.district === d).length;
   const owner = (d: string) => managers.find((m) => (m.districts ?? []).includes(d));
-  // լռելյայն՝ միայն այն թաղամասերը, որտեղ կան խանութներ կամ մենեջեր
+  // լռելյայն՝ միայն այն թաղամասերը, որտեղ կան սպառողներ կամ մենեջեր
   const list = all ? districts : districts.filter((d) => shopCount(d) > 0 || owner(d));
 
   return (
     <Card style={{ gap: 8 }}>
       <Text style={styles.strong}>📍 Տարածքներ</Text>
-      <Text style={styles.muted}>Ով է պատասխանատու թաղամասի համար։ Նոր խանութների հայտերը գնում են այդ մենեջերին։</Text>
+      <Text style={styles.muted}>Ով է պատասխանատու թաղամասի համար։ Նոր սպառողների հայտերը գնում են այդ մենեջերին։</Text>
       {!managers.length ? <Text style={styles.muted}>Դեռ մենեջեր չկա (Աշխատողներ ներդիր → Նոր աշխատող)</Text> : null}
       {managers.length
         ? list.map((d) => (
             <View key={d} style={{ gap: 6, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border }}>
               <Pressable accessibilityRole="button" onPress={() => setOpen(open === d ? null : d)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={[styles.body, { flex: 1 }]}>
-                  {d} <Text style={styles.muted}>· {shopCount(d)} խանութ</Text>
+                  {d} <Text style={styles.muted}>· {shopCount(d)} սպառող</Text>
                 </Text>
                 <Text style={{ color: owner(d) ? colors.primary : colors.warnText, fontWeight: '600' }}>{owner(d)?.name ?? 'Նշանակել'} ▾</Text>
               </Pressable>

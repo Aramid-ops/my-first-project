@@ -1,4 +1,4 @@
-// Բոլոր խանութները (ռեստորաններ, սրճարաններ...)՝ մատակարարի համար. գտնել, զանգել, առաջարկել
+// Բոլոր սպառողները (ռեստորաններ, սրճարաններ...)՝ մատակարարի համար. գտնել, զանգել, առաջարկել
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { BadgeLine } from '@/components/score';
 import { useBadges } from '@/lib/scores';
@@ -13,6 +13,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 type Row = { id: string; name: string; district: string | null; address: string | null; phone: string | null; contact_person: string | null; distance_km: number | null; is_client: boolean; logo_url?: string | null };
 /** «Հետախույզ օգնական»՝ ծավալը միայն միջակայքով, առանց մատակարարի և գնի */
@@ -35,13 +36,16 @@ const bandRank = (b: string | null | undefined) => (b ? bands.indexOf(b) : -1);
 const MAX_OFFER = 8;
 
 export default function AllShops() {
-  const { session, perms, offerPartnership, links, shops, employees, firms, sync } = useStore();
+  const { session, perms, offerPartnership, links, shops, employees, firms, sync, products } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
-  // լռելյայն՝ «Բոլորը», մենեջերի թաղամասերի խանութները՝ վերևում ⭐-ով (SPEC §86)
+  // լռելյայն՝ «Բոլորը», մենեջերի թաղամասերի սպառողները՝ վերևում ⭐-ով (SPEC §86)
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const myDistricts = me?.role === 'manager' ? (me.districts ?? []) : [];
   // §125. Հետախույզ՝ միայն տնօրեն ունեցող ֆիրմային (բազան էլ է փակում)
   const locked = !!me && !firmHasAdmin(employees, firms.find((f) => f.id === me.firmId));
+  // §136. Փնտրել կարելի է միայն իր ապրանքները (բազան էլ է փակում)
+  const own = products.filter((p) => p.firmId === me?.firmId && !p.archived);
+  const ownCats = [...new Set(own.map((p) => p.category).filter((c): c is string => !!c))];
   const [sent, setSent] = useState<Record<string, string>>({});
   // «Առաջարկել ընտրվածներին» (SPEC §79)
   const [pick, setPick] = useState<string[]>([]);
@@ -51,6 +55,8 @@ export default function AllShops() {
   // մեկ ֆիլտր (SPEC §61). մոտիկից/շատ է գնում՝ դասավորում են, մյուսները՝ ըստ ձեր գնի համեմատության
   const [filter, setFilter] = useState<Filter>('all');
   const [product, setProduct] = useState('');
+  const typed = product.trim().toLowerCase();
+  const hints = typed.length >= 2 ? own.filter((p) => p.name.toLowerCase().includes(typed) && p.name.toLowerCase() !== typed).slice(0, 6) : [];
   const [demand, setDemand] = useState<Demand[] | null>(null);
   const loadDirectory = () => supabase.rpc('shop_directory').then(({ data }) => setRows((data ?? []) as Row[]));
   useEffect(() => {
@@ -71,7 +77,7 @@ export default function AllShops() {
   const lvl = (id: string) => badge(id)?.level ?? 1;
   const mine = (r: Row) => myDistricts.includes(r.district ?? '');
   const base = ((demand ?? rows ?? []) as (Row & Partial<Demand>)[]).filter((r) => f === 'all' || f === 'near' || f === 'many' ? true : r.price_status === f);
-  // թաղամասերը՝ խանութների թվով (SPEC §88.8), շատը՝ առաջինը
+  // թաղամասերը՝ սպառողների թվով (SPEC §88.8), շատը՝ առաջինը
   const byDistrict = [...base.reduce((m, r) => (r.district ? m.set(r.district, (m.get(r.district) ?? 0) + 1) : m), new Map<string, number>())]
     .filter(([d]) => districts.includes(d)).sort((a, b) => b[1] - a[1]);
   const list = base
@@ -108,10 +114,13 @@ export default function AllShops() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
+        <HelpBox id="scout" />
         <Card style={{ gap: 8, alignItems: 'center', paddingVertical: 24 }}>
           <Text style={{ fontSize: 40 }}>🔒</Text>
           <Text style={[styles.strong, { fontSize: 18, textAlign: 'center' }]}>Հետախույզը՝ թիմով ընկերությունների համար</Text>
           <Text style={[styles.muted, { textAlign: 'center' }]}>Հրավիրեք ընկերության տնօրենին, և Հետախույզը կբացվի ձեր բոլոր մենեջերների մոտ։</Text>
+          {/* §134. տնօրենի կոդը՝ «Իմ թիմը»-ում */}
+          <Button label="👑 Հրավիրել տնօրենին" onPress={() => router.push('/manager/team')} />
         </Card>
       </Screen>
     );
@@ -123,13 +132,13 @@ export default function AllShops() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={rows ? `${rows.length} խանութ, ռեստորան, սրճարան` : undefined}>🕵️ Հետախույզ օգնական</Title>
+        <Title sub={rows ? `${rows.length} սպառող (սպառող, ռեստորան, սրճարան…)` : undefined}>🕵️ Հետախույզ օգնական</Title>
       </View>
       <TextInput placeholderTextColor={colors.textMuted}
         importantForAutofill="no"
         value={product}
         onChangeText={setProduct}
-        placeholder="🔎 Ո՞վ է գնում… (օր.՝ ձու, միս, ձեթ)"
+        placeholder="🔎 Ո՞վ է գնում ձեր ապրանքը… (օր.՝ ձեթ)"
         autoFocus={fromHome === '1'}
         accessibilityLabel="Ով է գնում ապրանքը"
         autoCorrect={false}
@@ -137,10 +146,26 @@ export default function AllShops() {
       />
       {!product.trim() ? (
         <View style={{ marginBottom: 8 }}>
-          <CategorySelect value={[]} onChange={(v) => setProduct(v[0] ?? '')} label="Կամ ընտրեք կատեգորիա" />
+          <CategorySelect value={[]} onChange={(v) => setProduct(v[0] ?? '')} only={ownCats} label="Կամ ընտրեք ձեր ապրանքների կատեգորիան" />
         </View>
       ) : null}
-      {demand ? (
+      {hints.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+          {hints.map((h) => (
+            <Pressable key={h.id} accessibilityRole="button" onPress={() => setProduct(h.name)}
+              style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.md, backgroundColor: colors.primarySoft }}>
+              <Text style={{ color: colors.primaryText, fontWeight: '600' }}>{h.name}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {demand && demand.length === 0 ? (
+        <Card style={{ gap: 8, marginBottom: 8, borderColor: '#D99A1E', borderWidth: 1 }}>
+          <Text style={styles.body}>⚠️ «{product.trim()}» ապրանքը դուք չեք վաճառում, դրա համար չենք կարող ցույց տալ, թե ով է այն գնում։ Ավելացրեք այն «Իմ ապրանքներ»-ում, և Հետախույզը կաշխատի։</Text>
+          <Button label="+ Ավելացնել ապրանք" onPress={() => router.push('/firm/products')} />
+        </Card>
+      ) : null}
+      {demand && demand.length ? (
         <Text style={[styles.muted, { marginBottom: 8 }]}>
           {demand.filter((d) => d.qty_band).length} կետ գնում է «{product.trim()}», {demand.filter((d) => d.price_status === 'none').length}-ը՝ ոչ (վերջին 3 ամիս, հավելվածի պատվերներով)։ Ծավալը՝ մոտավոր, ամսական։
         </Text>
@@ -172,7 +197,8 @@ export default function AllShops() {
         />
       </View>
       <RefreshScroll onRefresh={loadDirectory} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
-        {rows && list.length === 0 ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
+        <HelpBox id="scout" />
+        {rows && list.length === 0 && !(demand && !demand.length) ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
         {offerable.length > 1 ? (
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: allOn }} onPress={() => setPick(allOn ? [] : offerable.slice(0, MAX_OFFER).map((r) => r.id))}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -8,12 +8,13 @@ import { colors, radius } from '@/lib/theme';
 const MONTHS = ['Հունվար', 'Փետրվար', 'Մարտ', 'Ապրիլ', 'Մայիս', 'Հունիս', 'Հուլիս', 'Օգոստոս', 'Սեպտեմբեր', 'Հոկտեմբեր', 'Նոյեմբեր', 'Դեկտեմբեր'];
 const WEEK = ['Երկ', 'Երք', 'Չրք', 'Հնգ', 'Ուրբ', 'Շբթ', 'Կիր'];
 
-/** value, max՝ «YYYY-MM-DD»; max-ից հետո՝ անհասանելի */
-export function DateCalendar({ value, max, onPick, onClose }: { value: string; max: string; onPick: (iso: string) => void; onClose: () => void }) {
+/** value, min, max՝ «YYYY-MM-DD»; min-ից առաջ և max-ից հետո՝ անհասանելի (min՝ ապագա օրեր ընտրելու համար) */
+export function DateCalendar({ value, min, max = '9999-12-31', onPick, onClose }: { value: string; min?: string; max?: string; onPick: (iso: string) => void; onClose: () => void }) {
   const [y0, m0] = value.split('-').map(Number);
   const [view, setView] = useState({ y: y0, m: m0 - 1 });
   const [quick, setQuick] = useState(false);
   const maxY = Number(max.slice(0, 4));
+  const years = min ? [0, 1, 2].map((i) => Number(min.slice(0, 4)) + i) : [maxY - 3, maxY - 2, maxY - 1, maxY];
   const go = (n: number) => setView(({ y, m }) => ({ y: y + Math.floor((m + n) / 12), m: (((m + n) % 12) + 12) % 12 }));
 
   // երկուշաբթիից սկսվող շաբաթներ
@@ -41,7 +42,7 @@ export function DateCalendar({ value, max, onPick, onClose }: { value: string; m
           {quick ? (
             <View style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {[maxY - 3, maxY - 2, maxY - 1, maxY].map((y) => (
+                {years.map((y) => (
                   <Chip key={y} label={String(y)} on={y === view.y} onPress={() => setView({ ...view, y })} />
                 ))}
               </View>
@@ -61,11 +62,11 @@ export function DateCalendar({ value, max, onPick, onClose }: { value: string; m
               {cells.map((d, i) => {
                 if (!d) return <View key={`e${i}`} style={cell} />;
                 const iso = toISODate(new Date(view.y, view.m, d));
-                const off = iso > max;
+                const off = iso > max || (!!min && iso < min);
                 const on = iso === value;
                 return (
                   <Pressable key={iso} accessibilityRole="button" accessibilityLabel={iso.split('-').reverse().join('.')} disabled={off} onPress={() => onPick(iso)} style={cell}>
-                    <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.primary : 'transparent', borderWidth: iso === max ? 1 : 0, borderColor: colors.primary }}>
+                    <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.primary : 'transparent', borderWidth: iso === (min ?? max) ? 1 : 0, borderColor: colors.primary }}>
                       <Text style={{ color: on ? '#FFFFFF' : off ? colors.textMuted : colors.text, opacity: off ? 0.4 : 1, fontWeight: on ? '700' : '400' }}>{d}</Text>
                     </View>
                   </Pressable>

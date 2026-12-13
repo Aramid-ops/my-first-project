@@ -1,6 +1,6 @@
-// SPEC §52, §104. 📒 Հաշվի պատմություն (խանութ ↔ մատակարար). առաքված պատվերներ (+, №-ով), հաստատված վճարումներ (−),
+// SPEC §52, §104. 📒 Հաշվի պատմություն (սպառող ↔ մատակարար). առաքված պատվերներ (+, №-ով), հաստատված վճարումներ (−),
 // վերցված վերադարձներ (−)՝ ամսաթվով և մնացորդով։ Սպասող վճարումները՝ առանձին (դեռ պարտքից չեն հանված)։
-// Նույն ցանկը՝ խանութի «Պարտք» էջում և մենեջերի խանութի էջում։
+// Նույն ցանկը՝ սպառողի «Պարտք» էջում և մենեջերի սպառողի էջում։
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -23,7 +23,7 @@ const local = (ts: string) => toISODate(new Date(ts));
 
 export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; firmId: string; side: 'shop' | 'firm'; name: string }) {
   const { reload, session, employees } = useStore();
-  // §125. 👍/👎՝ միայն ով կարող է (խանութ, ֆիրմայի մենեջեր/ղեկավար/գրասենյակ)
+  // §125. 👍/👎՝ միայն ով կարող է (սպառող, ֆիրմայի մենեջեր/ղեկավար/գրասենյակ)
   const meRole = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId)?.role : undefined;
   const canRate = side === 'shop' || ['manager', 'admin', 'staff'].includes(meRole ?? '');
   const [lines, setLines] = useState<Line[] | null>(null);
@@ -71,7 +71,7 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
       {pending.map((p) => (
         <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={[styles.muted, { flex: 1 }]}>⏳ {day(p.date)} · վճարում {formatAmd(p.amount)}՝ սպասում է {side === 'shop' ? 'մատակարարի ' : ''}հաստատման</Text>
-          {/* §103. սխալ գումար → խանութը հետ է կանչում և ուղարկում նորից */}
+          {/* §103. սխալ գումար → սպառողը հետ է կանչում և ուղարկում նորից */}
           {side === 'shop' ? (
             <Pressable accessibilityRole="button" hitSlop={8} onPress={async () => {
               const { error } = await supabase.rpc('payment_recall', { p_id: p.id });

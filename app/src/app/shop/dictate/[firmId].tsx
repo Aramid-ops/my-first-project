@@ -1,5 +1,5 @@
 // Գրել կամ թելադրել պատվերը. ձայնը տեքստ է դարձնում հեռախոսի ստեղնաշարի 🎤-ը (ձայն չենք պահում),
-// խանութը ստուգում է տեքստը և ուղարկում իր մենեջերին։
+// սպառողը ստուգում է տեքստը և ուղարկում իր մենեջերին։
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';

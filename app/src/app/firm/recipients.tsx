@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { Employee } from '@/lib/types';
 import { Chips, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 type Row = { employee_id: string; manager_id: string | null };
 
@@ -87,6 +88,7 @@ export default function Recipients() {
         <Title sub="Ում է գնում պատվերը «Ընդունել»-ից հետո">📥 Ընդունված պատվերները</Title>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+        <HelpBox id="recipients" />
         <Text style={styles.muted}>
           {any
             ? 'Պատվերը գնում է միայն նշվածներին։ Նրանք ստանում են ծանուցում և աշխատում միասին։'

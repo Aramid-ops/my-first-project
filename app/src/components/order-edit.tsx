@@ -1,5 +1,5 @@
-// ✏️ Պատվերի ուղղում (միայն այս պատվերի համար). ուղարկվող քանակ, գին, փոխարինող ապրանք։
-// Դատարկ դաշտ = ինչպես պատվիրված է։ Ապրանքի հիմնական գինը չի փոխվում. խանութը տեսնում է փոփոխությունը և ստանում ծանուցում։
+// ✏️ Պատվերի ուղղում (միայն այս պատվերի համար). ուղարկվող քանակ, փոխարինող ապրանք։
+// Դատարկ դաշտ = ինչպես պատվիրված է։ §145. գինը չի փոխվում՝ սպառողը ինչ գնով պատվիրել է, այդ գնով է։
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -15,8 +15,8 @@ const num = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
 
 export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void }) {
   const { products, patch, sync } = useStore();
-  const [vals, setVals] = useState<Record<string, { qty: string; price: string }>>(
-    Object.fromEntries(order.items.map((i) => [i.id!, { qty: s(i.sentQty), price: s(i.finalPrice) }])),
+  const [vals, setVals] = useState<Record<string, { qty: string }>>(
+    Object.fromEntries(order.items.map((i) => [i.id!, { qty: s(i.sentQty) }])),
   );
   const [sub, setSub] = useState<{ item: string; product: string; qty: string } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -27,15 +27,15 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
     setBusy(true);
     for (const i of order.items) {
       const v = vals[i.id!];
-      const q = num(v.qty), pr = num(v.price);
-      if (q === (i.sentQty ?? null) && pr === (i.finalPrice ?? null)) continue;
-      const { error } = await supabase.rpc('edit_order_item', { p_item: i.id, p_sent_qty: q, p_price: pr });
+      const q = num(v.qty);
+      if (q === (i.sentQty ?? null)) continue;
+      const { error } = await supabase.rpc('edit_order_item', { p_item: i.id, p_sent_qty: q });
       if (error) {
         setBusy(false);
         return setMsg(error.message);
       }
       // էկրանը՝ միանգամից (SPEC §87)
-      patch((d) => ({ orders: d.orders.map((o) => ({ ...o, items: o.items.map((x) => (x.id === i.id ? { ...x, sentQty: q ?? undefined, finalPrice: pr ?? undefined } : x)) })) }));
+      patch((d) => ({ orders: d.orders.map((o) => ({ ...o, items: o.items.map((x) => (x.id === i.id ? { ...x, sentQty: q ?? undefined } : x)) })) }));
     }
     setBusy(false);
     sync();
@@ -47,7 +47,7 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
     const { error } = await supabase.rpc('propose_substitute', { p_item: sub.item, p_product: sub.product, p_qty: num(sub.qty) });
     if (error) return setMsg(error.message);
     setSub(null);
-    setMsg('✓ Առաջարկը ուղարկված է խանութին');
+    setMsg('✓ Առաջարկը ուղարկված է սպառողին');
     sync();
   };
 
@@ -63,11 +63,9 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Ուղարկվող քանակ" placeholder={`Քանակ (${i.qty})`} value={v.qty}
             onChangeText={(t) => set({ qty: t.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" style={input()} />
-          <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Գին այս պատվերի համար" placeholder={`Գին (${i.price ?? ''})`} value={v.price}
-            onChangeText={(t) => set({ price: t.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" style={input()} />
         </View>
         {i.subStatus === 'proposed' ? (
-          <Text style={styles.muted}>🔄 Փոխարինումը սպասում է խանութի պատասխանին</Text>
+          <Text style={styles.muted}>🔄 Փոխարինումը սպասում է սպառողի պատասխանին</Text>
         ) : sub && sub.item === i.id ? (
           <View style={{ gap: 6 }}>
             <Chips options={alternatives.filter((a) => a.id !== i.productId).map((a) => ({ value: a.id, label: `${a.name} · ${formatAmd(a.price)}` }))} value={sub!.product} onChange={(v2) => setSub((x) => x && { ...x, product: v2 })} />

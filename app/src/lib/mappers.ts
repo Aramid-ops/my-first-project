@@ -31,7 +31,6 @@ export const mapFirm = (r: any): Firm => ({
   baseLat: r.base_lat ?? undefined,
   baseAddress: r.base_address ?? undefined,
   baseLng: r.base_lng ?? undefined,
-  featuredUntil: r.featured_until ?? undefined,
   minOrderAmount: num(r.min_order_amount),
   status: r.status ?? 'active',
   description: r.description ?? undefined,
@@ -76,6 +75,8 @@ export const mapShop = (r: any): Shop => ({
   phone: r.phone ?? undefined,
   lat: r.lat ?? undefined,
   lng: r.lng ?? undefined,
+  addrCheckedAt: r.addr_checked_at ?? undefined,
+  addrOffM: r.addr_off_m ?? undefined,
   legalName: r.legal_name ?? undefined,
   email: r.email ?? undefined,
   contactPerson: r.contact_person ?? undefined,
@@ -83,6 +84,8 @@ export const mapShop = (r: any): Shop => ({
   businessId: r.business_id ?? undefined,
   isWarehouse: !!r.is_warehouse,
   listed: r.listed ?? true,
+  blockedUntil: r.blocked_until ?? undefined,
+  blockedNote: r.blocked_note ?? undefined,
   staleDays: r.stale_days ?? 0,
 });
 
@@ -132,6 +135,10 @@ export const mapProduct = (r: any): Product => ({
   stockBase: r.stock_base == null ? undefined : Number(r.stock_base),
   category: r.category ?? undefined,
   categoryAuto: r.category_auto ?? true,
+  nextPrice: r.next_price == null ? undefined : Number(r.next_price),
+  salePrice: r.sale_price == null ? undefined : Number(r.sale_price),
+  saleUntil: r.sale_until ?? undefined,
+  createdAt: r.created_at ?? undefined,
 });
 
 export const mapOrder = (r: any): Order => ({
@@ -147,8 +154,13 @@ export const mapOrder = (r: any): Order => ({
   packState: r.pack_state ?? undefined,
   packNote: r.pack_state ? r.pack_note ?? undefined : undefined,
   invoicedAt: r.invoiced_at ?? undefined,
+  packedBy: r.packed_by ?? undefined,
   crew: r.crew ?? [],
-  crewDone: r.crew_done ?? [],
+  loadedAt: r.loaded_at ?? undefined,
+  loadedBy: r.loaded_by ?? undefined,
+  loadNote: r.load_note ?? undefined,
+  checkedAt: r.checked_at ?? undefined,
+  checkedBy: r.checked_by ?? undefined,
   driverId: r.driver_id ?? undefined,
   invoiceNumber: r.invoice_number ?? undefined,
   autoOrderId: r.auto_order_id ?? undefined,

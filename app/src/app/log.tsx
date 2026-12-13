@@ -1,6 +1,6 @@
 // 📒 Մատյան (SPEC §56). ով ինչ արեց և երբ։ Ոչինչ չի ջնջվում. ղեկավարը կարող է չեղարկել վերջին 48 ժամի գործարքը (SPEC §67)։
-// Ամեն մեկը տեսնում է իրեն վերաբերողը. ղեկավար՝ ամբողջ ֆիրման, մենեջեր՝ իր խանութները, վարորդ՝ իր առաքումները,
-// խանութ՝ իրենը, բիզնեսի տնօրեն՝ բոլոր իր խանութներն ու պահեստը (ֆիլտրումը՝ բազայում, activity_log)
+// Ամեն մեկը տեսնում է իրեն վերաբերողը. ղեկավար՝ ամբողջ ֆիրման, մենեջեր՝ իր սպառողները, վարորդ՝ իր առաքումները,
+// սպառող՝ իրենը, բիզնեսի տնօրեն՝ բոլոր իր սպառողներն ու պահեստը (ֆիլտրումը՝ բազայում, activity_log)
 import { Redirect, router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Chips, Screen, styles, Title } from '@/lib/ui';
 import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
+import { HelpBox } from '@/components/guide';
 
 type Kind = 'order' | 'pay' | 'issue' | 'archive' | 'staff';
 type Row = { at: string; kind: Kind; icon: string; who: string | null; what: string; shop: string | null; firm: string | null; order_id: string | null };
@@ -82,7 +83,7 @@ export default function Log() {
   };
   const download = () =>
     exportCsv('matyan.csv', [
-      ['Ամսաթիվ', 'Ժամ', 'Ով', 'Ինչ', 'Խանութ', 'Մատակարար'],
+      ['Ամսաթիվ', 'Ժամ', 'Ով', 'Ինչ', 'Սպառող', 'Մատակարար'],
       ...list.map((r) => { const d = new Date(r.at); return [dayKey(d), time(d), r.who, r.what, r.shop, r.firm]; }),
     ]);
 
@@ -99,9 +100,10 @@ export default function Log() {
         </Pressable>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
+        <HelpBox id="log" />
         <PeriodPicker value={range} onChange={setRange} />
         <Chips<Kind | 'all'> value={kind} onChange={setKind} options={isAdmin ? KINDS : KINDS.filter((k) => k.value !== 'staff')} />
-        <TextInput accessibilityLabel="Որոնել մատյանում" value={q} onChangeText={setQ} placeholder="🔎 Որոնել՝ խանութ, անուն, պատվեր…" placeholderTextColor={colors.textMuted}
+        <TextInput accessibilityLabel="Որոնել մատյանում" value={q} onChangeText={setQ} placeholder="🔎 Որոնել՝ սպառող, անուն, պատվեր…" placeholderTextColor={colors.textMuted}
           style={{ borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, backgroundColor: colors.card, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 }} />
         {isAdmin && people.length > 1 ? (
           <Chips value={who} onChange={setWho} options={[{ value: 'all', label: '👤 Բոլորը' }, ...people.map((p) => ({ value: p, label: p }))]} />

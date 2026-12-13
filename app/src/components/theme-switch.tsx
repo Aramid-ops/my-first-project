@@ -1,8 +1,9 @@
-// Թեմա՝ «Բաց / Մուգ / Ինչպես հեռախոսում» (SPEC §37) և փոքր ☀️/🌙 կոճակ վերնագրի համար
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+// Թեմա՝ «Բաց / Մուգ / Ինչպես հեռախոսում» (SPEC §37) + 🔊 Ձայներ (§128) և փոքր ☀️/🌙 կոճակ վերնագրի համար
+import { useEffect, useState } from 'react';
+import { Pressable, Switch, Text, View } from 'react-native';
 
 import { colors, setThemeMode, themeIsDark, themeMode, type ThemeMode } from '@/lib/theme';
+import { setSoundsOn, soundsOn } from '@/lib/sounds';
 import { Chips, styles } from '@/lib/ui';
 
 const options: { value: ThemeMode; label: string }[] = [
@@ -13,10 +14,16 @@ const options: { value: ThemeMode; label: string }[] = [
 
 export function ThemeSwitch() {
   const [m, setM] = useState<ThemeMode>(themeMode());
+  const [sound, setSound] = useState(true);
+  useEffect(() => { soundsOn().then(setSound); }, []);
   return (
     <View style={{ gap: 8 }}>
       <Text style={styles.muted}>Թեմա</Text>
       <Chips options={options} value={m} onChange={(v) => { setM(v); setThemeMode(v); }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
+        <Text style={styles.body}>🔊 Ձայներ</Text>
+        <Switch accessibilityLabel="Ձայներ" value={sound} onValueChange={(v) => { setSound(v); setSoundsOn(v); }} />
+      </View>
     </View>
   );
 }

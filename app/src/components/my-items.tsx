@@ -1,6 +1,6 @@
-// §102, §103, §117, §118. 📋 «Իմ ապրանքները»՝ խանութ և ամեն պահեստ (մատակարարի պահեստում՝ 📥 մուտքերից).
+// §102, §103, §117, §118. 📋 «Իմ ապրանքները»՝ սպառող և ամեն պահեստ (մատակարարի պահեստում՝ 📥 մուտքերից).
 // 🤖 Ինքը (սովորական պարբերականությունը) կամ ֆիքսված օրեր; օր առաջ՝ ⏰ նարնջագույն, օրը եկավ / ուշանում է՝ 🔴 կարմիր.
-// ինքն ավելացրածը՝ «📝 ՓՆՏՐՈՒՄ ԵՄ», Live շուկայում՝ «📣 · ✕ Հանել» (միայն խանութ)
+// ինքն ավելացրածը՝ «📝 ՓՆՏՐՈՒՄ ԵՄ», Live շուկայում՝ «📣 · ✕ Հանել» (միայն սպառող)
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -17,7 +17,7 @@ type Mine = { id: string; name: string; created_at: string };
 type Row = { key: string; name: string; sub: string; price?: string; st: Stale; hint?: string; live?: () => void; onPress?: () => void; onDelete?: () => void };
 const DAYS = [0, 1, 2, 7, 14, 20, 30];
 
-/** shopId՝ խանութ / խանութի պահեստ (պատվերներից); firm՝ մատակարարի պահեստ (📥 մուտքերից) */
+/** shopId՝ սպառող / սպառողի պահեստ (պատվերներից); firm՝ մատակարարի պահեստ (📥 մուտքերից) */
 export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string; canEdit: boolean; onPick: (productId: string) => void } }) {
   const { orders, products, firms, shops, patch } = useStore();
   const table = firm ? 'firm_items' : 'shop_items';
@@ -54,7 +54,7 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
     }
   };
 
-  // ամեն ապրանքի օրերը. խանութ՝ պատվերներից (վերադարձվածները՝ ոչ), պահեստ՝ մուտքերից
+  // ամեն ապրանքի օրերը. սպառող՝ պատվերներից (վերադարձվածները՝ ոչ), պահեստ՝ մուտքերից
   const dates = new Map<string, string[]>();
   const last = new Map<string, { price: number; firmId: string }>();
   if (firm) {
@@ -108,7 +108,7 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
     if (!name) return;
     const { error } = await supabase.from(table).insert(firm ? { firm_id: firm.id, name } : { shop_id: shopId, name });
     if (error) return setMsg(error.code === '23505' ? 'Արդեն ցուցակում է' : error.message);
-    // խանութն ինքն է որոշում՝ հայտնե՞լ մատակարարներին (Live շուկա), անունով թե առանց
+    // սպառողն ինքն է որոշում՝ հայտնե՞լ մատակարարներին (Live շուկա), անունով թե առանց
     const shared = share && !firm;
     if (shared) await supabase.from('supply_requests').insert({ shop_id: shopId, text: name, hidden: hide });
     setShare(true);
@@ -144,18 +144,9 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
         <Text style={[styles.muted, { fontSize: 12 }]}>Ավելացրեք օրը 1–2 ապրանք։ Ծրագիրը օր առաջ կհիշեցնի ⏰, որ վաղը {what} օրն է (նաև push-ով)։ Օրը եկավ՝ 🔴 կարմիր</Text>
         <Chips options={DAYS.map((d) => ({ value: String(d), label: d ? `${d} օր` : '🤖 Ինքը' }))} value={String(days)} onChange={(v) => void setDays(Number(v))} />
       </View>
-      {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
-      {late.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>🔴 {what.toUpperCase()} ՕՐՆ Է · {late.length}</Text> : null}
-      {late.map(item)}
-      {soon.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>⏰ ՎԱՂԸ · {soon.length}</Text> : null}
-      {soon.map(item)}
-      {ok.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>✓ {firm ? 'ՄՈՒՏՔ ԵՂԵԼ Է' : 'ՊԱՏՎԻՐՈՒՄ ԵՄ'} · {ok.length}</Text> : null}
-      {ok.map(item)}
-      {looking.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>📝 ՓՆՏՐՈՒՄ ԵՄ · {looking.length}</Text> : null}
-      {looking.map(item)}
-      {!rows.length ? <Text style={styles.muted}>{firm ? 'Մուտք եղած ապրանքները կհայտնվեն այստեղ։' : 'Պատվիրած ապրանքները կհայտնվեն այստեղ՝ գնով։'} Կարող եք ավելացնել նաև նրանք, որ օգտագործում եք։</Text> : null}
+      {/* §130. «+ Ավելացնել»՝ վերևում, կանաչ, որ երկար ցուցակում չկորի */}
       {firm && !firm.canEdit ? null : adding === null ? (
-        <Button kind="outline" label="+ Ավելացնել ապրանք, որ օգտագործում եմ" onPress={() => { setMsg(null); setAdding(''); }} />
+        <Button label="+ Ավելացնել ապրանք, որ օգտագործում եմ" onPress={() => { setMsg(null); setAdding(''); }} />
       ) : (
         <View style={[styles.card, { gap: 8 }]}>
           <Text style={styles.muted}>{firm ? 'Գրեք այն, ինչ սպասում եք պահեստում։' : 'Գրեք այն, ինչ օգտագործում եք, բայց դեռ հավելվածով չեք պատվիրում։ Երբ պատվիրեք, գինն ինքը կհայտնվի։'}</Text>
@@ -167,7 +158,7 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
           )}
           {share && !firm ? (
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: hide }} onPress={() => setHide(!hide)} style={{ paddingLeft: 22 }}>
-              <Text style={styles.body}>{hide ? '☑' : '☐'} 🙈 Առանց իմ խանութի անվան</Text>
+              <Text style={styles.body}>{hide ? '☑' : '☐'} 🙈 Առանց իմ անվան</Text>
             </Pressable>
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -176,6 +167,16 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
           </View>
         </View>
       )}
+      {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
+      {late.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>🔴 {what.toUpperCase()} ՕՐՆ Է · {late.length}</Text> : null}
+      {late.map(item)}
+      {soon.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>⏰ ՎԱՂԸ · {soon.length}</Text> : null}
+      {soon.map(item)}
+      {ok.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>✓ {firm ? 'ՄՈՒՏՔ ԵՂԵԼ Է' : 'ՊԱՏՎԻՐՈՒՄ ԵՄ'} · {ok.length}</Text> : null}
+      {ok.map(item)}
+      {looking.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>📝 ՓՆՏՐՈՒՄ ԵՄ · {looking.length}</Text> : null}
+      {looking.map(item)}
+      {!rows.length ? <Text style={styles.muted}>{firm ? 'Մուտք եղած ապրանքները կհայտնվեն այստեղ։' : 'Պատվիրած ապրանքները կհայտնվեն այստեղ՝ գնով։'} Կարող եք ավելացնել նաև նրանք, որ օգտագործում եք։</Text> : null}
     </View>
   );
 }

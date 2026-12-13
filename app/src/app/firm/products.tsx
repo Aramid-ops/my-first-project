@@ -1,14 +1,15 @@
 // Ֆիրմայի ապրանքներ (📦 «Ապրանքներ» իրավունքով). ավելացնել, փոխել, նկար, «Չկա», Excel/CSV ներմուծում՝ նախադիտումով
-import { Image } from 'expo-image';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-const STOCK_HINT = 'Եթե նշեք քանակը, խանութները դրանից ավել չեն կարող պատվիրել, իսկ վերջանալուց հետո ապրանքը չի երևա։ 10% մնալիս՝ «⚠️ Խնդիրներ»-ում կտեսնեք «պակասում է»։ Առանց քանակի՝ ապրանքը միշտ երևում է։';
 import { Linking, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 
 import { CategoryPicker } from '@/components/category-picker';
 import { HealthRow, useFirmHealth } from '@/components/health-cert';
-import { pickAndUpload } from '@/lib/media';
+import { pickProductPhoto } from '@/lib/media';
+import { ProductPhoto } from '@/components/product-photo';
+import { SaleBox } from '@/components/sale-box';
+import { offPct, priceFree, saleNow, usePriceHours } from '@/lib/prices';
 import { supabase } from '@/lib/supabase';
 import { pickTable } from '@/components/excel-import';
 import { buildPreview, type ImportPreview } from '@/lib/product-import';
@@ -19,13 +20,18 @@ import { ArchiveButton } from '@/components/archive-kit';
 import { colors, radius } from '@/lib/theme';
 import { units, type Product, type Unit } from '@/lib/types';
 import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
+
+const STOCK_HINT = 'Եթե նշեք քանակը, սպառողները դրանից ավել չեն կարող պատվիրել, իսկ վերջանալուց հետո ապրանքը չի երևա։ 10% մնալիս՝ «⚠️ Խնդիրներ»-ում կտեսնեք «պակասում է»։ Առանց քանակի՝ ապրանքը միշտ երևում է։';
 
 // Նմուշը դրված է կայքում (public/products-template.xlsx)
 const TEMPLATE_URL = 'https://aramid-ops.github.io/my-first-project/products-template.xlsx';
 
 type Draft = { id?: string; track: boolean; stockQty: string; /** ձևը բացելիս եղածը. փոխվել է՝ նոր ենք պահում */ stockQty0?: string; name: string; unit: Unit; packNote: string; price: string; minQty: string; step: string; weighed: boolean; inStock: boolean; imageUrl?: string; category?: string; categoryAuto: boolean };
+/** §133. միավորի լրիվ անունը (որ «լ»-ն և «մլ»-ն չշփոթվեն) */
+const UNIT_FULL: Partial<Record<Unit, string>> = { կգ: 'կիլոգրամ', գ: 'գրամ', լ: 'լիտր', մլ: 'միլիլիտր', մ: 'մետր' };
 const empty: Draft = { track: false, stockQty: '', name: '', unit: 'հատ', packNote: '', price: '', minQty: '1', step: '1', weighed: false, inStock: true, categoryAuto: true };
-const toDraft = (p: Product): Draft => ({ id: p.id, track: !!p.trackStock, stockQty: '', name: p.name, unit: p.unit, packNote: p.packNote ?? '', price: String(p.price), minQty: String(p.minQty), step: String(p.step), weighed: !!p.weighed, inStock: p.inStock, imageUrl: p.imageUrl, category: p.category, categoryAuto: p.categoryAuto !== false });
+const toDraft = (p: Product): Draft => ({ id: p.id, track: !!p.trackStock, stockQty: '', name: p.name, unit: p.unit, packNote: p.packNote ?? '', price: String(p.nextPrice ?? p.price), minQty: String(p.minQty), step: String(p.step), weighed: !!p.weighed, inStock: p.inStock, imageUrl: p.imageUrl, category: p.category, categoryAuto: p.categoryAuto !== false });
 
 /** Վեբում՝ ուղիղ ներբեռնում (ոչ թե բացում Excel Online-ում), հեռախոսում՝ բրաուզերով */
 function downloadTemplate() {
@@ -48,6 +54,7 @@ export default function FirmProducts() {
   const [catFor, setCatFor] = useState<{ id: string; thenOn: boolean } | null>(null);
   const [filter, setFilter] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
+  const hours = usePriceHours();
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
@@ -76,6 +83,9 @@ export default function FirmProducts() {
   const allCats = categories;
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
   const num = (v: string) => Number(v.replace(',', '.'));
+  // §145. եղած ապրանքի գինը՝ միայն գների ժամերին
+  const editing = draft?.id ? products.find((x) => x.id === draft.id) : undefined;
+  const priceLocked = !!editing && !priceFree(editing) && !hours.openNow;
 
   const save = async () => {
     if (!draft) return;
@@ -102,12 +112,18 @@ export default function FirmProducts() {
       // քանակը՝ միայն եթե փոխվել է (այլապես ձևը բացելուց հետո առաքվածը չի «վերադառնա»)
       const changed = draft.track !== !!was?.trackStock || (draft.track && draft.stockQty !== draft.stockQty0);
       if (id && changed) stockErr = await setStock(id, draft.track ? num(draft.stockQty) : null);
+      // §145. ⏳ նոր գինը չեղարկել՝ վերադարձրել է ընթացիկ գինը
+      if (was?.nextPrice != null && num(draft.price) === was.price) {
+        const { error } = await supabase.from('products').update({ next_price: null }).eq('id', was.id);
+        stockErr = stockErr ?? error?.message ?? null;
+      }
+      sync();
     }
     setBusy(false);
     if (err || stockErr) return setMsg(err ?? stockErr);
     const amount = draft.track ? ` · ${+num(draft.stockQty).toFixed(3)} ${draft.unit}` : '';
     const seen = draft.inStock && (!draft.categoryAuto || (draft.category ?? 'Այլ') !== 'Այլ') && (!draft.track || num(draft.stockQty) > 0);
-    setMsg(`✓ ${draft.name.trim()}${amount} · ${seen ? 'խանութները տեսնում են' : 'պահված է, բայց խանութները դեռ չեն տեսնում (ընտրեք կատեգորիան 🏷 / միացրեք «Կա»)'}`);
+    setMsg(`✓ ${draft.name.trim()}${amount} · ${seen ? 'սպառողները տեսնում են' : 'պահված է, բայց սպառողները դեռ չեն տեսնում (ընտրեք կատեգորիան 🏷 / միացրեք «Կա»)'}`);
     setDraft(null);
   };
 
@@ -238,13 +254,14 @@ export default function FirmProducts() {
               accessibilityRole="button"
               accessibilityLabel="Ընտրել նկար"
               onPress={async () => {
-                const r = await pickAndUpload(`firm/${me.firmId}`);
+                const r = await pickProductPhoto(me.firmId);
                 if (r.url) set({ imageUrl: r.url });
-                if (r.error) setMsg(r.error);
+                setMsg(r.error ?? r.warn ?? null);
               }}
               style={{ alignSelf: 'flex-start', width: 96, height: 96, borderRadius: radius.md, backgroundColor: colors.muteBg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {draft.imageUrl ? <Image source={{ uri: draft.imageUrl }} style={{ width: 96, height: 96 }} contentFit="cover" /> : <Text style={styles.muted}>+ Նկար</Text>}
+              {draft.imageUrl ? <ProductPhoto uri={draft.imageUrl} width={96} height={96} radius={radius.md} /> : <Text style={styles.muted}>+ Նկար</Text>}
             </Pressable>
+            <Text style={styles.muted}>💡 Նկարեք սպիտակ կամ միագույն ֆոնի վրա</Text>
             <Field label="Անվանում" value={draft.name} onChangeText={(v) => set({ name: v })} />
             <Text style={styles.muted}>
               Կատեգորիա{draft.categoryAuto && draft.category && draft.category !== 'Այլ' ? ` · առաջարկ՝ ${draft.category} (ընտրեք, որ ապրանքը կարողանա երևալ)` : draft.categoryAuto ? ' · ընտրեք, որ ապրանքը կարողանա երևալ' : ''}
@@ -259,22 +276,33 @@ export default function FirmProducts() {
             />
             <Text style={styles.muted}>Չգտա՞ք հարմարը՝ ընտրեք «Այլ», մենք կավելացնենք նոր կատեգորիա։</Text>
             <Text style={styles.muted}>Միավոր</Text>
-            <Chips options={units.map((u) => ({ value: u, label: u }))} value={draft.unit} onChange={(u) => set({ unit: u, weighed: u === 'կգ' || u === 'գ' ? true : draft.weighed })} />
-            <Field label={`Գին մեկ ${draft.unit}-ի համար, ֏`} value={draft.price} onChangeText={(v) => set({ price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
-            <StockChoice track={draft.track} qty={draft.stockQty} unit={draft.unit} onChange={(track, stockQty) => set({ track, stockQty })} />
-            <Field label="Փաթեթավորում (օր.՝ 1 բլոկ = 30 հատ)" value={draft.packNote} onChangeText={(v) => set({ packNote: v })} />
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <Field label="Նվազագույն պատվեր" value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Field label="Ավելանում է՝ քանի-քանի" value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
-              </View>
-            </View>
-            {num(draft.minQty) > 0 && num(draft.step) > 0 ? (
-              <Text style={styles.muted}>
-                Խանութը կպատվիրի՝ {[0, 1, 2].map((k) => +(num(draft.minQty) + k * num(draft.step)).toFixed(3)).join(', ')}… {draft.unit}
+            <Chips options={units.map((u) => ({ value: u, label: UNIT_FULL[u] ? `${u} (${UNIT_FULL[u]})` : u }))} value={draft.unit} onChange={(u) => set({ unit: u, weighed: u === 'կգ' || u === 'գ' ? true : draft.weighed })} />
+            {priceLocked ? (
+              <Text style={styles.body}>Գին մեկ {draft.unit}-ի համար՝ <Text style={styles.strong}>{formatAmd(num(draft.price))}</Text></Text>
+            ) : (
+              <Field label={`Գին մեկ ${draft.unit}-ի համար, ֏`} value={draft.price} onChangeText={(v) => set({ price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
+            )}
+            {editing && !priceFree(editing) ? (
+              <Text style={[styles.muted, { color: priceLocked ? colors.warnText : colors.textMuted }]}>
+                {editing.nextPrice != null ? `⏳ Նոր գինը՝ ${formatAmd(editing.nextPrice)}, սպառողները կտեսնեն ${hours.apply}:00-ին։ ` : ''}
+                {priceLocked
+                  ? `🔒 Գինը կարելի է փոխել ${hours.open}:00–${hours.close}:00, սպառողները նոր գինը կտեսնեն ${hours.apply}:00-ին։ Հիմա կարող եք դնել 🏷 զեղչ։`
+                  : `⏰ Նոր գինը սպառողները կտեսնեն ${hours.apply}:00-ին (փոխել կարելի է մինչև ${hours.close}:00)։`}
               </Text>
+            ) : null}
+            <StockChoice track={draft.track} qty={draft.stockQty} unit={draft.unit} onChange={(track, stockQty) => set({ track, stockQty })} />
+            {/* §133. քանակի դաշտերը՝ պարզ բառերով և ընտրված միավորով */}
+            <Field label="Ինչպե՞ս է փաթեթավորված (պարտադիր չէ)" value={draft.packNote} onChangeText={(v) => set({ packNote: v })} placeholder="օր.՝ 1 տուփ = 12 շիշ × 1 լ" />
+            <Text style={[styles.muted, { marginTop: -6 }]}>Միայն տեղեկություն է սպառողի համար։ Կարող եք թողնել դատարկ</Text>
+            <Field label={`Ամենաքիչը քանի՞ ${draft.unit} կարող է պատվիրել սպառողը`} value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
+            <Field label={`Քանի՞ ${draft.unit}-ով կարող է ավելացնել`} value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
+            {num(draft.minQty) > 0 && num(draft.step) > 0 ? (
+              <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 10, gap: 2 }}>
+                <Text style={[styles.body, { fontWeight: '700' }]}>
+                  👉 Սպառողը կկարողանա պատվիրել՝ {[0, 1, 2].map((k) => `${+(num(draft.minQty) + k * num(draft.step)).toFixed(3)} ${draft.unit}`).join(', ')}…
+                </Text>
+                <Text style={[styles.muted, { fontSize: 12 }]}>Օրինակ. եթե ամենաքիչը 10 է, իսկ ավելանում է 5-ով, սպառողը կպատվիրի 10, 15, 20 {draft.unit}</Text>
+              </View>
             ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={styles.body}>Կշռվող (իրական քաշը՝ առաքելիս)</Text>
@@ -283,6 +311,7 @@ export default function FirmProducts() {
           </Card>
           {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
           <Button label={busy ? 'Պահվում է…' : 'Պահել'} disabled={busy || !draft.name.trim() || !num(draft.price) || (draft.track && !draft.stockQty.trim())} onPress={save} />
+          {editing ? <SaleBox p={editing} onDone={(m) => { setMsg(m); sync(); }} /> : null}
           <Button kind="outline" label="Չեղարկել" onPress={() => setDraft(null)} />
           {draft.id ? (
             <View style={{ alignItems: 'center', paddingVertical: 8 }}>
@@ -292,6 +321,7 @@ export default function FirmProducts() {
         </ScrollView>
       ) : (
         <>
+          <HelpBox id="products" />
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
             <Button label="+ Նոր ապրանք" onPress={() => { setMsg(null); setNewCat(null); setDraft({ ...empty }); }} style={{ flex: 1 }} />
             <Button kind="outline" label="📊 Ներմուծել Excel-ից" onPress={pickFile} style={{ flex: 1 }} />
@@ -319,12 +349,14 @@ export default function FirmProducts() {
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <Pressable accessibilityRole="button" onPress={() => { setMsg(null); setNewCat(null); setActivate(null); setCatFor(null); openDraft(p); }}
                         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: p.inStock ? 1 : 0.6 }}>
-                        {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={{ width: 44, height: 44, borderRadius: 10 }} contentFit="cover" /> : <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.muteBg }} />}
+                        {p.imageUrl ? <ProductPhoto uri={p.imageUrl} width={44} height={44} radius={10} off={offPct(saleNow(p) ?? p.price, p.price)} /> : <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.muteBg }} />}
                         <View style={{ flex: 1 }}>
                           <Text style={styles.body}>{p.name}</Text>
                           <Text style={styles.muted}>
                             {p.sku ? `${p.sku} · ` : ''}
-                            {formatAmd(p.price)} / {p.unit} · min {p.minQty}
+                            {formatAmd(saleNow(p) ?? p.price)} / {p.unit} · min {p.minQty}
+                            {saleNow(p) ? ` · 🏷 −${offPct(saleNow(p)!, p.price)}%` : ''}
+                            {p.nextPrice != null ? ` · ⏳ ${formatAmd(p.nextPrice)}՝ ${hours.apply}:00-ին` : ''}
                           </Text>
                         </View>
                       </Pressable>
@@ -354,7 +386,7 @@ export default function FirmProducts() {
                     ) : null}
                     {activate?.id === p.id ? (
                       <View style={{ gap: 8, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 10 }}>
-                        <Text style={styles.body}>📦 Որ ապրանքը երևա խանութներին, նշեք՝ քանի՞ {p.unit} կա պահեստում</Text>
+                        <Text style={styles.body}>📦 Որ ապրանքը երևա սպառողներին, նշեք՝ քանի՞ {p.unit} կա պահեստում</Text>
                         <View style={{ flexDirection: 'row', gap: 8 }}>
                           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Քանակ պահեստում" placeholder={`Քանակ, ${p.unit}`} value={activate.qty}
                             onChangeText={(v) => setActivate({ ...activate, qty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad"

@@ -25,7 +25,7 @@ const PARENT: [string, string][] = [
   ['/shop/firm/', '/shop/suppliers'],
 ];
 /** Էջեր, որտեղ գոտի չկա (մուտք, ձևեր, չաթի զրույց՝ ներքևում գրելու դաշտ կա) */
-const hidden = (path: string) => ['/', '/signup', '/reset', '/verify', '/platform'].includes(path) || path.startsWith('/chat/');
+const hidden = (path: string) => ['/', '/signup', '/reset', '/verify'].includes(path) || path.startsWith('/chat/');
 
 export function AppNav() {
   const { session, shops, orders, cart, employees, textOrders, perms, moneyHidden, firms } = useStore();
@@ -49,7 +49,8 @@ export function AppNav() {
     };
   }, []);
 
-  const items = navItems();
+  // §142. 🏆 Թոփ՝ բոլորին, «👤 Ես»-ից հետո
+  const items = withTop(navItems());
   const here = path + (tab ? `?tab=${tab}` : '');
   // ակտիվը՝ ամենաերկար համընկնող հասցեն (օր.՝ /manager?tab=orders, ոչ /manager)
   const active = items
@@ -105,7 +106,7 @@ export function AppNav() {
           // §74. վարորդ՝ միայն իր գործը (+ 💼 Աշխատանք)
           { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
         ];
-      // նույն հաշվարկը, ինչ /manager-ում. մենեջեր՝ իր խանութների նորերը (+ գրված պատվերներ), ներքին աշխատող՝ իրեն փոխանցվածները
+      // նույն հաշվարկը, ինչ /manager-ում. մենեջեր՝ իր սպառողների նորերը (+ գրված պատվերներ), ներքին աշխատող՝ իրեն փոխանցվածները
       const me = employees.find((e) => e.id === session.employeeId);
       const all = session.role === 'admin';
       const hasTeam = !!me && employees.some((e) => e.firmId === me.firmId && e.id !== me.id && (e.role === 'staff' || e.role === 'driver'));
@@ -122,7 +123,7 @@ export function AppNav() {
           { key: 'invite', icon: '➕', label: 'Հրավիրել', href: '/admin?tab=people', center: true },
           ...common,
           { key: 'lines', icon: '🛣', label: 'Գծեր', href: '/admin?tab=lines' },
-          { key: 'shops', icon: '🏪', label: 'Խանութներ', href: '/admin?tab=shops' },
+          { key: 'shops', icon: '🏪', label: 'Սպառողներ', href: '/admin?tab=shops' },
           { key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' },
           { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
         { key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' },
@@ -141,7 +142,7 @@ export function AppNav() {
           ? { key: 'new', icon: '➕', label: 'Պատվեր', href: '/manager?tab=pick', center: true }
           : { key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock', center: true },
         ...common,
-        ...(manager ? [{ key: 'shops', icon: '🏪', label: 'Խանութներ', href: '/manager?tab=shops' }, { key: 'line', icon: '🛣', label: 'Իմ գիծը', href: '/manager?tab=line' }] : []),
+        ...(manager ? [{ key: 'shops', icon: '🏪', label: 'Սպառողներ', href: '/manager?tab=shops' }, { key: 'line', icon: '🛣', label: 'Իմ գիծը', href: '/manager?tab=line' }] : []),
         // §101. ինքնուրույն մենեջեր՝ թիմ դեռ չունի → «Իմ թիմը»՝ այստեղ (թիմ ունենալուց հետո՝ գլխավոր էջի քառակուսի)
         ...(manager && !hasTeam && !firmHasAdmin(employees, firms.find((f) => f.id === me?.firmId)) ? [{ key: 'team', icon: '👥', label: 'Իմ թիմը', href: '/manager/team' }] : []),
         // §120. ղեկավար չունեցող մենեջերը՝ «📦 Պահեստ» (գույքագրում, մուտք)
@@ -158,6 +159,11 @@ export function AppNav() {
       ];
     }
     return [];
+  }
+
+  function withTop(list: Item[]): Item[] {
+    const i = list.findIndex((it) => it.key === 'me');
+    return i < 0 ? list : [...list.slice(0, i + 1), { key: 'top', icon: '🏆', label: 'Թոփ', href: '/top' }, ...list.slice(i + 1)];
   }
 
   return (

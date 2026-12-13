@@ -1,5 +1,5 @@
 // SPEC §62. Մենեջերի ճյուղեր՝ «⇄» կոճակ գլխավոր էջի վերնագրում։
-// Ամեն ճյուղը խանութների համար առանձին մատակարար է. մենեջերը անցնում է ճյուղից ճյուղ առանց դուրս գալու։
+// Ամեն ճյուղը սպառողների համար առանձին մատակարար է. մենեջերը անցնում է ճյուղից ճյուղ առանց դուրս գալու։
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -123,7 +123,7 @@ export function BranchSwitcher() {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.strong, { fontSize: 18 }]}>⇄ Իմ ճյուղերը</Text>
-              <Text style={styles.muted}>Խանութների համար ամեն ճյուղը առանձին մատակարար է</Text>
+              <Text style={styles.muted}>Սպառողների համար ամեն ճյուղը առանձին մատակարար է</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Փակել" onPress={() => setOpen(false)} hitSlop={12}>
               <Text style={{ fontSize: 22, color: colors.textMuted }}>✕</Text>
@@ -174,7 +174,7 @@ export function BranchSwitcher() {
                   <View style={{ backgroundColor: colors.warnBg, borderRadius: radius.md, padding: 10, gap: 4 }}>
                     <Text style={[styles.body, { fontWeight: '700' }]}>⚠️ Ուշադրություն</Text>
                     <Text style={styles.body}>
-                      Այս ճյուղի գծերը և խանութները (պայմաններով) կանցնեն ֆիրմային՝ ձեր վրա, իսկ պատվերները կմնան ձեր անունով։
+                      Այս ճյուղի գծերը և սպառողները (պայմաններով) կանցնեն ֆիրմային՝ ձեր վրա, իսկ պատվերները կմնան ձեր անունով։
                       Ապրանքներն ու կատեգորիաները կարխիվացվեն. կաշխատեք ֆիրմայի պահեստով և գներով։
                       Թիմը կմիանա տնօրենի տված կոդերով։ Եթե ուրիշ բան եք վաճառում, միացեք նոր ճյուղով։
                     </Text>
@@ -188,7 +188,7 @@ export function BranchSwitcher() {
             {adding ? (
               <View style={[styles.card, { gap: 10 }]}>
                 <Text style={styles.strong}>Նոր ճյուղ</Text>
-                <Text style={styles.muted}>Խանութները այն կտեսնեն որպես առանձին մատակարար՝ իր անունով, ապրանքներով և գներով։</Text>
+                <Text style={styles.muted}>Սպառողները այն կտեսնեն որպես առանձին մատակարար՝ իր անունով, ապրանքներով և գներով։</Text>
                 <TextInput
                   accessibilityLabel="Ճյուղի անունը"
                   placeholder="Ճյուղի անունը (օր.՝ «Ձու Արարատ»)"

@@ -1,4 +1,4 @@
-// Բրաուզերային թեստ՝ SPEC §46 (Փուլ 4). «🏢 Իմ բիզնեսը» → պահեստ + 2-րդ խանութ → մուտք դրսից → ներքին պատվեր → «✓ Տվեցի»
+// Բրաուզերային թեստ՝ SPEC §46 (Փուլ 4). «🏢 Իմ բիզնեսը» → պահեստ + 2-րդ սպառող → մուտք դրսից → ներքին պատվեր → «✓ Տվեցի»
 // → գույքագրում → հաշվետարը (հրավերի կոդով) փակում է։ Գործարկում. node tests/e2e/phase4.js <scratchpad> <q.py>
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
@@ -23,17 +23,17 @@ const tap = async (m, text) => { await m.locator(`text="${text}" >> visible=true
 (async () => {
   const b = await chromium.launch();
   const s = await login(b, 't-shop@demo.matakarar.com', false);
-  ok('մեկ խանութ՝ բիզնեսի սալիկ չկա', (await s.getByText('Մուտքեր, թափոն').count()) === 0);
+  ok('մեկ սպառող՝ բիզնեսի սալիկ չկա', (await s.getByText('Մուտքեր, թափոն').count()) === 0);
   await go(s, '/shop/profile');
   await tap(s, '🏢 Իմ բիզնեսը ›');
   await tap(s, '🏢 Միացնել');
   await tap(s, '+ Պահեստ');
   await s.locator('input[aria-label="Պահեստի անուն"] >> visible=true').fill('Թեստ պահեստ');
   await tap(s, 'Ավելացնել');
-  await tap(s, '+ Ավելացնել խանութ');
-  await s.locator('input[aria-label="Խանութի անուն"] >> visible=true').fill('Թեստ խանութ 2');
+  await tap(s, '+ Ավելացնել սպառող');
+  await s.locator('input[aria-label="Սպառողի անուն"] >> visible=true').fill('Թեստ խանութ 2');
   await tap(s, 'Ավելացնել');
-  ok('պահեստ և 2 խանութ', (await s.getByText(/📦 Թեստ պահեստ · W-/).count()) === 1 && (await s.getByText(/🏪 Թեստ խանութ 2/).count()) === 1);
+  ok('պահեստ և 2 սպառող', (await s.getByText(/📦 Թեստ պահեստ · W-/).count()) === 1 && (await s.getByText(/🏪 Թեստ խանութ 2/).count()) === 1);
   await tap(s, '🔗 Հրավիրել');
   const code = sql(`select invite_code from business_staff where role = 'accountant' and user_id is null and business_id = (select business_id from shops where name = 'Թեստ պահեստ')`);
   ok('հրավերի կոդ (6 նիշ)', /^\d{6}$/.test(code));
@@ -47,11 +47,11 @@ const tap = async (m, text) => { await m.locator(`text="${text}" >> visible=true
   await s.getByLabel('Գին').fill('200');
   await tap(s, '✓ Մուտք');
   ok('մուտքը գրանցված', (await s.getByText('+100 կգ').count()) === 1);
-  // 2-րդ խանութը. բացել → պատվիրել պահեստից
+  // 2-րդ սպառողը. բացել → պատվիրել պահեստից
   await go(s, '/business');
   await tap(s, 'Բացել →');
   await s.waitForTimeout(4000);
-  ok('2-րդ խանութը բաց է', (await s.getByText('Մուտքեր, թափոն').count()) >= 1 && (await s.getByText(/Թեստ խանութ 2/).count()) >= 1);
+  ok('2-րդ սպառողը բաց է', (await s.getByText('Մուտքեր, թափոն').count()) >= 1 && (await s.getByText(/Թեստ խանութ 2/).count()) >= 1);
   await tap(s, 'Մուտքեր, թափոն');
   await tap(s, '📦 Պատվիրել պահեստից');
   await s.getByLabel('Քանակ՝ Թեստ Կարտոֆիլ').fill('30');

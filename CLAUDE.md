@@ -15,7 +15,7 @@
 - Expo (SDK 58, expo-router) + Supabase։
 - Կոդ՝ `app/`; բազա՝ `supabase/migrations/` (նոր միգրացիան՝ հաջորդ համարով)։
 - Թեստեր՝ `supabase/tests/security.sql`, `app/tests/e2e/*.js`, `app/tests/lib.test.ts`։
-- Կայք՝ https://aramid-ops.github.io/my-first-project/ · ադմին՝ `/platform`։
+- Կայք՝ https://aramid-ops.github.io/my-first-project/ · ադմին՝ առանձին ծրագիր `/admin/` (ճյուղ `claude/admin-app`)։
 
 ## Կոդ գրելիս
 - Expo-ի գործերի համար օգտագործել `expo:*` սքիլերը (design-system, native-ui, animation, router), բազայի համար՝ `supabase:*`։

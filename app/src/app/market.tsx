@@ -1,6 +1,6 @@
 // 🟢 Live շուկա (SPEC §61). միանգամից մեծ դիտում, վեր սահեցնել՝ հաջորդը
-//   🛒 Պահանջարկ — խանութը գրում է ինչ է պետք → մատակարարը «🏷 Առաջարկել գին»
-//   🏷 Առաջարկ   — մատակարարը գրում է առաջարկը → խանութը «🙋 Հետաքրքրված եմ»
+//   🛒 Պահանջարկ — սպառողը գրում է ինչ է պետք → մատակարարը «🏷 Առաջարկել գին»
+//   🏷 Առաջարկ   — մատակարարը գրում է առաջարկը → սպառողը «🙋 Հետաքրքրված եմ»
 // Ժապավենը միշտ մուգ է (ինչպես տեսանյութ), իսկ ձևերը՝ ընթացիկ թեմայով։
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
@@ -18,6 +18,8 @@ import { useStore } from '@/lib/store';
 import { channelName, supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Chips, Logo, styles } from '@/lib/ui';
+import { AdSlide, useAds, type Ad } from '@/components/ads';
+import { HelpBox } from '@/components/guide';
 
 type Req = {
   id: string; text: string; category: string | null; price_hint: number | null; created_at: string; shop_name: string | null; district: string | null; hidden?: boolean;
@@ -28,6 +30,8 @@ type Deal = {
   employee_name: string | null; phone: string | null; mine: boolean; interested: boolean; interests: number | null; qty: number | null; unit: string | null; audience: 'all' | 'clients'; photo_url: string | null;
 };
 type Tab = 'wants' | 'offers';
+/** §140. 📣 գովազդ՝ ժապավենի ամեն 5-րդ տեղում */
+type AdItem = { id: string; ad: Ad };
 type Sheet = { kind: 'post' } | { kind: 'offer'; req: Req } | { kind: 'who'; deal: Deal } | null;
 
 // Մուգ ժապավենի գույները. կանաչ՝ պահանջարկ, բորդո՝ առաջարկ
@@ -64,7 +68,8 @@ export default function LiveMarket() {
   const [hint, setHint] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const listRef = useRef<FlatList<Req | Deal>>(null);
+  const listRef = useRef<FlatList<Req | Deal | AdItem>>(null);
+  const ads = useAds('live', 5);
   const [pulling, setPulling] = useState(false);
 
   const load = useCallback(async () => {
@@ -106,6 +111,11 @@ export default function LiveMarket() {
     tab === 'wants'
       ? (reqs ?? []).filter((r) => matches(`${r.text} ${r.category ?? ''} ${r.shop_name ?? ''} ${r.district ?? ''}`, q))
       : deals.filter((d) => matches(`${d.text} ${d.category ?? ''} ${d.firm_name}`, q));
+  const feed: (Req | Deal | AdItem)[] = items.flatMap((x, i) => {
+    // §143. գովազդը՝ միայն «🏷 Առաջարկ» բաժնում
+    const ad = tab === 'offers' && (i + 1) % 4 === 0 ? ads[((i + 1) / 4 - 1) % Math.max(ads.length, 1)] : undefined;
+    return ad ? [x, { id: `ad-${ad.id}-${i}`, ad }] : [x];
+  });
 
   // ներդիրը կամ որոնումը փոխվեց → ժապավենը սկզբից
   const toTop = () => {
@@ -178,13 +188,13 @@ export default function LiveMarket() {
               ]
             : r.mine
               ? [
-                  // §103. պահանջը մնում է, մինչև խանութը հանի կամ ստանա ապրանքը
+                  // §103. պահանջը մնում է, մինչև սպառողը հանի կամ ստանա ապրանքը
                   { label: '🗑 Հանել պահանջը', onPress: () => closeReq(r) },
                   { label: r.offers ? `💬 Առաջարկները · ${r.offers}` : 'Դեռ առաջարկ չկա', onPress: () => router.push('/chats'), main: !!r.offers },
                 ]
               : []
         }
-        who={{ name: r.shop_name ?? (r.hidden ? '🙈 Խանութ' : 'Խանութ'), sub: r.district ? `📍 ${r.district}` : '', logo: r.shop_logo, id: r.id }}
+        who={{ name: r.shop_name ?? (r.hidden ? '🙈 Սպառող' : 'Սպառող'), sub: r.district ? `📍 ${r.district}` : '', logo: r.shop_logo, id: r.id }}
         onCall={me && r.phone ? () => Linking.openURL(`tel:${r.phone}`) : undefined}
       />
     );
@@ -209,7 +219,7 @@ export default function LiveMarket() {
               ]
             : d.mine
               ? [
-                  { label: `🙋 ${d.interests ?? 0} խանութ`, onPress: () => setSheet({ kind: 'who', deal: d }), main: true },
+                  { label: `🙋 ${d.interests ?? 0} սպառող`, onPress: () => setSheet({ kind: 'who', deal: d }), main: true },
                   { label: '🗑 Հանել առաջարկը', onPress: () => closeDeal(d) },
                 ]
               : []
@@ -256,6 +266,7 @@ export default function LiveMarket() {
         {toast ? <Text style={{ color: '#fff', backgroundColor: 'rgba(255,255,255,0.12)', marginHorizontal: 14, marginTop: 8, padding: 10, borderRadius: 12 }}>{toast}</Text> : null}
 
         {/* Ժապավեն. մեկ գրառում = մեկ էկրան */}
+        <View style={{ paddingHorizontal: 14, paddingTop: 10 }}><HelpBox id="market" closed /></View>
         <View style={{ flex: 1 }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
           {reqs === null ? <Text style={{ color: MUTED, textAlign: 'center', marginTop: 40 }}>Բեռնվում է…</Text> : null}
           {reqs !== null && !items.length ? (
@@ -268,7 +279,7 @@ export default function LiveMarket() {
           {h > 0 && items.length ? (
             <FlatList
               ref={listRef}
-              data={items}
+              data={feed}
               keyExtractor={(x) => x.id}
               pagingEnabled
               snapToInterval={h}
@@ -287,12 +298,12 @@ export default function LiveMarket() {
                 }
               }}
               getItemLayout={(_, i) => ({ length: h, offset: h * i, index: i })}
-              renderItem={({ item }) => <View style={{ height: h }}>{tab === 'wants' ? renderReq(item as Req) : renderDeal(item as Deal)}</View>}
+              renderItem={({ item, index: i }) => <View style={{ height: h }}>{'ad' in item ? <AdSlide ad={item.ad} current={i === index} /> : tab === 'wants' ? renderReq(item as Req) : renderDeal(item as Deal)}</View>}
             />
           ) : null}
           {items.length ? (
             <View pointerEvents="none" style={{ position: 'absolute', top: 10, right: 16, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{Math.min(index + 1, items.length)} / {items.length}</Text>
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{Math.min(index + 1, feed.length)} / {feed.length}</Text>
             </View>
           ) : null}
           {hint && items.length > 1 && index === 0 ? (
@@ -456,7 +467,7 @@ function PostForm({ isShop, folder, onSubmit }: {
       </View>
       <Chips options={units.map((u) => ({ value: u, label: u }))} value={unit} onChange={setUnit} />
       {!isShop ? (
-        <Chips options={[{ value: 'all', label: '🌍 Բոլոր խանութներին' }, { value: 'clients', label: '🤝 Միայն իմ հաճախորդներին' }]} value={audience} onChange={setAudience} />
+        <Chips options={[{ value: 'all', label: '🌍 Բոլոր սպառողներին' }, { value: 'clients', label: '🤝 Միայն իմ հաճախորդներին' }]} value={audience} onChange={setAudience} />
       ) : null}
       <Pressable accessibilityRole="switch" accessibilityState={{ checked: hidden }} onPress={() => setHidden(!hidden)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: hidden ? colors.primary : colors.borderStrong, backgroundColor: hidden ? colors.primarySoft : colors.card }}>

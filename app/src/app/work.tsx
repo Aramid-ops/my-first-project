@@ -1,4 +1,4 @@
-// 💼 Աշխատանք — որոնում խանութի/ֆիրմայի անունով կամ կոդով, մարդ՝ միայն ճշգրիտ P- կոդով → չաթ (SPEC §39)
+// 💼 Աշխատանք — որոնում սպառողի/ֆիրմայի անունով կամ կոդով, մարդ՝ միայն ճշգրիտ P- կոդով → չաթ (SPEC §39)
 // + 🔑 Հրավերի կոդ և «Իմ կոդերը»՝ բացատրությամբ (SPEC §80)
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -49,11 +49,11 @@ export default function Work() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Գտնել խանութ, ֆիրմա կամ մարդ">💼 Աշխատանք</Title>
+        <Title sub="Գտնել սպառող, ֆիրմա կամ մարդ">💼 Աշխատանք</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         <Field label="🔑 Կոդ կամ անուն" value={q} onChangeText={setQ} placeholder="օր.՝ 123456, P-48213, F-30566, Կետ" />
-        <Text style={[styles.muted, { fontSize: 13 }]}>Կոդերը՝ <Text style={styles.strong}>6 թիվ</Text> հրավեր · <Text style={styles.strong}>S-</Text> խանութ · <Text style={styles.strong}>F-</Text> ֆիրմա · <Text style={styles.strong}>W-</Text> պահեստ · <Text style={styles.strong}>P-</Text> մարդ</Text>
+        <Text style={[styles.muted, { fontSize: 13 }]}>Կոդերը՝ <Text style={styles.strong}>6 թիվ</Text> հրավեր · <Text style={styles.strong}>S-</Text> սպառող · <Text style={styles.strong}>F-</Text> ֆիրմա · <Text style={styles.strong}>W-</Text> պահեստ · <Text style={styles.strong}>P-</Text> մարդ</Text>
         {/^\d{6}$/.test(q.trim()) ? <InviteCodeCard value={q.trim()} /> : null}
         {error ? <Text style={{ color: colors.warnText }}>{error}</Text> : null}
         {/^\d{6}$/.test(q.trim()) ? null : q.trim().length >= 2 && rows.length ? (

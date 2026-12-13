@@ -21,7 +21,6 @@ export const emptyData: Data = {
   payments: [],
   savedLists: [],
   driverProfile: null,
-  isPlatformAdmin: false,
   prices: {},
   credit: [],
   myPlaces: [],
@@ -31,7 +30,7 @@ export const emptyData: Data = {
 };
 
 const cacheKey = (uid: string) => `snapshot:${uid}`;
-/** Ընտրված խանութը (մի քանի խանութ ունեցողի համար) */
+/** Ընտրված սպառողը (մի քանի սպառող ունեցողի համար) */
 export const PLACE_KEY = 'matakarar.place';
 
 async function fromCache(uid: string): Promise<Data | null> {
@@ -59,7 +58,6 @@ export async function loadData(uid: string): Promise<Data | null> {
     supabase.from('order_issues').select('*').order('created_at', { ascending: false }),
     supabase.rpc('debts'),
     supabase.from('payments').select('*').order('marked_paid_by_shop_at', { ascending: false }),
-    supabase.from('platform_admins').select('user_id').maybeSingle(),
     supabase.from('categories').select('name'),
     supabase.from('driver_profiles').select('*').eq('user_id', uid).maybeSingle(),
     supabase.from('employees').select('id, role, active, pending').eq('user_id', uid).order('active', { ascending: false }).limit(1).maybeSingle(),
@@ -73,16 +71,16 @@ export async function loadData(uid: string): Promise<Data | null> {
       .limit(100),
   ]);
   if (res.some((r) => r.error)) return fromCache(uid);
-  // Մի քանի խանութ (տնօրեն)՝ ընտրվածը (SPEC §46). պահեստապետ/հաշվետար՝ առանց խանութի
+  // Մի քանի սպառող (տնօրեն)՝ ընտրվածը (SPEC §46). պահեստապետ/հաշվետար՝ առանց սպառողի
   const placePref = await AsyncStorage.getItem(PLACE_KEY).catch(() => null);
   const whIds = new Set(((res[2].data ?? []) as { id: string; is_warehouse?: boolean }[]).filter((x) => x.is_warehouse).map((x) => x.id));
-  // արխիվացված խանութը/պահեստը՝ ոչ (SPEC §76)
+  // արխիվացված սպառողը/պահեստը՝ ոչ (SPEC §76)
   const archIds = new Set(((res[2].data ?? []) as { id: string; archived_at?: string | null }[]).filter((x) => x.archived_at).map((x) => x.id));
   const memberIds = ((res[15].data ?? []) as { shop_id: string }[]).map((r) => r.shop_id).filter((id) => !archIds.has(id));
-  // ընտրվածը (նաև պահեստը՝ մատակարարներից պատվիրելու համար), այլապես՝ առաջին խանութը
+  // ընտրվածը (նաև պահեստը՝ մատակարարներից պատվիրելու համար), այլապես՝ առաջին սպառողը
   const shopId = memberIds.includes(placePref ?? '') ? placePref! : (memberIds.find((id) => !whIds.has(id)) ?? memberIds[0]);
   const biz = shopId ? null : (await supabase.from('business_staff').select('id').eq('user_id', uid).not('user_id', 'is', null).is('archived_at', null).limit(1)).data?.[0];
-  const [f, e, s, l, p, o, ln, iss, dbt, pay, pa, cats, dp, me, free, , txt] = res;
+  const [f, e, s, l, p, o, ln, iss, dbt, pay, cats, dp, me, free, , txt] = res;
   // ժամկետանց պարտքեր. սխալի դեպքում՝ պարզապես դատարկ (մնացածը չի տուժում)
   const overdue = ((await supabase.rpc('overdue_debts')).data ?? []) as { shop_id: string; firm_id: string; overdue: number; days_late: number }[];
 
@@ -111,7 +109,7 @@ export async function loadData(uid: string): Promise<Data | null> {
     firms: (f.data ?? []).map(mapFirm),
     employees: (e.data ?? []).map(mapEmployee),
     shops: (s.data ?? []).map(mapShop),
-    // Եթե խանութը գծի վրա է, առաքման օրերը վերցվում են գծից
+    // Եթե սպառողը գծի վրա է, առաքման օրերը վերցվում են գծից
     links: (l.data ?? []).map(mapLink).map((x) => {
       const line = lines.find((y) => y.id === x.lineId);
       return line ? { ...x, deliveryDays: line.deliveryDays } : x;
@@ -126,7 +124,6 @@ export async function loadData(uid: string): Promise<Data | null> {
       return x ? { ...d, overdue: Number(x.overdue), daysLate: x.days_late } : d;
     }),
     payments: (pay.data ?? []).map(mapPayment),
-    isPlatformAdmin: !!pa.data,
     perms: [],
     // այբբենական, «Այլ»-ը՝ վերջում
     categories: ((cats.data ?? []) as { name: string }[]).map((c) => c.name).sort((a, b) => (a === 'Այլ' ? 1 : b === 'Այլ' ? -1 : a.localeCompare(b, 'hy'))),
@@ -143,7 +140,7 @@ export async function loadData(uid: string): Promise<Data | null> {
     data.departments = ((dp2.data ?? []) as { name: string }[]).map((d) => d.name);
   }
 
-  // Խանութի համար՝ իր գները և պահված ցուցակները
+  // Սպառողի համար՝ իր գները և պահված ցուցակները
   if (session.kind === 'shop') {
     const firmIds = data.links.filter((x) => x.status === 'active').map((x) => x.firmId);
     const [pr, sl] = await Promise.all([
@@ -164,7 +161,7 @@ export async function loadData(uid: string): Promise<Data | null> {
   data.moneyHidden = mo.data === false;
   if (data.moneyHidden) { data.debts = []; data.payments = []; }
 
-  // Ընտրված խանութի տվյալները միայն (ուրիշ խանութներինը չխառնել)
+  // Ընտրված սպառողի տվյալները միայն (ուրիշ սպառողներինը չխառնել)
   if (session.kind === 'shop' && (res[15].data ?? []).length > 1) {
     const mine = <T extends { shopId: string }>(xs: T[]) => xs.filter((x) => x.shopId === shopId);
     data.orders = mine(data.orders);

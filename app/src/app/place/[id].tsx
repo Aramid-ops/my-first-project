@@ -1,6 +1,6 @@
-// Խանութի կամ պահեստի շարժ (SPEC §46). մուտք / ելք / վերադարձ / թափոն / դուրս գրում՝ ըստ ամսաթվի,
+// Կետի կամ պահեստի շարժ (SPEC §46). մուտք / ելք / վերադարձ / թափոն / դուրս գրում՝ ըստ ամսաթվի,
 // պահեստի մնացորդ, ներքին պատվերի տրում, թափոնի գծապատկեր, գույքագրումներ, Excel.
-// Խանութը պահեստից պատվիրում / վերադարձնում է «📦 Մեր պահեստը» էջից (SPEC §49)
+// Կետը պահեստից պատվիրում / վերադարձնում է «📦 Մեր պահեստը» էջից (SPEC §49)
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -37,8 +37,8 @@ const kindLabel = (): Record<string, { t: string; c: string }> => ({
   in: { t: '⬇️ Մուտք (մատակարար)', c: colors.primary },
   manual_in: { t: '⬇️ Մուտք (դրսից)', c: colors.primary },
   internal_in: { t: '⬇️ Մուտք պահեստից', c: colors.primary },
-  return_in: { t: '↩️ Վերադարձ խանութից', c: colors.blue },
-  out: { t: '⬆️ Ելք խանութին', c: colors.purple },
+  return_in: { t: '↩️ Վերադարձ կետից', c: colors.blue },
+  out: { t: '⬆️ Ելք կետին', c: colors.purple },
   return_out: { t: '↩️ Վերադարձ պահեստ', c: colors.blue },
   waste: { t: '🗑 Թափոն', c: colors.accent },
   writeoff: { t: '🗑 Դուրս գրում', c: colors.accent },

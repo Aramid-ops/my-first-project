@@ -55,7 +55,7 @@ export function Logo({ name, bg, fg, size = 52, uri }: { name: string; bg: strin
   );
 }
 
-/** Խանութի լոգո (կամ առաջին տառը) — մատակարարի, մենեջերի, վարորդի էջերում (SPEC §52, կետ 6) */
+/** Սպառողի լոգո (կամ առաջին տառը) — մատակարարի, մենեջերի, վարորդի էջերում (SPEC §52, կետ 6) */
 export function ShopLogo({ name, uri, size = 40 }: { name: string; uri?: string; size?: number }) {
   return <Logo name={name} uri={uri} bg={colors.warmBg} fg={colors.brandText} size={size} />;
 }
@@ -72,12 +72,13 @@ export function Button({
   /** էմոջի-բանալի → գծային իկոն (SPEC §75) */
   icon?: string;
   onPress: () => void;
-  kind?: 'primary' | 'dark' | 'outline';
+  /** warn՝ նարնջագույն «խնդիր» (օր.՝ «↩ Սխալ է բարձված») */
+  kind?: 'primary' | 'dark' | 'outline' | 'warn';
   disabled?: boolean;
   style?: ViewStyle;
 }) {
-  const bg = kind === 'primary' ? colors.primary : kind === 'dark' ? colors.dark : colors.card;
-  const fg = kind === 'outline' ? colors.text : '#FFFFFF';
+  const bg = kind === 'primary' ? colors.primary : kind === 'dark' ? colors.dark : kind === 'warn' ? colors.warnBg : colors.card;
+  const fg = kind === 'outline' ? colors.text : kind === 'warn' ? colors.warnText : '#FFFFFF';
   const [ic, text] = icon ? [icon, label] : splitIcon(label);
   return (
     <Pressable
@@ -89,6 +90,7 @@ export function Button({
         styles.button,
         { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.85 : 1 },
         kind === 'outline' && { borderWidth: 1, borderColor: colors.borderStrong },
+        kind === 'warn' && { borderWidth: 1.5, borderColor: colors.accent },
         style,
       ]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -203,7 +205,7 @@ export function Field({
   value: string;
   onChangeText: (v: string) => void;
   secure?: boolean;
-  keyboardType?: 'default' | 'email-address' | 'phone-pad' | 'number-pad';
+  keyboardType?: 'default' | 'email-address' | 'phone-pad' | 'number-pad' | 'decimal-pad';
   placeholder?: string;
   /** Հեռախոսի ավտոլրացում. լռելյայն՝ միայն էլ. փոստ, գաղտնաբառ, հեռախոս, մնացածը՝ անջատված */
   autoComplete?: TextInputProps['autoComplete'];

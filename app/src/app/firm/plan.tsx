@@ -10,6 +10,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
 type Rep = {
   groups: { title: string; rows: { id?: string; delivered: number }[] }[];
@@ -78,6 +79,7 @@ export default function PlanPage() {
         <Title sub={`${month.slice(5, 7)}.${month.slice(0, 4)} · առաքված պատվերներով`}>🎯 Ամսվա պլան</Title>
       </View>
       <RefreshScroll onRefresh={() => setTick((x) => x + 1)} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+        <HelpBox id="plan" />
         {rep === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
 
         {isAdmin ? (

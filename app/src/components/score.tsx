@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Link } from 'expo-router';
 
+import { StarMark } from '@/components/stars';
 import { levelMark, levelName, pct, shieldItemLabel, useBadges, useScoreCard, type ScoreKind } from '@/lib/scores';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -43,6 +44,7 @@ export function BadgeLine({ kind, id }: { kind: ScoreKind; id: string | undefine
       {p != null ? <Text style={[styles.muted, { fontSize: 13 }]}>👍 {p}%</Text> : null}
       {b.shield ? <ShieldMark size={14} /> : <Text style={[styles.muted, { fontSize: 12 }]}>չստուգված</Text>}
       {b.heart ? <HeartMark size={13} /> : null}
+      {id && b.stars ? <StarMark kind={kind} id={id} n={b.stars} /> : null}
     </View>
   );
 }
@@ -93,7 +95,7 @@ export function ScoreCardView({ kind, id }: { kind: ScoreKind; id?: string }) {
 
 type Target = { kind: 'shop' | 'user'; subject: string; label: string; voted: boolean; up: boolean | null };
 
-/** 👍/👎 առաքված պատվերից հետո. խանութը՝ մենեջերին և վարորդին, մենեջերը՝ խանութին */
+/** 👍/👎 առաքված պատվերից հետո. սպառողը՝ մենեջերին և վարորդին, մենեջերը՝ սպառողին */
 export function RateCard({ orderId }: { orderId: string | undefined }) {
   const [list, setList] = useState<Target[]>([]);
   const [bad, setBad] = useState<string | null>(null);
@@ -150,7 +152,7 @@ function Thumb({ icon, label, active, onPress }: { icon: string; label: string; 
 }
 
 
-/** §125. 👍/👎 վճարման համար (խանութը՝ գրանցողին, ֆիրման՝ խանութին). voted՝ արդեն դրածը */
+/** §125. 👍/👎 վճարման համար (սպառողը՝ գրանցողին, ֆիրման՝ սպառողին). voted՝ արդեն դրածը */
 export function PayThumbs({ paymentId, voted, onDone }: { paymentId: string; voted?: boolean | null; onDone: () => void }) {
   const [bad, setBad] = useState(false);
   const [reason, setReason] = useState('');

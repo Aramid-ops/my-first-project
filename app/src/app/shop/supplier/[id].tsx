@@ -1,11 +1,12 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { PriceTag, ProductPhoto } from '@/components/product-photo';
+import { changeMark, offPct, usePriceChanges } from '@/lib/prices';
 import { matches } from '@/lib/search';
 import { xnum, type Col, type XRow } from '@/lib/excel';
-import { decQty, formatAmd, incQty, isValidQty, orderDeadlineLabel } from '@/lib/rules';
+import { decQty, incQty, isValidQty, orderDeadlineLabel } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { ArchiveButton } from '@/components/archive-kit';
 import { ExcelImport } from '@/components/excel-import';
@@ -25,6 +26,8 @@ export default function SupplierCatalog() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, firms, links, employees, products, cart, setQty, deliveryDate, deliveryText, cutoffOf, priceOf } = useStore();
   const [filter, setFilter] = useState('');
+  // §145. ▼▲🏷 վերջին 7 օրվա փոփոխությունները
+  const changes = usePriceChanges(session?.kind === 'shop' ? session.shopId : undefined);
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   const firm = firms.find((f) => f.id === id);
   const link = links.find((l) => l.shopId === session.shopId && l.firmId === id);
@@ -61,6 +64,7 @@ export default function SupplierCatalog() {
         ) : null}
       </View>
 
+      {link.discountPct ? <Text style={[styles.body, { color: colors.primaryText, fontWeight: '700' }]}>🤝 Այս մատակարարը ձեզ տալիս է {link.discountPct}% զեղչ</Text> : null}
       <WarehouseHint firmId={firm.id} productCats={[...new Set([...(firm.categories ?? []), ...all.map((p) => p.category ?? '')].filter(Boolean))]} />
       {link.blocked ? (
         <View style={{ backgroundColor: colors.warmBg, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 12, marginBottom: 10 }}>
@@ -107,7 +111,7 @@ export default function SupplierCatalog() {
           const qty = cart[p.id] ?? 0;
           return (
             <View key={p.id} style={[styles.card, { gap: 6, opacity: p.inStock ? 1 : 0.55 }]}>
-              {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={{ width: '100%', height: 140, borderRadius: radius.md }} contentFit="cover" accessibilityLabel={p.name} /> : null}
+              {p.imageUrl ? <ProductPhoto uri={p.imageUrl} width="100%" height={140} radius={radius.md} label={p.name} off={offPct(priceOf(p), p.price)} /> : null}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={[styles.strong, { flex: 1 }]}>{p.name}</Text>
                 {p.sku ? <Text style={{ fontSize: 12, fontWeight: '700', color: colors.brandText }}>{p.sku}</Text> : null}
@@ -118,9 +122,13 @@ export default function SupplierCatalog() {
                 {p.step !== p.minQty ? `, քայլը՝ ${p.step}` : ''}
               </Text>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>
-                  {formatAmd(priceOf(p))} / {p.unit}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <PriceTag price={priceOf(p)} base={p.price} suffix={` / ${p.unit}`} />
+                  {(() => {
+                    const c = changes?.find((x) => x.product_id === p.id);
+                    return c ? <Text style={{ fontWeight: '800', color: changeMark(c) === '▲' ? colors.warnText : colors.primaryText }}>{changeMark(c)}</Text> : null;
+                  })()}
+                </View>
                 {p.inStock ? (
                   <View style={stepper()}>
                     <Pressable accessibilityRole="button" accessibilityLabel="Պակասեցնել" onPress={() => setQty(p.id, decQty(p, qty))} style={stepBtn()}>

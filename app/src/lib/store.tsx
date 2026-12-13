@@ -5,7 +5,7 @@
 //   store-types.ts  — տիպեր (Session, Store, Data)
 //   data.ts         — բազայից բեռնում + պահում հեռախոսում (առանց ինտերնետի)
 //   mappers.ts      — բազայի տողեր → հավելվածի տիպեր
-//   actions/*.ts    — գործողություններ՝ ըստ թեմայի (պատվերներ, զամբյուղ, խանութ, ֆիրմա)
+//   actions/*.ts    — գործողություններ՝ ըստ թեմայի (պատվերներ, զամբյուղ, սպառող, ֆիրմա)
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session as AuthSession } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -110,7 +110,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       userId: auth?.user.id,
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        return error ? error.message : null;
+        // §141. ադմինը արգելափակել է մարդուն
+        return error ? (/banned/i.test(error.message) ? '⛔ Ձեր հաշիվը ժամանակավորապես արգելափակված է։ Հարցերի համար՝ գրեք մեզ։' : error.message) : null;
       },
       signOut: async () => {
         setCart({});

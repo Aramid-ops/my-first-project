@@ -31,8 +31,9 @@ export function JobOffers({ other, title }: { other: string; title?: string }) {
   }, [load]);
   if (!other) return null;
   // §114. բոլոր դերերը (ղեկավարը հետո կարող է մենեջերի համար փակել)
-  const choices = [{ value: 'manager|', label: 'Մենեջեր' }, { value: 'driver|', label: 'Վարորդ' },
-    ...[...new Set(['Հաշվապահություն', 'Պահեստ', 'Բանվոր', 'Առաքիչ', ...departments])].map((d) => ({ value: `staff|${d}`, label: d }))];
+  // §127. առաքման բաժինը՝ վարորդ / առաքիչ / բանվոր (role = driver)
+  const choices = [{ value: 'manager|', label: 'Մենեջեր' }, { value: 'driver|', label: '🚗 Վարորդ' }, { value: 'driver|Առաքիչ', label: '🚶 Առաքիչ' }, { value: 'driver|Բանվոր', label: '💪 Բանվոր' },
+    ...[...new Set(['Հաշվապահություն', 'Պահեստ', ...departments])].filter((d) => d !== 'Բանվոր' && d !== 'Առաքիչ' && d !== 'Առաքման բաժին').map((d) => ({ value: `staff|${d}`, label: d }))];
   // հաշվետարին՝ «Հաշվապահություն» միանգամից ընտրված
   const value = pick || (title?.includes('հաշվետար') ? 'staff|Հաշվապահություն' : '');
   const send = async () => {

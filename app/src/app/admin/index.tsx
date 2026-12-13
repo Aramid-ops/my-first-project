@@ -1,13 +1,13 @@
-// Ղեկավար. կարգավորում է գծերը (վարորդ), խմբերը (անդամներ) և խանութները (մենեջեր, գիծ)։
+// Ղեկավար. կարգավորում է գծերը (վարորդ), խմբերը (անդամներ) և սպառողները (մենեջեր, գիծ)։
 // Պարզության կանոն. սա մեկ անգամ կարգավորվող էջ է, սովորական աշխատողը այն չի տեսնում։
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { RewardBadge, useTeamBadges } from '@/components/reward';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { formatAmd, normalizePhone, toISODate } from '@/lib/rules';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
-import { PlatformLink } from '@/components/chat-button';
 import { DepartmentsEditor } from '@/components/departments-editor';
 import { Territories } from '@/components/territories';
 import { WarehouseLocation } from '@/components/warehouse-location';
@@ -33,6 +33,8 @@ import { BranchSwitcher } from '@/components/branch-switcher';
 import { RowCard } from '@/components/home-kit';
 import { DHeader, FocusCards, monthDistinct, Tiles, useMonthStats } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
+import { HelpBox, TourCard } from '@/components/guide';
+import { bossTour } from '@/lib/guide';
 
 
 const ADMIN_TABS = ['today', 'lines', 'shops', 'people', 'firm'] as const;
@@ -55,6 +57,7 @@ export default function Admin() {
   const month = useMonthStats();
   // ներդիրը պահվում է հասցեում (?tab=…), որ ներքևի գոտին և էջի կոճակները համաձայն լինեն (SPEC §52)
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const badges = useTeamBadges();   // §142. ⭐ աստղերը
   const tab: AdminTab = ADMIN_TABS.includes(tabParam as AdminTab) ? (tabParam as AdminTab) : 'today';
   const setTab = (t: AdminTab) => router.setParams({ tab: t });
   const [inv, setInv] = useState<{ name: string; role: 'manager' | 'staff' | 'driver'; department: string; phone: string }>({ name: '', role: 'driver', department: '', phone: '' });
@@ -95,13 +98,13 @@ export default function Admin() {
   return (
     <Screen>
       {tab === 'today' ? (
-        <DHeader sub={firm.name} right={<><BranchSwitcher /><PlatformLink /></>} />
+        <DHeader sub={firm.name} right={<BranchSwitcher />} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => setTab('today')} hitSlop={12}>
             <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
           </Pressable>
-          <Title sub={`${firm.name} · ղեկավար`}>{({ lines: '🛣 Գծեր', shops: '🏪 Խանութներ', people: '👥 Թիմ', firm: '🏢 Ֆիրմա', today: '' } as Record<string, string>)[tab]}</Title>
+          <Title sub={`${firm.name} · ղեկավար`}>{({ lines: '🛣 Գծեր', shops: '🏪 Սպառողներ', people: '👥 Թիմ', firm: '🏢 Ֆիրմա', today: '' } as Record<string, string>)[tab]}</Title>
         </View>
       )}
       {tab === 'today' || tab === 'people' ? <JoinRequests firmId={me.firmId} /> : null}
@@ -110,11 +113,12 @@ export default function Admin() {
 
       <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {tab === 'today' ? <InvitesCard /> : null}
-        {/* Հիշեցում. պահեստի տեղը (հեռավորության համար) */}
+        {tab === 'today' ? <TourCard who="boss" groups={bossTour} /> : null}
+        {/* Հիշեցում. պահեստի տեղը (վարորդի կմ և երթուղի) */}
         {tab === 'today' && firm.baseLat == null ? (
           <Pressable accessibilityRole="button" onPress={() => setTab('firm')} style={[styles.card, { backgroundColor: colors.warmBg, borderColor: colors.warmBg }]}>
             <Text style={[styles.strong, { color: colors.warnText }]}>📍 Նշեք պահեստի տեղը</Text>
-            <Text style={styles.body}>որ խանութները տեսնեն՝ որքան մոտ եք · «Ֆիրմա» ներդիր →</Text>
+            <Text style={styles.body}>վարորդի կիլոմետրերը և երթուղին հաշվելու համար · «Ֆիրմա» ներդիր →</Text>
           </Pressable>
         ) : null}
         {tab === 'today' ? (
@@ -129,7 +133,7 @@ export default function Admin() {
                 <MonthRing tone="ceoFirm" title="Ընկերության վաճառք" stats={month} goldLabel="Ոսկե մատակարար"
                   subject={{ kind: 'firm', id: me.firmId, fix: () => setTab('firm') }}
                   chips={[
-                    { value: monthDistinct(fo, (o) => o.createdAt, (o) => o.shopId), label: 'խանութ', onPress: () => setTab('shops') },
+                    { value: monthDistinct(fo, (o) => o.createdAt, (o) => o.shopId), label: 'սպառող', onPress: () => setTab('shops') },
                     { value: managers.length, label: 'մենեջեր', onPress: () => router.push('/lists?kind=managers&scope=firm') },
                     { value: formatAmd(Math.max(0, totalDebt)), label: 'պարտք', warn: totalDebt > 0, onPress: () => router.push('/lists?kind=debts&scope=firm') },
                   ]}
@@ -145,10 +149,11 @@ export default function Admin() {
                 <Tiles items={[
                   { icon: '👥', title: 'Թիմ', sub: `${staff.length} մարդ`, onPress: () => setTab('people') },
                   { icon: '🛣', title: 'Գծեր', sub: `${firmLines.length} գիծ`, onPress: () => setTab('lines') },
-                  { icon: '🏪', title: 'Խանութներ', sub: 'տարածքներ, մենեջերներ', onPress: () => setTab('shops') },
+                  { icon: '🏪', title: 'Սպառողներ', sub: 'տարածքներ, մենեջերներ', onPress: () => setTab('shops') },
                   { icon: '💳', title: 'Վճարումներ', sub: pend.length ? `${pend.length} սպասում է հաստատման` : totalDebt >= 0 ? `պարտք՝ ${formatAmd(totalDebt)}` : `կանխավճար՝ ${formatAmd(-totalDebt)}`, warn: pend.length > 0, onPress: () => router.push('/manager?tab=payments') },
                   { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', onPress: () => router.push('/firm/stock') },
                   { icon: '🏢', title: 'Ֆիրմա', sub: 'պրոֆիլ, պահեստի տեղը', onPress: () => setTab('firm') },
+                  { icon: '⭐', title: 'Առաջադրել', sub: 'լավագույն աշխատող կամ սպառող', onPress: () => router.push('/firm/nominate') },
                 ]} />
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Մենեջերներ</Text>
                 {managers.map((m) => (
@@ -175,6 +180,7 @@ export default function Admin() {
           })()
         ) : null}
 
+        {tab === 'people' ? <HelpBox id="team" /> : null}
         {tab === 'people' ? (
           <>
             <Card style={{ gap: 10 }}>
@@ -244,6 +250,7 @@ export default function Admin() {
                   <Text style={[styles.strong, { flex: 1 }]}>{e.name}{e.id === me.id ? ' (դուք)' : ''}</Text>
                   <Text style={styles.muted}>{roleName(e.role, e.department)}</Text>
                 </View>
+                {badges[e.id] ? <RewardBadge star={badges[e.id]} /> : null}
                 {e.role === 'manager' ? <MergedWork employeeId={e.id} /> : null}
                 {e.id !== me.id && e.role !== 'admin' ? (
                   <ArchiveButton kind="employee" refId={e.id} title={`🗄 Հեռացնել՝ ${e.name}`}>
@@ -256,7 +263,8 @@ export default function Admin() {
           </>
         ) : null}
 
-        {tab === 'firm' ? <RowCard title="📣 Գովազդ" sub="ձեր ֆիրման՝ առաջինը ցանկում և որոնման մեջ" onPress={() => router.push('/firm/ads')} /> : null}
+        {tab === 'firm' ? <HelpBox id="firm" /> : null}
+        {tab === 'firm' ? <RowCard title="📣 Գովազդ" sub="Live շուկա, Առաջարկվող, որոնում, ծանուցում" onPress={() => router.push('/firm/ads')} /> : null}
         {tab === 'firm' ? (
           <Card style={{ gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -271,7 +279,7 @@ export default function Admin() {
                 }}
               />
             </View>
-            {/* Խանութները սա տեսնում են «Բոլոր մատակարարները» էջում */}
+            {/* Սպառողները սա տեսնում են «Բոլոր մատակարարները» էջում */}
             <FirmProfile firm={firm} />
             <WarehouseLocation firm={firm} />
             <Button kind="dark" label="Ապրանքներ →" onPress={() => router.push('/firm/products')} />
@@ -281,6 +289,7 @@ export default function Admin() {
 
         {tab === 'firm' ? <FirmClosed firm={firm} /> : null}
 
+        {tab === 'lines' ? <HelpBox id="lines" /> : null}
         {tab === 'lines' ? (
           <>
             <LinesExplainer />
@@ -288,16 +297,17 @@ export default function Admin() {
           </>
         ) : null}
 
-        {tab === 'shops' ? <Button kind="dark" label="🏪 Բոլոր խանութները (նոր հաճախորդներ)" onPress={() => router.push('/firm/shops')} /> : null}
+        {tab === 'shops' ? <HelpBox id="territories" /> : null}
+        {tab === 'shops' ? <Button kind="dark" label="🏪 Բոլոր սպառողները (նոր հաճախորդներ)" onPress={() => router.push('/firm/shops')} /> : null}
         {tab === 'shops' ? <Territories firmId={me.firmId} /> : null}
         {tab === 'shops'
-          ? // Խանութները՝ ըստ թաղամասերի. սեղմելով՝ խանութի քարտ (ամփոփում, պայմաններ, պատվերներ)
+          ? // Սպառողները՝ ըստ թաղամասերի. սեղմելով՝ սպառողի քարտ (ամփոփում, պայմաններ, պատվերներ)
             [...new Set(firmLinks.map((l) => shops.find((x) => x.id === l.shopId)?.district || 'Առանց թաղամասի'))].sort().map((dist) => {
               const inDist = firmLinks.filter((l) => (shops.find((x) => x.id === l.shopId)?.district || 'Առանց թաղամասի') === dist);
               return (
                 <View key={dist} style={{ gap: 6 }}>
                   <Text style={[styles.strong, { color: colors.textMuted, fontSize: 14, marginTop: 6 }]}>
-                    {dist} · {inDist.length} խանութ
+                    {dist} · {inDist.length} սպառող
                   </Text>
                   {inDist.map((l) => {
                     const shop = shops.find((x) => x.id === l.shopId);

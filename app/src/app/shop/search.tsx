@@ -1,10 +1,12 @@
 // Որոնում բոլոր մատակարարների մոտ. հայերեն / ռուսերեն / լատինատառ կամ արտիկուլ (օր.՝ AT0012)
 // Դասավորել՝ համապատասխան / էժանից / թանկից / մոտիկից / շատ վաճառվող; «❤ Առողջ սնունդ»՝ որակի թղթով ապրանքները (§106)
 import { Redirect, router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { AdCard, useAds } from '@/components/ads';
 import { HeartMark } from '@/components/score';
+import { PriceTag } from '@/components/product-photo';
 import { formatAmd } from '@/lib/rules';
 import { matches, startsWithWord } from '@/lib/search';
 import { useStore } from '@/lib/store';
@@ -17,7 +19,7 @@ const sorts: { value: Sort; label: string }[] = [
   { value: 'best', label: 'Համապատասխան' },
   { value: 'cheap', label: 'Էժանից' },
   { value: 'expensive', label: 'Թանկից' },
-  { value: 'near', label: '📍 Մոտիկից' },
+  { value: 'near', label: '📍 Իմ թաղամասում' },
   { value: 'popular', label: '🔥 Շատ վաճառվող' },
 ];
 
@@ -31,13 +33,14 @@ type Hit = {
   unit: string;
   pack_note: string | null;
   price: number;
+  /** §145. հիմնական գինը (զեղչից առաջ) */
+  old_price: number;
   in_stock: boolean;
   sold: number;
   link_status: 'active' | 'pending' | null;
   manager_name: string | null;
   manager_phone: string | null;
   serves_district: boolean;
-  distance_km: number | null;
 };
 
 export default function Search() {
@@ -46,6 +49,8 @@ export default function Search() {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<Sort>('best');
   const [hits, setHits] = useState<Hit[]>([]);
+  // §140, §143. 📣 գովազդ՝ ամեն 8-րդ արդյունքի տակ (նախ փնտրածին մոտը)
+  const ads = useAds('search', 8, q);
   const [loading, setLoading] = useState(false);
   const seq = useRef(0);
   const [heart, setHeart] = useState(false);
@@ -66,6 +71,7 @@ export default function Search() {
     setLoading(true);
     const t = setTimeout(async () => {
       const { data } = await supabase.rpc('market_search', { q: text, p_sort: sort, max_rows: 40 });
+      supabase.rpc('note_search', { p_q: text }).then(() => {});   // §140. հետաքրքրությունների համար
       if (my === seq.current) {
         setHits((data ?? []) as Hit[]);
         setLoading(false);
@@ -81,7 +87,9 @@ export default function Search() {
   // Շուկայի գները՝ նույն միավորի առկա ապրանքների համար (առաջին արդյունքի միավորով)
   const same = hits.filter((h) => h.in_stock && h.unit === hits[0]?.unit).map((h) => Number(h.price));
   const market = same.length >= 2 ? { min: Math.min(...same), max: Math.max(...same), avg: Math.round(same.reduce((a, b) => a + b, 0) / same.length) } : null;
-  const open = (firmId: string) => router.push(linkFor(firmId)?.status === 'active' ? `/shop/supplier/${firmId}` : `/shop/firm/${firmId}`);
+  // §146. ապրանքից բացելիս՝ այն էջի վերևում (`?p=`)
+  const open = (firmId: string, productId?: string) =>
+    router.push(linkFor(firmId)?.status === 'active' ? `/shop/supplier/${firmId}` : `/shop/firm/${firmId}${productId ? `?p=${productId}` : ''}`);
 
   return (
     <Screen>
@@ -108,18 +116,13 @@ export default function Search() {
         </Pressable>
         {!heart ? <Chips options={sorts} value={sort} onChange={setSort} /> : null}
       </View>
-      {sort === 'near' && shop && shop.lat == null ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/shop/profile')} style={{ marginBottom: 8 }}>
-          <Text style={{ color: colors.warnText }}>📍 Նշեք ձեր տեղը «Իմ տվյալները»-ում, որ ճիշտ հաշվենք հեռավորությունը →</Text>
-        </Pressable>
-      ) : null}
 
       {heart ? (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
           <Text style={styles.muted}>Որակի (լաբորատոր) թղթով ապրանքներ, ստուգված մեր կողմից</Text>
           {healthy === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
           {(healthy ?? []).filter((h) => !q.trim() || matches(`${h.name} ${h.firm_name} ${h.sku ?? ''}`, q)).map((h) => (
-            <Pressable key={h.product_id} accessibilityRole="button" onPress={() => open(h.firm_id)} style={[styles.card, { gap: 4 }]}>
+            <Pressable key={h.product_id} accessibilityRole="button" onPress={() => open(h.firm_id, h.product_id)} style={[styles.card, { gap: 4 }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={[styles.strong, { flex: 1 }]}>{h.name} <HeartMark size={13} /></Text>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{formatAmd(Number(h.price))}</Text>
@@ -158,11 +161,12 @@ export default function Search() {
           </View>
         ) : null}
         {joinMsg ? <Text style={{ color: colors.warnText }}>{joinMsg}</Text> : null}
-        {hits.map((h) => (
-          <Pressable key={h.product_id} accessibilityRole="button" onPress={() => open(h.firm_id)} style={[styles.card, { gap: 4, opacity: h.in_stock ? 1 : 0.55 }]}>
+        {hits.map((h, i) => (
+          <Fragment key={h.product_id}>
+          <Pressable accessibilityRole="button" onPress={() => open(h.firm_id, h.product_id)} style={[styles.card, { gap: 4, opacity: h.in_stock ? 1 : 0.55 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <Text style={[styles.strong, { flex: 1 }]}>{h.name}</Text>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{formatAmd(Number(h.price))}</Text>
+              <PriceTag price={Number(h.price)} base={Number(h.old_price)} />
             </View>
             <Text style={styles.muted}>
               {h.unit}
@@ -177,7 +181,6 @@ export default function Search() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
               {linkFor(h.firm_id)?.status === 'active' ? <Pill text="Իմ մատակարարը · իմ գինը" /> : linkFor(h.firm_id)?.status === 'pending' ? <Pill text="Հայտը ուղարկված է" tone="info" /> : null}
               {h.serves_district && shop?.district ? <Pill text={`Աշխատում է ${shop.district}-ում`} tone="info" /> : null}
-              {h.distance_km != null ? <Text style={styles.muted}>📍 {h.distance_km} կմ</Text> : null}
               {Number(h.sold) > 0 ? <Text style={styles.muted}>🔥 {Number(h.sold)} վաճառված</Text> : null}
               {market && h.in_stock && h.unit === hits[0].unit && Number(h.price) < market.avg ? <Pill text={`Միջինից ${Math.round((1 - Number(h.price) / market.avg) * 100)}% էժան`} /> : null}
               {linkFor(h.firm_id)?.status !== 'active' && h.manager_phone ? (
@@ -198,6 +201,9 @@ export default function Search() {
               </View>
             ) : null}
           </Pressable>
+          {/* §143. ամեն 8-րդ արդյունքի տակ՝ նեղ գովազդ (փնտրածին մոտը՝ առաջինը) */}
+          {(i + 1) % 8 === 0 && ads[(i + 1) / 8 - 1] ? <AdCard ad={ads[(i + 1) / 8 - 1]} place="search" /> : null}
+          </Fragment>
         ))}
 
         {q.trim() && !loading && hits.length === 0 && firmHits.length === 0 ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}

@@ -2,6 +2,7 @@
 // 1) Ինչ է տալիս թիմը, 2) հրավիրել կոդով (պահեստ, հաշվետար, առաքման բաժին, վարորդ), 3) թիմի ցանկը,
 // 4) 👑 Տնօրենի կոդ՝ տնօրենը ուղարկում է ֆիրմայի տվյալները → մենք ստուգում ենք → «✓ Ստուգված»։
 import { Redirect, router } from 'expo-router';
+import { RewardBadge, useTeamBadges } from '@/components/reward';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -16,12 +17,14 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { EmployeeRole } from '@/lib/types';
 import { Button, Card, Chips, CopyRow, Field, Screen, styles, Title } from '@/lib/ui';
+import { HelpBox } from '@/components/guide';
 
-type Who = 'store' | 'accountant' | 'delivery' | 'driver' | 'courier' | 'loader';
+// §127. «🚚 Առաքման բաժին»-ը խումբ է (առանձին ղեկավար չունի). բացվում են վարորդ / առաքիչ / բանվոր
+type Who = 'store' | 'accountant' | 'driver' | 'courier' | 'loader';
+const DELIVERY: Who[] = ['driver', 'courier', 'loader'];
 const WHO: { value: Who; label: string; role: EmployeeRole; department: string }[] = [
   { value: 'store', label: '📦 Պահեստ', role: 'staff', department: 'Պահեստ' },
   { value: 'accountant', label: '🧮 Հաշվետար', role: 'staff', department: 'Հաշվապահություն' },
-  { value: 'delivery', label: '🚚 Առաքման բաժին', role: 'staff', department: 'Առաքման բաժին' },
   { value: 'driver', label: '🚗 Վարորդ', role: 'driver', department: '' },
   { value: 'courier', label: '🚶 Առաքիչ', role: 'driver', department: 'Առաքիչ' },
   { value: 'loader', label: '💪 Բանվոր', role: 'driver', department: 'Բանվոր' },
@@ -29,15 +32,16 @@ const WHO: { value: Who; label: string; role: EmployeeRole; department: string }
 const BENEFITS = [
   '📦 Պահեստը տեսնում է պատվերը և պատրաստում',
   '🧮 Հաշվետարը ստանում է հաշիվը և վճարումները',
-  '🚚 Առաքման բաժինը և 🚗 վարորդը՝ առաքումը',
+  '🚚 Առաքման բաժինը (💪 բանվոր, 🚶 առաքիչ, 🚗 վարորդ)՝ բարձում, ստուգում և առաքում',
   '➜ Ընդունած պատվերը մեկ սեղմումով փոխանցում ես նրանց, և նրանք անմիջապես ստանում են ծանուցում',
-  '🏪 Խանութները տեղեկանում են, երբ պատվերը ճանապարհին է և առաքված',
+  '🏪 Սպառողները տեղեկանում են, երբ պատվերը ճանապարհին է և առաքված',
   '🗂 Ձեր սեփական վիրտուալ կառավարման համակարգը՝ առանց թղթերի և զանգերի',
 ];
 
 type Claim = { status: 'pending' | 'approved' | 'rejected'; name: string | null; created_at: string };
 
 export default function Team() {
+  const badges = useTeamBadges();   // §142. ⭐ աստղերը
   const s = useStore();
   const [inv, setInv] = useState<{ name: string; who: Who; phone: string }>({ name: '', who: 'store', phone: '' });
   const [code, setCode] = useState<{ code: string; phone: string; name: string } | null>(null);
@@ -87,6 +91,7 @@ export default function Team() {
         <Title sub={firm.name}>👥 Իմ թիմը</Title>
       </View>
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+        <HelpBox id="team" />
         <Card style={{ gap: 8 }}>
           <Text style={styles.strong}>Ինչ է տալիս թիմը</Text>
           {BENEFITS.map((b) => <Text key={b} style={styles.body}>{b}</Text>)}
@@ -94,7 +99,14 @@ export default function Team() {
 
         <Card style={{ gap: 10 }}>
           <Text style={styles.strong}>Հրավիրել կոդով</Text>
-          <Chips options={WHO.map((w) => ({ value: w.value, label: w.label }))} value={inv.who} onChange={(v) => setInv({ ...inv, who: v })} />
+          <Chips
+            options={[...WHO.filter((w) => !DELIVERY.includes(w.value)).map((w) => ({ value: w.value as string, label: w.label })), { value: 'delivery', label: '🚚 Առաքման բաժին' }]}
+            value={DELIVERY.includes(inv.who) ? 'delivery' : inv.who}
+            onChange={(v) => setInv({ ...inv, who: v === 'delivery' ? 'driver' : (v as Who) })}
+          />
+          {DELIVERY.includes(inv.who) ? (
+            <Chips options={WHO.filter((w) => DELIVERY.includes(w.value)).map((w) => ({ value: w.value, label: w.label }))} value={inv.who} onChange={(v) => setInv({ ...inv, who: v })} />
+          ) : null}
           <Field label="Անուն" value={inv.name} onChangeText={(v) => setInv({ ...inv, name: v })} />
           <Field label="Հեռախոս" value={inv.phone} onChangeText={(v) => setInv({ ...inv, phone: v })} keyboardType="phone-pad" />
           <Button label="Ստանալ հրավերի կոդ" disabled={inv.name.trim().length < 2} onPress={invite} />
@@ -115,7 +127,10 @@ export default function Team() {
         {team.length === 0 ? <Text style={styles.muted}>Դեռ մարդ չկա։ Հրավիրեք վերևից</Text> : null}
         {team.map((e) => (
           <View key={e.id} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
-            <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{e.name}</Text>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.strong} numberOfLines={1}>{e.name}</Text>
+              {badges[e.id] ? <RewardBadge star={badges[e.id]} /> : null}
+            </View>
             <Text style={styles.muted}>{e.role === 'driver' ? crewTitle(e) : e.department ?? 'աշխատող'}{e.hasAccount ? '' : ' · ⏳ դեռ չի միացել'}</Text>
             <ArchiveButton kind="employee" refId={e.id} title={`🗄 Հեռացնել՝ ${e.name}`}>
               <Text style={{ color: colors.warnText }}>🗄</Text>

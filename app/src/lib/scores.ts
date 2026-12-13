@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
 export type ScoreKind = 'shop' | 'firm' | 'user';
-export type Badge = { id: string; level: number; up: number; down: number; shield: boolean; heart: boolean };
+export type Badge = { id: string; level: number; up: number; down: number; shield: boolean; heart: boolean; stars?: number };
 export type ScoreCard = {
   points: number;
   /** SPEC §71. ֆիրմա՝ ներկայիս աշխատողների դեռ չամրագրված բերած դիրքը (ներառված է points-ում) */
@@ -34,11 +34,21 @@ export const reasonLabel: Record<string, string> = {
   shop_payment: '💳 Վճարում',
   shop_late_day: '⏰ Վճարման ուշացում',
   manager_order: '📦 Առաքված պատվեր',
-  manager_new_shop: '🏪 Նոր խանութ',
+  manager_new_shop: '🏪 Նոր սպառող',
   up: '👍 Լավ գնահատական',
   down: '👎 Վատ գնահատական',
   brought: '📥 Աշխատողների բերած',
   admin: '🛡 Ադմին',
+  // §71, §127. թիմի գործողություններ
+  accept_order: '👔 Ընդունված պատվեր',
+  packed: '📦 Հավաքված',
+  invoice: '🧾 Ֆակտուրա',
+  payment_confirm: '💳 Վճարման հաստատում',
+  stock_count: '📋 Գույքագրում',
+  return_received: '↩️ Վերադարձի ընդունում',
+  driver_delivered: '🚚 Առաքված',
+  crew_done: '💪 Բարձել / ստուգել',
+  shop_received: '📥 Ստացա',
 };
 
 // Քարտը՝ մեկ անգամ բեռնված (գլխավոր էջ, զամբյուղ, ✓ կողպեքներ)
