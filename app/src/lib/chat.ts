@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { channelName, supabase } from './supabase';
 
-export type Conversation = { id: string; title: string; lastText?: string; lastAt: string; unread: number };
-export type Contact = { userId: string; name: string; subtitle: string };
+export type Conversation = { id: string; other: string; title: string; lastText?: string; lastAt: string; unread: number };
+/** team՝ 👥 իմ թիմից (ֆիրմա, կետ, բիզնես). «Չաթ»-ի վերևում՝ առանց փնտրելու (§151) */
+export type Contact = { userId: string; name: string; subtitle: string; team: boolean };
 export type Message = { id: number; sender: string; body?: string; photoUrl?: string; createdAt: string; readAt?: string };
 
 async function myId() {
@@ -24,6 +25,7 @@ export function useConversations() {
     setList(
       (convs ?? []).map((c) => ({
         id: c.id,
+        other: c.a === me ? c.b : c.a,
         title: (c.a === me ? c.b_name : c.a_name) ?? '',
         lastText: c.last_text ?? undefined,
         lastAt: c.last_at,
@@ -44,9 +46,10 @@ export function useConversations() {
 export async function loadContacts(): Promise<Contact[]> {
   const { data } = await supabase.rpc('my_contacts');
   const seen = new Set<string>();
-  return ((data ?? []) as { user_id: string; name: string; subtitle: string }[])
+  return ((data ?? []) as { user_id: string; name: string; subtitle: string; team: boolean }[])
+    .sort((a, b) => Number(b.team) - Number(a.team)) // կրկնվողից՝ թիմի տողը
     .filter((c) => !seen.has(c.user_id) && seen.add(c.user_id))
-    .map((c) => ({ userId: c.user_id, name: c.name, subtitle: c.subtitle }));
+    .map((c) => ({ userId: c.user_id, name: c.name, subtitle: c.subtitle, team: c.team }));
 }
 
 export async function openChat(userId: string): Promise<{ id?: string; error?: string }> {

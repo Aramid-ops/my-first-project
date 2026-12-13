@@ -1817,6 +1817,15 @@ do $$ declare b jsonb := my_businesses(); begin
   assert (select count(*) from business_overview((b -> 0 ->> 'id')::uuid)) = 0, 'ամփոփումը՝ միայն տնօրենին';
   begin perform archive_item('shop', '30000000-0000-0000-0000-000000000001', (select code from user_codes where user_id = auth.uid())); assert false, 'աշխատողը չի արխիվացնում'; exception when raise_exception then null; end;
 end $$;
+-- §151. 👥 Չաթի «Իմ թիմը»՝ բիզնեսի աշխատողն ու տերը միմյանց տեսնում են առանց փնտրելու
+do $$ begin
+  assert exists (select 1 from my_contacts() where user_id = '00000000-0000-0000-0000-000000000001' and team), 'աշխատողը տեսնում է տիրոջը';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert exists (select 1 from my_contacts() where user_id = '00000000-0000-0000-0000-000000000076' and team), 'տերը տեսնում է աշխատողին';
+  assert can_chat('00000000-0000-0000-0000-000000000076'), 'կարող է գրել';
+end $$;
 -- §98. ուղղակի հրավեր P- կոդով. ստացողը տեսնում է, մերժում է, հրավիրողը տեսնում է ✕; ուրիշը՝ ոչինչ
 reset role;
 select set_config('test.p61', (select code from user_codes where user_id = '00000000-0000-0000-0000-000000000061'), false);
@@ -2823,6 +2832,14 @@ reset role;
 do $$ begin
   assert (select sale_until from products where id = '70000000-0000-0000-0000-000000000149') is null, '♾-ը հանվեց 12–17-ին';
   assert exists (select 1 from price_changes where product_id = '70000000-0000-0000-0000-000000000149' and kind = 'price' and new_price = 900), '▼-ը՝ 💲 ծանուցման մեջ';
+end $$;
+
+-- §151. ֆիրմայի «Իմ թիմը»՝ միայն իր ֆիրմայի ակտիվ աշխատողները (օտար ֆիրմա կամ սպառող՝ ոչ)
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ begin
+  assert not exists (select 1 from my_contacts() c where c.team and not exists (
+    select 1 from employees e join employees m on m.firm_id = e.firm_id and m.user_id = auth.uid() and m.active
+    where e.user_id = c.user_id and e.active)), 'թիմում՝ միայն իր ֆիրման';
 end $$;
 
 reset role;
