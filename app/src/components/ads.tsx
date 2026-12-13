@@ -11,7 +11,7 @@ import { colors, radius } from '@/lib/theme';
 import { Logo, styles } from '@/lib/ui';
 
 export type AdPlace = 'live' | 'home' | 'trusted' | 'search' | 'suppliers';
-export type Ad = { id: string; firm_id: string; firm_name: string; firm_logo: string | null; target: 'firm' | 'category' | 'product'; title: string; image_url: string | null; product_id: string | null; category: string | null };
+export type Ad = { id: string; firm_id: string; firm_name: string; firm_logo: string | null; target: 'firm' | 'category' | 'product'; title: string; image_url: string | null; product_id: string | null; category: string | null; /** §154. ապրանքի գործող 🏷 զեղչը, % */ off_pct: number | null };
 
 const GOLD = '#D4A537';
 const TILE = 160;
@@ -66,7 +66,7 @@ function useOpen() {
 const sub = (ad: Ad) => (ad.target === 'firm' ? 'Մատակարար' : ad.target === 'category' ? `${ad.firm_name} · կատեգորիա` : ad.firm_name);
 
 function Pic({ ad, w, h }: { ad: Ad; w: number | '100%'; h: number }) {
-  return ad.image_url ? <ProductPhoto uri={ad.image_url} width={w} height={h} radius={radius.md} label={ad.title} />
+  return ad.image_url ? <ProductPhoto uri={ad.image_url} width={w} height={h} radius={radius.md} label={ad.title} off={ad.off_pct ?? undefined} />
     : <Logo name={ad.firm_name} uri={ad.firm_logo ?? undefined} bg={colors.primarySoft} fg={colors.primaryText} size={h} />;
 }
 
@@ -154,7 +154,7 @@ export function AdSlide({ ad, current }: { ad: Ad; current: boolean }) {
     <Pressable accessibilityRole="button" accessibilityLabel={`Գովազդ. ${ad.title}`} onPress={() => open(ad)}
       style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 14 }}>
       <Text style={{ fontSize: 13, fontWeight: '800', color: GOLD, textAlign: 'center' }}>✨ 📣 ԳՈՎԱԶԴ</Text>
-      {ad.image_url ? <View style={{ width: '100%', aspectRatio: 1, maxHeight: 360 }}><ProductPhoto uri={ad.image_url} width="100%" height="100%" radius={radius.lg} label={ad.title} /></View>
+      {ad.image_url ? <View style={{ width: '100%', aspectRatio: 1, maxHeight: 360 }}><ProductPhoto uri={ad.image_url} width="100%" height="100%" radius={radius.lg} label={ad.title} off={ad.off_pct ?? undefined} /></View>
         : <View style={{ alignItems: 'center' }}><Logo name={ad.firm_name} uri={ad.firm_logo ?? undefined} bg={colors.primarySoft} fg={colors.primaryText} size={120} /></View>}
       <Text style={{ fontSize: 24, fontWeight: '800', color: '#FFFFFF', textAlign: 'center' }}>{ad.title}</Text>
       <Text style={{ fontSize: 15, color: '#AEB6BF', textAlign: 'center' }}>{sub(ad)}</Text>

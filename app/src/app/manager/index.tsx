@@ -27,7 +27,9 @@ import { supabase } from '@/lib/supabase';
 import { printInternalOrders } from '@/lib/print';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Order } from '@/lib/types';
-import { Button, Chips, CopyRow, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, CopyRow, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { InviteSend } from '@/components/invite-send';
+import { shopInviteText } from '@/lib/links';
 import { HelpBox, RoleStart, TourCard } from '@/components/guide';
 import { managerTour } from '@/lib/guide';
 
@@ -452,6 +454,14 @@ export default function Inbox() {
         {tab === 'shops' ? (
           <>
             {requests.map((l) => <JoinRequest key={l.shopId} shopId={l.shopId} />)}
+            {/* §154. 📲 հրավեր՝ WhatsApp / Viber / SMS, հղումով գրանցվածը՝ միանգամից հայտ ձեզ */}
+            {firm ? (
+              <Card style={{ gap: 8 }}>
+                <Text style={styles.strong}>📲 Հրավիրել սպառողին</Text>
+                <Text style={[styles.muted, { fontSize: 13 }]}>Ուղարկեք հղումը։ Գրանցվելուն պես նա կհայտնվի այստեղ՝ որպես միանալու հայտ։</Text>
+                <InviteSend code="" phone="" firm={firm.name} text={shopInviteText(firm.name, firm.id, me.id)} />
+              </Card>
+            ) : null}
             <TextInput accessibilityLabel="Փնտրել սպառող" value={shopQ} onChangeText={setShopQ} placeholder="🔎 Փնտրել սպառող…" placeholderTextColor={colors.textMuted} importantForAutofill="no"
               style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
             {myLinks.length === 0 ? <Text style={styles.muted}>Դեռ սպառող չունեք։ Գտեք նոր հաճախորդներ ներքևի կոճակով</Text> : null}
