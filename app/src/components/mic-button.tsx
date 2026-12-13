@@ -7,6 +7,12 @@ import { Pressable, Text } from 'react-native';
 
 import { colors } from '@/lib/theme';
 
+/** §156. «Ուղարկել»-ից առաջ՝ կանգնեցնել թելադրումը, որ ուշացած տեքստը նորից չլցվի դաշտ */
+let cancelActive: (() => void) | null = null;
+export function stopDictation() {
+  cancelActive?.();
+}
+
 function available() {
   try {
     return ExpoSpeechRecognitionModule.isRecognitionAvailable();
@@ -22,6 +28,13 @@ export function MicButton({ value, onText, size = 44 }: { value: string; onText:
   const base = useRef('');
   // մի էկրանում մի քանի 🎤 կարող է լինել. իրադարձությունները՝ միայն սեղմվածին
   const mine = useRef(false);
+  const cancel = () => {
+    if (!mine.current) return;
+    mine.current = false;
+    cancelActive = null;
+    setOn(false);
+    try { ExpoSpeechRecognitionModule.abort(); } catch { /* արդեն կանգնած է */ }
+  };
 
   useSpeechRecognitionEvent('result', (e) => {
     if (!mine.current) return;
@@ -29,15 +42,15 @@ export function MicButton({ value, onText, size = 44 }: { value: string; onText:
     onText(`${base.current}${base.current && said ? ' ' : ''}${said}`);
   });
   useSpeechRecognitionEvent('end', () => {
+    if (!mine.current) return;
     mine.current = false;
+    cancelActive = null;
     setOn(false);
   });
   useSpeechRecognitionEvent('error', () => {
     if (mine.current) setErr(true);
   });
-  useEffect(() => () => {
-    if (mine.current) ExpoSpeechRecognitionModule.abort();
-  }, []);
+  useEffect(() => () => cancel(), []);
 
   if (!ok) return null;
   const toggle = async () => {
@@ -46,7 +59,9 @@ export function MicButton({ value, onText, size = 44 }: { value: string; onText:
     const p = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
     if (!p.granted) return setErr(true);
     base.current = value.trim();
+    cancelActive?.();
     mine.current = true;
+    cancelActive = cancel;
     setOn(true);
     ExpoSpeechRecognitionModule.start({ lang: 'hy-AM', interimResults: true, continuous: false, addsPunctuation: true });
   };

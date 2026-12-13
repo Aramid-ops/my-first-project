@@ -4,7 +4,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { MicButton } from '@/components/mic-button';
+import { MicButton, stopDictation } from '@/components/mic-button';
 import { formatDayTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors, radius } from '@/lib/theme';
@@ -55,6 +55,7 @@ export default function DictateOrder() {
           disabled={busy || !text.trim()}
           onPress={async () => {
             setBusy(true);
+            stopDictation(); // §156
             const e = await sendTextOrder(firm.id, text);
             setBusy(false);
             if (e) setMsg({ ok: false, text: e });

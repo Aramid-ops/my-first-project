@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { CoopCard } from '@/components/coop-card';
 import { JobOffers } from '@/components/job-offers';
-import { MicButton } from '@/components/mic-button';
+import { MicButton, stopDictation } from '@/components/mic-button';
 import { useMessages } from '@/lib/chat';
 import { pickAndUpload } from '@/lib/media';
 import { formatTime } from '@/lib/rules';
@@ -78,6 +78,7 @@ export default function ChatThread() {
             disabled={!text.trim()}
             onPress={async () => {
               const t = text.trim();
+              stopDictation(); // §156. ուշացած տեքստը նորից չլցվի
               setText('');
               await send(t);
             }}
