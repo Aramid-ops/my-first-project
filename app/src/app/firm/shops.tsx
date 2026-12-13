@@ -5,7 +5,7 @@ import { useBadges } from '@/lib/scores';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { firmHasAdmin, placeLine } from '@/lib/rules';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { districts } from '@/lib/districts';
 import { CategorySelect } from '@/components/category-select';
@@ -171,7 +171,9 @@ export default function AllShops() {
           {demand.filter((d) => d.qty_band).length} կետ գնում է «{product.trim()}», {demand.filter((d) => d.price_status === 'none').length}-ը՝ ոչ (վերջին 3 ամիս, հավելվածի պատվերներով)։ Ծավալը՝ մոտավոր, ամսական։
         </Text>
       ) : null}
+      {/* §152. ամեն ֆիլտր՝ մեկ սահող շարքում (ոչ 3 շարք) */}
       <View style={{ gap: 8, marginBottom: 10 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Chips<Filter>
           options={[
             { value: 'all', label: 'Բոլորը' },
@@ -186,25 +188,34 @@ export default function AllShops() {
           value={f}
           onChange={setFilter}
         />
+        </ScrollView>
         {/* թաղամասեր՝ մեկ շարքում, թվով (SPEC §86, §88.8) */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Chips
           options={[
             { value: 'all', label: `Բոլորը · ${base.length}` },
-            ...(myDistricts.length ? [{ value: 'mine', label: `⭐ Իմ թաղամասերը · ${base.filter(mine).length}` }] : []),
+            ...(base.some(mine) ? [{ value: 'mine', label: `⭐ Իմ թաղամասերը · ${base.filter(mine).length}` }] : []),
             ...byDistrict.map(([d, n]) => ({ value: d, label: `${myDistricts.includes(d) ? '⭐ ' : ''}${d} · ${n}` })),
           ]}
           value={district}
           onChange={setDistrict}
         />
+        </ScrollView>
       </View>
       <RefreshScroll onRefresh={loadDirectory} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         <HelpBox id="scout" />
         {rows && list.length === 0 && !(demand && !demand.length) ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
+        {/* §152. ամփոփումը՝ վերևում (ներքևում կտրվում էր) */}
+        {list.length > 0 && perms.includes('shops_new') ? (
+          <Text style={styles.muted}>
+            {offerable.length}-ին կարող եք առաջարկել{clients ? ` · ${clients}-ը ձեր հաճախորդն է` : ''}{waiting ? ` · ${waiting}-ին արդեն առաջարկել եք` : ''}
+          </Text>
+        ) : null}
         {offerable.length > 1 ? (
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: allOn }} onPress={() => setPick(allOn ? [] : offerable.slice(0, MAX_OFFER).map((r) => r.id))}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={{ fontSize: 20, color: colors.primaryText }}>{allOn ? '☑' : '☐'}</Text>
-            <Text style={styles.body}>Ընտրել բոլորը ցանկում ({Math.min(offerable.length, MAX_OFFER)}{offerable.length > MAX_OFFER ? `, առավելագույնը ${MAX_OFFER}` : ''})</Text>
+            <Text style={styles.body}>{offerable.length > MAX_OFFER ? `Ընտրել առաջին ${MAX_OFFER}-ը (մեկ անգամում՝ մինչև ${MAX_OFFER})` : `Ընտրել բոլորը (${offerable.length})`}</Text>
           </Pressable>
         ) : null}
         {list.map((r) => (
@@ -254,11 +265,6 @@ export default function AllShops() {
           </View>
         ))}
       </RefreshScroll>
-      {list.length && perms.includes('shops_new') ? (
-        <Text style={[styles.muted, { marginTop: 6 }]}>
-          {offerable.length}-ին կարող եք առաջարկել{clients ? ` · ${clients}-ը ձեր հաճախորդն է` : ''}{waiting ? ` · ${waiting}-ին արդեն առաջարկել եք` : ''}
-        </Text>
-      ) : null}
       {picked.length ? (
         <Button label={busy ? 'Ուղարկվում է…' : `🤝 Առաջարկել ընտրվածներին (${Math.min(picked.length, MAX_OFFER)})`} disabled={busy} onPress={sendMany} style={{ marginTop: 8 }} />
       ) : null}
