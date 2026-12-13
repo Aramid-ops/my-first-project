@@ -32,16 +32,23 @@ export async function registerPush(userId: string) {
   }
 }
 
-/** §120. ծանուցման վրա սեղմելիս՝ ճիշտ էջը ({tab:'items'} → «📋 Իմ ապրանքները», {url}՝ այդ էջը). կայքում՝ ոչինչ */
+/** §120, §151. ծանուցման վրա սեղմելիս՝ հենց այն էջը, որի մասին է ծանուցումը. կայքում՝ ոչինչ */
+type PushData = { tab?: string; url?: string; orderId?: string; chatId?: string; firmId?: string; shopId?: string };
 export function usePushTap(kind: string | undefined) {
   useEffect(() => {
     if (Platform.OS === 'web' || !kind) return;
     const open = (r: Notifications.NotificationResponse | null) => {
-      const data = r?.notification.request.content.data as { tab?: string; url?: string } | undefined;
-      if (data?.tab === 'agent' && kind === 'shop') router.push('/shop/cart');
-      else if (data?.tab === 'items') router.push(kind === 'shop' ? '/shop/orders?tab=items' : '/manager?tab=orders&sub=items');
+      const data = r?.notification.request.content.data as PushData | undefined;
+      const shop = kind === 'shop';
+      if (data?.tab === 'agent' && shop) router.push('/shop/cart');
+      else if (data?.tab === 'items') router.push(shop ? '/shop/orders?tab=items' : '/manager?tab=orders&sub=items');
       // §145. {url:'/shop/prices'} և այլն՝ հենց այդ էջը
       else if (typeof data?.url === 'string' && data.url.startsWith('/')) router.push(data.url as never);
+      else if (data?.chatId) router.push(`/chat/${data.chatId}`);
+      else if (data?.orderId && shop) router.push(`/shop/order/${data.orderId}`);
+      else if (data?.orderId && kind === 'employee') router.push(`/firm/order/${data.orderId}`);
+      else if (data?.firmId && shop) router.push(`/shop/supplier/${data.firmId}`);
+      else if (data?.shopId && kind === 'employee') router.push(`/firm/shop/${data.shopId}`);
       else return;
       void Notifications.clearLastNotificationResponseAsync();
     };
