@@ -2797,5 +2797,33 @@ end $$;
 reset role;
 update products set archived_at = null where id = '70000000-0000-0000-0000-000000000145';
 
+-- §149. Գինն իջեցնել՝ միշտ (միանգամից), բարձրացնել՝ 12–17; 🏷 ♾ զեղչ
+reset role;
+insert into products (id, firm_id, name, unit, price, min_qty, step, in_stock, created_at, category, category_auto)
+  values ('70000000-0000-0000-0000-000000000149', '10000000-0000-0000-0000-000000000001', 'Թեստ Իջեցում', 'հատ', 1000, 1, 1, true, now() - interval '2 days', 'Կաթնամթերք', false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+set app.test_hour = '13';
+update products set price = 1200 where id = '70000000-0000-0000-0000-000000000149';   -- ⏳ 18:00-ին
+set app.test_hour = '20';
+update products set price = 900 where id = '70000000-0000-0000-0000-000000000149';
+do $$ declare pid uuid := '70000000-0000-0000-0000-000000000149'; begin
+  assert (select (price, next_price) is not distinct from (900::numeric, null::numeric) from products where id = pid), '▼ միանգամից, ⏳-ը չեղարկված';
+  begin update products set price = 950 where id = pid; assert false, '▲ 20:00-ին՝ ոչ';
+  exception when raise_exception then assert sqlerrm like '🔒 Գինը բարձրացնել%', sqlerrm; end;
+  update products set sale_price = 700, sale_until = 'infinity' where id = pid;
+  assert (select price from firm_assortment('10000000-0000-0000-0000-000000000001') where id = pid) = 700, '♾ զեղչը գործում է';
+  begin update products set sale_price = null where id = pid; assert false, '♾-ը հանել 20:00-ին՝ ոչ';
+  exception when raise_exception then assert sqlerrm like '🔒 Զեղչը%', sqlerrm; end;
+end $$;
+set app.test_hour = '13';
+update products set sale_price = null where id = '70000000-0000-0000-0000-000000000149';
+reset app.test_hour;
+reset role;
+do $$ begin
+  assert (select sale_until from products where id = '70000000-0000-0000-0000-000000000149') is null, '♾-ը հանվեց 12–17-ին';
+  assert exists (select 1 from price_changes where product_id = '70000000-0000-0000-0000-000000000149' and kind = 'price' and new_price = 900), '▼-ը՝ 💲 ծանուցման մեջ';
+end $$;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

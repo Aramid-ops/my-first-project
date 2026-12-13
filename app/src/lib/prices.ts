@@ -28,9 +28,17 @@ export function usePriceHours(): PriceHours & { openNow: boolean } {
 /** Նոր ապրանք (առաջին ժամը) կամ առանց գնի՝ գինը ազատ է փոխել */
 export const priceFree = (p: Product) => !p.price || !p.createdAt || Date.now() - new Date(p.createdAt).getTime() < 3600_000;
 
+/** §149. ♾ զեղչ՝ «մինչև անջատելը» (բազայում sale_until = 'infinity') */
+export const FOREVER = 'infinity';
+const untilMs = (s: string) => (s === FOREVER ? Infinity : new Date(s).getTime());
+
 /** 🏷 Գործող զեղչի գինը (եթե կա) */
 export const saleNow = (p: { salePrice?: number; saleUntil?: string }) =>
-  p.salePrice && p.saleUntil && new Date(p.saleUntil).getTime() > Date.now() ? p.salePrice : undefined;
+  p.salePrice && p.saleUntil && untilMs(p.saleUntil) > Date.now() ? p.salePrice : undefined;
+
+/** «մինչև 20 դեկտեմբերի» կամ «♾ մինչև անջատելը» */
+export const saleUntilText = (s: string) =>
+  s === FOREVER ? '♾ մինչև անջատելը' : `մինչև ${new Date(s).toLocaleDateString('hy-AM', { day: 'numeric', month: 'long' })}`;
 
 /** −N% (0՝ զեղչ չկա) */
 export const offPct = (price: number, base: number) => (base > 0 && price < base ? Math.round((1 - price / base) * 100) : 0);

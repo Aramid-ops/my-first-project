@@ -58,6 +58,7 @@
   "private": true,
   "overrides": {
     "cross-spawn": "^7.1.2",
-    "minimatch@>=7": "^11.0.12"
+    "minimatch@>=7": "^11.0.12",
+    "css-what": "^8.1.0"
   }
 }

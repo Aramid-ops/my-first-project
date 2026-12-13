@@ -83,9 +83,9 @@ export default function FirmProducts() {
   const allCats = categories;
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
   const num = (v: string) => Number(v.replace(',', '.'));
-  // §145. եղած ապրանքի գինը՝ միայն գների ժամերին
+  // §145, §149. եղած ապրանքի գինը. իջեցնել՝ միշտ (միանգամից), բարձրացնել՝ միայն գների ժամերին
   const editing = draft?.id ? products.find((x) => x.id === draft.id) : undefined;
-  const priceLocked = !!editing && !priceFree(editing) && !hours.openNow;
+  const raiseLocked = !!editing && !priceFree(editing) && !hours.openNow && num(draft?.price ?? '') > editing.price;
 
   const save = async () => {
     if (!draft) return;
@@ -277,17 +277,12 @@ export default function FirmProducts() {
             <Text style={styles.muted}>Չգտա՞ք հարմարը՝ ընտրեք «Այլ», մենք կավելացնենք նոր կատեգորիա։</Text>
             <Text style={styles.muted}>Միավոր</Text>
             <Chips options={units.map((u) => ({ value: u, label: UNIT_FULL[u] ? `${u} (${UNIT_FULL[u]})` : u }))} value={draft.unit} onChange={(u) => set({ unit: u, weighed: u === 'կգ' || u === 'գ' ? true : draft.weighed })} />
-            {priceLocked ? (
-              <Text style={styles.body}>Գին մեկ {draft.unit}-ի համար՝ <Text style={styles.strong}>{formatAmd(num(draft.price))}</Text></Text>
-            ) : (
-              <Field label={`Գին մեկ ${draft.unit}-ի համար, ֏`} value={draft.price} onChangeText={(v) => set({ price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
-            )}
+            <Field label={`Գին մեկ ${draft.unit}-ի համար, ֏`} value={draft.price} onChangeText={(v) => set({ price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
             {editing && !priceFree(editing) ? (
-              <Text style={[styles.muted, { color: priceLocked ? colors.warnText : colors.textMuted }]}>
+              <Text style={[styles.muted, { fontSize: 12, color: raiseLocked ? colors.warnText : colors.textMuted }]}>
                 {editing.nextPrice != null ? `⏳ Նոր գինը՝ ${formatAmd(editing.nextPrice)}, սպառողները կտեսնեն ${hours.apply}:00-ին։ ` : ''}
-                {priceLocked
-                  ? `🔒 Գինը կարելի է փոխել ${hours.open}:00–${hours.close}:00, սպառողները նոր գինը կտեսնեն ${hours.apply}:00-ին։ Հիմա կարող եք դնել 🏷 զեղչ։`
-                  : `⏰ Նոր գինը սպառողները կտեսնեն ${hours.apply}:00-ին (փոխել կարելի է մինչև ${hours.close}:00)։`}
+                {`▼ Իջեցնել՝ ցանկացած ժամի, միանում է միանգամից։ ▲ Բարձրացնել՝ ${hours.open}:00–${hours.close}:00, սպառողները կտեսնեն ${hours.apply}:00-ին`}
+                {raiseLocked ? ' (հիմա՝ ոչ)։' : '։'}
               </Text>
             ) : null}
             <StockChoice track={draft.track} qty={draft.stockQty} unit={draft.unit} onChange={(track, stockQty) => set({ track, stockQty })} />
@@ -407,20 +402,17 @@ export default function FirmProducts() {
   );
 }
 
-/** §103. «✅ Կա» (առանց քանակի) կամ «📦 Կա, քանակով» + ⓘ բացատրություն */
+/** §103, §149. «✅ Կա» (առանց քանակի) կամ «📦 Կա, քանակով» + ընտրվածի կարճ բացատրությունը տակը */
 function StockChoice({ track, qty, unit, onChange }: { track: boolean; qty: string; unit: string; onChange: (track: boolean, qty: string) => void }) {
-  const [hint, setHint] = useState(false);
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={styles.muted}>Պահեստ</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Ինչ է սա" onPress={() => setHint(!hint)} hitSlop={10}
-          {...(Platform.OS === 'web' ? { onHoverIn: () => setHint(true), onHoverOut: () => setHint(false) } : {})}>
-          <Text style={{ color: colors.primaryText, fontWeight: '800' }}>ⓘ</Text>
-        </Pressable>
-      </View>
-      {hint ? <Text style={[styles.muted, { backgroundColor: colors.warmBg, borderRadius: radius.sm, padding: 8 }]}>{STOCK_HINT}</Text> : null}
+      <Text style={styles.muted}>Պահեստ</Text>
       <Chips options={[{ value: 'free', label: '✅ Կա' }, { value: 'qty', label: '📦 Կա, քանակով' }]} value={track ? 'qty' : 'free'} onChange={(v) => onChange(v === 'qty', qty)} />
+      <Text style={[styles.muted, { fontSize: 12 }]}>
+        {track
+          ? 'Սպառողը կտեսնի՝ կա, թե չկա, և ձեր ունեցածից ավել չի կարող պատվիրել։ Վերջանալիս ապրանքը կթաքնվի։'
+          : 'Սպառողը միշտ կտեսնի ապրանքը, բայց չի իմանա քանակը և կարող է պատվիրել ձեր ունեցածից շատ։'}
+      </Text>
       {track ? (
         <Field label={`Քանի՞ ${unit} կա պահեստում`} value={qty} onChangeText={(v) => onChange(true, v.replace(/[^\d.,]/g, ''))} keyboardType="number-pad" placeholder="օր.՝ 120" />
       ) : null}

@@ -4,7 +4,7 @@ import { Redirect, router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ProductPhoto } from '@/components/product-photo';
-import { changeMark, offPct, usePriceChanges, type PriceChange } from '@/lib/prices';
+import { changeMark, offPct, saleUntilText, usePriceChanges, type PriceChange } from '@/lib/prices';
 import { formatAmd, incQty } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
@@ -29,7 +29,7 @@ export default function Prices() {
           <Text style={styles.muted}>{c.firm_name}</Text>
           <Text style={{ fontWeight: '700', color: mark === '▲' ? colors.warnText : mark === '▼' ? colors.primaryText : colors.danger }}>
             {mark} {formatAmd(c.old_price)} → {formatAmd(c.new_price)} / {c.unit}
-            {c.kind === 'sale' && c.sale_until ? ` · մինչև ${day(c.sale_until)}` : ''}
+            {c.kind === 'sale' && c.sale_until ? ` · ${saleUntilText(c.sale_until)}` : ''}
           </Text>
         </View>
         {c.linked && p?.inStock ? (
