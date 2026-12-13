@@ -4,6 +4,7 @@ import { Redirect, router } from 'expo-router';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { MicButton } from '@/components/mic-button';
 import { AdCard, useAds } from '@/components/ads';
 import { HeartMark } from '@/components/score';
 import { PriceTag } from '@/components/product-photo';
@@ -108,6 +109,7 @@ export default function Search() {
           autoCapitalize="none"
           style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 16, backgroundColor: colors.card, color: colors.text }}
         />
+        <MicButton value="" onText={setQ} size={48} />
       </View>
       <View style={{ marginBottom: 10, gap: 8 }}>
         <Pressable accessibilityRole="button" accessibilityState={{ selected: heart }} onPress={() => setHeart(!heart)}
