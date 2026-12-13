@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { CoopCard } from '@/components/coop-card';
 import { JobOffers } from '@/components/job-offers';
+import { MicButton } from '@/components/mic-button';
 import { useMessages } from '@/lib/chat';
 import { pickAndUpload } from '@/lib/media';
 import { formatTime } from '@/lib/rules';
@@ -64,12 +65,13 @@ export default function ChatThread() {
           ) : null}
           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no"
             accessibilityLabel="Հաղորդագրություն"
-            placeholder="Գրեք կամ թելադրեք 🎤…"
+            placeholder="Գրեք կամ սեղմեք 🎤…"
             value={text}
             onChangeText={setText}
             multiline
             style={{ flex: 1, minHeight: 44, maxHeight: 120, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, backgroundColor: colors.card, color: colors.text }}
           />
+          <MicButton value={text} onText={setText} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Ուղարկել"

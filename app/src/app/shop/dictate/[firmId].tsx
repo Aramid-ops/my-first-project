@@ -4,6 +4,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { MicButton } from '@/components/mic-button';
 import { formatDayTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors, radius } from '@/lib/theme';
@@ -31,7 +32,7 @@ export default function DictateOrder() {
         <Title sub={manager ? `Կստանա մենեջերը՝ ${manager.name}` : undefined}>Պատվեր՝ {firm.name}</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
-        <Text style={styles.muted}>Գրեք կամ սեղմեք ստեղնաշարի 🎤-ը և ասեք, օր.՝ «երկու արկղ կոլա, տասը կաթ»։ Ստուգեք տեքստը և ուղարկեք։</Text>
+        <Text style={styles.muted}>Գրեք կամ սեղմեք 🎤 և ասեք, օր.՝ «երկու արկղ կոլա, տասը կաթ»։ Ստուգեք տեքստը և ուղարկեք։</Text>
         <TextInput placeholderTextColor={colors.textMuted}
           importantForAutofill="no"
           accessibilityLabel="Պատվերի տեքստը"
@@ -45,6 +46,9 @@ export default function DictateOrder() {
           textAlignVertical="top"
           style={{ minHeight: 160, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, padding: 14, fontSize: 16, backgroundColor: colors.card, color: colors.text }}
         />
+        <View style={{ alignItems: 'center' }}>
+          <MicButton value={text} onText={(v) => { setText(v); setMsg(null); }} size={64} />
+        </View>
         {msg ? <Text style={{ color: msg.ok ? colors.primary : colors.warnText }}>{msg.text}</Text> : null}
         <Button
           label={busy ? 'Ուղարկվում է…' : 'Ուղարկել մենեջերին'}

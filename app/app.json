@@ -2,7 +2,7 @@
   "expo": {
     "name": "Մատակարար",
     "slug": "matakarar",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "matakarar",
@@ -44,9 +44,22 @@
       [
         "expo-audio",
         {
-          "microphonePermission": false,
+          "microphonePermission": "Խոսափողը միանում է միայն 🎤 սեղմելիս՝ ձեր խոսքը տեքստ դարձնելու համար։ Ձայնը չի պահվում։",
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-image",
+      "expo-status-bar",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Խոսափողը միանում է միայն 🎤 սեղմելիս՝ ձեր խոսքը տեքստ դարձնելու համար։ Ձայնը չի պահվում։",
+          "speechRecognitionPermission": "Խոսափողը միանում է միայն 🎤 սեղմելիս՝ ձեր խոսքը տեքստ դարձնելու համար։ Ձայնը չի պահվում։",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts"
+          ]
         }
       ]
     ],
