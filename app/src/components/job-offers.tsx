@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { loadContacts } from '@/lib/chat';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -21,10 +22,13 @@ export function JobOffers({ other, title }: { other: string; title?: string }) {
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  // §153. արդեն թիմից է՝ «Առաջարկել աշխատանք» պետք չէ
+  const [teammate, setTeammate] = useState(true);
   const load = useCallback(async () => {
     if (!other) return;
-    const { data } = await supabase.rpc('chat_job_offers', { other });
+    const [{ data }, team] = await Promise.all([supabase.rpc('chat_job_offers', { other }), loadContacts()]);
     setOffers((data ?? []) as Offer[]);
+    setTeammate(team.some((c) => c.team && c.userId === other));
   }, [other]);
   useEffect(() => {
     load();
@@ -62,7 +66,7 @@ export function JobOffers({ other, title }: { other: string; title?: string }) {
           ) : null}
         </View>
       ))}
-      {canOffer ? (
+      {canOffer && !teammate ? (
         open ? (
           <View style={[styles.card, { gap: 10 }]}>
             <Text style={styles.strong}>💼 Առաջարկել աշխատանք</Text>
