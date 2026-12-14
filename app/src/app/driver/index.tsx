@@ -2,9 +2,9 @@
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PickupsCard } from '@/components/pickups';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -20,10 +20,10 @@ import { crewTitle, isLoader } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import type { Order, Shop } from '@/lib/types';
 import { Button, say, Screen, ShopLogo, styles } from '@/lib/ui';
 import * as Location from 'expo-location';
 import { RoleStart } from '@/components/guide';
+import { CrewButtons, RouteOpener } from '@/components/driver-kit';
 
 export default function DriverStops() {
   const { session, userId, employees, orders, shops, products, firms, reload, sync: refresh, patch } = useStore();
@@ -402,59 +402,5 @@ export default function DriverStops() {
   );
 }
 
-type Step = 'loaded' | 'checked' | 'both' | 'wrong';
 
 /** §127. խմբի կոճակները՝ ըստ դերի և քայլի (ով կա խմբում, նա էլ անում է բացակայողի քայլը) */
-function CrewButtons({ o, loader, meId, hasLoader, wrong, setWrong, onStep, onUnload }: {
-  o: Order; loader: boolean; meId: string; hasLoader: boolean; wrong: string | null; setWrong: (v: string | null) => void;
-  onStep: (k: Step, note?: string) => void; onUnload: () => void;
-}) {
-  const dim = { color: colors.onDarkMuted, fontSize: 13, textAlign: 'center' as const };
-  if (o.status === 'on_the_way') return <Button label="✓ Իջեցված է" onPress={onUnload} />;
-  if (loader) return <Button label={o.loadNote ? '✓ Ուղղեցի, բարձված է' : '✓ Բարձված է'} onPress={() => onStep('loaded')} />;
-  if (wrong !== null) {
-    return (
-      <View style={{ gap: 8 }}>
-        <TextInput
-          value={wrong} onChangeText={setWrong} autoFocus placeholder="Ինչն է սխալ (օր.՝ Կաթ՝ 8, ոչ թե 10)" placeholderTextColor="#9A8F86"
-          style={{ backgroundColor: '#FFFFFF', borderRadius: radius.md, padding: 12, fontSize: 15, color: '#2A2018' }}
-        />
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button kind="outline" label="Չեղարկել" onPress={() => setWrong(null)} style={{ flex: 1 }} />
-          <Button kind="warn" label="↩ Ուղարկել" disabled={!wrong.trim()} onPress={() => onStep('wrong', wrong.trim())} style={{ flex: 1 }} />
-        </View>
-      </View>
-    );
-  }
-  if (o.checkedAt) return <Text style={dim}>✓ Ստուգված է · սեղմեք «🚚 Մեկնեցի», երբ պատրաստ լինեք</Text>;
-  // բանվորը բարձել է → ստուգում
-  if (o.loadedAt && o.loadedBy !== meId) {
-    return (
-      <View style={{ gap: 8 }}>
-        <Button kind="primary" label={`✓ Հաստատում եմ՝ ներսում կա ${o.items.length} ապրանք`} onPress={() => onStep('checked')} />
-        <Button kind="warn" label="↩ Սխալ է բարձված" onPress={() => setWrong('')} />
-      </View>
-    );
-  }
-  // պահեստը հավաքել է (ոչ ⏱) → սխալը վերադարձվում է պահեստին
-  const canReturn = !!o.packedAt && !o.packedAuto && !!o.packedBy;
-  return (
-    <View style={{ gap: 8 }}>
-      {hasLoader ? <Text style={dim}>💪 Բանվորը դեռ բարձում է</Text> : null}
-      <Button kind={hasLoader ? 'outline' : 'primary'} label={hasLoader ? '✓ Ես եմ բարձել և ստուգել' : '✓ Բարձված և ստուգված'} onPress={() => onStep('both')} />
-      {canReturn ? <Button kind="warn" label="↩ Սխալ է հավաքված" onPress={() => setWrong('')} /> : null}
-    </View>
-  );
-}
-
-/** Ներքևի գոտու «🧭 Ճանապարհ» (?tab=route). բացում է ընթացիկ սպառողի ճանապարհը և մաքրում պարամետրը (SPEC §52) */
-function RouteOpener({ shop }: { shop?: Shop }) {
-  const { tab } = useLocalSearchParams<{ tab?: string }>();
-  useEffect(() => {
-    if (tab !== 'route') return;
-    if (shop) openRoute(shop);
-    // replace-ը հաստատ հանում է ?tab=route-ը. հաջորդ կանգառին անցնելիս քարտեզը ինքն իրեն չի բացվի, իսկ կոճակը նորից կաշխատի
-    router.replace('/driver');
-  }, [tab, shop]);
-  return null;
-}
