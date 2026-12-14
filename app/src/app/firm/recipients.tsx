@@ -84,13 +84,7 @@ export default function Recipients() {
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="recipients" />
-        <Text style={styles.muted}>
-          {any
-            ? 'Պատվերը գնում է միայն նշվածներին։ Նրանք ստանում են ծանուցում և աշխատում միասին։'
-            : 'Հիմա ոչ ոք նշված չէ → ընդունված պատվերը գնում է բոլոր ներքին աշխատողներին։ Անջատեք մեկին, և մյուսները կշարունակեն ստանալ։'}
-          {isAdmin ? ' Մենեջերը, ում համար ոչ ոք նշված չէ, իր պատվերները ուղարկում է բոլորին։' : ''}
-          {' '}Ներքին աշխատող չկա → պատվերը մնում է մենեջերի մոտ։ «➜ Փոխանցել»-ը մնում է բացառությունների համար։
-        </Text>
+        <Text style={styles.muted}>{any ? 'Պատվերը գնում է միայն նշվածներին։' : 'Ոչ ոք նշված չէ → պատվերը գնում է բոլոր ներքին աշխատողներին։'}</Text>
         {staff.length === 0 ? <Text style={styles.muted}>Թիմում ներքին աշխատող դեռ չկա։</Text> : null}
         {staff.map((e) => {
           const on = isAdmin ? !any || has(e.id, null) || managers.some((m) => gets(e.id, m.id)) : gets(e.id, me.id);

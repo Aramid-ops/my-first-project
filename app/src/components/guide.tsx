@@ -73,7 +73,6 @@ export function HelpBox({ id, closed, brief, noSteps }: { id: GuideId; /** մի�
         <>
           <Text style={styles.body}>{g.what}</Text>
           {brief || noSteps ? null : g.steps.map((x, i) => <Text key={x} style={styles.body}>{i + 1}. {x}</Text>)}
-          {!brief && g.tips ? g.tips.map((x) => <Text key={x} style={[styles.muted, { fontSize: 13 }]}>💡 {x}</Text>) : null}
         </>
       ) : null}
     </View>

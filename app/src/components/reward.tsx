@@ -76,7 +76,7 @@ export function RewardOverlay() {
     pop.value = 0; text.value = 0;
     pop.value = withSpring(1, { damping: 9, stiffness: 120 });
     spin.value = withRepeat(withTiming(360, { duration: 9000, easing: Easing.linear }), -1, false);
-    text.value = withDelay(500, withTiming(1, { duration: 500 }));
+    text.value = withDelay(150, withTiming(1, { duration: 300 }));
     playLevelUp();
     Vibration.vibrate(80);
   }, [r, pop, spin, text]);
@@ -90,7 +90,7 @@ export function RewardOverlay() {
   };
   return (
     <Modal transparent animationType="fade" visible onRequestClose={close}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(10,8,2,0.92)', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 18 }}>
+      <Pressable accessibilityLabel="Փակել" onPress={close} style={{ flex: 1, backgroundColor: 'rgba(10,8,2,0.92)', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 18 }}>
         <View style={{ width: 220, height: 220, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View style={[{ position: 'absolute', width: 220, height: 220, alignItems: 'center', justifyContent: 'center' }, rays]}>
             {Array.from({ length: 12 }, (_, i) => (
@@ -111,7 +111,7 @@ export function RewardOverlay() {
           <Text style={[styles.strong, { color: '#2B1D00', fontSize: 16 }]}>🙏 Շնորհակալություն</Text>
         </Pressable>
         {mine.new.length > 1 ? <Text style={{ color: colors.onDarkMuted }}>Եվս {mine.new.length - 1}</Text> : null}
-      </View>
+      </Pressable>
     </Modal>
   );
 }

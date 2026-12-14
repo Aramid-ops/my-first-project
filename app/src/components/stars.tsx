@@ -1,5 +1,5 @@
-// SPEC §142. ⭐ Աստղեր. մնում են միշտ, երևում են անվան կողքին (ցանկեր, Թոփ) և գլխավոր էջի վերևում։
-// Սեղմելիս՝ ցանկը (ամիս, տիտղոս, ձայներ)։ Գլխավոր էջում՝ կողքից բացվող պատուհան. դիրք, ամսվա միավոր, Թոփում տեղը, աստղերը։
+// SPEC §142. ⭐ Աստղեր. մնում են միշտ, երևում են անվան կողքին (ցանկեր, ⭐ Վստահելի գործընկերներ) և գլխավոր էջի վերևում։
+// Սեղմելիս՝ ցանկը (ամիս, տիտղոս, ձայներ)։ Գլխավոր էջում՝ կողքից բացվող պատուհան. դիրք, վստահություն, տեղը վստահելիների մեջ, աստղերը։
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
@@ -139,19 +139,19 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
                 <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 14, padding: 10 }}>
                   <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '800' }}>{me ? fmt(me.points) : '…'}</Text>
-                  <Text style={{ color: colors.onDarkMuted, fontSize: 12 }}>միավոր այս ամիս</Text>
+                  <Text style={{ color: colors.onDarkMuted, fontSize: 12 }}>վստահություն</Text>
                 </View>
                 <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 14, padding: 10 }}>
                   <Text style={{ color: GOLD, fontSize: 20, fontWeight: '800' }}>{me?.place ? `${me.place}-րդ` : '—'}</Text>
-                  <Text style={{ color: colors.onDarkMuted, fontSize: 12 }}>🏆 Թոփում</Text>
+                  <Text style={{ color: colors.onDarkMuted, fontSize: 12 }}>⭐ Վստահելիներում</Text>
                 </View>
               </View>
-              {me && me.need > 0 ? <Text style={{ color: colors.onDarkMuted, fontSize: 12, marginTop: 6 }}>Թոփ 30-ին հասնելու համար՝ ևս {fmt(me.need)} միավոր</Text> : null}
+              {me && me.need > 0 ? <Text style={{ color: colors.onDarkMuted, fontSize: 12, marginTop: 6 }}>Առաջին 30-ում՝ ևս {fmt(me.need)}</Text> : null}
             </View>
 
             <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push('/top'); }}
               style={{ backgroundColor: GOLD, borderRadius: 999, paddingVertical: 12, alignItems: 'center' }}>
-              <Text style={{ color: INK, fontWeight: '800', fontSize: 15 }}>🏆 Ամբողջ Թոփը</Text>
+              <Text style={{ color: INK, fontWeight: '800', fontSize: 15 }}>⭐ Վստահելի գործընկերներ</Text>
             </Pressable>
 
             <View style={[styles.card, { gap: 4 }]}>
