@@ -1932,3 +1932,13 @@ B2B հարթակ (մարքեթփլեյս + աշխատանքային գործիք
 - Ստուգված և կարգին. բոլոր էջերը հասանելի են, բոլոր հղումները՝ գոյություն ունեցող էջեր, «խանութ» բառը տեքստերում չկա։
 
 **Առաջարկներ (չարված, որոշում է պետք)՝ HANDOFF §0 «Ստուգման կետեր»։**
+
+## §162. Ստուգման կետերի կատարում (2026-12-14)
+- **Realtime՝ թեթև** (`lib/data.ts` `loadOrderData`, `lib/store.tsx` `live`). պատվերի փոփոխությունից հետո բեռնվում են միայն պատվերներ, 📝 պատվերներ, խնդիրներ, պարտքեր, կրեդիտ (6 հարցում՝ ~20-ի փոխարեն)։ Անծանոթ սպառողի/ֆիրմայի պատվեր կամ սխալ՝ ամբողջական բեռնում։
+- **Առանց մուտքի (anon)** կանչվում են միայն գրանցման 4 ֆունկցիաները (`invite_preview`, `check_invite_code`, `director_code_firm`, `public_firms`). մնացած 21-ը՝ միայն մուտք գործածին (միգրացիա `0151`)։
+- **RLS** (իմաստը նույնը). `employees`, `shops`՝ մեկ SELECT կանոն, `payments`՝ մեկ INSERT կանոն, `categories`/`category_keywords`՝ ադմինի ALL → insert/update/delete։ Ֆիրմայի «_write ALL + _read» զույգերը (departments, firm_perms, lines, link_block_notes, products, shop_prices, team_members, teams)՝ **չփոխված**. `has_perm`/`is_firm_admin`-ը ⇄ ճյուղերի դեպքում ավելի լայն է, քան `my_employee()`-ը։
+- Ինդեքսներ՝ `messages.order_id`, `order_items.replacement_of`, `order_issues.product_id`։
+- Թեստ. «շարժ՝ −3»-ը՝ Երևանի ամսաթվով (այլևս կախված չէ սերվերի ժամից)։ `security.sql` §162՝ anon-ի և կանոնների ստուգում։
+- Հին բրաուզերային թեստերը (`app/tests/e2e/*.js`, 10 ֆայլ + fixture)՝ ջնջված (հին էկրաններ, չէին աշխատում)։ `cleanup.sql`-ը մնում է։
+- Մեծ էջերից առանձնացված. `components/manager-orders.tsx` (պատվերի քարտ, տպել, հայտ), `components/market-kit.tsx` (Live-ի քարտ, ձևեր), `components/driver-kit.tsx` (թիմի կոճակներ, երթուղի)։ Մենեջեր 686 → 560, շուկա 538 → 326, վարորդ 452 → 406 տող։
+- Չարված. `loadData`-ի սահմանափակում ըստ դերի (բազան փոքր է), միավորների պարզեցում (HANDOFF կետ 6), «Leaked password protection» (օգտատերը՝ Supabase վահանակից)։

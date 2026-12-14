@@ -1242,7 +1242,7 @@ do $$ begin
   assert send_stock_count(current_setting('test.count66')::uuid) = 1, 'մեկ տարբերություն';
   assert (select expected from inventory_items where count_id = current_setting('test.count66')::uuid) = 10, 'հաշվով՝ 10';
   assert (select balance from stock_balance() where product_id = current_setting('test.prod66')::uuid) = 7, 'մնացորդը՝ 7';
-  assert (select adjust_qty from stock_movement(current_date, current_date) where product_id = current_setting('test.prod66')::uuid) = -3, 'շարժ՝ −3';
+  assert (select adjust_qty from stock_movement((now() at time zone 'Asia/Yerevan')::date, (now() at time zone 'Asia/Yerevan')::date) where product_id = current_setting('test.prod66')::uuid) = -3, 'շարժ՝ −3';
   assert (select in_qty from stock_movement(current_date, current_date) where product_id = current_setting('test.prod66')::uuid) = 10, 'մուտք՝ 10';
   begin perform save_count_item(current_setting('test.count66')::uuid, current_setting('test.prod66')::uuid, 1); raise exception 'պետք է մերժվեր';
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- փակ է
@@ -2869,6 +2869,18 @@ do $$ begin
     where m.user_id = '00000000-0000-0000-0000-000000000154' and l.status = 'pending' and l.manager_id = current_setting('test.mgr154')::uuid), 'հայտ՝ հրավիրող մենեջերին';
   assert not exists (select 1 from shop_firm_links l join shop_members m on m.shop_id = l.shop_id
     where m.user_id = '00000000-0000-0000-0000-000000000155'), 'սխալ mgr՝ հայտ չկա';
+end $$;
+
+-- §162. Առանց մուտքի՝ միայն գրանցման էջի ֆունկցիաները
+reset role;
+do $$ begin
+  assert has_function_privilege('anon', 'invite_preview(text)', 'execute'), 'anon՝ invite_preview';
+  assert has_function_privilege('anon', 'public_firms()', 'execute'), 'anon՝ public_firms';
+  assert not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef
+    and has_function_privilege('anon', p.oid, 'execute')
+    and p.proname not like 't\_%' and p.proname not in ('invite_preview', 'check_invite_code', 'director_code_firm', 'public_firms')), 'anon՝ ուրիշ ֆունկցիա չկա';
+  assert (select count(*) from pg_policies where tablename = 'employees' and cmd = 'SELECT') = 1, 'employees՝ մեկ SELECT կանոն';
+  assert (select count(*) from pg_policies where tablename = 'shops' and cmd = 'SELECT') = 1, 'shops՝ մեկ SELECT կանոն';
 end $$;
 
 reset role;

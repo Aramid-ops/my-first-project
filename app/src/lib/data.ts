@@ -180,3 +180,48 @@ export async function loadData(uid: string): Promise<Data | null> {
   AsyncStorage.setItem(cacheKey(uid), JSON.stringify(data)).catch(() => {});
   return data;
 }
+
+/**
+ * §162. Realtime-ի թեթև թարմացում. պատվերի փոփոխությունից հետո՝ միայն պատվերներին կապված տվյալները
+ * (6 հարցում՝ ~20-ի փոխարեն)։ null՝ եթե սխալ է կամ եկավ անծանոթ սպառողի/ֆիրմայի պատվեր (→ ամբողջական բեռնում)։
+ */
+export async function loadOrderData(d: Data): Promise<Partial<Data> | null> {
+  const s = d.session;
+  const [o, txt, iss, dbt, od, cr] = await Promise.all([
+    supabase
+      .from('orders')
+      .select('*, order_items(*), order_events(*)')
+      .gte('created_at', new Date(Date.now() - 90 * 86400000).toISOString())
+      .order('created_at', { ascending: false })
+      .limit(500),
+    supabase.from('text_orders').select('*').gte('created_at', new Date(Date.now() - 14 * 86400000).toISOString()).order('created_at', { ascending: false }).limit(100),
+    supabase.from('order_issues').select('*').order('created_at', { ascending: false }),
+    supabase.rpc('debts'),
+    supabase.rpc('overdue_debts'),
+    s?.kind === 'shop' || s?.kind === 'employee' ? supabase.rpc('credit_status') : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (o.error || txt.error || iss.error || dbt.error) return null;
+  let orders = (o.data ?? []).map(mapOrder);
+  let textOrders = (txt.data ?? []).map(mapTextOrder);
+  const shopIds = new Set(d.shops.map((x) => x.id));
+  const firmIds = new Set(d.firms.map((x) => x.id));
+  if (orders.some((x) => !shopIds.has(x.shopId) || !firmIds.has(x.firmId))) return null;
+  const overdue = (od.data ?? []) as { shop_id: string; firm_id: string; overdue: number; days_late: number }[];
+  let debts = ((dbt.data ?? []) as unknown[]).map(mapDebt).map((x) => {
+    const y = overdue.find((z) => z.shop_id === x.shopId && z.firm_id === x.firmId && Number(z.overdue) > 0);
+    return y ? { ...x, overdue: Number(y.overdue), daysLate: y.days_late } : x;
+  });
+  if (d.moneyHidden) debts = [];
+  let issues = (iss.data ?? []).map(mapIssue);
+  // սպառողին՝ միայն ընտրված կետինը (ինչպես loadData-ում)
+  if (s?.kind === 'shop') {
+    orders = orders.filter((x) => x.shopId === s.shopId);
+    textOrders = textOrders.filter((x) => x.shopId === s.shopId);
+    debts = debts.filter((x) => x.shopId === s.shopId);
+    const ids = new Set(orders.map((x) => x.id));
+    issues = issues.filter((x) => ids.has(x.orderId));
+  }
+  const credit = ((cr.data ?? []) as { shop_id: string; firm_id: string; credit_limit: number; used: number; block: boolean }[])
+    .map((x) => ({ shopId: x.shop_id, firmId: x.firm_id, limit: Number(x.credit_limit), used: Number(x.used), block: !!x.block }));
+  return { orders, textOrders, issues, debts, credit };
+}
