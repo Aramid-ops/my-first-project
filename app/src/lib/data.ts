@@ -69,8 +69,13 @@ export async function loadData(uid: string): Promise<Data | null> {
       .gte('created_at', new Date(Date.now() - 14 * 86400000).toISOString())
       .order('created_at', { ascending: false })
       .limit(100),
+    // §161. նախկինում՝ առանձին հերթով (3 լրացուցիչ սպասում)
+    supabase.from('business_staff').select('id').eq('user_id', uid).not('user_id', 'is', null).is('archived_at', null).limit(1),
+    supabase.rpc('overdue_debts'),
+    supabase.from('account_deletions').select('purge_after').maybeSingle(),
   ]);
-  if (res.some((r) => r.error)) return fromCache(uid);
+  // վերջին երեքի սխալը՝ ոչ կրիտիկական (դատարկ)
+  if (res.slice(0, 17).some((r) => r.error)) return fromCache(uid);
   // Մի քանի սպառող (տնօրեն)՝ ընտրվածը (SPEC §46). պահեստապետ/հաշվետար՝ առանց սպառողի
   const placePref = await AsyncStorage.getItem(PLACE_KEY).catch(() => null);
   const whIds = new Set(((res[2].data ?? []) as { id: string; is_warehouse?: boolean }[]).filter((x) => x.is_warehouse).map((x) => x.id));
@@ -79,13 +84,12 @@ export async function loadData(uid: string): Promise<Data | null> {
   const memberIds = ((res[15].data ?? []) as { shop_id: string }[]).map((r) => r.shop_id).filter((id) => !archIds.has(id));
   // ընտրվածը (նաև պահեստը՝ մատակարարներից պատվիրելու համար), այլապես՝ առաջին սպառողը
   const shopId = memberIds.includes(placePref ?? '') ? placePref! : (memberIds.find((id) => !whIds.has(id)) ?? memberIds[0]);
-  const biz = shopId ? null : (await supabase.from('business_staff').select('id').eq('user_id', uid).not('user_id', 'is', null).is('archived_at', null).limit(1)).data?.[0];
-  const [f, e, s, l, p, o, ln, iss, dbt, pay, cats, dp, me, free, , txt] = res;
+  const [f, e, s, l, p, o, ln, iss, dbt, pay, cats, dp, me, free, , txt, bz, od, dl] = res;
+  const biz = shopId ? null : (bz.data as { id: string }[] | null)?.[0];
   // ժամկետանց պարտքեր. սխալի դեպքում՝ պարզապես դատարկ (մնացածը չի տուժում)
-  const overdue = ((await supabase.rpc('overdue_debts')).data ?? []) as { shop_id: string; firm_id: string; overdue: number; days_late: number }[];
-
+  const overdue = (od.data ?? []) as { shop_id: string; firm_id: string; overdue: number; days_late: number }[];
   // ջնջված հաշիվ (SPEC §55)՝ միայն վերականգնելու էկրան
-  const del = (await supabase.from('account_deletions').select('purge_after').maybeSingle()).data as { purge_after: string } | null;
+  const del = dl.data as { purge_after: string } | null;
 
   const lines = (ln.data ?? []).map(mapLine);
   const session: Session = del

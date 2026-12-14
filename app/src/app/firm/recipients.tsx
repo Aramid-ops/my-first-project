@@ -3,13 +3,13 @@
 // Ղեկավարը նշում է բոլոր մենեջերների համար (կամ ըստ մենեջերի), մենեջերը՝ միայն իր պատվերների համար։
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { Employee } from '@/lib/types';
-import { Chips, Screen, styles, Title } from '@/lib/ui';
+import { Chips, confirm, Screen, styles, Title } from '@/lib/ui';
 import { HelpBox } from '@/components/guide';
 
 type Row = { employee_id: string; manager_id: string | null };
@@ -49,11 +49,6 @@ export default function Recipients() {
     load();
   };
   const set = (e: string, m: string | null, on: boolean) => setMany([[e, m, on]]);
-  const confirm = (q: string, yes: () => void) => {
-    if (Platform.OS === 'web') {
-      if (window.confirm(q)) yes();
-    } else Alert.alert(q, undefined, [{ text: 'Ոչ', style: 'cancel' }, { text: 'Այո', onPress: yes }]);
-  };
 
   // Անջատել. լռելյայն վիճակում՝ մյուսներին նշում ենք, որ շարունակեն ստանալ
   const turnOff = (e: Employee) => {

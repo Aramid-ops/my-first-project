@@ -27,7 +27,7 @@ function round(n: number) {
 const weekdayNames = ['', 'երկուշաբթի', 'երեքշաբթի', 'չորեքշաբթի', 'հինգշաբթի', 'ուրբաթ', 'շաբաթ', 'կիրակի'];
 
 /** JS-ի getDay() (0 = կիրակի) → 1..7 (1 = երկուշաբթի) */
-export function weekdayOf(d: Date): Weekday {
+function weekdayOf(d: Date): Weekday {
   const js = d.getDay();
   return (js === 0 ? 7 : js) as Weekday;
 }

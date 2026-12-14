@@ -1,7 +1,7 @@
 // Պատվերի մանրամասներ. վիճակ, ապրանքներ, «Խնդիր» ամեն տողի կողքին, «Կրկնել պատվերը»
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { ItemChange } from '@/components/order-edit';
@@ -14,7 +14,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, linePrice, lineQty, shopStatusLabel, type IssueKind } from '@/lib/types';
-import { Button, Chips, Pill, Screen, styles, Title } from '@/lib/ui';
+import { Button, Chips, Pill, say, Screen, styles, Title } from '@/lib/ui';
 
 export default function ShopOrder() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -119,7 +119,7 @@ export default function ShopOrder() {
                           patch((d) => ({ issues: d.issues.filter((x) => x.id !== r.id) }));
                           const { error } = await supabase.rpc('cancel_issue', { p_issue: r.id });
                           if (error) {
-                            Alert.alert(error.message);
+                            say(error.message);
                             reload();
                           } else sync();
                         }}>
@@ -174,7 +174,7 @@ export default function ShopOrder() {
               patch((d) => ({ orders: d.orders.map((x) => (x.id === o.id ? { ...x, status: 'delivered' } : x)) }));
               const { error } = await supabase.rpc('shop_mark_received', { p_order: o.id });
               if (error) {
-                Alert.alert(error.message);
+                say(error.message);
                 reload();
               } else sync();
             }}

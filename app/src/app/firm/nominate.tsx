@@ -2,14 +2,14 @@
 // Գինը՝ գովազդային միավորից (ադմինը փոխում է)։ Ադմինը հաստատում է (→ ⭐ + 🏆) կամ մերժում պատճառով, վերադարձը՝ իր որոշմամբ։
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { HelpBox } from '@/components/guide';
 import { firmHasAdmin } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, Field, Pill, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, confirm, Field, Pill, Screen, styles, Title } from '@/lib/ui';
 
 type Kind = 'user' | 'shop';
 type Nom = { id: string; kind: Kind; name: string; note: string | null; price: number; status: 'pending' | 'approved' | 'rejected'; decide_note: string | null; refunded: boolean; created_at: string };
@@ -24,11 +24,6 @@ async function fetchAll(firmId: string) {
     supabase.from('platform_settings').select('value').eq('key', 'stars').maybeSingle(),
   ]);
   return { balance: Number(b ?? 0), noms: (n ?? []) as Nom[], price: Number((s?.value as { nominate_price?: number } | null)?.nominate_price ?? 0) };
-}
-
-function confirm(text: string): Promise<boolean> {
-  if (Platform.OS === 'web') return Promise.resolve(window.confirm(text));
-  return new Promise((ok) => Alert.alert('⭐ Առաջադրում', text, [{ text: 'Ոչ', style: 'cancel', onPress: () => ok(false) }, { text: 'Այո', onPress: () => ok(true) }]));
 }
 
 export default function Nominate() {

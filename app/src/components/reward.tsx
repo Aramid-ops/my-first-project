@@ -16,7 +16,7 @@ type Mine = { new: NewReward[]; badge: string | null; stars?: number };
 export const GOLD = '#D4A537';
 
 /** Իմ պարգևները (նորերը + գործող նշանը) */
-export function useMyRewards() {
+function useMyRewards() {
   const { userId } = useStore();
   const [mine, setMine] = useState<Mine>({ new: [], badge: null });
   useEffect(() => {
