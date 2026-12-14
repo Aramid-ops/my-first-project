@@ -157,12 +157,13 @@ export function Settings({ tab = 'prices' }: { tab?: string }) {
           <Num label="Առաջադրման գինը" help="Ֆիրման վճարում է գովազդային միավորով" unit="միավ." value={s.stars?.nominate_price} onChange={(v) => set('stars', 'nominate_price', v)} />
           <Num label="Նվազագույն ձայներ" help="Այսքան և ավելի ձայնի դեպքում՝ ⭐ ամսվա վերջում" value={s.stars?.min_votes} onChange={(v) => set('stars', 'min_votes', v)} />
         </Group>
-        <Group title="🥇 Ոսկե նշան" note="Վստահության ինդեքսը հաշվվում է ամեն գիշեր. փոփոխությունը կերևա հաջորդ օրը։"
+        <Group title="🥇 Ոսկե նշան" note="Վստահության ինդեքսը հաշվվում է ամեն գիշեր. փոփոխությունը կերևա հաջորդ օրը։ 90 օրում պատվեր չունեցողի ինդեքսը չկա (—)։"
           onSave={() => save('gold', { ...s.gold, index: Math.min(100, Math.max(0, s.gold?.index ?? 90)) })}>
           <Num label="Վստահության ինդեքս" help="Ոսկե նշանը՝ սկսած այս թվից (0–100)" value={s.gold?.index} onChange={(v) => set('gold', 'index', v)} />
           <Num label="Սպառողի պատվերներ" help="90 օրում՝ լրիվ միավորի համար" value={s.gold?.shop_orders} onChange={(v) => set('gold', 'shop_orders', v)} />
           <Num label="Ֆիրմայի պատվերներ" help="90 օրում՝ լրիվ միավորի համար" value={s.gold?.firm_orders} onChange={(v) => set('gold', 'firm_orders', v)} />
           <Num label="Վճարումներ" help="Լրիվ միավորի համար" value={s.gold?.pay_count} onChange={(v) => set('gold', 'pay_count', v)} />
+          <Num label="Մենեջերի պատվերներ" help="90 օրում՝ լրիվ միավորի համար (լռելյայն 20)" value={s.gold?.manager_orders ?? 20} onChange={(v) => set('gold', 'manager_orders', v)} />
         </Group>
       </div>); break;
     case 'shield': body = (

@@ -33,7 +33,7 @@ function Scores({ kind, id, h, reload }: { kind: Kind; id: string; h: History; r
   const shield = (v: boolean | null) => call('admin_set_shield', { p_kind: kind, p_id: id, p_value: v }, '✓ Պահված է').then((r) => r && reload());
   return (
     <div className="grid g3" style={{ marginTop: 12 }}>
-      <Card title={`⭐ Դիրք ${h.level ?? 0} · ${num(s?.points ?? 0)} միավոր${s?.trust != null ? ` · վստահություն ${s.trust}` : ''}`}>
+      <Card title={`⭐ Դիրք ${h.level ?? 0} · ${num(s?.points ?? 0)} միավոր${s?.trust != null ? ` · վստահություն ${s.trust}` : kind !== 'user' ? ' · վստահություն — (90 օր պատվեր չկա)' : ''}`}>
         <div className="row" style={{ marginBottom: 8 }}>
           <FixButton label="± Միավոր" title="Միավոր ավելացնել / հանել" hint="Օր.՝ 100 կամ -50" onSave={(v, note) => call('admin_adjust_points', { p_kind: kind, p_id: id, p_delta: Math.round(v ?? 0), p_note: note }, '✓ Պահված է').then((r) => { if (r) reload(); return r; })} />
           <span className="small">✓ Վահան {s?.shield ? '✓' : '—'} {s?.override == null ? '(ավտոմատ)' : '(ձեռքով)'}</span>
