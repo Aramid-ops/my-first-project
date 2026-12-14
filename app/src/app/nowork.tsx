@@ -24,7 +24,7 @@ export default function NoWork() {
     setWaitFirm(((jr ?? []) as { firm_name: string }[])[0]?.firm_name ?? null);
   }, []);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
   if (session?.kind !== 'free' && session?.kind !== 'pending' && session?.kind !== 'none') return <Redirect href="/" />;
   return (

@@ -30,7 +30,7 @@ export default function Me() {
     if (prof) setLooking(!!prof.looking_for_work);
   }, []);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
   if (session?.kind !== 'driverSelf' || !d) return <Redirect href="/" />;
   const rows: [string, string | undefined][] = [

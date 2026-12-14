@@ -30,9 +30,11 @@ export default function SignIn() {
     if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location.hash.includes('type=recovery')) window.location.replace(resetLink + window.location.hash);
   }, []);
   // մուտքից հետո, երբ տվյալները եկան՝ բրենդի էկրանը փակվում է
-  useEffect(() => {
+  const [was, setWas] = useState(session);
+  if (was !== session) {
+    setWas(session);
     if (session) setBusy(false);
-  }, [session]);
+  }
   useEffect(() => {
     if (session?.kind !== 'none') return;
     // ֆիրմայի փոխանցում՝ այստեղ; մնացածը՝ դատարկ հաշվի էջ (/nowork)

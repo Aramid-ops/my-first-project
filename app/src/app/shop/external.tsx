@@ -46,7 +46,7 @@ export default function ExternalSuppliers() {
     setList((data ?? []) as Ext[]);
   }, []);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
 
   if (!shop) return <Redirect href="/" />;

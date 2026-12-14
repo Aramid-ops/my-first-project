@@ -55,7 +55,7 @@ export default function Warehouses() {
     setStock(((st.data ?? []) as Stock[]).filter((x) => Number(x.qty) !== 0).map((x) => ({ ...x, qty: Number(x.qty) })));
   }, [b, range]);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
 
   const run = async (p: PromiseLike<{ error: { message: string } | null }>, ok: string) => {

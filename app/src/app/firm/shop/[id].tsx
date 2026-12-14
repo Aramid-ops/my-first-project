@@ -24,6 +24,7 @@ const orderTotal = (o: Order) => o.items.reduce((s, i) => s + lineQty(i) * lineP
 export default function FirmShopCard() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, employees, shops, links, lines, orders, payments, debts, perms, setLinkTerms, setLinkLine, setLinkManager, setLinkBlocked } = useStore();
+  const [now] = useState(() => Date.now());   // էջը բացելու պահը (§166)
   const [reason, setReason] = useState('');
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
@@ -48,7 +49,7 @@ export default function FirmShopCard() {
   // վարորդն ու պահեստը գումարներ չեն տեսնում
   const money = me.role !== 'driver' && staffKind(me.department) !== 'warehouse';
 
-  const since = Date.now() - 30 * 86400000;
+  const since = now - 30 * 86400000;
   const mine = orders.filter((o) => o.shopId === id && o.firmId === me.firmId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const month = mine.filter((o) => new Date(o.createdAt).getTime() >= since && o.status !== 'returned');
   const ordered = month.reduce((s, o) => s + orderTotal(o), 0);

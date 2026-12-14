@@ -36,7 +36,7 @@ export function useConversations() {
     );
   }, []);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
     const ch = supabase.channel(channelName('chat-list')).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, load).subscribe();
     const { data: auth } = supabase.auth.onAuthStateChange((e) => { if (e === 'SIGNED_IN' || e === 'SIGNED_OUT') load(); });
     return () => {
@@ -84,7 +84,7 @@ export function useMessages(conversationId: string) {
     await supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('conversation_id', conversationId).is('read_at', null).neq('sender', uid);
   }, [conversationId]);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
     const ch = supabase
       .channel(channelName(`chat-${conversationId}`))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversationId}` }, load)

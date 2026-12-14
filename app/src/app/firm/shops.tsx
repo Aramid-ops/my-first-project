@@ -57,7 +57,8 @@ export default function AllShops() {
   const [product, setProduct] = useState('');
   const typed = product.trim().toLowerCase();
   const hints = typed.length >= 2 ? own.filter((p) => p.name.toLowerCase().includes(typed) && p.name.toLowerCase() !== typed).slice(0, 6) : [];
-  const [demand, setDemand] = useState<Demand[] | null>(null);
+  const [found, setFound] = useState<Demand[] | null>(null);
+  const demand = typed.length >= 2 ? found : null;
   const loadDirectory = () => supabase.rpc('shop_directory').then(({ data }) => setRows((data ?? []) as Row[]));
   useEffect(() => {
     loadDirectory();
@@ -66,8 +67,8 @@ export default function AllShops() {
   // «Ով է գնում ձու». փոքր դադարով
   useEffect(() => {
     const t = product.trim();
-    if (t.length < 2) return setDemand(null);
-    const timer = setTimeout(() => supabase.rpc('shop_demand', { q: t }).then(({ data }) => setDemand((data ?? []) as Demand[])), 300);
+    if (t.length < 2) return;
+    const timer = setTimeout(() => supabase.rpc('shop_demand', { q: t }).then(({ data }) => setFound((data ?? []) as Demand[])), 300);
     return () => clearTimeout(timer);
   }, [product]);
   const badge = useBadges('shop', ((demand ?? rows ?? []) as { id: string }[]).map((r) => r.id));

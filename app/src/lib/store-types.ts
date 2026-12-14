@@ -1,8 +1,7 @@
 // Հավելվածի վիճակի տիպերը (store.tsx-ի և actions/*-ի ընդհանուր մասը)։
 import type { Dispatch, SetStateAction } from 'react';
 
-import type { PaymentMethod, Perm } from './types';
-import type { Debt, DriverProfile, Employee, EmployeeRole, Firm, Issue, IssueKind, Line, Order, Payment, Product, SavedList, Shop, ShopFirmLink, TextOrder } from './types';
+import type { Debt, DriverProfile, Employee, EmployeeRole, Firm, Issue, IssueKind, Line, Order, Payment, PaymentMethod, Perm, Product, SavedList, Shop, ShopFirmLink, TextOrder } from './types';
 
 export type Session =
   | { kind: 'shop'; shopId: string }

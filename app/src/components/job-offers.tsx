@@ -31,7 +31,7 @@ export function JobOffers({ other, title }: { other: string; title?: string }) {
     setTeammate(team.some((c) => c.team && c.userId === other));
   }, [other]);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
   if (!other) return null;
   // §114. բոլոր դերերը (ղեկավարը հետո կարող է մենեջերի համար փակել)
