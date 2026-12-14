@@ -16,6 +16,8 @@ export function useConversations() {
   const [list, setList] = useState<Conversation[]>([]);
   const load = useCallback(async () => {
     const me = await myId();
+    // §165. մուտքից առաջ՝ չհարցնել (դատարկ id-ով 400/401 էր), մուտքից հետո՝ բեռնվում է onAuthStateChange-ով
+    if (!me) return setList([]);
     const [{ data: convs }, { data: unread }] = await Promise.all([
       supabase.from('conversations').select('*').order('last_at', { ascending: false }),
       supabase.from('messages').select('conversation_id').is('read_at', null).neq('sender', me),
@@ -36,8 +38,10 @@ export function useConversations() {
   useEffect(() => {
     load();
     const ch = supabase.channel(channelName('chat-list')).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, load).subscribe();
+    const { data: auth } = supabase.auth.onAuthStateChange((e) => { if (e === 'SIGNED_IN' || e === 'SIGNED_OUT') load(); });
     return () => {
       supabase.removeChannel(ch);
+      auth.subscription.unsubscribe();
     };
   }, [load]);
   return { list, reload: load, unreadTotal: list.reduce((s, c) => s + c.unread, 0) };
