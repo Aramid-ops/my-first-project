@@ -326,9 +326,14 @@ do $$ begin assert (select confirmed_at from payments where amount = 50000) is n
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (մենեջեր)
 do $$ begin
   assert has_perm('shop_terms', '10000000-0000-0000-0000-000000000001'), 'մենեջերը լռելյայն պետք է փոխեր պայմանները';
-  assert not has_perm('products', '10000000-0000-0000-0000-000000000001'), 'մենեջերը լռելյայն չպետք է փոխեր ապրանքները';
+  -- §163. մենեջերին՝ սկզբից ամեն ինչ, բացի վճարման հաստատումից
+  assert has_perm('products', '10000000-0000-0000-0000-000000000001'), 'մենեջերը լռելյայն փոխում է ապրանքները (§163)';
+  assert has_perm('invite', '10000000-0000-0000-0000-000000000001') and has_perm('stock', '10000000-0000-0000-0000-000000000001'), 'մենեջերին՝ ամեն ինչ (§163)';
+  assert not has_perm('payments_confirm', '10000000-0000-0000-0000-000000000001'), 'վճարման հաստատում՝ ոչ';
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+-- ղեկավարը փակում է նախկին լռելյայնից դուրս եղածները (հետագա թեստերը՝ նույն պայմաններով)
+insert into firm_perms select '10000000-0000-0000-0000-000000000001', 'role:manager', x, false from unnest(array['products', 'invite', 'stock', 'blacklist', 'undo']) x;
 insert into firm_perms values ('10000000-0000-0000-0000-000000000001', 'role:manager', 'shop_terms', false);
 insert into firm_perms values ('10000000-0000-0000-0000-000000000001', 'emp:20000000-0000-0000-0000-000000000001', 'products', true);
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
@@ -1217,6 +1222,8 @@ begin
   perform set_config('test.prod66', pid::text, false);
 end $$;
 set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');   -- ղեկավարը փակում է մենեջերի «պահեստ»-ը (§163՝ լռելյայն բաց է)
+insert into firm_perms select firm_id, 'role:manager', 'stock', false from employees where user_id = auth.uid() and active limit 1 on conflict do nothing;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');   -- մենեջեր ղեկավարով ֆիրմայում
 do $$ begin
   begin perform request_stock_count(null); raise exception 'պետք է մերժվեր';
@@ -2174,7 +2181,7 @@ do $$ begin
   assert (select status from supply_requests where text = 'Թեստ ուրիշ ապրանք') = 'open', 'ուրիշ ապրանքը՝ բաց';
 end $$;
 -- «undo» թույլտվությունը պահվում է
-insert into firm_perms (firm_id, target, perm, allowed) values ('10000000-0000-0000-0000-000000000001', 'role:manager', 'undo', true);
+insert into firm_perms (firm_id, target, perm, allowed) values ('10000000-0000-0000-0000-000000000001', 'role:manager', 'undo', true) on conflict (firm_id, target, perm) do update set allowed = true;
 delete from firm_perms where perm = 'undo';
 
 -- §104. Պատվերի №. ամեն մատակարարի մեջ՝ 1, 2, 3… առանց կրկնության; փոխել չի կարելի (նույնիսկ մենեջերը)
@@ -2882,6 +2889,58 @@ do $$ begin
   assert (select count(*) from pg_policies where tablename = 'employees' and cmd = 'SELECT') = 1, 'employees՝ մեկ SELECT կանոն';
   assert (select count(*) from pg_policies where tablename = 'shops' and cmd = 'SELECT') = 1, 'shops՝ մեկ SELECT կանոն';
 end $$;
+
+-- §163. Վճարման հաստատում. տնօրենով ֆիրմայում՝ մենեջերը, եթե ոչ ոք չունի «Վճարումների հաստատում»
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+delete from firm_perms where firm_id = '10000000-0000-0000-0000-000000000001' and perm = 'payments_confirm';
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (սպառող 1-ի մենեջեր)
+do $$ begin
+  assert can_confirm_payment('10000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001'), 'հաշվապահ չկա՝ մենեջերը հաստատում է';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+insert into firm_perms values ('10000000-0000-0000-0000-000000000001', 'emp:20000000-0000-0000-0000-000000000002', 'payments_confirm', true);
+insert into firm_perms values ('10000000-0000-0000-0000-000000000001', 'emp:20000000-0000-0000-0000-000000000001', 'products', true)
+  on conflict (firm_id, target, perm) do update set allowed = true;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  assert not can_confirm_payment('10000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001'), 'հաշվապահ կա՝ մենեջերը չի հաստատում';
+end $$;
+
+-- §163. Ապրանքը փակ կոնկրետ սպառողի համար (ֆիրմա) / թաքցված իր ցանկից (սպառող)
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն («Ապրանքներ» իրավունքով)
+insert into product_hides (shop_id, product_id, by_firm) values ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', true);
+do $$ begin
+  begin insert into product_hides (shop_id, product_id, by_firm) values ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000002', false); raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;   -- ֆիրման սպառողի անունից չի թաքցնում
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- սպառող 1
+do $$ begin
+  assert not exists (select 1 from products where id = '40000000-0000-0000-0000-000000000001'), 'փակ ապրանքը չի երևում';
+  assert exists (select 1 from products where id = '40000000-0000-0000-0000-000000000002'), 'մյուսը երևում է';
+  assert exists (select 1 from product_hides where by_firm), 'սպառողը տեսնում է իր համար փակվածը';
+  begin insert into product_hides (shop_id, product_id, by_firm) values ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000003', true); raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;   -- սպառողը ֆիրմայի անունից չի փակում
+  begin delete from product_hides where by_firm; end;
+  assert exists (select 1 from product_hides where by_firm), 'սպառողը ֆիրմայի փակածը չի բացում';
+  begin perform place_order('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '2030-01-01', '[{"product_id":"40000000-0000-0000-0000-000000000001","qty":30}]'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm not like '%փակ է%' then raise; end if; end;
+end $$;
+insert into product_hides (shop_id, product_id, by_firm) values ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000002', false);
+do $$ begin
+  assert exists (select 1 from products where id = '40000000-0000-0000-0000-000000000002'), 'թաքցնելը՝ միայն տեսքի համար';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  assert not exists (select 1 from product_hides where not by_firm), 'ֆիրման սպառողի թաքցրածը չի տեսնում';
+end $$;
+delete from product_hides where by_firm;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert exists (select 1 from products where id = '40000000-0000-0000-0000-000000000001'), 'բացելուց հետո՝ երևում է';
+end $$;
+reset role;
+delete from product_hides;
 
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

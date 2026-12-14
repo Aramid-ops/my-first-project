@@ -11,6 +11,7 @@ import { BadgeLine, RateCard } from '@/components/score';
 import { staffKind } from '@/lib/flow';
 import { formatAmd, placeLine } from '@/lib/rules';
 import { CreditBar } from '@/components/credit-bar';
+import { FirmHides } from '@/components/product-hides';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { linePrice, lineQty, type Order, type Perm } from '@/lib/types';
@@ -199,6 +200,9 @@ export default function FirmShopCard() {
           ) : null}
           {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
         </Card>
+
+        {/* §163. 🚫 ապրանքներ, որոնք այս սպառողի համար փակ են */}
+        {can('products') ? <FirmHides shopId={id} firmId={me.firmId} /> : null}
 
         {/* ⛔ Սև ցուցակ. սպառողը չի կարող պատվիրել (միայն վճարել); պատճառը տեսնում է միայն ֆիրման */}
         {can('blacklist') || link.blocked ? (
