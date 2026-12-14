@@ -12,6 +12,7 @@ import { ArchiveButton } from '@/components/archive-kit';
 import { ExcelImport } from '@/components/excel-import';
 import { WarehouseHint } from '@/components/warehouse-hint';
 import { colors, radius } from '@/lib/theme';
+import { useShopHides } from '@/components/product-hides';
 import { Button, Logo, Pill, Screen, styles } from '@/lib/ui';
 
 const ORDER_COLS: Col[] = [
@@ -28,15 +29,19 @@ export default function SupplierCatalog() {
   const [filter, setFilter] = useState('');
   // §145. ▼▲🏷 վերջին 7 օրվա փոփոխությունները
   const changes = usePriceChanges(session?.kind === 'shop' ? session.shopId : undefined);
+  // §163. 🙈 սպառողի թաքցրածները (միայն իր տեսքի համար)
+  const hides = useShopHides(session?.kind === 'shop' ? session.shopId : '');
+  const [showHidden, setShowHidden] = useState(false);
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   const firm = firms.find((f) => f.id === id);
   const link = links.find((l) => l.shopId === session.shopId && l.firmId === id);
   if (!firm || !link) return null;
   // մենեջեր կարող է դեռ չլինել (ֆիրման աշխատում է առանց մենեջերի)
   const manager = employees.find((e) => e.id === link.managerId);
-  const list = products.filter((p) => p.firmId === firm.id && !p.archived && (matches(`${p.name} ${p.packNote ?? ''}`, filter) || (p.sku ?? '').toLowerCase().startsWith(filter.trim().toLowerCase())));
+  const list = products.filter((p) => p.firmId === firm.id && !p.archived && !hides.ids.has(p.id) && (matches(`${p.name} ${p.packNote ?? ''}`, filter) || (p.sku ?? '').toLowerCase().startsWith(filter.trim().toLowerCase())));
   const inCart = Object.keys(cart).length;
   const all = products.filter((p) => p.firmId === firm.id && !p.archived);
+  const hidden = all.filter((p) => hides.ids.has(p.id));
   const find = (r: XRow) => all.find((p) => (r.sku && p.sku === r.sku) || p.name.toLowerCase() === r.name.toLowerCase());
 
   return (
@@ -115,6 +120,9 @@ export default function SupplierCatalog() {
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={[styles.strong, { flex: 1 }]}>{p.name}</Text>
                 {p.sku ? <Text style={{ fontSize: 12, fontWeight: '700', color: colors.brandText }}>{p.sku}</Text> : null}
+                <Pressable accessibilityRole="button" accessibilityLabel={`Թաքցնել՝ ${p.name}`} hitSlop={8} onPress={() => hides.set(p.id, true)}>
+                  <Text style={{ fontSize: 15 }}>🙈</Text>
+                </Pressable>
               </View>
               {p.packNote ? <Text style={styles.muted}>{p.packNote}</Text> : null}
               <Text style={styles.muted}>
@@ -152,6 +160,25 @@ export default function SupplierCatalog() {
             </View>
           );
         })}
+        {/* §163. 🙈 թաքցվածները՝ ներքևում, սեղմելով՝ նորից ցույց տալ */}
+        {hidden.length > 0 ? (
+          <View style={[styles.card, { gap: 8 }]}>
+            <Pressable accessibilityRole="button" onPress={() => setShowHidden(!showHidden)} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={styles.strong}>🙈 Թաքցված · {hidden.length}</Text>
+              <Text style={styles.muted}>{showHidden ? '⌃' : '⌄'}</Text>
+            </Pressable>
+            {showHidden
+              ? hidden.map((p) => (
+                  <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Text style={[styles.body, { flex: 1 }]} numberOfLines={2}>{p.name}</Text>
+                    <Pressable accessibilityRole="button" hitSlop={6} onPress={() => hides.set(p.id, false)}>
+                      <Text style={{ color: colors.primaryText, fontWeight: '700' }}>Ցույց տալ</Text>
+                    </Pressable>
+                  </View>
+                ))
+              : null}
+          </View>
+        ) : null}
         {/* 🔁 Ավտոմատ պատվեր՝ այս մատակարարի համար (SPEC §74) */}
         {session?.kind === 'shop' ? (
           <Pressable accessibilityRole="button" onPress={() => router.push(`/shop/auto?firm=${firm.id}`)} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>

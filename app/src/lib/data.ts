@@ -81,9 +81,10 @@ export async function loadData(uid: string): Promise<Data | null> {
   const whIds = new Set(((res[2].data ?? []) as { id: string; is_warehouse?: boolean }[]).filter((x) => x.is_warehouse).map((x) => x.id));
   // արխիվացված սպառողը/պահեստը՝ ոչ (SPEC §76)
   const archIds = new Set(((res[2].data ?? []) as { id: string; archived_at?: string | null }[]).filter((x) => x.archived_at).map((x) => x.id));
-  const memberIds = ((res[15].data ?? []) as { shop_id: string }[]).map((r) => r.shop_id).filter((id) => !archIds.has(id));
+  const memberIds = ((res[14].data ?? []) as { shop_id: string }[]).map((r) => r.shop_id).filter((id) => !archIds.has(id));
   // ընտրվածը (նաև պահեստը՝ մատակարարներից պատվիրելու համար), այլապես՝ առաջին սպառողը
   const shopId = memberIds.includes(placePref ?? '') ? placePref! : (memberIds.find((id) => !whIds.has(id)) ?? memberIds[0]);
+  // ⚠️ res-ի համարները՝ ըստ վերևի ցանկի (14՝ shop_members). նոր հարցումը՝ միայն վերջում (§141-ից res[15] էր՝ սխալ, ուղղված §163)
   const [f, e, s, l, p, o, ln, iss, dbt, pay, cats, dp, me, free, , txt, bz, od, dl] = res;
   const biz = shopId ? null : (bz.data as { id: string }[] | null)?.[0];
   // ժամկետանց պարտքեր. սխալի դեպքում՝ պարզապես դատարկ (մնացածը չի տուժում)
@@ -166,7 +167,7 @@ export async function loadData(uid: string): Promise<Data | null> {
   if (data.moneyHidden) { data.debts = []; data.payments = []; }
 
   // Ընտրված սպառողի տվյալները միայն (ուրիշ սպառողներինը չխառնել)
-  if (session.kind === 'shop' && (res[15].data ?? []).length > 1) {
+  if (session.kind === 'shop' && (res[14].data ?? []).length > 1) {
     const mine = <T extends { shopId: string }>(xs: T[]) => xs.filter((x) => x.shopId === shopId);
     data.orders = mine(data.orders);
     data.links = mine(data.links);

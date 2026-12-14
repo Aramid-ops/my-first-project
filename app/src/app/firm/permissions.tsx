@@ -16,7 +16,8 @@ import { HelpBox } from '@/components/guide';
 type Row = { target: string; perm: Perm; allowed: boolean };
 const perms = Object.keys(permLabel) as Perm[];
 const defaults: Record<string, Perm[]> = {
-  manager: ['shops_new', 'shop_terms', 'lines', 'payments_view', 'order_edit'],
+  // §163. մենեջերին՝ ամեն ինչ, բացի վճարման հաստատումից (ղեկավարը կփակի)
+  manager: (Object.keys(permLabel) as Perm[]).filter((p) => p !== 'payments_confirm'),
   staff: ['shops_new', 'shop_terms', 'lines', 'products', 'payments_view', 'stock', 'order_edit'],
 };
 

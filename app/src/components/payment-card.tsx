@@ -1,7 +1,7 @@
 // Սպառողի «Վճարել եմ»-ը ֆիրմայի կողմից. եղանակ, չեկ, «Փոխանցել հաշվապահին», «Գումարը ստացվել է» (հարցով) կամ «✕ Չի ստացվել» (պատճառով, §103)
-// Ով է հաստատում. ում ղեկավարը նշել է (canConfirmPayments), իսկ ղեկավար չլինելու դեպքում՝ սպառողի մենեջերը
+// Ով է հաստատում. ում ղեկավարը տվել է «Վճարումների հաստատում», իսկ այդպիսին չլինելու (կամ ղեկավար չլինելու) դեպքում՝ սպառողի մենեջերը (§163)
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { firmHasAdmin, formatAmd, formatDayTime } from '@/lib/rules';
@@ -11,9 +11,18 @@ import { colors, radius } from '@/lib/theme';
 import { paymentMethodLabel, type Employee, type Firm, type Payment, type Perm } from '@/lib/types';
 import { Button, Chips, styles } from '@/lib/ui';
 
-/** Կարո՞ղ է այս աշխատողը հաստատել այս վճարումը (նույն կանոնը, ինչ բազայում՝ can_confirm_payment) */
-function canConfirm(me: Employee, perms: Perm[], employees: Employee[], firm: Firm | undefined, managerOfShop?: string) {
-  return perms.includes('payments_confirm') || (!firmHasAdmin(employees, firm) && me.role === 'manager' && managerOfShop === me.id);
+/** Կարո՞ղ է այս աշխատողը հաստատել այս վճարումը. սպառողի մենեջերի դեպքում՝ բազան է որոշում (can_confirm_payment) */
+function useCanConfirm(me: Employee, perms: Perm[], employees: Employee[], firm: Firm | undefined, p: Payment, managerOfShop?: string) {
+  const own = perms.includes('payments_confirm') || (!firmHasAdmin(employees, firm) && me.role === 'manager' && managerOfShop === me.id);
+  const ask = !own && me.role === 'manager' && managerOfShop === me.id;
+  const [server, setServer] = useState(false);
+  useEffect(() => {
+    if (!ask) return;
+    let on = true;
+    supabase.rpc('can_confirm_payment', { f: p.firmId, s: p.shopId }).then(({ data }) => { if (on) setServer(data === true); });
+    return () => { on = false; };
+  }, [ask, p.firmId, p.shopId]);
+  return own || (ask && server);
 }
 
 export function PaymentCard({ payment: p, me }: { payment: Payment; me: Employee }) {
@@ -24,7 +33,7 @@ export function PaymentCard({ payment: p, me }: { payment: Payment; me: Employee
   const [receipt, setReceipt] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const link = links.find((l) => l.shopId === p.shopId && l.firmId === p.firmId);
-  const mayConfirm = canConfirm(me, perms, employees, firms.find((f) => f.id === me.firmId), link?.managerId);
+  const mayConfirm = useCanConfirm(me, perms, employees, firms.find((f) => f.id === me.firmId), p, link?.managerId);
   // ում կարելի է փոխանցել. ներքին աշխատողներ և ղեկավար (իրական թույլտվությունը ստուգում է բազան)
   const confirmers = employees.filter((e) => e.firmId === me.firmId && e.id !== me.id && (e.role === 'staff' || e.role === 'admin') && e.hasAccount);
   const forwarded = employees.find((e) => e.id === p.forwardedTo);
