@@ -2942,5 +2942,21 @@ end $$;
 reset role;
 delete from product_hides;
 
+-- §164. ⭐ Վստահելի գործընկերներ
+reset role;
+do $$ begin
+  perform compute_trust();
+  assert (select trust from scores where kind = 'user' and id = '00000000-0000-0000-0000-000000000002') is not null
+    or not exists (select 1 from orders o join employees e on e.id = o.manager_id where e.user_id = '00000000-0000-0000-0000-000000000002'), 'մենեջերի ինդեքսը՝ աշխատանքով';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  assert (select count(*) from jsonb_array_elements(top_list('firm') -> 'rows') r where r ? 'work') = jsonb_array_length(top_list('firm') -> 'rows'), 'Թոփը՝ ինդեքսով';
+  begin perform top_coop_offer('30000000-0000-0000-0000-000000000001'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm not like '%Արդեն%' then raise; end if; end;
+end $$;
+reset role;
+
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

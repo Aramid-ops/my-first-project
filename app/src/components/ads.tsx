@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Logo, styles } from '@/lib/ui';
 
-export type AdPlace = 'live' | 'home' | 'trusted' | 'search' | 'suppliers';
+export type AdPlace = 'live' | 'home' | 'search' | 'suppliers';
 export type Ad = { id: string; firm_id: string; firm_name: string; firm_logo: string | null; target: 'firm' | 'category' | 'product'; title: string; image_url: string | null; product_id: string | null; category: string | null; /** §154. ապրանքի գործող 🏷 զեղչը, % */ off_pct: number | null };
 
 const GOLD = '#D4A537';
@@ -96,7 +96,7 @@ export function AdCard({ ad, place, shape = 'row', width, label = true, big }: {
 }
 
 /** Շարք. 1՝ ամբողջ լայնքով, 2՝ կես-կես, 3+՝ սահող և ինքն է սահում (4 վրկ), մատով դիպչելիս՝ 8 վրկ կանգ */
-function AdRow({ ads, place, title }: { ads: Ad[]; place: 'home' | 'trusted'; title: string }) {
+function AdRow({ ads, place, title }: { ads: Ad[]; place: 'home'; title: string }) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const pause = useRef(0);
   const [start] = useState(() => Math.random());   // ամեն բացելիս՝ տարբեր առաջինը
@@ -130,13 +130,10 @@ function AdRow({ ads, place, title }: { ads: Ad[]; place: 'home' | 'trusted'; ti
   );
 }
 
-/** Սպառողի գլխավոր էջ. «⭐ Վստահելի գործընկերներ» + «🔥 Առաջարկվող»՝ առանց կրկնության, առանց «ԳՈՎԱԶԴ» պիտակի */
-export function ShopHomeAds({ at }: { at: 'trusted' | 'home' }) {
-  const trusted = useAds('trusted', 10);
+/** Սպառողի գլխավոր էջ. «🔥 Առաջարկվող»՝ գովազդները, առանց «ԳՈՎԱԶԴ» պիտակի (⭐ Վստահելին՝ ավտոմատ, §164) */
+export function ShopHomeAds() {
   const home = useAds('home', 10);
-  if (at === 'trusted') return <AdRow ads={trusted} place="trusted" title="⭐ Վստահելի գործընկերներ" />;
-  const seen = new Set(trusted.map((a) => a.id));
-  return <AdRow ads={home.filter((a) => !seen.has(a.id))} place="home" title="🔥 Առաջարկվող" />;
+  return <AdRow ads={home} place="home" title="🔥 Առաջարկվող" />;
 }
 
 /** «🏭 Մատակարարներ» էջի վերևում՝ 1–2 ֆիրմա, որոնց հետ սպառողը դեռ չի աշխատում */

@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { ShopHomeAds } from '@/components/ads';
+import { TrustedFirms } from '@/components/trusted-row';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { VoteCard } from '@/components/vote-card';
@@ -202,10 +203,9 @@ export default function ShopHome() {
           { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', onPress: () => router.push('/market') },
           // մնացածը (Հաշիվներ, Դրսի, Մուտքեր, Իմ բիզնեսը)՝ ներքևի սահող գոտում (SPEC §52)
         ]} />
-        {/* §140. ⭐ ստուգված և գովազդ միացրած ֆիրմաներ */}
-        <ShopHomeAds at="trusted" />
-
-        <ShopHomeAds at="home" />
+        {/* §164. ⭐ վստահության ցուցակի առաջին 10-ը (ավտոմատ), 🔥 գովազդները */}
+        <TrustedFirms />
+        <ShopHomeAds />
       </RefreshScroll>
 
     </Screen>
