@@ -20,7 +20,7 @@ export function CoopCard({ conversationId, onChange }: { conversationId: string;
     setSt((data as State) ?? null);
   }, [conversationId]);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
   if (!st) return null;
   const run = async (p: PromiseLike<{ error: { message: string } | null }>) => {

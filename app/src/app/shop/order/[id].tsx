@@ -19,6 +19,7 @@ import { Button, Chips, Pill, say, Screen, styles, Title } from '@/lib/ui';
 export default function ShopOrder() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, orders, firms, products, issues, links, reportIssue, repeatOrder, reload, sync, patch } = useStore();
+  const [now] = useState(() => Date.now());   // էջը բացելու պահը (§166)
   const [openItem, setOpenItem] = useState<string | null>(null);
   const [kind, setKind] = useState<IssueKind>('broken');
   const [qty, setQty] = useState('');
@@ -43,7 +44,7 @@ export default function ShopOrder() {
   // «⚠️ Խնդիր»՝ առաքումից N օր (մատակարարի պայման, լռելյայն 10) — SPEC §47
   const returnDays = links.find((l) => l.shopId === o.shopId && l.firmId === o.firmId)?.returnDays ?? 10;
   const issueUntil = new Date(`${o.deliveryDate}T23:59:59`).getTime() + returnDays * 86400000;
-  const canIssue = o.status === 'delivered' && Date.now() <= issueUntil;
+  const canIssue = o.status === 'delivered' && now <= issueUntil;
   const total = o.items.reduce((sum, i) => sum + lineQty(i) * linePrice(i), 0);
   const answer = async (itemId: string, accept: boolean) => {
     const { error } = await supabase.rpc('answer_substitute', { p_item: itemId, p_accept: accept });

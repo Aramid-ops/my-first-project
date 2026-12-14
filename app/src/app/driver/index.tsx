@@ -25,6 +25,9 @@ import * as Location from 'expo-location';
 import { RoleStart } from '@/components/guide';
 import { CrewButtons, RouteOpener } from '@/components/driver-kit';
 
+/** outbox-ի գործողության id */
+const newId = () => `${Date.now()}`;
+
 export default function DriverStops() {
   const { session, userId, employees, orders, shops, products, firms, reload, sync: refresh, patch } = useStore();
   const [uid, setUid] = useState<string | null>(null);
@@ -39,10 +42,11 @@ export default function DriverStops() {
   // §121. ամսվա կմ (այս ամիս և նախորդ ամսվա նույն օրերը)՝ օրական «մոտ N կմ»-ից
   const [kmRows, setKmRows] = useState<{ day: string; km_estimate: number | null }[]>([]);
   useEffect(() => {
+    if (!uid) return;   // §166. մուտքից առաջ՝ չհարցնել (401)
     const d = new Date();
     const from = toISODate(new Date(d.getFullYear(), d.getMonth() - 1, 1));
     supabase.from('driver_days').select('day, km_estimate').gte('day', from).then(({ data }) => setKmRows((data ?? []) as typeof kmRows));
-  }, []);
+  }, [uid]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -91,7 +95,7 @@ export default function DriverStops() {
   }, [uid, reload, loadFinished]);
 
   useEffect(() => {
-    sync();
+    queueMicrotask(sync);
     const t = setInterval(() => sync(true), 20000);
     return () => clearInterval(t);
   }, [sync]);
@@ -180,6 +184,13 @@ export default function DriverStops() {
     sync();
   };
 
+  const checkIn = async () => {
+    if (!uid) return;
+    const next: DriverAction[] = [...outbox, { kind: 'checkin', id: newId(), driverId: me.id, firmId: me.firmId, day: today.day, at: new Date().toISOString() }];
+    setOutbox(next);
+    await saveOutbox(uid, next);
+    sync();
+  };
   return (
     <Screen>
       <DHeader />
@@ -245,13 +256,7 @@ export default function DriverStops() {
           <Text style={styles.muted}>Սեղմեք, որ մենեջերները տեսնեն, որ այսօր գործի եք</Text>
           <Button
             label="Գործի եմ"
-            onPress={async () => {
-              if (!uid) return;
-              const next: DriverAction[] = [...outbox, { kind: 'checkin', id: `${Date.now()}`, driverId: me.id, firmId: me.firmId, day: today.day, at: new Date().toISOString() }];
-              setOutbox(next);
-              await saveOutbox(uid, next);
-              sync();
-            }}
+            onPress={checkIn}
           />
         </View>
       ) : null}

@@ -50,7 +50,7 @@ export default function LiveMarket() {
     }
   }, [isShop]);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
     const ch = supabase
       .channel(channelName('live-market'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'supply_requests' }, load)

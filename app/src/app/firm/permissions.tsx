@@ -31,7 +31,7 @@ export default function Permissions() {
     setRows((data ?? []) as Row[]);
   }, []);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
   if (!me || me.role !== 'admin') return <Redirect href="/" />;
 

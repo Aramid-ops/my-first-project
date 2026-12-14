@@ -55,8 +55,10 @@ export default function Stock() {
     setMoves((data ?? []) as Move[]);
   }, []);
   useEffect(() => {
-    load();
-    if (product) loadMoves(product);
+    queueMicrotask(() => {
+      load();
+      if (product) loadMoves(product);
+    });
   }, [load, loadMoves, product]);
   useEffect(() => {
     let live = true;

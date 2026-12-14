@@ -49,10 +49,12 @@ export default function Search() {
   const [joinMsg, setJoinMsg] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<Sort>('best');
-  const [hits, setHits] = useState<Hit[]>([]);
+  const [found, setFound] = useState<Hit[]>([]);
+  const hits = q.trim() ? found : [];
   // §140, §143. 📣 գովազդ՝ ամեն 8-րդ արդյունքի տակ (նախ փնտրածին մոտը)
   const ads = useAds('search', 8, q);
-  const [loading, setLoading] = useState(false);
+  const [doneQ, setDoneQ] = useState('');   // վերջին ավարտված որոնումը
+  const loading = q.trim() !== doneQ;
   const seq = useRef(0);
   const [heart, setHeart] = useState(false);
   const [healthy, setHealthy] = useState<Healthy[] | null>(null);
@@ -64,18 +66,14 @@ export default function Search() {
   // Ապրանքներ՝ բազայից (փոքր դադարով, որ ամեն տառի վրա չծանրաբեռնենք)
   useEffect(() => {
     const text = q.trim();
-    if (!text) {
-      setHits([]);
-      return;
-    }
+    if (!text) return;   // դատարկ որոնում՝ ցանկը չի երևում (hits)
     const my = ++seq.current;
-    setLoading(true);
     const t = setTimeout(async () => {
       const { data } = await supabase.rpc('market_search', { q: text, p_sort: sort, max_rows: 40 });
       supabase.rpc('note_search', { p_q: text }).then(() => {});   // §140. հետաքրքրությունների համար
       if (my === seq.current) {
-        setHits((data ?? []) as Hit[]);
-        setLoading(false);
+        setFound((data ?? []) as Hit[]);
+        setDoneQ(text);
       }
     }, 250);
     return () => clearTimeout(t);

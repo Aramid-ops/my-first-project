@@ -3,7 +3,7 @@
 // · քանի բաց պատվեր ունի, որ սպառողներն են (սեղմելով)
 // · ⭐ = սպառողի գծի վարորդը / լռելյայնը
 // · ներքևում՝ ֆիրմայի ներքին աշխատողները՝ ըստ բաժնի
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useStore } from '@/lib/store';
@@ -21,11 +21,12 @@ export function ForwardPicker({ order, label = 'Փոխանցել…' }: { order:
   const [expanded, setExpanded] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
+  // բացելիս՝ վարորդների թարմ ծանրաբեռնվածությունը
+  const show = () => {
+    setOpen(true);
     setLoads(null);
     supabase.rpc('driver_load').then(({ data }) => setLoads((data ?? []) as Load[]));
-  }, [open]);
+  };
 
   const candidates = forwardCandidates(order);
   const suggested = new Set(candidates.filter((c) => c.suggested).map((c) => c.employee.id));
@@ -44,7 +45,7 @@ export function ForwardPicker({ order, label = 'Փոխանցել…' }: { order:
 
   return (
     <>
-      <Button kind="dark" label={label} onPress={() => setOpen(true)} />
+      <Button kind="dark" label={label} onPress={show} />
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable accessibilityLabel="Փակել" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(23,32,28,0.35)' }} />
         <View style={{ maxHeight: '85%', backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, gap: 12 }}>
