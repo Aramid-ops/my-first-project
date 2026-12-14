@@ -9,7 +9,7 @@ import { RefreshScroll } from '@/components/refresh-scroll';
 import { formatTime, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
-import { colors, radius } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 import { shopStatusLabel } from '@/lib/types';
 import { Logo, Pill, Screen, styles, Title } from '@/lib/ui';
 

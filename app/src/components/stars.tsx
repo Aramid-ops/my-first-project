@@ -16,7 +16,7 @@ const INK = '#2B1D00';
 const fmt = (n: number) => n.toLocaleString('ru-RU').replace(/,/g, ' ');
 
 /** Ոսկե «⭐×N» նշան */
-export function StarChip({ n, size = 13, dim }: { n: number; size?: number; dim?: boolean }) {
+function StarChip({ n, size = 13, dim }: { n: number; size?: number; dim?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: dim ? colors.muteBg : GOLD, borderRadius: 999, paddingHorizontal: size * 0.6, paddingVertical: 2 }}>
       <Text style={{ fontSize: size, fontWeight: '800', color: dim ? colors.textMuted : INK }}>{n > 1 ? `⭐×${n}` : '⭐'}</Text>

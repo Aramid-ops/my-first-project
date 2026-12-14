@@ -1,5 +1,4 @@
 // Բազայի տողերից → հավելվածի տիպեր (snake_case → camelCase)։
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Debt, DriverProfile, Employee, Firm, Issue, Line, Order, OrderStatus, Payment, Product, SavedList, Shop, ShopFirmLink, TextOrder, Unit, Weekday } from './types';
 
 const palette = [

@@ -3,8 +3,8 @@ import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PickupsCard } from '@/components/pickups';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -21,7 +21,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import type { Order, Shop } from '@/lib/types';
-import { Button, Screen, ShopLogo, styles } from '@/lib/ui';
+import { Button, say, Screen, ShopLogo, styles } from '@/lib/ui';
 import * as Location from 'expo-location';
 import { RoleStart } from '@/components/guide';
 
@@ -68,14 +68,22 @@ export default function DriverStops() {
     }
   }, [uid]);
 
-  const sync = useCallback(async () => {
+  // §161. 20 վրկ-ը մեկ՝ միայն թեթև ստուգում (ping + չուղարկվածներ)։ Ամբողջական բեռնում՝ երբ ուղարկվեց
+  // կուտակվածը, կապը վերականգնվեց կամ 60 վրկ անցավ (մնացածը՝ realtime-ով)
+  const last = useRef({ online: true, at: 0 });
+  const sync = useCallback(async (light = false) => {
     if (!uid) return;
+    const before = (await loadOutbox(uid)).length;
     const left = await syncOutbox(uid);
     setOutbox(left);
     const ping = await supabase.from('orders').select('id', { head: true, count: 'exact' });
     const ok = !ping.error && left.length === 0;
     setOnline(!ping.error);
+    const was = last.current.online;
+    last.current.online = !ping.error;
+    if (light && was && before === 0 && Date.now() - last.current.at < 60000) return;
     if (ok) {
+      last.current.at = Date.now();
       await reload();
       await loadFinished();
       setLastSync(new Date().toISOString());
@@ -84,7 +92,7 @@ export default function DriverStops() {
 
   useEffect(() => {
     sync();
-    const t = setInterval(sync, 20000);
+    const t = setInterval(() => sync(true), 20000);
     return () => clearInterval(t);
   }, [sync]);
 
@@ -155,7 +163,7 @@ export default function DriverStops() {
     const { error } = await supabase.rpc('crew_step', { p_order: o.id, p_step: kind, p_note: note ?? null });
     if (error) {
       reload();
-      return Alert.alert(error.message);
+      return say(error.message);
     }
     refresh();
   };

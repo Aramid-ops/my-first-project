@@ -8,7 +8,7 @@ export type PriceHours = { open: number; close: number; apply: number };
 const defaults: PriceHours = { open: 12, close: 17, apply: 18 };
 
 /** Ժամը Երևանում (Հայաստանը ամառային ժամ չունի) */
-export const yerevanHour = () => (new Date().getUTCHours() + 4) % 24;
+const yerevanHour = () => (new Date().getUTCHours() + 4) % 24;
 
 export function usePriceHours(): PriceHours & { openNow: boolean } {
   const [h, setH] = useState<PriceHours>(defaults);

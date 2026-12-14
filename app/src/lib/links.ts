@@ -1,8 +1,8 @@
 // Կայքի հասցեն (հրավերի հղումների համար)
-export const SITE = 'https://aramid-ops.github.io/my-first-project';
+const SITE = 'https://aramid-ops.github.io/my-first-project';
 export const inviteLink = (code: string) => `${SITE}/signup?code=${code}`;
 /** արդեն գրանցվածին՝ բացում է «💼 Աշխատանք»-ը և ինքնաբերաբար միանում (SPEC §94) */
-export const joinLink = (code: string) => `${SITE}/work?invite=${code}`;
+const joinLink = (code: string) => `${SITE}/work?invite=${code}`;
 /** հրավերի տեքստը՝ նոր և արդեն գրանցված մարդու համար */
 export const inviteText = (who: string, code: string) =>
   `${who} «Մատակարար»-ում։ Կոդը՝ ${code} (48 ժամ)։\nՆոր եք՝ գրանցվեք՝ ${inviteLink(code)}\nԱրդեն գրանցված եք՝ ${joinLink(code)} կամ հավելվածում «💼 Աշխատանք» → «🔑 Հրավերի կոդ»`;

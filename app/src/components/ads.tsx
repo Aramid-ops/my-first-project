@@ -30,7 +30,7 @@ export function useAds(place: AdPlace, limit: number, q?: string) {
 }
 
 /** Դիտում (սերվերը հաշվում է օրը մեկ անգամ ամեն տեղում) */
-export const adSeen = (id: string, place: AdPlace | 'click') => { supabase.rpc('ad_seen', { p_id: id, p_place: place }).then(() => {}); };
+const adSeen = (id: string, place: AdPlace | 'click') => { supabase.rpc('ad_seen', { p_id: id, p_place: place }).then(() => {}); };
 
 /** Դիտումը՝ միայն երբ քարտի կենտրոնը էկրանի մեջ է (սահող շարքում՝ սահելուց հետո, որոնման մեջ՝ թերթելուց հետո) */
 function useSeenWhenVisible(id: string, place: AdPlace) {

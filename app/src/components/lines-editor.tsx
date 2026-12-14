@@ -1,7 +1,7 @@
 // Գծեր (առաքման ուղղություններ). օրեր, վարորդ, պատվերի վերջնաժամ, հիշեցում։
 // Օգտագործում են ղեկավարը (բոլոր գծերը) և մենեջերը (իր սպառողների գծերը / բոլորը, եթե ֆիրման ղեկավար չունի)։
 import { useState } from 'react';
-import { Alert, Platform, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { useStore } from '@/lib/store';
 import { local } from '@/lib/actions/common';
@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { Line, Weekday } from '@/lib/types';
 import { crewTitle } from '@/lib/flow';
-import { Button, Card, Chips, Field, styles } from '@/lib/ui';
+import { Button, Card, Chips, confirm, Field, styles } from '@/lib/ui';
 
 const days: { d: Weekday; label: string }[] = [
   { d: 1, label: 'երկ' }, { d: 2, label: 'երք' }, { d: 3, label: 'չրք' }, { d: 4, label: 'հնգ' }, { d: 5, label: 'ուրբ' }, { d: 6, label: 'շբթ' }, { d: 7, label: 'կիր' },
@@ -43,13 +43,6 @@ export function LinesExplainer() {
       հաջորդ առաքման օրվան։ Գծերը պարտադիր չեն. առանց գծի սպառողին առաքում են հաջորդ օրը։
     </Text>
   );
-}
-
-/** Հաստատում (վեբում՝ confirm, հեռախոսում՝ Alert) */
-function confirm(question: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(question)) onYes();
-  } else Alert.alert(question, undefined, [{ text: 'Ոչ', style: 'cancel' }, { text: 'Այո', style: 'destructive', onPress: onYes }]);
 }
 
 /** `shopIds`՝ որ սպառողները կարող է դնել գծի վրա (ղեկավար՝ բոլորը, մենեջեր՝ իրենը) */

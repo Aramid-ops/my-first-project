@@ -12,7 +12,7 @@ import { paymentMethodLabel, type Employee, type Firm, type Payment, type Perm }
 import { Button, Chips, styles } from '@/lib/ui';
 
 /** Կարո՞ղ է այս աշխատողը հաստատել այս վճարումը (նույն կանոնը, ինչ բազայում՝ can_confirm_payment) */
-export function canConfirm(me: Employee, perms: Perm[], employees: Employee[], firm: Firm | undefined, managerOfShop?: string) {
+function canConfirm(me: Employee, perms: Perm[], employees: Employee[], firm: Firm | undefined, managerOfShop?: string) {
   return perms.includes('payments_confirm') || (!firmHasAdmin(employees, firm) && me.role === 'manager' && managerOfShop === me.id);
 }
 

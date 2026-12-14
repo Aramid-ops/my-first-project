@@ -2,7 +2,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon, splitIcon } from '@/components/app-icon';
@@ -10,6 +10,21 @@ import { PlaceStrip } from '@/components/place-strip';
 
 import { colors, radius, touch } from './theme';
 import { isValidPhone } from './rules';
+
+/** §161. «Այո/Ոչ» հարց (վեբում՝ confirm, հեռախոսում՝ Alert). «Այո»-ի դեպքում՝ onYes */
+export function confirm(question: string, onYes?: () => void): Promise<boolean> {
+  return new Promise<boolean>((ok) => {
+    if (Platform.OS === 'web') return ok(window.confirm(question));
+    Alert.alert(question, undefined, [{ text: 'Ոչ', style: 'cancel', onPress: () => ok(false) }, { text: 'Այո', onPress: () => ok(true) }], { onDismiss: () => ok(false) });
+  }).then((yes) => {
+    if (yes) onYes?.();
+    return yes;
+  });
+}
+
+/** Հաղորդագրություն (վեբում էլ է երևում) */
+export const say = (text: string) => (Platform.OS === 'web' ? window.alert(text) : Alert.alert(text));
+
 
 /** `bg`՝ ֆոնի այլ գույն (օր.՝ մուտքի էջը՝ բորդո, SPEC §50) */
 export function Screen({ children, bg }: { children: ReactNode; bg?: string }) {
