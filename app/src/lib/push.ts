@@ -33,8 +33,8 @@ export async function registerPush(userId: string) {
   }
 }
 
-/** §120, §151. ծանուցման վրա սեղմելիս՝ հենց այն էջը, որի մասին է ծանուցումը. կայքում՝ ոչինչ */
-type PushData = { tab?: string; url?: string; orderId?: string; chatId?: string; firmId?: string; shopId?: string };
+/** §120, §151, §167. ծանուցման վրա սեղմելիս՝ հենց այն էջը, որի մասին է ծանուցումը. կայքում՝ ոչինչ */
+type PushData = { tab?: string; url?: string; orderId?: string; chatId?: string; firmId?: string; shopId?: string; paymentId?: string; textOrderId?: string; productId?: string; dealId?: string; supplyRequestId?: string };
 export function usePushTap(kind: string | undefined) {
   useEffect(() => {
     if (Platform.OS === 'web' || !kind) return;
@@ -50,6 +50,11 @@ export function usePushTap(kind: string | undefined) {
       else if (data?.orderId && kind === 'employee') router.push(`/firm/order/${data.orderId}`);
       else if (data?.firmId && shop) router.push(`/shop/supplier/${data.firmId}`);
       else if (data?.shopId && kind === 'employee') router.push(`/firm/shop/${data.shopId}`);
+      // §167. վճարում, 📝 պատվեր, ապրանք, Live շուկա
+      else if (data?.paymentId) router.push(shop ? '/shop/debts' : '/manager?tab=payments');
+      else if (data?.textOrderId && kind === 'employee') router.push('/manager?tab=orders');
+      else if (data?.productId && kind === 'employee') router.push('/firm/products');
+      else if (data?.dealId || data?.supplyRequestId) router.push('/market');
       else return;
       void Notifications.clearLastNotificationResponseAsync();
     };
