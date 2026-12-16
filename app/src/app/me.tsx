@@ -16,6 +16,7 @@ import { RewardFrame } from '@/components/reward';
 import { ScoreCardView } from '@/components/score';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
+import { RowCard } from '@/components/home-kit';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { colors } from '@/lib/theme';
@@ -95,6 +96,7 @@ export default function Me() {
           <ThemeSwitch />
         </Card>
         <View style={{ marginTop: 12 }}><PasswordChange /></View>
+        <View style={{ marginTop: 12 }}><RowCard title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
         <DangerZone />
       </ScrollView>
     </Screen>

@@ -7,6 +7,7 @@ import { RoleStart } from '@/components/guide';
 import { InviteCodeCard } from '@/components/invite-button';
 import { InvitesCard } from '@/components/invites-card';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
+import { RowCard } from '@/components/home-kit';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { useStore } from '@/lib/store';
@@ -60,6 +61,7 @@ export default function NoWork() {
           <ThemeSwitch />
         </Card>
         <View style={{ marginTop: 12 }}><PasswordChange /></View>
+        <View style={{ marginTop: 12 }}><RowCard title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
       </ScrollView>
