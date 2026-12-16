@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { DebtStatement } from '@/components/debt-statement';
+import { RecordPayment } from '@/components/record-payment';
 import { BadgeLine, RateCard } from '@/components/score';
 import { staffKind } from '@/lib/flow';
 import { formatAmd, placeLine } from '@/lib/rules';
@@ -226,6 +227,7 @@ export default function FirmShopCard() {
         {/* §104. 📒 Հաշվի պատմություն. ինչից է գոյացել պարտքը (պատվեր №-ով → պարունակությունը) */}
         {money ? (
           <>
+            {me.role === 'admin' || me.role === 'manager' || perms.includes('payments_confirm') ? <RecordPayment fixed shops={[{ id, name: shop.name, debt }]} /> : null}
             <Text style={[styles.strong, { color: colors.textMuted, fontSize: 14, marginTop: 6 }]}>📒 Հաշվի պատմություն</Text>
             <DebtStatement shopId={id} firmId={me.firmId} side="firm" name={shop.name} />
           </>

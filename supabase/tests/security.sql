@@ -2974,4 +2974,29 @@ end $$;
 reset role;
 
 reset role;
+set role authenticated;
+-- §173. ֆիրման գրանցում է ստացված վճարումը՝ միանգամից հաստատված; սպառողը և օտարը՝ ոչ
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  begin perform firm_record_payment('30000000-0000-0000-0000-000000000001', 100, 'transfer', ''); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise 'սպառողը չպետք է գրանցեր'; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր՝ միայն իր սպառողներին
+do $$ declare pid uuid; begin
+  begin perform firm_record_payment(s.shop_id, 100, 'transfer', '') from shop_firm_links s
+    where s.firm_id = (my_employee()).firm_id and s.manager_id is distinct from (my_employee()).id limit 1;
+    if found then raise exception 'պետք է մերժվեր'; end if;
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise 'ուրիշի սպառողին'; end if; end;
+  pid := (select firm_record_payment(s.shop_id, 100, 'cash_manager', '') from shop_firm_links s
+    where s.firm_id = (my_employee()).firm_id and s.manager_id = (my_employee()).id limit 1);
+  assert (select confirmed_at is not null from payments where id = pid), 'իր սպառողին՝ այո, հաստատված';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- հաշվապահ՝ իրավունքով
+do $$ declare pid uuid; begin
+  begin perform firm_record_payment('30000000-0000-0000-0000-000000000001', -5, 'transfer', ''); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise 'բացասական գումար'; end if; end;
+  pid := firm_record_payment('30000000-0000-0000-0000-000000000001', 500, 'cash_manager', 'Ֆակտուրա 12');
+  assert (select confirmed_at is not null and confirmed_by is not null and note = 'Ֆակտուրա 12' and amount = 500 from payments where id = pid), 'հաստատված, նշումով';
+end $$;
+
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

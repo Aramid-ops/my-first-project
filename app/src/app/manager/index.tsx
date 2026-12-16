@@ -11,6 +11,7 @@ import { BranchSwitcher } from '@/components/branch-switcher';
 import { ForwardPicker } from '@/components/forward-picker';
 import { ItemsTabs } from '@/components/items-tabs';
 import { MyItems } from '@/components/my-items';
+import { RecordPayment } from '@/components/record-payment';
 import { PaymentCard } from '@/components/payment-card';
 import { UndoPanel } from '@/components/undo-panel';
 import { LowStockRow, lowText, refill, useLowStock } from '@/components/low-stock';
@@ -547,6 +548,12 @@ export default function Inbox() {
         {tab === 'payments' ? <HelpBox id="debts" /> : null}
         {tab === 'payments' ? (
           <>
+            {/* §173. մենեջերը՝ իր սպառողներին, տնօրենը/հաշվապահը՝ բոլորին */}
+            {isManager || s.perms.includes('payments_confirm') ? (
+              <RecordPayment shops={s.links.filter((l) => l.firmId === me.firmId && l.status === 'active' && (!isManager || seesAll || l.managerId === me.id))
+                .map((l) => ({ id: l.shopId, name: s.shops.find((x) => x.id === l.shopId)?.name ?? '', debt: s.debts.find((d) => d.shopId === l.shopId && d.firmId === me.firmId)?.debt ?? 0 }))
+                .sort((a, b) => a.name.localeCompare(b.name))} />
+            ) : null}
             {pendingPayments.length === 0 ? <Text style={styles.muted}>Հաստատման սպասող վճարում չկա</Text> : null}
             {pendingPayments.map((p) => <PaymentCard key={p.id} payment={p} me={me} />)}
             <UndoPanel kinds={['payment']} />
