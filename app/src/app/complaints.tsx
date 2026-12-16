@@ -81,12 +81,14 @@ export default function Complaints() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Ապրանքի կամ ծրագրի մասին">🚩 Բողոքներ</Title>
+        <Title sub={shopper ? 'Ապրանքի կամ ծրագրի մասին' : 'Ծրագրի մասին'}>🚩 Բողոքներ</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
-        <Card style={{ gap: 4, backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }}>
-          <Text style={styles.body}>🔒 Ձեր անունը մատակարարը չի տեսնի. բողոքը գնում է միայն «Մատակարար»-ի ադմինին։</Text>
-        </Card>
+        {kind ? (
+          <Card style={{ gap: 4, backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }}>
+            <Text style={styles.body}>{kind === 'product' ? '🔒 Ձեր անունը մատակարարը չի տեսնի. բողոքը գնում է միայն «Մատակարար»-ի ադմինին։' : 'Գրեք խնդիրը. կտեսնենք և կարճ ժամանակում լուծում կտանք։'}</Text>
+          </Card>
+        ) : null}
 
         {shopper ? KINDS.map((k) => (
           <Pressable key={k.key} accessibilityRole="button" onPress={() => { setMode(k.key); setMsg(null); setPhoto(undefined); }}
@@ -94,7 +96,7 @@ export default function Complaints() {
             <Text style={styles.strong}>{k.title}</Text>
             <Text style={styles.muted}>{k.sub}</Text>
           </Pressable>
-        )) : <Text style={styles.muted}>{KINDS[1].sub}</Text>}
+        )) : null}
 
         {kind === 'app' ? (
           <Card style={{ gap: 10 }}>
