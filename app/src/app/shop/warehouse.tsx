@@ -65,7 +65,7 @@ export default function OurWarehouse() {
     setWaiting((io.data ?? []) as IO[]);
   }, [shopId]);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
 
   const list: Item[] = useMemo(() => (tab === 'order' ? (stock ?? []).map((s) => ({ ...s, id: `${s.warehouse_id}|${s.key}`, qty: Number(s.qty) })).sort((a, b) => a.warehouse.localeCompare(b.warehouse, 'hy') || a.warehouse_id.localeCompare(b.warehouse_id) || a.name.localeCompare(b.name, 'hy')) : mine), [tab, stock, mine]);

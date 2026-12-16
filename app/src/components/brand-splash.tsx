@@ -1,12 +1,12 @@
 // Բացման էկրան. բորդո ֆոն, սպիտակ նշան, «Մատակարար» և բեռնման նշան
 import { Image } from 'expo-image';
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, StyleSheet, Text } from 'react-native';
 
 import { colors } from '@/lib/theme';
 
 export function BrandSplash({ visible = true }: { visible?: boolean }) {
-  const opacity = useRef(new Animated.Value(1)).current;
+  const [opacity] = useState(() => new Animated.Value(1));
   useEffect(() => {
     Animated.timing(opacity, { toValue: visible ? 1 : 0, duration: 350, useNativeDriver: true }).start();
   }, [visible, opacity]);

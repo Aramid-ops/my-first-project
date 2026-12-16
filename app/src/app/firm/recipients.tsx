@@ -3,13 +3,13 @@
 // Ղեկավարը նշում է բոլոր մենեջերների համար (կամ ըստ մենեջերի), մենեջերը՝ միայն իր պատվերների համար։
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { Employee } from '@/lib/types';
-import { Chips, Screen, styles, Title } from '@/lib/ui';
+import { Chips, confirm, Screen, styles, Title } from '@/lib/ui';
 import { HelpBox } from '@/components/guide';
 
 type Row = { employee_id: string; manager_id: string | null };
@@ -49,11 +49,6 @@ export default function Recipients() {
     load();
   };
   const set = (e: string, m: string | null, on: boolean) => setMany([[e, m, on]]);
-  const confirm = (q: string, yes: () => void) => {
-    if (Platform.OS === 'web') {
-      if (window.confirm(q)) yes();
-    } else Alert.alert(q, undefined, [{ text: 'Ոչ', style: 'cancel' }, { text: 'Այո', onPress: yes }]);
-  };
 
   // Անջատել. լռելյայն վիճակում՝ մյուսներին նշում ենք, որ շարունակեն ստանալ
   const turnOff = (e: Employee) => {
@@ -89,13 +84,7 @@ export default function Recipients() {
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="recipients" />
-        <Text style={styles.muted}>
-          {any
-            ? 'Պատվերը գնում է միայն նշվածներին։ Նրանք ստանում են ծանուցում և աշխատում միասին։'
-            : 'Հիմա ոչ ոք նշված չէ → ընդունված պատվերը գնում է բոլոր ներքին աշխատողներին։ Անջատեք մեկին, և մյուսները կշարունակեն ստանալ։'}
-          {isAdmin ? ' Մենեջերը, ում համար ոչ ոք նշված չէ, իր պատվերները ուղարկում է բոլորին։' : ''}
-          {' '}Ներքին աշխատող չկա → պատվերը մնում է մենեջերի մոտ։ «➜ Փոխանցել»-ը մնում է բացառությունների համար։
-        </Text>
+        <Text style={styles.muted}>{any ? 'Պատվերը գնում է միայն նշվածներին։' : 'Ոչ ոք նշված չէ → պատվերը գնում է բոլոր ներքին աշխատողներին։'}</Text>
         {staff.length === 0 ? <Text style={styles.muted}>Թիմում ներքին աշխատող դեռ չկա։</Text> : null}
         {staff.map((e) => {
           const on = isAdmin ? !any || has(e.id, null) || managers.some((m) => gets(e.id, m.id)) : gets(e.id, me.id);

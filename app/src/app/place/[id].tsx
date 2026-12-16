@@ -59,6 +59,7 @@ export default function PlacePage() {
   };
   const place = shops.find((s) => s.id === id);
   const wh = !!place?.isWarehouse;
+  const [now] = useState(() => Date.now());   // էջը բացելու պահը (§166)
   const [tab, setTab] = useState<'moves' | 'balance' | 'waste' | 'counts'>('moves');
   const [range, setRange] = useState<Range>(presetRange('month'));
   const [moves, setMoves] = useState<Move[]>([]);
@@ -98,7 +99,7 @@ export default function PlacePage() {
     setWaste(((w.data ?? []) as { day: string; qty: number; amount: number }[]).map((x) => ({ ...x, qty: Number(x.qty), amount: Number(x.amount) })));
   }, [id, range]);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
 
   // Արագ ընտրություն՝ արդեն եղած ապրանքներից
@@ -120,7 +121,7 @@ export default function PlacePage() {
   const byDay = shown.reduce<Record<string, Move[]>>((acc, m) => ((acc[day(m.created_at)] ??= []).push(m), acc), {});
   const pendingReturns = moves.filter((m) => m.kind === 'return_in' && m.status === 'pending');
   const sentIO = ios.filter((o) => o.status === 'sent');
-  const fresh = (iso: string | null, h = 48) => !!iso && Date.now() - new Date(iso).getTime() < h * 3600000;
+  const fresh = (iso: string | null, h = 48) => !!iso && now - new Date(iso).getTime() < h * 3600000;
   const issuedIO = ios.filter((o) => o.status === 'issued' && fresh(o.issued_at));
   // գլխավոր պահեստապետ / տնօրեն / հաշվետար
   const chief = !!biz && ['owner', 'accountant', 'storekeeper'].includes(biz.role);

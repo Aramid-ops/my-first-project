@@ -1,8 +1,8 @@
 // §128. 2-րդ դիրք անցնելիս (`docs/design/levelup-anim3.mp4`). էկրանը մթնում է, քարտը պոկվում է իր տեղից,
 // պտտվելով գալիս է մեջտեղ, «լողում» է, նորից պտտվելով թափով իջնում է տեղը (զսպանակ), հետո լույսերը վառվում են։
-// Ձայն (lib/sounds) և թրթռոց՝ հարվածի պահին։
+// Ձայն (lib/sounds) և թրթռոց՝ հարվածի պահին։ §164. երկու անգամ արագ (~2.3 վ), ցանկացած սեղմում՝ փակում է։
 import { useEffect, useState, type ReactNode } from 'react';
-import { Dimensions, Modal, Text, Vibration, View } from 'react-native';
+import { Dimensions, Modal, Pressable, Text, Vibration, View } from 'react-native';
 import Animated, { Easing, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { playLevelUp } from '@/lib/sounds';
@@ -11,6 +11,7 @@ export type Slot = { x: number; y: number; w: number; h: number };
 
 const DUR = 4.6; // վ
 const LAND = 2.75; // հարվածի պահը
+const SPEED = 2; // նվագարկման արագություն
 const cl = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const seg = (t: number, a: number, b: number) => cl((t - a) / (b - a));
@@ -53,8 +54,8 @@ export function LevelUpOverlay({ slot, label, children, onDone }: { slot: Slot; 
 
   useEffect(() => {
     playLevelUp();
-    const hit = setTimeout(() => Vibration.vibrate(30), LAND * 1000);
-    p.value = withTiming(DUR, { duration: DUR * 1000, easing: Easing.linear }, (ok) => { if (ok) runOnJS(onDone)(); });
+    const hit = setTimeout(() => Vibration.vibrate(30), (LAND * 1000) / SPEED);
+    p.value = withTiming(DUR, { duration: (DUR * 1000) / SPEED, easing: Easing.linear }, (ok) => { if (ok) runOnJS(onDone)(); });
     return () => clearTimeout(hit);
   }, [p, onDone]);
 
@@ -81,7 +82,8 @@ export function LevelUpOverlay({ slot, label, children, onDone }: { slot: Slot; 
   const badge = useAnimatedStyle(() => ({ opacity: at(p, tr.badge), transform: [{ translateY: (1 - at(p, tr.badge)) * 10 }] }));
 
   return (
-    <Modal transparent visible statusBarTranslucent animationType="none" onRequestClose={() => {}}>
+    <Modal transparent visible statusBarTranslucent animationType="none" onRequestClose={onDone}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Փակել" onPress={onDone} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: 'radial-gradient(ellipse at 50% 40%, rgba(6,10,8,0.62) 0%, rgba(3,5,4,0.88) 75%)', backgroundColor: 'rgba(3,5,4,0.75)' }, veil]} />
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: 'radial-gradient(ellipse at 50% 20%, rgba(255,250,230,1) 0%, rgba(255,250,230,0.4) 60%, rgba(255,250,230,0) 100%)' }, flash]} />
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: slot.x, top: slot.y + slot.h - 30, width: slot.w, height: 40, borderRadius: 999, backgroundImage: 'radial-gradient(closest-side, rgba(0,0,0,0.45), rgba(0,0,0,0))' }, shadow]} />

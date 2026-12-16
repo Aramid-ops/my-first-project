@@ -328,9 +328,14 @@ do $$ begin assert (select confirmed_at from payments where amount = 50000) is n
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (մենեջեր)
 do $$ begin
   assert has_perm('shop_terms', '10000000-0000-0000-0000-000000000001'), 'մենեջերը լռելյայն պետք է փոխեր պայմանները';
-  assert not has_perm('products', '10000000-0000-0000-0000-000000000001'), 'մենեջերը լռելյայն չպետք է փոխեր ապրանքները';
+  -- §163. մենեջերին՝ սկզբից ամեն ինչ, բացի վճարման հաստատումից
+  assert has_perm('products', '10000000-0000-0000-0000-000000000001'), 'մենեջերը լռելյայն փոխում է ապրանքները (§163)';
+  assert has_perm('invite', '10000000-0000-0000-0000-000000000001') and has_perm('stock', '10000000-0000-0000-0000-000000000001'), 'մենեջերին՝ ամեն ինչ (§163)';
+  assert not has_perm('payments_confirm', '10000000-0000-0000-0000-000000000001'), 'վճարման հաստատում՝ ոչ';
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+-- ղեկավարը փակում է նախկին լռելյայնից դուրս եղածները (հետագա թեստերը՝ նույն պայմաններով)
+insert into firm_perms select '10000000-0000-0000-0000-000000000001', 'role:manager', x, false from unnest(array['products', 'invite', 'stock', 'blacklist', 'undo']) x;
 insert into firm_perms values ('10000000-0000-0000-0000-000000000001', 'role:manager', 'shop_terms', false);
 insert into firm_perms values ('10000000-0000-0000-0000-000000000001', 'emp:20000000-0000-0000-0000-000000000001', 'products', true);
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
@@ -799,6 +804,21 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
 do $$ begin assert (select count(*) from health_complaints) = 0, 'ուրիշի բողոքը չի տեսնում'; end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
 do $$ begin assert jsonb_array_length(admin_health_queue()->'complaints') = 1 and admin_health_queue()->'complaints'->0->>'shop' is not null, 'ադմինը տեսնում է բողոքը և գնորդին'; end $$;
+-- §170. 📱 ծրագրի խնդիր. ցանկացած դեր, առանց ապրանքի; ադմինը՝ 'issues'-ում, մյուսները չեն տեսնում
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  begin perform submit_app_issue('  ', '', 'x'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise 'դատարկ տեքստ'; end if; end;
+  perform submit_app_issue('Կոճակը չի աշխատում', '', 'manager · 1.3.0');
+  assert (select count(*) from health_complaints where product_id is null) = 1, 'իր խնդիրը տեսնում է';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
+do $$ begin assert (select count(*) from health_complaints where product_id is null) = 0, 'ուրիշի խնդիրը չի տեսնում'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ begin
+  assert jsonb_array_length(admin_health_queue()->'issues') = 1 and admin_health_queue()->'issues'->0->>'place' = 'manager · 1.3.0', 'ադմինը տեսնում է խնդիրը';
+  assert jsonb_array_length(admin_health_queue()->'complaints') = 1, 'ապրանքի բողոքները՝ առանձին';
+end $$;
 select revoke_health('40000000-0000-0000-0000-000000000002', 'Բողոքներ որակից');
 do $$ begin assert not is_healthy('40000000-0000-0000-0000-000000000002'), '❤ հանված'; end $$;
 -- ադմին. կոդով գտնել, միավոր փոխել, վահան տալ
@@ -1219,6 +1239,8 @@ begin
   perform set_config('test.prod66', pid::text, false);
 end $$;
 set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000061');   -- ղեկավարը փակում է մենեջերի «պահեստ»-ը (§163՝ լռելյայն բաց է)
+insert into firm_perms select firm_id, 'role:manager', 'stock', false from employees where user_id = auth.uid() and active limit 1 on conflict do nothing;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000006f2');   -- մենեջեր ղեկավարով ֆիրմայում
 do $$ begin
   begin perform request_stock_count(null); raise exception 'պետք է մերժվեր';
@@ -1244,7 +1266,7 @@ do $$ begin
   assert send_stock_count(current_setting('test.count66')::uuid) = 1, 'մեկ տարբերություն';
   assert (select expected from inventory_items where count_id = current_setting('test.count66')::uuid) = 10, 'հաշվով՝ 10';
   assert (select balance from stock_balance() where product_id = current_setting('test.prod66')::uuid) = 7, 'մնացորդը՝ 7';
-  assert (select adjust_qty from stock_movement(current_date, current_date) where product_id = current_setting('test.prod66')::uuid) = -3, 'շարժ՝ −3';
+  assert (select adjust_qty from stock_movement((now() at time zone 'Asia/Yerevan')::date, (now() at time zone 'Asia/Yerevan')::date) where product_id = current_setting('test.prod66')::uuid) = -3, 'շարժ՝ −3';
   assert (select in_qty from stock_movement(current_date, current_date) where product_id = current_setting('test.prod66')::uuid) = 10, 'մուտք՝ 10';
   begin perform save_count_item(current_setting('test.count66')::uuid, current_setting('test.prod66')::uuid, 1); raise exception 'պետք է մերժվեր';
   exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;   -- փակ է
@@ -1819,6 +1841,15 @@ do $$ declare b jsonb := my_businesses(); begin
   assert (select count(*) from business_overview((b -> 0 ->> 'id')::uuid)) = 0, 'ամփոփումը՝ միայն տնօրենին';
   begin perform archive_item('shop', '30000000-0000-0000-0000-000000000001', (select code from user_codes where user_id = auth.uid())); assert false, 'աշխատողը չի արխիվացնում'; exception when raise_exception then null; end;
 end $$;
+-- §151. 👥 Չաթի «Իմ թիմը»՝ բիզնեսի աշխատողն ու տերը միմյանց տեսնում են առանց փնտրելու
+do $$ begin
+  assert exists (select 1 from my_contacts() where user_id = '00000000-0000-0000-0000-000000000001' and team), 'աշխատողը տեսնում է տիրոջը';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert exists (select 1 from my_contacts() where user_id = '00000000-0000-0000-0000-000000000076' and team), 'տերը տեսնում է աշխատողին';
+  assert can_chat('00000000-0000-0000-0000-000000000076'), 'կարող է գրել';
+end $$;
 -- §98. ուղղակի հրավեր P- կոդով. ստացողը տեսնում է, մերժում է, հրավիրողը տեսնում է ✕; ուրիշը՝ ոչինչ
 reset role;
 select set_config('test.p61', (select code from user_codes where user_id = '00000000-0000-0000-0000-000000000061'), false);
@@ -1927,16 +1958,23 @@ reset role;
 do $$ begin assert (select active from employees where user_id = '00000000-0000-0000-0000-000000000030'), 'աշխատողը վերադարձավ'; end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
--- §79. Առաջարկներ՝ օրական առավելագույնը 8
+-- §79, §160. Առաջարկներ՝ ամեն մարդուն օրը 3 (ուրիշի ուղարկածը չի հաշվվում)
 reset role;
-insert into shops (id, name, tax_id, city, listed) select ('79000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, 'Թեստ Խանութ 79-' || g, '79' || lpad(g::text, 6, '0'), 'Երևան', true from generate_series(1, 9) g;
-insert into shop_firm_links (shop_id, firm_id, status, initiated_by)
-  select ('79000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000020'), 'pending', 'firm'
-  from generate_series(1, 8) g;
+insert into shops (id, name, tax_id, city, listed) select ('79000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, 'Թեստ Խանութ 79-' || g, '79' || lpad(g::text, 6, '0'), 'Երևան', true from generate_series(1, 12) g;
+update shop_firm_links set offered_by = null where offered_by is not null;   -- նախորդ թեստերի առաջարկները՝ հաշվից դուրս
+-- ուրիշի 8-ը (offered_by՝ null) + իմ 2-ը
+insert into shop_firm_links (shop_id, firm_id, status, initiated_by, offered_by)
+  select ('79000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000020'), 'pending', 'firm',
+         case when g > 8 then (select id from employees where user_id = '00000000-0000-0000-0000-000000000020') end
+  from generate_series(1, 10) g;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000020');
 do $$ begin
-  begin perform offer_partnership('79000000-0000-0000-0000-000000000009'); assert false, '9-րդը՝ ոչ'; exception when raise_exception then null; end;
+  assert offers_left() = 1, 'մնաց 1';
+  perform offer_partnership('79000000-0000-0000-0000-000000000011');   -- 3-րդը՝ այո
+  assert offers_left() = 0, 'մնաց 0';
+  begin perform offer_partnership('79000000-0000-0000-0000-000000000012'); assert false, '4-րդը՝ ոչ';
+  exception when raise_exception then assert sqlerrm like 'Այսօրվա 3 առաջարկն%', sqlerrm; end;
 end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
@@ -2160,7 +2198,7 @@ do $$ begin
   assert (select status from supply_requests where text = 'Թեստ ուրիշ ապրանք') = 'open', 'ուրիշ ապրանքը՝ բաց';
 end $$;
 -- «undo» թույլտվությունը պահվում է
-insert into firm_perms (firm_id, target, perm, allowed) values ('10000000-0000-0000-0000-000000000001', 'role:manager', 'undo', true);
+insert into firm_perms (firm_id, target, perm, allowed) values ('10000000-0000-0000-0000-000000000001', 'role:manager', 'undo', true) on conflict (firm_id, target, perm) do update set allowed = true;
 delete from firm_perms where perm = 'undo';
 
 -- §104. Պատվերի №. ամեն մատակարարի մեջ՝ 1, 2, 3… առանց կրկնության; փոխել չի կարելի (նույնիսկ մենեջերը)
@@ -2597,10 +2635,15 @@ do $$ declare cid uuid := current_setting('test.ad')::uuid; begin
   perform ad_interests_refresh();
 end $$;
 set role authenticated;
-select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- §148. ֆիրմայի աշխատողը՝ անվճար
 do $$ begin perform ad_seen(current_setting('test.ad')::uuid, 'home'); end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
 do $$ begin perform ad_seen(current_setting('test.ad')::uuid, 'home'); end $$;
+reset role;
+do $$ begin assert (select spent from ad_campaigns where id = current_setting('test.ad')::uuid) = 995, 'աշխատողների դիտումը չի գանձվում'; end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin perform ad_seen(current_setting('test.ad')::uuid, 'search'); perform ad_seen(current_setting('test.ad')::uuid, 'trusted'); end $$;
 reset role;
 do $$ declare cid uuid := current_setting('test.ad')::uuid; begin
   assert (select spent from ad_campaigns where id = cid) = 1000, 'բյուջեից ավել չի հանվում';
@@ -2889,6 +2932,173 @@ do $$ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f' and pg_get_functiondef(p.oid) ~ '[Խխ]անութ'), 'մնացել է «խանութ»';
 end $$;
+
+-- §148. /code-review-ի ուղղումներ
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');   -- հարթակի ադմին
+do $$ begin
+  begin perform admin_set_setting('prices', '{"close":17,"apply":18}'); assert false, 'առանց open՝ ոչ';
+  exception when raise_exception then assert sqlerrm like 'Գների ժամեր%', sqlerrm; end;
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from pg_proc where proname = 'send_push_ad' and pg_get_functiondef(oid) like '%?product=%'), 'push-ը՝ ?p=';
+end $$;
+update products set archived_at = now() where id = '70000000-0000-0000-0000-000000000145';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert not exists (select 1 from market_search('Թեստ Գին') where product_id = '70000000-0000-0000-0000-000000000145'), 'արխիվացվածը որոնման մեջ չէ';
+  assert not exists (select 1 from firm_assortment((select firm_id from products where id = '70000000-0000-0000-0000-000000000145')) where id = '70000000-0000-0000-0000-000000000145'), 'արխիվացվածը մատակարարի էջում չէ';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+do $$ declare f uuid := (select firm_id from employees where user_id = '00000000-0000-0000-0000-000000000007'); begin
+  begin perform start_show_ad('firm', null, null, 'https://tracker.example/x.png', 1000); assert false, 'արտաքին նկար՝ ոչ';
+  exception when raise_exception then assert sqlerrm like 'Նկարը%', sqlerrm; end;
+  begin insert into products (firm_id, name, unit, price, sale_price, sale_until) values (f, 'Թեստ Զեղչ', 'հատ', 100, 50, now() + interval '1 year');
+    assert false, 'զեղչ 60 օրից ավել՝ ոչ';
+  exception when raise_exception then assert sqlerrm like 'Զեղչի ժամկետը%', sqlerrm; end;
+end $$;
+reset role;
+update products set archived_at = null where id = '70000000-0000-0000-0000-000000000145';
+
+-- §149. Գինն իջեցնել՝ միշտ (միանգամից), բարձրացնել՝ 12–17; 🏷 ♾ զեղչ
+reset role;
+insert into products (id, firm_id, name, unit, price, min_qty, step, in_stock, created_at, category, category_auto)
+  values ('70000000-0000-0000-0000-000000000149', '10000000-0000-0000-0000-000000000001', 'Թեստ Իջեցում', 'հատ', 1000, 1, 1, true, now() - interval '2 days', 'Կաթնամթերք', false);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+set app.test_hour = '13';
+update products set price = 1200 where id = '70000000-0000-0000-0000-000000000149';   -- ⏳ 18:00-ին
+set app.test_hour = '20';
+update products set price = 900 where id = '70000000-0000-0000-0000-000000000149';
+do $$ declare pid uuid := '70000000-0000-0000-0000-000000000149'; begin
+  assert (select (price, next_price) is not distinct from (900::numeric, null::numeric) from products where id = pid), '▼ միանգամից, ⏳-ը չեղարկված';
+  begin update products set price = 950 where id = pid; assert false, '▲ 20:00-ին՝ ոչ';
+  exception when raise_exception then assert sqlerrm like '🔒 Գինը բարձրացնել%', sqlerrm; end;
+  update products set sale_price = 700, sale_until = 'infinity' where id = pid;
+  assert (select price from firm_assortment('10000000-0000-0000-0000-000000000001') where id = pid) = 700, '♾ զեղչը գործում է';
+  begin update products set sale_price = null where id = pid; assert false, '♾-ը հանել 20:00-ին՝ ոչ';
+  exception when raise_exception then assert sqlerrm like '🔒 Զեղչը%', sqlerrm; end;
+end $$;
+set app.test_hour = '13';
+update products set sale_price = null where id = '70000000-0000-0000-0000-000000000149';
+reset app.test_hour;
+reset role;
+do $$ begin
+  assert (select sale_until from products where id = '70000000-0000-0000-0000-000000000149') is null, '♾-ը հանվեց 12–17-ին';
+  assert exists (select 1 from price_changes where product_id = '70000000-0000-0000-0000-000000000149' and kind = 'price' and new_price = 900), '▼-ը՝ 💲 ծանուցման մեջ';
+end $$;
+
+-- §151. ֆիրմայի «Իմ թիմը»՝ միայն իր ֆիրմայի ակտիվ աշխատողները (օտար ֆիրմա կամ սպառող՝ ոչ)
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ begin
+  assert not exists (select 1 from my_contacts() c where c.team and not exists (
+    select 1 from employees e join employees m on m.firm_id = e.firm_id and m.user_id = auth.uid() and m.active
+    where e.user_id = c.user_id and e.active)), 'թիմում՝ միայն իր ֆիրման';
+end $$;
+
+-- §154. ads_for-ը տալիս է off_pct (միայն ապրանքի գործող զեղչի դեպքում)
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert not exists (select 1 from ads_for('live', null, 10) a where a.off_pct is not null and (a.target <> 'product' or a.off_pct not between 1 and 99)), 'off_pct՝ միայն ապրանքի զեղչ';
+end $$;
+
+-- §154. 📲 մենեջերի հրավերի հղումով գրանցված սպառողը՝ միանգամից հայտ (pending) այդ մենեջերին; սխալ mgr՝ ոչինչ
+reset role;
+select id as mgr154, firm_id as firm154 from employees where role in ('admin', 'manager') and active and firm_id = '10000000-0000-0000-0000-000000000001' limit 1 \gset
+insert into auth.users values ('00000000-0000-0000-0000-000000000154', 't-154@demo.matakarar.com',
+  jsonb_build_object('kind', 'shop', 'name', 'Թեստ Հրավեր', 'district', 'Ավան', 'mgr', :'mgr154'));
+insert into auth.users values ('00000000-0000-0000-0000-000000000155', 't-155@demo.matakarar.com',
+  '{"kind":"shop","name":"Թեստ Հրավեր 2","district":"Ավան","mgr":"00000000-0000-0000-0000-000000000999"}');
+select set_config('test.mgr154', :'mgr154', false);
+do $$ begin
+  assert exists (select 1 from shop_firm_links l join shop_members m on m.shop_id = l.shop_id
+    where m.user_id = '00000000-0000-0000-0000-000000000154' and l.status = 'pending' and l.manager_id = current_setting('test.mgr154')::uuid), 'հայտ՝ հրավիրող մենեջերին';
+  assert not exists (select 1 from shop_firm_links l join shop_members m on m.shop_id = l.shop_id
+    where m.user_id = '00000000-0000-0000-0000-000000000155'), 'սխալ mgr՝ հայտ չկա';
+end $$;
+
+-- §162. Առանց մուտքի՝ միայն գրանցման էջի ֆունկցիաները
+reset role;
+do $$ begin
+  assert has_function_privilege('anon', 'invite_preview(text)', 'execute'), 'anon՝ invite_preview';
+  assert has_function_privilege('anon', 'public_firms()', 'execute'), 'anon՝ public_firms';
+  assert not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef
+    and has_function_privilege('anon', p.oid, 'execute')
+    and p.proname not like 't\_%' and p.proname not in ('invite_preview', 'check_invite_code', 'director_code_firm', 'public_firms')), 'anon՝ ուրիշ ֆունկցիա չկա';
+  assert (select count(*) from pg_policies where tablename = 'employees' and cmd = 'SELECT') = 1, 'employees՝ մեկ SELECT կանոն';
+  assert (select count(*) from pg_policies where tablename = 'shops' and cmd = 'SELECT') = 1, 'shops՝ մեկ SELECT կանոն';
+end $$;
+
+-- §163. Վճարման հաստատում. տնօրենով ֆիրմայում՝ մենեջերը, եթե ոչ ոք չունի «Վճարումների հաստատում»
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+delete from firm_perms where firm_id = '10000000-0000-0000-0000-000000000001' and perm = 'payments_confirm';
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (սպառող 1-ի մենեջեր)
+do $$ begin
+  assert can_confirm_payment('10000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001'), 'հաշվապահ չկա՝ մենեջերը հաստատում է';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+insert into firm_perms values ('10000000-0000-0000-0000-000000000001', 'emp:20000000-0000-0000-0000-000000000002', 'payments_confirm', true);
+insert into firm_perms values ('10000000-0000-0000-0000-000000000001', 'emp:20000000-0000-0000-0000-000000000001', 'products', true)
+  on conflict (firm_id, target, perm) do update set allowed = true;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  assert not can_confirm_payment('10000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001'), 'հաշվապահ կա՝ մենեջերը չի հաստատում';
+end $$;
+
+-- §163. Ապրանքը փակ կոնկրետ սպառողի համար (ֆիրմա) / թաքցված իր ցանկից (սպառող)
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն («Ապրանքներ» իրավունքով)
+insert into product_hides (shop_id, product_id, by_firm) values ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', true);
+do $$ begin
+  begin insert into product_hides (shop_id, product_id, by_firm) values ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000002', false); raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;   -- ֆիրման սպառողի անունից չի թաքցնում
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- սպառող 1
+do $$ begin
+  assert not exists (select 1 from products where id = '40000000-0000-0000-0000-000000000001'), 'փակ ապրանքը չի երևում';
+  assert exists (select 1 from products where id = '40000000-0000-0000-0000-000000000002'), 'մյուսը երևում է';
+  assert exists (select 1 from product_hides where by_firm), 'սպառողը տեսնում է իր համար փակվածը';
+  begin insert into product_hides (shop_id, product_id, by_firm) values ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000003', true); raise exception 'պետք է մերժվեր';
+  exception when insufficient_privilege then null; end;   -- սպառողը ֆիրմայի անունից չի փակում
+  begin delete from product_hides where by_firm; end;
+  assert exists (select 1 from product_hides where by_firm), 'սպառողը ֆիրմայի փակածը չի բացում';
+  begin perform place_order('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '2030-01-01', '[{"product_id":"40000000-0000-0000-0000-000000000001","qty":30}]'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm not like '%փակ է%' then raise; end if; end;
+end $$;
+insert into product_hides (shop_id, product_id, by_firm) values ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000002', false);
+do $$ begin
+  assert exists (select 1 from products where id = '40000000-0000-0000-0000-000000000002'), 'թաքցնելը՝ միայն տեսքի համար';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  assert not exists (select 1 from product_hides where not by_firm), 'ֆիրման սպառողի թաքցրածը չի տեսնում';
+end $$;
+delete from product_hides where by_firm;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert exists (select 1 from products where id = '40000000-0000-0000-0000-000000000001'), 'բացելուց հետո՝ երևում է';
+end $$;
+reset role;
+delete from product_hides;
+
+-- §164. ⭐ Վստահելի գործընկերներ
+reset role;
+do $$ begin
+  perform compute_trust();
+  assert (select trust from scores where kind = 'user' and id = '00000000-0000-0000-0000-000000000002') is not null
+    or not exists (select 1 from orders o join employees e on e.id = o.manager_id where e.user_id = '00000000-0000-0000-0000-000000000002'), 'մենեջերի ինդեքսը՝ աշխատանքով';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  assert (select count(*) from jsonb_array_elements(top_list('firm') -> 'rows') r where r ? 'work') = jsonb_array_length(top_list('firm') -> 'rows'), 'Թոփը՝ ինդեքսով';
+  begin perform top_coop_offer('30000000-0000-0000-0000-000000000001'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm not like '%Արդեն%' then raise; end if; end;
+end $$;
+reset role;
 
 reset role;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

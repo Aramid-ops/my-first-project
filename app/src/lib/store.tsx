@@ -8,15 +8,16 @@
 //   actions/*.ts    — գործողություններ՝ ըստ թեմայի (պատվերներ, զամբյուղ, սպառող, ֆիրմա)
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session as AuthSession } from '@supabase/supabase-js';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { cartActions } from './actions/cart';
 import { firmActions } from './actions/firm';
 import { orderActions } from './actions/orders';
 import { shopActions } from './actions/shop';
-import { emptyData, loadData, PLACE_KEY } from './data';
+import { emptyData, loadData, loadOrderData, PLACE_KEY } from './data';
 import { registerPush } from './push';
 import type { ActionCtx, Cart, Data, Store } from './store-types';
+import { authError } from './rules';
 import { channelName, supabase } from './supabase';
 
 export type { Session, Store } from './store-types';
@@ -79,18 +80,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (auth) registerPush(auth.user.id);
   }, [auth]);
 
-  // Ակնթարթային թարմացում. նոր պատվեր կամ փոփոխություն → վերբեռնել
+  // §162. Realtime. պատվերի փոփոխություն → միայն պատվերների տվյալները (ոչ ամբողջ բեռնում)
+  const dataRef = useRef(data);
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
+  const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const live = useCallback(() => {
+    if (liveTimer.current) clearTimeout(liveTimer.current);
+    liveTimer.current = setTimeout(async () => {
+      const g = ctl.gen();
+      const p = await loadOrderData(dataRef.current);
+      if (!p) return reload();
+      if (g === ctl.gen()) setData((d) => ({ ...d, ...p }));
+    }, 400);
+  }, [ctl, reload]);
+
+  // Ակնթարթային թարմացում. նոր պատվեր կամ փոփոխություն → թեթև թարմացում
   useEffect(() => {
     if (!auth) return;
     const ch = supabase
       .channel(channelName('orders-live'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => sync())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'text_orders' }, () => sync())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, live)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'text_orders' }, live)
       .subscribe();
     return () => {
       supabase.removeChannel(ch);
     };
-  }, [auth, sync]);
+  }, [auth, live]);
 
   const value = useMemo<Store>(() => {
     const s = data.session;
@@ -110,8 +127,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       userId: auth?.user.id,
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        // §141. ադմինը արգելափակել է մարդուն
-        return error ? (/banned/i.test(error.message) ? '⛔ Ձեր հաշիվը ժամանակավորապես արգելափակված է։ Հարցերի համար՝ գրեք մեզ։' : error.message) : null;
+        // §141 արգելափակում, §169 հայերեն սխալներ
+        return error ? authError(error) : null;
       },
       signOut: async () => {
         setCart({});

@@ -30,7 +30,7 @@ export default function Archive() {
     setRows((data ?? []) as Row[]);
   }, []);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
   if (!session) return <Redirect href="/" />;
   const delLines = ['Վերականգնել այլևս հնարավոր չի լինի'];

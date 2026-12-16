@@ -11,6 +11,7 @@ import { BadgeLine, RateCard } from '@/components/score';
 import { staffKind } from '@/lib/flow';
 import { formatAmd, placeLine } from '@/lib/rules';
 import { CreditBar } from '@/components/credit-bar';
+import { FirmHides } from '@/components/product-hides';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { linePrice, lineQty, type Order, type Perm } from '@/lib/types';
@@ -23,6 +24,7 @@ const orderTotal = (o: Order) => o.items.reduce((s, i) => s + lineQty(i) * lineP
 export default function FirmShopCard() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, employees, shops, links, lines, orders, payments, debts, perms, setLinkTerms, setLinkLine, setLinkManager, setLinkBlocked } = useStore();
+  const [now] = useState(() => Date.now());   // էջը բացելու պահը (§166)
   const [reason, setReason] = useState('');
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
@@ -47,7 +49,7 @@ export default function FirmShopCard() {
   // վարորդն ու պահեստը գումարներ չեն տեսնում
   const money = me.role !== 'driver' && staffKind(me.department) !== 'warehouse';
 
-  const since = Date.now() - 30 * 86400000;
+  const since = now - 30 * 86400000;
   const mine = orders.filter((o) => o.shopId === id && o.firmId === me.firmId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const month = mine.filter((o) => new Date(o.createdAt).getTime() >= since && o.status !== 'returned');
   const ordered = month.reduce((s, o) => s + orderTotal(o), 0);
@@ -199,6 +201,9 @@ export default function FirmShopCard() {
           ) : null}
           {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
         </Card>
+
+        {/* §163. 🚫 ապրանքներ, որոնք այս սպառողի համար փակ են */}
+        {can('products') ? <FirmHides shopId={id} firmId={me.firmId} /> : null}
 
         {/* ⛔ Սև ցուցակ. սպառողը չի կարող պատվիրել (միայն վճարել); պատճառը տեսնում է միայն ֆիրման */}
         {can('blacklist') || link.blocked ? (

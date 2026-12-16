@@ -46,7 +46,7 @@ export default function StockCount() {
     }
   }, [placeId]);
   useEffect(() => {
-    load(id);
+    queueMicrotask(() => load(id));
   }, [load, id]);
   useEffect(() => {
     if (place?.businessId) supabase.rpc('business_role', { b: place.businessId }).then(({ data }) => setRole((data as string) ?? null));

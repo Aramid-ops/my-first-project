@@ -3,7 +3,7 @@ import * as Location from 'expo-location';
 
 import type { Point } from './distance';
 
-export { estimateKm, haversineKm, type Point } from './distance';
+export type { Point } from './distance';
 
 
 let permission: boolean | null = null;

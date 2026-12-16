@@ -18,7 +18,7 @@ export function ProductPhoto({ uri, width, height, radius = 12, label, off }: { 
 }
 
 /** 🏷 −N% պիտակ (նկարի վրա կամ անվան կողքին, երբ նկար չկա) */
-export function OffBadge({ pct, style }: { pct: number; style?: object }) {
+function OffBadge({ pct, style }: { pct: number; style?: object }) {
   return (
     <View style={[{ alignSelf: 'flex-start', backgroundColor: colors.danger, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 }, style]}>
       <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>−{pct}%</Text>

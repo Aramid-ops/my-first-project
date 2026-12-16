@@ -69,7 +69,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   const head = `${ceo ? '👑 ' : ''}${title} · ${months[new Date().getMonth()]}`;
   const hl = t.accent ?? t.fg;
 
-  // §125. դիրքը բարձրացավ → 🎉 թռչող/պտտվող քարտ (3–4 վ)
+  // §125, §164. դիրքը բարձրացավ → 🎉 թռչող/պտտվող քարտ (կարճ՝ ~1.5 վ, չի խանգարում)
   const key = subject.id ? `lvl:${subject.kind}:${subject.id}` : '';
   const prog = useSharedValue(1);
   const [cele, setCele] = useState<string | null>(null);
@@ -90,8 +90,8 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
       }
       setCele(cur === 1 ? '🎉 Դուք ստուգված եք' : cur === 2 ? '✦ Նոր քարտ · դիրք 2' : `🥇 ${goldLabel ?? 'Ոսկե'}`);
       prog.value = 0;
-      prog.value = withTiming(1, { duration: 1500, easing: Easing.out(Easing.back(1.6)) });
-      timer.current = setTimeout(() => setCele(null), 3800);
+      prog.value = withTiming(1, { duration: 800, easing: Easing.out(Easing.back(1.6)) });
+      timer.current = setTimeout(() => setCele(null), 1800);
     });
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, [key, card?.level, goldLabel, prog, bigOn]);
@@ -244,16 +244,16 @@ function DailyRecap({ kind, id }: { kind: ScoreKind; id: string }) {
     });
     return () => { live = false; };
   }, [kind, id]);
-  // թիվը՝ աճում է 0-ից, 4 վ հետո՝ փակվում
+  // թիվը՝ աճում է 0-ից, 2 վ հետո (կամ սեղմելիս)՝ փակվում
   useEffect(() => {
     if (!r) return;
     const t0 = Date.now();
     const iv = setInterval(() => {
-      const p = Math.min(1, (Date.now() - t0) / 1400);
+      const p = Math.min(1, (Date.now() - t0) / 700);
       setN(Math.round(r.total * p));
       if (p >= 1) clearInterval(iv);
     }, 40);
-    const close = setTimeout(() => setR(null), 4200);
+    const close = setTimeout(() => setR(null), 2000);
     return () => { clearInterval(iv); clearTimeout(close); };
   }, [r]);
   if (!r) return null;
@@ -280,7 +280,7 @@ function DailyRecap({ kind, id }: { kind: ScoreKind; id: string }) {
 /** ընկնող աստղ (Reanimated) */
 function Star({ i }: { i: number }) {
   const y = useSharedValue(0);
-  useEffect(() => { y.value = withDelay(i * 120, withTiming(1, { duration: 1600, easing: Easing.in(Easing.quad) })); }, [i, y]);
+  useEffect(() => { y.value = withDelay(i * 60, withTiming(1, { duration: 900, easing: Easing.in(Easing.quad) })); }, [i, y]);
   const st = useAnimatedStyle(() => ({ opacity: 1 - y.value * 0.6, transform: [{ translateY: -260 + y.value * 260 }, { scale: 1 - y.value * 0.5 }] }));
   return (
     <Animated.Text pointerEvents="none" style={[{ position: 'absolute', top: '42%', left: `${8 + ((i * 37) % 84)}%`, fontSize: 22 + (i % 3) * 6 }, st]}>

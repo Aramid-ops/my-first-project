@@ -36,7 +36,7 @@ export async function pickProductPhoto(firmId: string): Promise<{ url?: string; 
   if (res.canceled || !res.assets?.[0]) return {};
   const a = res.assets[0];
   const ext = (a.mimeType?.split('/')[1] ?? 'jpg').replace('jpeg', 'jpg');
-  const path = `firm/${firmId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const path = `firm/${firmId}/p/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const body = await (await fetch(a.uri)).arrayBuffer();
   const { error } = await supabase.storage.from('media').upload(path, body, { contentType: a.mimeType ?? 'image/jpeg' });
   if (error) return { error: error.message };

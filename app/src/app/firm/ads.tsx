@@ -4,7 +4,7 @@
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { netOf, useAdSettings } from '@/lib/ads';
 import { useCompany } from '@/lib/company';
@@ -14,7 +14,7 @@ import { matches } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, confirm, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
 import { HelpBox } from '@/components/guide';
 
 type Move = { id: string; delta: number; reason: 'activation' | 'topup' | 'ad' | 'star' | 'admin'; days: number | null; created_at: string };
@@ -40,11 +40,6 @@ async function fetchAds(firmId: string) {
     supabase.from('ad_campaigns').select('id, kind, target, category, product_id, body, budget, spent, views, clicks, sent, status, created_at').eq('firm_id', firmId).order('created_at', { ascending: false }).limit(20),
   ]);
   return { balance: Number(b ?? 0), moves: (m ?? []) as Move[], topups: (t ?? []) as Topup[], camps: (c ?? []) as Camp[] };
-}
-
-function confirm(text: string): Promise<boolean> {
-  if (Platform.OS === 'web') return Promise.resolve(window.confirm(text));
-  return new Promise((ok) => Alert.alert('📣 Գովազդ', text, [{ text: 'Ոչ', style: 'cancel', onPress: () => ok(false) }, { text: 'Այո', onPress: () => ok(true) }]));
 }
 
 export default function Ads() {
@@ -174,8 +169,8 @@ export default function Ads() {
             { value: 'push', label: '🔔 Ծանուցում', hint: `${ads.push_price} / սպառող` },
           ]} />
           <Text style={styles.muted}>{kind === 'show'
-            ? 'Երևում է Live շուկայում, «🔥 Առաջարկվող»-ում, «⭐ Վստահելի գործընկերներ»-ում (✓ ստուգված ֆիրմաներին) և որոնման մեջ։ Նախ՝ այն սպառողներին, որոնք գնում կամ փնտրում են նման ապրանք։'
-            : 'Ձեր գրած առաջարկը կգա push ծանուցումով այն սպառողներին, որոնք գնում են այս ապրանքը կամ կատեգորիան։'}</Text>
+            ? 'Երևում է Live շուկայում, «🔥 Առաջարկվող»-ում և որոնման մեջ։'
+            : 'Առաջարկը կգա ծանուցումով այս ապրանքը գնող սպառողներին։'}</Text>
 
           <Text style={styles.muted}>Ի՞նչ եք գովազդում</Text>
           <Chips<Target> value={target} onChange={reset(setTarget)} options={[

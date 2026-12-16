@@ -1,7 +1,7 @@
 // Պատվերի մանրամասներ. վիճակ, ապրանքներ, «Խնդիր» ամեն տողի կողքին, «Կրկնել պատվերը»
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { ItemChange } from '@/components/order-edit';
@@ -14,11 +14,12 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, linePrice, lineQty, shopStatusLabel, type IssueKind } from '@/lib/types';
-import { Button, Chips, Pill, Screen, styles, Title } from '@/lib/ui';
+import { Button, Chips, Pill, say, Screen, styles, Title } from '@/lib/ui';
 
 export default function ShopOrder() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, orders, firms, products, issues, links, reportIssue, repeatOrder, reload, sync, patch } = useStore();
+  const [now] = useState(() => Date.now());   // էջը բացելու պահը (§166)
   const [openItem, setOpenItem] = useState<string | null>(null);
   const [kind, setKind] = useState<IssueKind>('broken');
   const [qty, setQty] = useState('');
@@ -43,7 +44,7 @@ export default function ShopOrder() {
   // «⚠️ Խնդիր»՝ առաքումից N օր (մատակարարի պայման, լռելյայն 10) — SPEC §47
   const returnDays = links.find((l) => l.shopId === o.shopId && l.firmId === o.firmId)?.returnDays ?? 10;
   const issueUntil = new Date(`${o.deliveryDate}T23:59:59`).getTime() + returnDays * 86400000;
-  const canIssue = o.status === 'delivered' && Date.now() <= issueUntil;
+  const canIssue = o.status === 'delivered' && now <= issueUntil;
   const total = o.items.reduce((sum, i) => sum + lineQty(i) * linePrice(i), 0);
   const answer = async (itemId: string, accept: boolean) => {
     const { error } = await supabase.rpc('answer_substitute', { p_item: itemId, p_accept: accept });
@@ -119,7 +120,7 @@ export default function ShopOrder() {
                           patch((d) => ({ issues: d.issues.filter((x) => x.id !== r.id) }));
                           const { error } = await supabase.rpc('cancel_issue', { p_issue: r.id });
                           if (error) {
-                            Alert.alert(error.message);
+                            say(error.message);
                             reload();
                           } else sync();
                         }}>
@@ -174,7 +175,7 @@ export default function ShopOrder() {
               patch((d) => ({ orders: d.orders.map((x) => (x.id === o.id ? { ...x, status: 'delivered' } : x)) }));
               const { error } = await supabase.rpc('shop_mark_received', { p_order: o.id });
               if (error) {
-                Alert.alert(error.message);
+                say(error.message);
                 reload();
               } else sync();
             }}

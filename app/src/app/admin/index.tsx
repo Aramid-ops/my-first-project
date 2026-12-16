@@ -33,7 +33,7 @@ import { BranchSwitcher } from '@/components/branch-switcher';
 import { RowCard } from '@/components/home-kit';
 import { DHeader, FocusCards, monthDistinct, Tiles, useMonthStats } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
-import { HelpBox, TourCard } from '@/components/guide';
+import { HelpBox, RoleStart, TourCard } from '@/components/guide';
 import { bossTour } from '@/lib/guide';
 
 
@@ -53,7 +53,7 @@ const ROLE_OF: Record<string, ['manager' | 'staff' | 'driver', string]> = {
 
 export default function Admin() {
   const codes = useRef<string[][]>([]);
-  const { session, employees, firms, shops, links, lines, orders, debts, payments, inviteEmployee, updateFirm, signOut, reload, departments } = useStore();
+  const { session, employees, firms, shops, links, lines, orders, debts, payments, products, inviteEmployee, updateFirm, signOut, reload, departments } = useStore();
   const month = useMonthStats();
   // ներդիրը պահվում է հասցեում (?tab=…), որ ներքևի գոտին և էջի կոճակները համաձայն լինեն (SPEC §52)
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
@@ -113,6 +113,17 @@ export default function Admin() {
 
       <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {tab === 'today' ? <InvitesCard /> : null}
+        {/* §168. 👑 տնօրենի առաջին քայլերը (իրական տվյալից ✓) */}
+        {tab === 'today' ? (
+          <RoleStart who="boss" steps={[
+            { label: '🏢 Լոգո և ֆիրմայի տվյալներ', done: !!firm.logoUrl, soft: true, onPress: () => setTab('firm') },
+            { label: '🛒 Ավելացրեք ապրանքները', done: products.some((p) => p.firmId === me.firmId), onPress: () => router.push('/firm/products') },
+            { label: '🛣 Գիծ և առաքման օրեր', done: firmLines.length > 0, onPress: () => setTab('lines') },
+            { label: '💼 Հրավիրեք մենեջեր', done: managers.length > 0, onPress: () => setTab('people') },
+            { label: '📦 Հրավիրեք պահեստ կամ վարորդ', done: staff.some((e) => e.role === 'staff' || e.role === 'driver'), soft: true, onPress: () => setTab('people') },
+            { label: '🧾 Առաջին պատվերը', done: orders.some((o) => o.firmId === me.firmId), onPress: () => setTab('shops') },
+          ]} />
+        ) : null}
         {tab === 'today' ? <TourCard who="boss" groups={bossTour} /> : null}
         {/* Հիշեցում. պահեստի տեղը (վարորդի կմ և երթուղի) */}
         {tab === 'today' && firm.baseLat == null ? (
@@ -152,7 +163,8 @@ export default function Admin() {
                   { icon: '🏪', title: 'Սպառողներ', sub: 'տարածքներ, մենեջերներ', onPress: () => setTab('shops') },
                   { icon: '💳', title: 'Վճարումներ', sub: pend.length ? `${pend.length} սպասում է հաստատման` : totalDebt >= 0 ? `պարտք՝ ${formatAmd(totalDebt)}` : `կանխավճար՝ ${formatAmd(-totalDebt)}`, warn: pend.length > 0, onPress: () => router.push('/manager?tab=payments') },
                   { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', onPress: () => router.push('/firm/stock') },
-                  { icon: '🏢', title: 'Ֆիրմա', sub: 'պրոֆիլ, պահեստի տեղը', onPress: () => setTab('firm') },
+                  // §158. «🏢 Ֆիրմա»-ի տեղում՝ Հետախույզ (Ֆիրման՝ ներքևի գոտում)
+                  { icon: '🕵️', title: 'Հետախույզ օգնական', sub: 'նոր սպառողներ', onPress: () => router.push('/firm/shops?demand=1') },
                   { icon: '⭐', title: 'Առաջադրել', sub: 'լավագույն աշխատող կամ սպառող', onPress: () => router.push('/firm/nominate') },
                 ]} />
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Մենեջերներ</Text>
@@ -282,8 +294,6 @@ export default function Admin() {
             {/* Սպառողները սա տեսնում են «Բոլոր մատակարարները» էջում */}
             <FirmProfile firm={firm} />
             <WarehouseLocation firm={firm} />
-            <Button kind="dark" label="Ապրանքներ →" onPress={() => router.push('/firm/products')} />
-            <Button kind="outline" label="📦 Պահեստ →" onPress={() => router.push('/firm/stock')} />
           </Card>
         ) : null}
 
@@ -298,7 +308,6 @@ export default function Admin() {
         ) : null}
 
         {tab === 'shops' ? <HelpBox id="territories" /> : null}
-        {tab === 'shops' ? <Button kind="dark" label="🏪 Բոլոր սպառողները (նոր հաճախորդներ)" onPress={() => router.push('/firm/shops')} /> : null}
         {tab === 'shops' ? <Territories firmId={me.firmId} /> : null}
         {tab === 'shops'
           ? // Սպառողները՝ ըստ թաղամասերի. սեղմելով՝ սպառողի քարտ (ամփոփում, պայմաններ, պատվերներ)

@@ -2,9 +2,9 @@
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PickupsCard } from '@/components/pickups';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { Redirect, router } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -20,10 +20,13 @@ import { crewTitle, isLoader } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import type { Order, Shop } from '@/lib/types';
-import { Button, Screen, ShopLogo, styles } from '@/lib/ui';
+import { Button, say, Screen, ShopLogo, styles } from '@/lib/ui';
 import * as Location from 'expo-location';
 import { RoleStart } from '@/components/guide';
+import { CrewButtons, RouteOpener } from '@/components/driver-kit';
+
+/** outbox-ի գործողության id */
+const newId = () => `${Date.now()}`;
 
 export default function DriverStops() {
   const { session, userId, employees, orders, shops, products, firms, reload, sync: refresh, patch } = useStore();
@@ -39,10 +42,11 @@ export default function DriverStops() {
   // §121. ամսվա կմ (այս ամիս և նախորդ ամսվա նույն օրերը)՝ օրական «մոտ N կմ»-ից
   const [kmRows, setKmRows] = useState<{ day: string; km_estimate: number | null }[]>([]);
   useEffect(() => {
+    if (!uid) return;   // §166. մուտքից առաջ՝ չհարցնել (401)
     const d = new Date();
     const from = toISODate(new Date(d.getFullYear(), d.getMonth() - 1, 1));
     supabase.from('driver_days').select('day, km_estimate').gte('day', from).then(({ data }) => setKmRows((data ?? []) as typeof kmRows));
-  }, []);
+  }, [uid]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -68,14 +72,22 @@ export default function DriverStops() {
     }
   }, [uid]);
 
-  const sync = useCallback(async () => {
+  // §161. 20 վրկ-ը մեկ՝ միայն թեթև ստուգում (ping + չուղարկվածներ)։ Ամբողջական բեռնում՝ երբ ուղարկվեց
+  // կուտակվածը, կապը վերականգնվեց կամ 60 վրկ անցավ (մնացածը՝ realtime-ով)
+  const last = useRef({ online: true, at: 0 });
+  const sync = useCallback(async (light = false) => {
     if (!uid) return;
+    const before = (await loadOutbox(uid)).length;
     const left = await syncOutbox(uid);
     setOutbox(left);
     const ping = await supabase.from('orders').select('id', { head: true, count: 'exact' });
     const ok = !ping.error && left.length === 0;
     setOnline(!ping.error);
+    const was = last.current.online;
+    last.current.online = !ping.error;
+    if (light && was && before === 0 && Date.now() - last.current.at < 60000) return;
     if (ok) {
+      last.current.at = Date.now();
       await reload();
       await loadFinished();
       setLastSync(new Date().toISOString());
@@ -83,8 +95,8 @@ export default function DriverStops() {
   }, [uid, reload, loadFinished]);
 
   useEffect(() => {
-    sync();
-    const t = setInterval(sync, 20000);
+    queueMicrotask(sync);
+    const t = setInterval(() => sync(true), 20000);
     return () => clearInterval(t);
   }, [sync]);
 
@@ -155,7 +167,7 @@ export default function DriverStops() {
     const { error } = await supabase.rpc('crew_step', { p_order: o.id, p_step: kind, p_note: note ?? null });
     if (error) {
       reload();
-      return Alert.alert(error.message);
+      return say(error.message);
     }
     refresh();
   };
@@ -172,6 +184,13 @@ export default function DriverStops() {
     sync();
   };
 
+  const checkIn = async () => {
+    if (!uid) return;
+    const next: DriverAction[] = [...outbox, { kind: 'checkin', id: newId(), driverId: me.id, firmId: me.firmId, day: today.day, at: new Date().toISOString() }];
+    setOutbox(next);
+    await saveOutbox(uid, next);
+    sync();
+  };
   return (
     <Screen>
       <DHeader />
@@ -179,15 +198,15 @@ export default function DriverStops() {
       {/* §131. առաջին քայլերը */}
       {loader ? (
         <RoleStart who="loader" steps={[
-          { label: '💪 Բարձեք առաջին պատվերը («Բարձված է»)', done: withOutbox.some((o) => o.loadedBy === me.id), onPress: () => {} },
+          { label: '💪 Բարձեք առաջին պատվերը («Բարձված է»)', done: withOutbox.some((o) => o.loadedBy === me.id), onPress: () => say(stops.length ? 'Կանգառի քարտում սեղմեք «✓ Բարձված է»' : 'Պատվերը հավաքվելուց հետո այստեղ կհայտնվի «✓ Բարձված է» կոճակը') },
           { id: 'start:rules', label: '🏆 Իմ քարտը և դիրքը', done: false, soft: true, onPress: () => router.push('/rules') },
         ]} />
       ) : (
         <RoleStart who="driver" steps={[
           { label: '📍 Թույլատրեք տեղորոշումը', sub: 'որ սպառողը տեսնի, որ մոտենում եք', done: geoOk, soft: true,
             onPress: () => { Location.requestForegroundPermissionsAsync().then((r) => setGeoOk(r.granted)).catch(() => {}); } },
-          { label: '🚚 Սեղմեք «Մեկնեցի»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && (o.status === 'on_the_way' || o.status === 'delivered')), onPress: () => {} },
-          { label: '✓ Սեղմեք «Իջեցված է»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered'), onPress: () => {} },
+          { label: '🚚 Սեղմեք «Մեկնեցի»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && (o.status === 'on_the_way' || o.status === 'delivered')), onPress: () => say(ready.length ? 'Սեղմեք ներքևի «🚚 Մեկնեցի» կոճակը' : 'Պատվերները բարձվելուց և ստուգվելուց հետո ներքևում կհայտնվի «🚚 Մեկնեցի» կոճակը') },
+          { label: '✓ Սեղմեք «Իջեցված է»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered'), onPress: () => say('Տեղ հասնելիս կանգառի քարտում սեղմեք «✓ Իջեցված է»') },
         ]} />
       )}
       {loader ? (() => {
@@ -237,13 +256,7 @@ export default function DriverStops() {
           <Text style={styles.muted}>Սեղմեք, որ մենեջերները տեսնեն, որ այսօր գործի եք</Text>
           <Button
             label="Գործի եմ"
-            onPress={async () => {
-              if (!uid) return;
-              const next: DriverAction[] = [...outbox, { kind: 'checkin', id: `${Date.now()}`, driverId: me.id, firmId: me.firmId, day: today.day, at: new Date().toISOString() }];
-              setOutbox(next);
-              await saveOutbox(uid, next);
-              sync();
-            }}
+            onPress={checkIn}
           />
         </View>
       ) : null}
@@ -394,59 +407,5 @@ export default function DriverStops() {
   );
 }
 
-type Step = 'loaded' | 'checked' | 'both' | 'wrong';
 
 /** §127. խմբի կոճակները՝ ըստ դերի և քայլի (ով կա խմբում, նա էլ անում է բացակայողի քայլը) */
-function CrewButtons({ o, loader, meId, hasLoader, wrong, setWrong, onStep, onUnload }: {
-  o: Order; loader: boolean; meId: string; hasLoader: boolean; wrong: string | null; setWrong: (v: string | null) => void;
-  onStep: (k: Step, note?: string) => void; onUnload: () => void;
-}) {
-  const dim = { color: colors.onDarkMuted, fontSize: 13, textAlign: 'center' as const };
-  if (o.status === 'on_the_way') return <Button label="✓ Իջեցված է" onPress={onUnload} />;
-  if (loader) return <Button label={o.loadNote ? '✓ Ուղղեցի, բարձված է' : '✓ Բարձված է'} onPress={() => onStep('loaded')} />;
-  if (wrong !== null) {
-    return (
-      <View style={{ gap: 8 }}>
-        <TextInput
-          value={wrong} onChangeText={setWrong} autoFocus placeholder="Ինչն է սխալ (օր.՝ Կաթ՝ 8, ոչ թե 10)" placeholderTextColor="#9A8F86"
-          style={{ backgroundColor: '#FFFFFF', borderRadius: radius.md, padding: 12, fontSize: 15, color: '#2A2018' }}
-        />
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button kind="outline" label="Չեղարկել" onPress={() => setWrong(null)} style={{ flex: 1 }} />
-          <Button kind="warn" label="↩ Ուղարկել" disabled={!wrong.trim()} onPress={() => onStep('wrong', wrong.trim())} style={{ flex: 1 }} />
-        </View>
-      </View>
-    );
-  }
-  if (o.checkedAt) return <Text style={dim}>✓ Ստուգված է · սեղմեք «🚚 Մեկնեցի», երբ պատրաստ լինեք</Text>;
-  // բանվորը բարձել է → ստուգում
-  if (o.loadedAt && o.loadedBy !== meId) {
-    return (
-      <View style={{ gap: 8 }}>
-        <Button kind="primary" label={`✓ Հաստատում եմ՝ ներսում կա ${o.items.length} ապրանք`} onPress={() => onStep('checked')} />
-        <Button kind="warn" label="↩ Սխալ է բարձված" onPress={() => setWrong('')} />
-      </View>
-    );
-  }
-  // պահեստը հավաքել է (ոչ ⏱) → սխալը վերադարձվում է պահեստին
-  const canReturn = !!o.packedAt && !o.packedAuto && !!o.packedBy;
-  return (
-    <View style={{ gap: 8 }}>
-      {hasLoader ? <Text style={dim}>💪 Բանվորը դեռ բարձում է</Text> : null}
-      <Button kind={hasLoader ? 'outline' : 'primary'} label={hasLoader ? '✓ Ես եմ բարձել և ստուգել' : '✓ Բարձված և ստուգված'} onPress={() => onStep('both')} />
-      {canReturn ? <Button kind="warn" label="↩ Սխալ է հավաքված" onPress={() => setWrong('')} /> : null}
-    </View>
-  );
-}
-
-/** Ներքևի գոտու «🧭 Ճանապարհ» (?tab=route). բացում է ընթացիկ սպառողի ճանապարհը և մաքրում պարամետրը (SPEC §52) */
-function RouteOpener({ shop }: { shop?: Shop }) {
-  const { tab } = useLocalSearchParams<{ tab?: string }>();
-  useEffect(() => {
-    if (tab !== 'route') return;
-    if (shop) openRoute(shop);
-    // replace-ը հաստատ հանում է ?tab=route-ը. հաջորդ կանգառին անցնելիս քարտեզը ինքն իրեն չի բացվի, իսկ կոճակը նորից կաշխատի
-    router.replace('/driver');
-  }, [tab, shop]);
-  return null;
-}

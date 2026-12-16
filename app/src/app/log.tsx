@@ -60,12 +60,16 @@ export default function Log() {
   const isDriver = session.kind === 'employee' && session.role === 'driver';
 
   const all = rows ?? [];
-  const people = [...new Set(all.map((r) => r.who).filter((w): w is string => !!w))].sort();
+  // §164. ⏱՝ ինքնաշխատ (տեքստում արդեն կա), սպառողը՝ առանձին «🏪 Սպառողները» կոճակով, ոչ աշխատողների մեջ
+  const auto = (r: Row) => r.who === '⏱';
+  const byShop = (r: Row) => !!r.who && r.who === r.shop;
+  const people = [...new Set(all.filter((r) => !auto(r) && !byShop(r)).map((r) => r.who).filter((w): w is string => !!w))].sort();
+  const shopActs = all.some(byShop);
   const firms = [...new Set(all.map((r) => r.firm).filter((f): f is string => !!f))].sort();
   const needle = q.trim().toLowerCase();
   const list = all.filter((r) =>
     (kind === 'all' || r.kind === kind)
-    && (who === 'all' || r.who === who)
+    && (who === 'all' || (who === '🏪' ? byShop(r) : r.who === who))
     && (firm === 'all' || r.firm === firm)
     && (!needle || [r.who, r.what, r.shop, r.firm].some((s) => s?.toLowerCase().includes(needle))));
   const groups: { day: string; items: Row[] }[] = [];
@@ -105,8 +109,8 @@ export default function Log() {
         <Chips<Kind | 'all'> value={kind} onChange={setKind} options={isAdmin ? KINDS : KINDS.filter((k) => k.value !== 'staff')} />
         <TextInput accessibilityLabel="Որոնել մատյանում" value={q} onChangeText={setQ} placeholder="🔎 Որոնել՝ սպառող, անուն, պատվեր…" placeholderTextColor={colors.textMuted}
           style={{ borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, backgroundColor: colors.card, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 }} />
-        {isAdmin && people.length > 1 ? (
-          <Chips value={who} onChange={setWho} options={[{ value: 'all', label: '👤 Բոլորը' }, ...people.map((p) => ({ value: p, label: p }))]} />
+        {isAdmin && people.length + Number(shopActs) > 1 ? (
+          <Chips value={who} onChange={setWho} options={[{ value: 'all', label: '👤 Բոլորը' }, ...(shopActs ? [{ value: '🏪', label: '🏪 Սպառողները' }] : []), ...people.map((p) => ({ value: p, label: p }))]} />
         ) : null}
         {isShop && firms.length > 1 ? (
           <Chips value={firm} onChange={setFirm} options={[{ value: 'all', label: '🏭 Բոլոր մատակարարները' }, ...firms.map((f) => ({ value: f, label: f }))]} />
@@ -129,7 +133,7 @@ export default function Log() {
                     <Text style={{ fontSize: 18, width: 24, textAlign: 'center' }}>{r.icon}</Text>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={{ color: colors.text }} numberOfLines={2}>
-                        {r.who ? <Text style={{ fontWeight: '700' }}>{r.who} </Text> : null}
+                        {r.who && !auto(r) ? <Text style={{ fontWeight: '700' }}>{r.who} </Text> : null}
                         {r.what}
                       </Text>
                       <Text style={[styles.muted, { fontSize: 12 }]} numberOfLines={1}>

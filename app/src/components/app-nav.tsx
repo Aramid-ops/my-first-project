@@ -27,8 +27,11 @@ const PARENT: [string, string][] = [
 /** Էջեր, որտեղ գոտի չկա (մուտք, ձևեր, չաթի զրույց՝ ներքևում գրելու դաշտ կա) */
 const hidden = (path: string) => ['/', '/signup', '/reset', '/verify'].includes(path) || path.startsWith('/chat/');
 
+/** §168. նորեկին՝ առաջին պատվերից հետո */
+const LATER = new Set(['log', 'rep', 'compl', 'stock']);
+
 export function AppNav() {
-  const { session, shops, orders, cart, employees, textOrders, perms, moneyHidden, firms } = useStore();
+  const { session, shops, orders, payments, cart, employees, textOrders, perms, moneyHidden, firms } = useStore();
   const rawPath = usePathname();
   // ներքին էջերը՝ իրենց բաժնի կոճակով (օր.՝ քաղվածքը՝ «Հաշիվներ», ոչ «Գլխավոր»)
   const path = PARENT.find(([pre]) => rawPath.startsWith(pre))?.[1] ?? rawPath;
@@ -49,8 +52,10 @@ export function AppNav() {
     };
   }, []);
 
-  // §142. 🏆 Թոփ՝ բոլորին, «👤 Ես»-ից հետո
-  const items = withTop(navItems());
+  // §157, §164. ⭐ Վստահելի գործընկերները՝ ոչ ներքևի գոտում, այլ ⭐ պատուհանից
+  // §168. նորեկ (90 օրում ոչ մի պատվեր և վճարում)՝ ներքևի գոտում չեն երևում դեռ պետք չեղածները (էջերը մնում են)
+  const fresh = isFresh();
+  const items = navItems().filter((it) => !(fresh && LATER.has(it.key)));
   const here = path + (tab ? `?tab=${tab}` : '');
   // ակտիվը՝ ամենաերկար համընկնող հասցեն (օր.՝ /manager?tab=orders, ոչ /manager)
   const active = items
@@ -66,6 +71,13 @@ export function AppNav() {
   }, [idx, w, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!session || hidden(rawPath) || !items.length || kb) return null;
+
+  function isFresh(): boolean {
+    if (session?.kind === 'shop') return !orders.some((o) => o.shopId === session.shopId) && !payments.some((p) => p.shopId === session.shopId);
+    if (session?.kind !== 'employee' || (session.role !== 'admin' && session.role !== 'manager')) return false;
+    const firmId = employees.find((e) => e.id === session.employeeId)?.firmId;
+    return !orders.some((o) => o.firmId === firmId) && !payments.some((p) => p.firmId === firmId);
+  }
 
   function navItems(): Item[] {
     if (!session) return [];
@@ -88,7 +100,7 @@ export function AppNav() {
           { key: 'moves', icon: '📒', label: 'Մուտքեր', href: `/place/${shop.id}` },
         ] : []),
         { key: 'biz', icon: '🏢', label: 'Իմ բիզնեսը', href: '/business' },
-        { key: 'compl', icon: '🚩', label: 'Բողոքի մատյան', href: '/shop/complaints' },
+        { key: 'compl', icon: '🚩', label: 'Բողոքներ', href: '/complaints' },
         { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
       ];
     }
@@ -161,11 +173,6 @@ export function AppNav() {
     return [];
   }
 
-  function withTop(list: Item[]): Item[] {
-    const i = list.findIndex((it) => it.key === 'me');
-    return i < 0 ? list : [...list.slice(0, i + 1), { key: 'top', icon: '🏆', label: 'Թոփ', href: '/top' }, ...list.slice(i + 1)];
-  }
-
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)}
       style={{ marginHorizontal: 10, marginBottom: Math.max(insets.bottom, 10), marginTop: 4, backgroundColor: colors.navBg, borderWidth: 1, borderColor: colors.navBorder, borderRadius: 24, overflow: 'hidden',
@@ -184,7 +191,7 @@ export function AppNav() {
             <Pressable key={it.key} accessibilityRole="tab" accessibilityLabel={it.label} accessibilityState={{ selected: it.key === active }} onPress={() => router.navigate(it.href as Href)}
               style={{ width: ITEM_W, alignItems: 'center', justifyContent: 'center', minHeight: 52 }}>
               <AppIcon emoji={it.icon} size={23} active={it.key === active} color={it.key === active ? undefined : colors.textMuted} />
-              <Text style={{ fontSize: 10, letterSpacing: -0.2, color: it.key === active ? colors.primaryText : colors.textMuted, fontWeight: it.key === active ? '800' : '500' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{it.label}</Text>
+              <Text style={{ fontSize: 12, color: it.key === active ? colors.primaryText : colors.textMuted, fontWeight: it.key === active ? '800' : '500' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{it.label}</Text>
               {it.badge ? (
                 <View style={{ position: 'absolute', top: 0, right: 12, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
                   <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{it.badge}</Text>

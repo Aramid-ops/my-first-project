@@ -1,19 +1,15 @@
 // SPEC §142. 🗳 Գնորդի քվեարկություն (ամեն ամսի 25-ից մինչև վերջ, ամիսը մեկ անգամ). ընտրում է իր մատակարարին կամ նրա մենեջերին։
 // 10+ ձայն ստացողը (ադմինը փոխում է թիվը) ամսվա վերջում ստանում է ⭐ «Ամսվա լավագույն» + 🏆։
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { GOLD } from '@/components/reward';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { styles } from '@/lib/ui';
+import { confirm, styles } from '@/lib/ui';
 
 type Cand = { id: string; name: string; logo: string | null; manager: { id: string; name: string } | null };
 type Votes = { open: boolean; until: string; voted: { kind: 'firm' | 'user'; subject: string; name: string } | null; firms: Cand[] };
-
-const ask = (text: string): Promise<boolean> =>
-  Platform.OS === 'web' ? Promise.resolve(window.confirm(text))
-    : new Promise((ok) => Alert.alert('🗳 Քվեարկություն', text, [{ text: 'Ոչ', style: 'cancel', onPress: () => ok(false) }, { text: 'Այո', onPress: () => ok(true) }]));
 
 export function VoteCard({ shopId }: { shopId: string }) {
   const [v, setV] = useState<{ shop: string; votes: Votes } | null>(null);
@@ -36,7 +32,7 @@ export function VoteCard({ shopId }: { shopId: string }) {
   }
 
   const vote = async (kind: 'firm' | 'user', id: string, name: string) => {
-    if (!(await ask(`Ձայն տա՞լ «${name}»-ին։ Ամիսը մեկ անգամ, փոխել հնարավոր չէ։`))) return;
+    if (!(await confirm(`Ձայն տա՞լ «${name}»-ին։ Ամիսը մեկ անգամ, փոխել հնարավոր չէ։`))) return;
     const { error } = await supabase.rpc('cast_vote', { p_shop: shopId, p_kind: kind, p_subject: id });
     if (error) return setErr(error.message);
     setV({ shop: shopId, votes: { ...d, voted: { kind, subject: id, name } } });

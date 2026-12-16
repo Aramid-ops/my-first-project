@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
 export type AdSettings = { activation_fee: number; tax_pct: number; view_price: number; push_price: number };
-export const adDefaults: AdSettings = { activation_fee: 30000, tax_pct: 0, view_price: 0, push_price: 0 };
+const adDefaults: AdSettings = { activation_fee: 30000, tax_pct: 0, view_price: 0, push_price: 0 };
 
 export function useAdSettings(): AdSettings {
   const [s, setS] = useState<AdSettings>(adDefaults);

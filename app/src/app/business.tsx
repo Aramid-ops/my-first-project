@@ -48,7 +48,7 @@ export default function Business() {
     setIncoming((r ?? []) as typeof incoming);
   }, []);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
   const run = async (p: PromiseLike<{ error: { message: string } | null; data?: unknown }>, ok?: string) => {
     const { error } = await p;

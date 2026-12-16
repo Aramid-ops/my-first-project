@@ -1,18 +1,12 @@
 // 🏢 Բաժիններ (Աշխատողներ ներդիր). ցանկ՝ ավելացնել, ✏️ անվանափոխել, 🗑 ջնջել; ամեն բաժնի տակ՝ իր մարդիկ,
 // սեղմելով աշխատողին՝ փոխել նրա բաժինը։ Մեծատառ/փոքրատառը չի բացում նոր բաժին («Պահեստ» = «պահեստ»)։
 import { useState } from 'react';
-import { Alert, Platform, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
-import { Button, Card, Chips, Field, styles } from '@/lib/ui';
-
-function confirm(question: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(question)) onYes();
-  } else Alert.alert(question, undefined, [{ text: 'Ոչ', style: 'cancel' }, { text: 'Այո', style: 'destructive', onPress: onYes }]);
-}
+import { Button, Card, Chips, confirm, Field, styles } from '@/lib/ui';
 
 export function DepartmentsEditor({ firmId }: { firmId: string }) {
   const { departments, employees, reload } = useStore();

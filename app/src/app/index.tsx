@@ -11,6 +11,7 @@ import { DangerZone, RestoreAccount } from '@/components/danger-zone';
 
 import { resetLink } from '@/lib/links';
 import { useStore } from '@/lib/store';
+import { authError } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Button, Card, Field, Screen, styles } from '@/lib/ui';
@@ -30,9 +31,11 @@ export default function SignIn() {
     if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location.hash.includes('type=recovery')) window.location.replace(resetLink + window.location.hash);
   }, []);
   // մուտքից հետո, երբ տվյալները եկան՝ բրենդի էկրանը փակվում է
-  useEffect(() => {
+  const [was, setWas] = useState(session);
+  if (was !== session) {
+    setWas(session);
     if (session) setBusy(false);
-  }, [session]);
+  }
   useEffect(() => {
     if (session?.kind !== 'none') return;
     // ֆիրմայի փոխանցում՝ այստեղ; մնացածը՝ դատարկ հաշվի էջ (/nowork)
@@ -93,7 +96,7 @@ export default function SignIn() {
                     setError(null);
                     const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: resetLink });
                     setBusy(false);
-                    if (e) setError(e.status === 429 ? 'Շատ փորձեր. փորձեք մի քիչ ուշ' : e.message);
+                    if (e) setError(authError(e));
                     else setSent(true);
                   }}
                 />

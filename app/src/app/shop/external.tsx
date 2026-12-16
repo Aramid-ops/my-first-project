@@ -3,13 +3,13 @@
 // Հաշվի (պարտք, հաշվետվություն) մեջ չի մտնում (օգտատիրոջ որոշում)։
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { isValidPhone, normalizePhone } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, confirm, Field, Screen, styles, Title } from '@/lib/ui';
 
 type Channel = 'whatsapp' | 'viber' | 'sms';
 type Ext = { id: string; name: string; category: string | null; phone: string; channel: Channel };
@@ -29,13 +29,6 @@ function openMessage(ext: Ext, text: string) {
   return Linking.openURL(url);
 }
 
-/** Հաստատում (վեբում՝ confirm, հեռախոսում՝ Alert) */
-function confirm(question: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(question)) onYes();
-  } else Alert.alert(question, undefined, [{ text: 'Ոչ', style: 'cancel' }, { text: 'Այո', style: 'destructive', onPress: onYes }]);
-}
-
 export default function ExternalSuppliers() {
   const { session, shops } = useStore();
   const [list, setList] = useState<Ext[]>([]);
@@ -53,7 +46,7 @@ export default function ExternalSuppliers() {
     setList((data ?? []) as Ext[]);
   }, []);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
 
   if (!shop) return <Redirect href="/" />;

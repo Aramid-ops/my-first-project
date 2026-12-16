@@ -7,7 +7,6 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
-import { ItemChange, OrderEdit } from '@/components/order-edit';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { ForwardPicker } from '@/components/forward-picker';
 import { ItemsTabs } from '@/components/items-tabs';
@@ -15,21 +14,23 @@ import { MyItems } from '@/components/my-items';
 import { PaymentCard } from '@/components/payment-card';
 import { UndoPanel } from '@/components/undo-panel';
 import { LowStockRow, lowText, refill, useLowStock } from '@/components/low-stock';
-import { firmHasAdmin, formatAmd, formatDayTime, formatQty, formatTime, placeLine, toISODate } from '@/lib/rules';
+import { firmHasAdmin, formatAmd, formatDayTime, formatTime, placeLine, toISODate } from '@/lib/rules';
 import { IssueCard, RowCard } from '@/components/home-kit';
 import { Shortcuts, StartCard, type StartStep } from '@/components/manager-home';
 import { DHeader, FocusCards, monthCount, monthDistinct, useMonthStats, type Focus } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
 import { districts } from '@/lib/districts';
-import { flowLine, hasDept, staffKind } from '@/lib/flow';
+import { flowLine, staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
-import { printInternalOrders } from '@/lib/print';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Order } from '@/lib/types';
-import { Button, Chips, CopyRow, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { Button, Card, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { InviteSend } from '@/components/invite-send';
+import { shopInviteText } from '@/lib/links';
 import { HelpBox, RoleStart, TourCard } from '@/components/guide';
 import { managerTour } from '@/lib/guide';
+import { DeliverButtons, JoinRequest, OrderCard, printOrders } from '@/components/manager-orders';
 
 const dayShort = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', 'կիր'];
 const TABS = ['home', 'orders', 'issues', 'shops', 'line', 'payments', 'pick'] as const;
@@ -452,6 +453,14 @@ export default function Inbox() {
         {tab === 'shops' ? (
           <>
             {requests.map((l) => <JoinRequest key={l.shopId} shopId={l.shopId} />)}
+            {/* §154. 📲 հրավեր՝ WhatsApp / Viber / SMS, հղումով գրանցվածը՝ միանգամից հայտ ձեզ */}
+            {firm ? (
+              <Card style={{ gap: 8 }}>
+                <Text style={styles.strong}>📲 Հրավիրել սպառողին</Text>
+                <Text style={[styles.muted, { fontSize: 13 }]}>Ուղարկեք հղումը։ Գրանցվելուն պես նա կհայտնվի այստեղ՝ որպես միանալու հայտ։</Text>
+                <InviteSend code="" phone="" firm={firm.name} text={shopInviteText(firm.name, firm.id, me.id)} />
+              </Card>
+            ) : null}
             <TextInput accessibilityLabel="Փնտրել սպառող" value={shopQ} onChangeText={setShopQ} placeholder="🔎 Փնտրել սպառող…" placeholderTextColor={colors.textMuted} importantForAutofill="no"
               style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
             {myLinks.length === 0 ? <Text style={styles.muted}>Դեռ սպառող չունեք։ Գտեք նոր հաճախորդներ ներքևի կոճակով</Text> : null}
@@ -549,128 +558,3 @@ export default function Inbox() {
 }
 
 // §117. 🖨 պատվերի թերթիկ՝ «Տրված» դատարկ սյունով (նույնը, ինչ սպառողի պահեստում)
-function printOrders(list: Order[], s: ReturnType<typeof useStore>) {
-  return printInternalOrders(list.map((o) => ({
-    shop: s.shops.find((x) => x.id === o.shopId)?.name ?? '', warehouse: s.firms.find((f) => f.id === o.firmId)?.name ?? '', created_at: o.createdAt,
-    items: o.items.map((i) => { const p = s.products.find((x) => x.id === i.productId); return { name: p?.name ?? '', unit: p?.unit ?? null, qty: i.sentQty ?? i.qty }; }),
-  })));
-}
-
-// §115, §127. «🚚 Ճանապարհին» / «✓ Առաքված» (մենեջեր և պահեստ)՝ միշտ, որ պատվերը չկախվի
-function DeliverButtons({ order: o }: { order: Order }) {
-  const { setStatus } = useStore();
-  return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
-      {o.status !== 'on_the_way' ? <Button kind="outline" label="🚚 Ճանապարհին" onPress={() => setStatus(o.id, 'on_the_way')} style={{ flex: 1 }} /> : null}
-      <Button kind="outline" label="✅ Առաքված" onPress={() => setStatus(o.id, 'delivered')} style={{ flex: 1 }} />
-    </View>
-  );
-}
-
-function OrderCard({ order: o, action, withInvoice, focus }: { order: Order; action: React.ReactNode; withInvoice: boolean; focus?: boolean }) {
-  const store = useStore();
-  const { shops, products, issues, setInvoice, deliveryText, perms, employees, session, packOrder } = store;
-  const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
-  const flow = flowLine(o, employees);
-  // SPEC §70, §115. 📦 նշում է պահեստը (իրեն փոխանցվածը), մենեջերն ու ղեկավարը (եթե ֆիրման «Պահեստ» բաժին ունի)
-  const canPack = ['accepted', 'preparing'].includes(o.status) && o.packState !== 'review'
-    && ((me?.role === 'staff' && staffKind(me.department) !== 'accounting') || ((me?.role === 'admin' || me?.role === 'manager') && hasDept(employees, o.firmId, 'Պահեստ')));
-  const [inv, setInv] = useState(o.invoiceNumber ?? '');
-  const [editing, setEditing] = useState(false);
-  // §115. պահեստը հավաքելուց հետո (կամ մենեջերին սպասելիս) չի փոխում
-  const staffLocked = me?.role === 'staff' && (!!o.packedAt || o.packState === 'review');
-  const canEdit = perms.includes('order_edit') && !staffLocked && ['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status) && o.items.every((i) => i.id);
-  const shop = shops.find((x) => x.id === o.shopId);
-  const orderIssues = issues.filter((i) => i.orderId === o.id);
-  return (
-    <View style={[styles.card, { gap: 10 }, focus ? { borderColor: colors.dark, borderWidth: 2 } : null]}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={[styles.strong, { flex: 1 }]}>№ {o.orderNo} · {shop?.name}{o.autoOrderId ? ' · 🔁 ավտոմատ' : ''}</Text>
-        <Text style={styles.muted}>{formatTime(o.createdAt)}</Text>
-      </View>
-      <Text style={styles.muted}>
-        {shop?.district} · առաքում՝ {deliveryText(o.shopId, o.firmId, o.deliveryDate)}
-      </Text>
-      {editing ? (
-        <OrderEdit order={o} onDone={() => setEditing(false)} />
-      ) : (
-        o.items.map((it) => {
-          const p = products.find((x) => x.id === it.productId);
-          return (
-            <View key={it.id ?? it.productId}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={[styles.body, { flex: 1 }]}>{p?.name}</Text>
-                <Text style={styles.muted}>{p ? formatQty(p, it.sentQty ?? it.qty) : it.qty}</Text>
-              </View>
-              <ItemChange item={it} unit={p?.unit} />
-              {it.subStatus === 'proposed' ? <Text style={styles.muted}>🔄 Փոխարինումը սպասում է սպառողի պատասխանին</Text> : null}
-              {it.subStatus === 'rejected' ? <Text style={{ color: colors.warnText, fontSize: 13 }}>❌ Սպառողը մերժեց փոխարինումը</Text> : null}
-            </View>
-          );
-        })
-      )}
-      {canEdit && !editing ? (
-        <Pressable accessibilityRole="button" onPress={() => setEditing(true)} hitSlop={8}>
-          <Text style={{ color: colors.primaryText, fontWeight: '600' }}>✏️ Փոխել քանակ / գին / փոխարինել</Text>
-        </Pressable>
-      ) : null}
-      {orderIssues.map((i) => (
-        <Pill key={i.id} tone="warn" text={`${issueLabel[i.kind]}${i.qty ? ` · ${i.qty}` : ''}`} />
-      ))}
-      {flow && o.status !== 'sent' ? <Text style={styles.muted}>{flow}</Text> : null}
-      <Pressable accessibilityRole="button" onPress={() => void printOrders([o], store)} hitSlop={8}>
-        <Text style={{ color: colors.primaryText, fontWeight: '600' }}>🖨 Տպել</Text>
-      </Pressable>
-      {o.packNote ? <Text style={{ color: colors.infoText, fontSize: 13 }}>↩ Մենեջերից․ 💬 {o.packNote}</Text> : null}
-      {canPack ? (
-        o.packedAt ? (
-          <Text style={{ color: colors.textMuted, fontSize: 13 }}>📦 Հավաքված է{o.packedAuto ? ' · ⏱ ինքնաբերաբար' : ''}</Text>
-        ) : (
-          <Button label="📦 ✓ Հավաքված է" onPress={() => void packOrder(o.id)} />
-        )
-      ) : null}
-      {withInvoice ? (
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no"
-            accessibilityLabel="Ֆակտուրայի համար"
-            placeholder="Ֆակտուրա №"
-            value={inv}
-            onChangeText={setInv}
-            style={{ flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text }}
-          />
-          <Button kind="outline" label="Պահել" disabled={!inv || inv === o.invoiceNumber} onPress={() => setInvoice(o.id, inv)} />
-        </View>
-      ) : null}
-      {action}
-    </View>
-  );
-}
-
-function JoinRequest({ shopId }: { shopId: string }) {
-  const { shops, lines, session, employees, perms, acceptRequest } = useStore();
-  const [line, setLine] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const shop = shops.find((x) => x.id === shopId);
-  const me = employees.find((e) => session?.kind === 'employee' && e.id === session.employeeId);
-  if (!shop) return null;
-  return (
-    <View style={[styles.card, { gap: 8 }]}>
-      <Text style={styles.muted}>🆕 Միանալու հայտ</Text>
-      <Text style={[styles.strong, { fontSize: 18 }]}>{shop.name}</Text>
-      <CopyRow label="Անվանում" value={shop.legalName} />
-      <CopyRow label="ՀՎՀՀ" value={shop.taxId} />
-      <CopyRow label="Հասցե" value={[shop.city, shop.district, shop.address].filter(Boolean).join(', ')} />
-      <CopyRow label="Հեռախոս" value={shop.phone} />
-      <CopyRow label="Էլ. փոստ" value={shop.email} />
-      <CopyRow label="Կոնտակտ" value={shop.contactPerson} />
-      <Text style={styles.muted}>Գիծ՝</Text>
-      <Chips options={lines.filter((x) => x.firmId === me?.firmId).map((x) => ({ value: x.id, label: x.name }))} value={line} onChange={setLine} />
-      {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
-      {perms.includes('shops_new') ? (
-        <Button label="Ընդունել" onPress={async () => setErr(await acceptRequest(shopId, line))} />
-      ) : (
-        <Text style={styles.muted}>Հայտը կընդունի ղեկավարը կամ թույլտվություն ունեցող աշխատողը</Text>
-      )}
-    </View>
-  );
-}

@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { ShopHomeAds } from '@/components/ads';
+import { TrustedFirms } from '@/components/trusted-row';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { VoteCard } from '@/components/vote-card';
@@ -163,7 +164,7 @@ export default function ShopHome() {
         <RoleStart who="shop" action="🏭 Գտնել մատակարար" steps={[
           ...(shop.lat == null ? [{ label: '📍 Նշեք ձեր տեղը', sub: 'երբ տեղում լինեք · կարող եք բաց թողնել', done: false, soft: true, onPress: () => router.push('/shop/profile') }] : []),
           { label: '🏭 Գտեք մատակարար և միացեք', done: myLinks.length > 0, onPress: () => router.push('/shop/suppliers') },
-          { label: '🛒 Ուղարկեք առաջին պատվերը', done: mine.length > 0, onPress: () => router.push('/shop/suppliers') },
+          { label: '🛒 Ուղարկեք առաջին պատվերը', done: mine.length > 0, onPress: () => router.push(myLinks[0] ? `/shop/supplier/${myLinks[0].firmId}` : '/shop/suppliers') },
           { label: '📥 Ստացեք պատվերը («✓ Ստացա»)', done: mine.some((o) => o.status === 'delivered'), onPress: () => router.push('/shop/orders') },
         ]} />
         {/* §131. վարորդը իջեցրեց հեռու՝ հասցեն ստուգել */}
@@ -202,10 +203,9 @@ export default function ShopHome() {
           { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', onPress: () => router.push('/market') },
           // մնացածը (Հաշիվներ, Դրսի, Մուտքեր, Իմ բիզնեսը)՝ ներքևի սահող գոտում (SPEC §52)
         ]} />
-        {/* §140. ⭐ ստուգված և գովազդ միացրած ֆիրմաներ */}
-        <ShopHomeAds at="trusted" />
-
-        <ShopHomeAds at="home" />
+        {/* §164. ⭐ վստահության ցուցակի առաջին 10-ը (ավտոմատ), 🔥 գովազդները */}
+        <TrustedFirms />
+        <ShopHomeAds />
       </RefreshScroll>
 
     </Screen>

@@ -136,7 +136,7 @@ export async function setThemeMode(m: ThemeMode) {
   else reloadApp();
 }
 
-export function reloadApp() {
+function reloadApp() {
   if (Platform.OS === 'web') {
     window.location.reload();
     return;

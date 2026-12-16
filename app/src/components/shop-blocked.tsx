@@ -7,7 +7,7 @@ import { styles } from '@/lib/ui';
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('ru-RU');
 
-export const isShopBlocked = (s?: Shop) => !!s?.blockedUntil && new Date(s.blockedUntil).getTime() > Date.now();
+const isShopBlocked = (s?: Shop) => !!s?.blockedUntil && new Date(s.blockedUntil).getTime() > Date.now();
 
 export function ShopBlocked({ shop }: { shop?: Shop }) {
   if (!shop || !isShopBlocked(shop)) return null;

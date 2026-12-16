@@ -1,5 +1,6 @@
-// SPEC §106. 🚩 Բողոքի մատյան (միայն գնորդ). ընտրում է ապրանքը իր ստացածներից, պատճառ + 📷 նկար (պարտադիր)։
-// Անանուն. տեսնում է միայն հարթակի ադմինիստրացիան; ներքևում՝ «Իմ բողոքները» կարգավիճակով։
+// SPEC §106, §170. 🚩 Բողոքներ (բոլոր դերերը). 📦 ապրանքի մասին (միայն գնորդ՝ ստացածներից, 📷 պարտադիր)
+// կամ 📱 ծրագրի մասին (տեքստ + նկար ըստ ցանկության)։ Անանուն. տեսնում է միայն հարթակի ադմինը; ներքևում՝ «Իմ բողոքները»։
+import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -16,8 +17,15 @@ import { Button, Card, Pill, Screen, styles, Title } from '@/lib/ui';
 type Prod = { product_id: string; name: string; sku: string | null; unit: string; firm_name: string; last_at: string };
 type Mine = { id: string; reason: string; photo_url: string | null; status: 'open' | 'closed'; admin_note: string | null; created_at: string; products: { name: string } | null };
 
+const KINDS = [
+  { key: 'product', title: '📦 Ապրանքի մասին', sub: 'Որակ, պիտանելիություն, փաթեթավորում։ Ընտրեք ապրանքը (անուն կամ արտիկուլ) և կցեք նկար' },
+  { key: 'app', title: '📱 Ծրագրի մասին', sub: 'Ինչ-որ բան չի աշխատում, սխալ է ցույց տալիս, կամ առաջարկ ունեք։ Գրեք և, եթե կարող եք, կցեք էկրանի նկար' },
+] as const;
+
 export default function Complaints() {
-  const { session } = useStore();
+  const { session, userId } = useStore();
+  const shopper = session?.kind === 'shop';
+  const [mode, setMode] = useState<'product' | 'app' | null>(null);
   const [prods, setProds] = useState<Prod[] | null>(null);
   const [mine, setMine] = useState<Mine[]>([]);
   const [q, setQ] = useState('');
@@ -36,34 +44,68 @@ export default function Complaints() {
   useEffect(() => {
     Promise.resolve().then(load);
   }, [load]);
-  if (session?.kind !== 'shop') return <Redirect href="/" />;
+  if (!session || !userId) return <Redirect href="/" />;
+  const kind = shopper ? mode : 'app';
+  const folder = session.kind === 'shop' ? `shop/${session.shopId}` : `user/${userId}`;
+  const role = session.kind === 'employee' ? session.role : session.kind;
 
   const list = (prods ?? []).filter((p) => !q.trim() || matches(`${p.name} ${p.firm_name} ${p.sku ?? ''}`, q)).slice(0, 30);
   const send = async () => {
-    if (!pick) return;
-    const { error } = await supabase.rpc('submit_complaint', { p_product: pick.product_id, p_reason: reason, p_photo: photo ?? '' });
+    const { error } = kind === 'app'
+      ? await supabase.rpc('submit_app_issue', { p_text: reason, p_photo: photo ?? '', p_place: `${role} · ${Constants.expoConfig?.version ?? ''}` })
+      : pick ? await supabase.rpc('submit_complaint', { p_product: pick.product_id, p_reason: reason, p_photo: photo ?? '' }) : { error: null };
     if (error) return setMsg(error.message);
-    setMsg(`✓ Բողոքն ուղարկված է (${pick.name})։ Մենք կստուգենք։`);
+    setMsg(kind === 'app' ? '✓ Ուղարկված է։ Շնորհակալություն, կստուգենք։' : `✓ Բողոքն ուղարկված է (${pick?.name})։ Մենք կստուգենք։`);
     setPick(null); setReason(''); setPhoto(undefined); setQ('');
     load();
   };
+  const photoBtn = (required: boolean) => (
+    <>
+      <Pressable accessibilityRole="button"
+        onPress={async () => {
+          const r = await pickAndUpload(folder);
+          if (r.url) setPhoto(r.url);
+          if (r.error) setMsg(r.error);
+        }}
+        style={{ minHeight: 44, borderRadius: radius.sm, borderWidth: 1, borderColor: photo ? colors.primary : colors.borderStrong, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card }}>
+        <Text style={{ color: colors.text }}>{photo ? '📷 Նկարը կցված է ✓' : required ? '📷 Կցել նկար (պարտադիր)' : '📷 Կցել նկար (ըստ ցանկության)'}</Text>
+      </Pressable>
+      {photo ? <Image source={{ uri: photo }} style={{ width: '100%', height: 160, borderRadius: radius.sm }} contentFit="cover" accessibilityLabel="Բողոքի նկար" /> : null}
+    </>
+  );
   const input = { minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text } as const;
 
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/shop'))} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Բողոք ստացած ապրանքի որակից">🚩 Բողոքի մատյան</Title>
+        <Title sub="Ապրանքի կամ ծրագրի մասին">🚩 Բողոքներ</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         <Card style={{ gap: 4, backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }}>
-          <Text style={styles.strong}>🔒 Ձեր բողոքը անանուն է</Text>
-          <Text style={styles.body}>Մատակարարը չի իմանա, թե ով է բողոքել։ Բողոքը տեսնում է միայն «Մատակարար» հարթակի ադմինիստրացիան, որը ստուգում է այն և անհրաժեշտության դեպքում արգելափակում այդ ապրանքը։</Text>
+          <Text style={styles.body}>🔒 Ձեր անունը մատակարարը չի տեսնի. բողոքը գնում է միայն «Մատակարար»-ի ադմինին։</Text>
         </Card>
 
-        <Card style={{ gap: 10 }}>
+        {shopper ? KINDS.map((k) => (
+          <Pressable key={k.key} accessibilityRole="button" onPress={() => { setMode(k.key); setMsg(null); setPhoto(undefined); }}
+            style={{ padding: 14, borderRadius: radius.md, borderWidth: 2, borderColor: mode === k.key ? colors.primary : colors.border, backgroundColor: colors.card, gap: 4 }}>
+            <Text style={styles.strong}>{k.title}</Text>
+            <Text style={styles.muted}>{k.sub}</Text>
+          </Pressable>
+        )) : <Text style={styles.muted}>{KINDS[1].sub}</Text>}
+
+        {kind === 'app' ? (
+          <Card style={{ gap: 10 }}>
+            <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Խնդիր" placeholder="Ի՞նչ չի աշխատում կամ ի՞նչ եք առաջարկում" value={reason} onChangeText={setReason} multiline style={[input, { minHeight: 100, paddingTop: 10 }]} />
+            {photoBtn(false)}
+            <Button kind="dark" label="Ուղարկել" disabled={!reason.trim()} onPress={send} />
+            {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
+          </Card>
+        ) : null}
+
+        {kind === 'product' ? <Card style={{ gap: 10 }}>
           {pick ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -74,16 +116,7 @@ export default function Complaints() {
                 <Pressable accessibilityRole="button" onPress={() => setPick(null)} hitSlop={8}><Text style={{ color: colors.primaryText, fontWeight: '700' }}>Փոխել</Text></Pressable>
               </View>
               <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Պատճառ" placeholder="Ի՞նչ խնդիր կա որակի հետ" value={reason} onChangeText={setReason} multiline style={[input, { minHeight: 80, paddingTop: 10 }]} />
-              <Pressable accessibilityRole="button"
-                onPress={async () => {
-                  const r = await pickAndUpload(`shop/${session.shopId}`);
-                  if (r.url) setPhoto(r.url);
-                  if (r.error) setMsg(r.error);
-                }}
-                style={{ minHeight: 44, borderRadius: radius.sm, borderWidth: 1, borderColor: photo ? colors.primary : colors.borderStrong, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card }}>
-                <Text style={{ color: colors.text }}>{photo ? '📷 Նկարը կցված է ✓' : '📷 Կցել նկար (պարտադիր)'}</Text>
-              </Pressable>
-              {photo ? <Image source={{ uri: photo }} style={{ width: '100%', height: 160, borderRadius: radius.sm }} contentFit="cover" accessibilityLabel="Բողոքի նկար" /> : null}
+              {photoBtn(true)}
               <Button kind="dark" label="Ուղարկել" disabled={!reason.trim() || !photo} onPress={send} />
             </>
           ) : (
@@ -105,13 +138,13 @@ export default function Complaints() {
             </>
           )}
           {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
-        </Card>
+        </Card> : null}
 
         {mine.length ? <Text style={[styles.strong, { marginTop: 6 }]}>Իմ բողոքները · {mine.length}</Text> : null}
         {mine.map((c) => (
           <Card key={c.id} style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-              <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{c.products?.name ?? ''}</Text>
+              <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{c.products?.name ?? '📱 Ծրագրի մասին'}</Text>
               {c.status === 'open' ? <Pill tone="warn" text="⏳ Ստուգվում է" /> : <Pill text="✓ Փակված է" />}
             </View>
             <Text style={styles.body}>«{c.reason}»</Text>

@@ -1,16 +1,17 @@
-// SPEC §142. ⭐ Աստղեր (մնում են միշտ), 🏆 Թոփ, 🗳 քվեարկություն, առաջադրում
+// SPEC §142, §164. ⭐ Աստղեր (մնում են միշտ), ⭐ Վստահելի գործընկերներ, 🗳 քվեարկություն, առաջադրում
 import { useStore } from './store';
 import type { ScoreKind } from './scores';
 
 export type TopTab = 'shop' | 'firm' | 'manager' | 'staff';
 export type StarItem = { badge: string; source: 'admin' | 'vote' | 'nomination'; month: string | null; votes: number | null; at: string; message: string | null };
-export type TopRow = { id: string; place: number; points: number; name: string; sub: string | null; stars: number; me: boolean };
+/** points՝ վստահության ընդհանուր թիվը (աշխատանք + ⭐ + ամսվա միավոր), work՝ միայն աշխատանքից (0–100) */
+export type TopRow = { id: string; place: number; points: number; work: number; name: string; sub: string | null; firm: string | null; stars: number; me: boolean };
 export type TopMe = { name: string; place: number | null; points: number; need: number };
 export type Top = { rows: TopRow[]; me: TopMe | null };
 
 export const TOP_TABS: { value: TopTab; label: string }[] = [
-  { value: 'shop', label: '🏪 Սպառողներ' },
   { value: 'firm', label: '🏭 Մատակարարներ' },
+  { value: 'shop', label: '🏪 Սպառողներ' },
   { value: 'manager', label: '💼 Մենեջերներ' },
   { value: 'staff', label: '👥 Այլ աշխատողներ' },
 ];

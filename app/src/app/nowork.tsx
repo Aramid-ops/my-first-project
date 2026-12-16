@@ -3,9 +3,11 @@ import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { RoleStart } from '@/components/guide';
 import { InviteCodeCard } from '@/components/invite-button';
 import { InvitesCard } from '@/components/invites-card';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
+import { RowCard } from '@/components/home-kit';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { useStore } from '@/lib/store';
@@ -24,7 +26,7 @@ export default function NoWork() {
     setWaitFirm(((jr ?? []) as { firm_name: string }[])[0]?.firm_name ?? null);
   }, []);
   useEffect(() => {
-    load();
+    queueMicrotask(load);
   }, [load]);
   if (session?.kind !== 'free' && session?.kind !== 'pending' && session?.kind !== 'none') return <Redirect href="/" />;
   return (
@@ -43,6 +45,13 @@ export default function NoWork() {
           </Text>
           <MyCodeCard code={code} big />
         </Card>
+        {/* §168. ազատ հաշվապահ՝ առաջին քայլերը (ֆիրմային միանալուն պես էջը փոխվում է) */}
+        {session.kind === 'free' ? (
+          <RoleStart who="free" steps={[
+            { id: 'start:free-code', label: '📤 Ուղարկեք վերևի կոդը գործատուին', done: false, soft: true, onPress: () => {} },
+            { label: '🔑 Կամ գրեք նրա հրավերի կոդը ներքևում', done: false, onPress: () => {} },
+          ]} />
+        ) : null}
         <InvitesCard />
         <InviteCodeCard />
         {session.kind === 'none' ? <StartPlace /> : null}
@@ -52,6 +61,7 @@ export default function NoWork() {
           <ThemeSwitch />
         </Card>
         <View style={{ marginTop: 12 }}><PasswordChange /></View>
+        <View style={{ marginTop: 12 }}><RowCard title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
       </ScrollView>
