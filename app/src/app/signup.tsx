@@ -13,7 +13,7 @@ import { CategorySelect, suggestCategory } from '@/components/category-select';
 import { categories } from '@/lib/categories';
 import { districts, regions } from '@/lib/districts';
 import { currentPoint, type Point } from '@/lib/geo';
-import { isValidPhone, normalizePhone } from '@/lib/rules';
+import { authError, isValidPhone, normalizePhone } from '@/lib/rules';
 import { startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -56,6 +56,7 @@ export default function SignUp() {
   const [firmQuery, setFirmQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [sentTo, setSentTo] = useState('');
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   // §131. հասցեն՝ ցանկից (Photon). ընտրվածի տեքստը, որ խմբագրելիս տեղը չմնա սխալ
   const [picked, setPicked] = useState('');
@@ -292,6 +293,16 @@ export default function SignUp() {
         </Card>
 
         {msg ? <Text style={{ color: msg.ok ? colors.primary : colors.warnText, textAlign: 'center' }}>{msg.text}</Text> : null}
+        {sentTo ? (
+          <Pressable accessibilityRole="button" disabled={busy} hitSlop={8} onPress={async () => {
+            setBusy(true);
+            const { error } = await supabase.auth.resend({ type: 'signup', email: sentTo });
+            setBusy(false);
+            setMsg(error ? { ok: false, text: authError(error) } : { ok: true, text: `✓ Նամակը կրկին ուղարկվեց՝ ${sentTo}` });
+          }}>
+            <Text style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '600', paddingVertical: 8 }}>📩 Նամակը չե՞կավ. ուղարկել կրկին</Text>
+          </Pressable>
+        ) : null}
         {problem && (f.email || f.name) ? <Text style={[styles.muted, { textAlign: 'center' }]}>{problem}</Text> : null}
         <Button
           label={busy ? 'Գրանցում…' : 'Ավարտել գրանցումը'}
@@ -308,8 +319,10 @@ export default function SignUp() {
             }
             const { data: res, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password, options: { data: metadata() } });
             setBusy(false);
-            if (error) setMsg({ ok: false, text: error.message });
-            else if (!res.session) setMsg({ ok: true, text: 'Գրեթե պատրաստ է. հաստատեք էլ. փոստը (նամակ ենք ուղարկել), հետո մուտք գործեք' });
+            if (error) setMsg({ ok: false, text: authError(error) });
+            // §169. հաստատումը միացված լինելիս Supabase-ը զբաղված փոստի դեպքում սխալ չի տալիս, այլ դատարկ identities
+            else if (res.user && !res.user.identities?.length) setMsg({ ok: false, text: authError({ message: 'already registered' }) });
+            else if (!res.session) { setSentTo(f.email.trim()); setMsg({ ok: true, text: '📩 Գրեթե պատրաստ է. բացեք նամակը և հաստատեք փոստը (ստուգեք նաև Spam-ը), հետո մուտք գործեք' }); }
             else router.replace('/');
           }}
         />
