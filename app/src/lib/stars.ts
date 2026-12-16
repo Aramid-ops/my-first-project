@@ -5,15 +5,15 @@ import type { ScoreKind } from './scores';
 export type TopTab = 'shop' | 'firm' | 'manager' | 'staff';
 export type StarItem = { badge: string; source: 'admin' | 'vote' | 'nomination'; month: string | null; votes: number | null; at: string; message: string | null };
 /** points՝ վստահության ընդհանուր թիվը (աշխատանք + ⭐ + ամսվա միավոր), work՝ միայն աշխատանքից (0–100) */
-export type TopRow = { id: string; place: number; points: number; work: number; name: string; sub: string | null; firm: string | null; stars: number; me: boolean };
+export type TopRow = { id: string; place: number; points: number; work?: number; name: string; sub: string | null; firm: string | null; stars: number; me: boolean };
 export type TopMe = { name: string; place: number | null; points: number; need: number };
 export type Top = { rows: TopRow[]; me: TopMe | null };
 
-export const TOP_TABS: { value: TopTab; label: string }[] = [
-  { value: 'firm', label: '🏭 Մատակարարներ' },
-  { value: 'shop', label: '🏪 Սպառողներ' },
+/** §178. ⭐ Վստահելի (ըստ դիտողի) և 🏆 Թոփ (բոլորին) ներդիրները */
+export const BEST_TABS: { value: TopTab; label: string }[] = [
+  { value: 'firm', label: '🏭 Ֆիրմաներ' },
   { value: 'manager', label: '💼 Մենեջերներ' },
-  { value: 'staff', label: '👥 Այլ աշխատողներ' },
+  { value: 'shop', label: '🏪 Սպառողներ' },
 ];
 
 const MONTHS = ['Հունվար', 'Փետրվար', 'Մարտ', 'Ապրիլ', 'Մայիս', 'Հունիս', 'Հուլիս', 'Օգոստոս', 'Սեպտեմբեր', 'Հոկտեմբեր', 'Նոյեմբեր', 'Դեկտեմբեր'];

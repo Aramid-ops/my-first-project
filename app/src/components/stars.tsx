@@ -153,6 +153,10 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
               style={{ backgroundColor: GOLD, borderRadius: 999, paddingVertical: 12, alignItems: 'center' }}>
               <Text style={{ color: INK, fontWeight: '800', fontSize: 15 }}>⭐ Վստահելի գործընկերներ</Text>
             </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push('/top?best=1'); }}
+              style={{ borderWidth: 2, borderColor: GOLD, borderRadius: 999, paddingVertical: 10, alignItems: 'center' }}>
+              <Text style={{ color: GOLD, fontWeight: '800', fontSize: 15 }}>🏆 Թոփ՝ ամսվա և տարվա լավագույնները</Text>
+            </Pressable>
 
             <View style={[styles.card, { gap: 4 }]}>
               <Text style={[styles.strong, { marginBottom: 4 }]}>⭐ Իմ աստղերը ({items.length})</Text>
