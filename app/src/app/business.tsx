@@ -22,7 +22,7 @@ import { DangerZone } from '@/components/danger-zone';
 import { supabase } from '@/lib/supabase';
 import { WH_CATS, whCatsLabel } from '@/lib/warehouse';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, Field, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, confirm, Field, Screen, styles, Title } from '@/lib/ui';
 
 type Place = { id: string; name: string; code: string | null; address: string | null; warehouse: boolean; member: boolean; categories: string[]; open: boolean };
 type Staff = { id: string; role: 'accountant' | 'storekeeper' | 'worker'; place_id: string | null; name: string | null; user_id: string | null; code: string | null; expires: string | null; person_code: string | null; invited?: boolean; declined?: boolean };
@@ -260,6 +260,19 @@ export default function Business() {
                   </Card>
                 );
               })}
+
+              {/* §179. 👑 տնօրենությունը՝ իր աշխատողին, ինքը՝ արխիվ */}
+              {owner && b.staff.some((x) => x.user_id) ? (
+                <Card style={{ gap: 8 }}>
+                  <Text style={styles.strong}>👑 Փոխանցել տնօրենությունը</Text>
+                  <Text style={styles.muted}>Ընտրվածը կդառնա տնօրեն, դուք՝ արխիվ (նա կորոշի՝ վերականգնել, թե ոչ)</Text>
+                  {b.staff.filter((x) => x.user_id).map((x) => (
+                    <Button key={x.id} kind="outline" label={`👑 ${x.name ?? x.person_code ?? ''} · ${inviteRole[x.role]}`}
+                      onPress={() => confirm(`Փոխանցե՞լ տնօրենությունը՝ ${x.name ?? ''}։ Դուք կկորցնեք տնօրենի իրավունքները։`,
+                        () => run(supabase.rpc('business_transfer_owner', { p_staff: x.id }), '👑 Տնօրենությունը փոխանցվեց'))} />
+                  ))}
+                </Card>
+              ) : null}
             </View>
           );
         })}

@@ -19,7 +19,7 @@ import { LinesEditor, LinesExplainer } from '@/components/lines-editor';
 import { ActivationCard } from '@/components/activation-card';
 import { PaymentCard } from '@/components/payment-card';
 import { FirmProfile } from '@/components/firm-profile';
-import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, confirm, CopyRow, Field, Logo, say, Screen, styles, Title } from '@/lib/ui';
 import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
 import { InviteHint, InviteSend } from '@/components/invite-send';
@@ -267,6 +267,18 @@ export default function Admin() {
                   <ArchiveButton kind="employee" refId={e.id} title={`🗄 Հեռացնել՝ ${e.name}`}>
                     <Text style={{ color: colors.warnText }}>🗄 Հեռացնել թիմից</Text>
                   </ArchiveButton>
+                ) : null}
+                {/* §179. ղեկավարությունը՝ մենեջերին կամ ներքին աշխատողին, ինքը՝ արխիվ */}
+                {(e.role === 'manager' || e.role === 'staff') && e.hasAccount && !e.pending ? (
+                  <Pressable accessibilityRole="button" hitSlop={6}
+                    onPress={() => confirm(`Փոխանցե՞լ ղեկավարությունը՝ ${e.name}։ Դուք կանցնեք արխիվ և կկորցնեք ղեկավարի իրավունքները։`, async () => {
+                      const { error } = await supabase.rpc('firm_transfer_admin', { p_employee: e.id });
+                      if (error) return say(error.message);
+                      await reload();
+                      router.replace('/');
+                    })}>
+                    <Text style={{ color: colors.primaryText, fontWeight: '700' }}>👑 Փոխանցել ղեկավարությունը</Text>
+                  </Pressable>
                 ) : null}
 
               </View>
