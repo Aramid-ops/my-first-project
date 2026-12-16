@@ -294,8 +294,6 @@ export default function Admin() {
             {/* Սպառողները սա տեսնում են «Բոլոր մատակարարները» էջում */}
             <FirmProfile firm={firm} />
             <WarehouseLocation firm={firm} />
-            <Button kind="dark" label="Ապրանքներ →" onPress={() => router.push('/firm/products')} />
-            <Button kind="outline" label="📦 Պահեստ →" onPress={() => router.push('/firm/stock')} />
           </Card>
         ) : null}
 
@@ -310,7 +308,6 @@ export default function Admin() {
         ) : null}
 
         {tab === 'shops' ? <HelpBox id="territories" /> : null}
-        {tab === 'shops' ? <Button kind="dark" label="🕵️ Հետախույզ՝ նոր սպառողներ" onPress={() => router.push('/firm/shops?demand=1')} /> : null}
         {tab === 'shops' ? <Territories firmId={me.firmId} /> : null}
         {tab === 'shops'
           ? // Սպառողները՝ ըստ թաղամասերի. սեղմելով՝ սպառողի քարտ (ամփոփում, պայմաններ, պատվերներ)
