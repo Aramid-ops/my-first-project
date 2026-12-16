@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 
 import { ChatButton } from '@/components/chat-button';
 import { VerificationBanner } from '@/components/verification-banner';
+import { RoleStart } from '@/components/guide';
 import { InviteCodeCard } from '@/components/invite-button';
 import { InvitesCard } from '@/components/invites-card';
 import { WorkLink } from '@/components/work-link';
@@ -32,6 +33,10 @@ export default function Me() {
   useEffect(() => {
     queueMicrotask(load);
   }, [load]);
+  const setLook = async (v: boolean) => {
+    setLooking(v);
+    await supabase.from('driver_profiles').update({ looking_for_work: v }).eq('user_id', (await supabase.auth.getSession()).data.session?.user.id ?? '');
+  };
   if (session?.kind !== 'driverSelf' || !d) return <Redirect href="/" />;
   const rows: [string, string | undefined][] = [
     ['Հեռախոս', d.phone],
@@ -57,6 +62,11 @@ export default function Me() {
       <Title sub={d.verificationStatus === 'approved' ? 'Վարորդ · ✅ նույնականացված' : 'Վարորդ'}>{d.name}</Title>
       <VerificationBanner />
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
+        {/* §168. անկախ վարորդ՝ առաջին քայլերը (ֆիրմային միանալուն պես էջը փոխվում է) */}
+        <RoleStart who="driverSelf" steps={[
+          { label: '🔎 Միացրեք «Փնտրում եմ աշխատանք»', sub: 'ֆիրմաները կտեսնեն ձեզ', done: looking, soft: true, onPress: () => setLook(true) },
+          { label: '🔑 Ստացել եք հրավերի կոդ՝ գրեք ներքևում', done: false, onPress: () => {} },
+        ]} />
         <RewardFrame><ScoreCardView kind="user" /></RewardFrame>
         <Card style={{ gap: 10 }}>
           {rows.map(([k, v]) =>
@@ -76,10 +86,7 @@ export default function Me() {
           </View>
           <Switch
             value={looking}
-            onValueChange={async (v) => {
-              setLooking(v);
-              await supabase.from('driver_profiles').update({ looking_for_work: v }).eq('user_id', (await supabase.auth.getSession()).data.session?.user.id ?? '');
-            }}
+            onValueChange={setLook}
           />
         </Card>
         <InviteCodeCard />
