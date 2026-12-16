@@ -1351,7 +1351,7 @@ end $$;
 -- Վճարման հաստատման չեղարկում
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
-insert into payments (shop_id, firm_id, amount, method) values ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 777, 'transfer');
+insert into payments (shop_id, firm_id, amount, method, marked_paid_by_shop_at) values ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 777, 'transfer', now());   -- սպառողի «Վճարել եմ»
 update payments set confirmed_at = now() where amount = 777;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
@@ -2999,4 +2999,15 @@ do $$ declare pid uuid; begin
   assert (select confirmed_at is not null and confirmed_by is not null and note = 'Ֆակտուրա 12' and amount = 500 from payments where id = pid), 'հաստատված, նշումով';
 end $$;
 
+-- §174. տնօրենը՝ միշտ գրանցում է; գրանցածը չեղարկելիս՝ ամբողջությամբ (պարտքը վերադառնում է)
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար (առանց payments_confirm)
+do $$ declare pid uuid; before numeric; begin
+  before := (select debt from debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001');
+  pid := firm_record_payment('30000000-0000-0000-0000-000000000001', 300, 'transfer', 'Թեստ');
+  assert (select confirmed_at is not null from payments where id = pid), 'տնօրենի գրանցածը՝ հաստատված';
+  assert (select what from undoable_actions() where ref_id = pid) like '💳 Վճարման գրանցում%', 'չեղարկման ցանկում՝ «գրանցում»';
+  perform undo_action('payment', pid, 'Սխալ գումար');
+  assert not exists (select 1 from payments where id = pid), 'չեղարկվածը՝ ջնջված (ոչ «սպասող»)';
+  assert (select debt from debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001') = before, 'պարտքը վերադարձավ';
+end $$;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
