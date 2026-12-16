@@ -164,7 +164,7 @@ export default function ShopHome() {
         <RoleStart who="shop" action="🏭 Գտնել մատակարար" steps={[
           ...(shop.lat == null ? [{ label: '📍 Նշեք ձեր տեղը', sub: 'երբ տեղում լինեք · կարող եք բաց թողնել', done: false, soft: true, onPress: () => router.push('/shop/profile') }] : []),
           { label: '🏭 Գտեք մատակարար և միացեք', done: myLinks.length > 0, onPress: () => router.push('/shop/suppliers') },
-          { label: '🛒 Ուղարկեք առաջին պատվերը', done: mine.length > 0, onPress: () => router.push('/shop/suppliers') },
+          { label: '🛒 Ուղարկեք առաջին պատվերը', done: mine.length > 0, onPress: () => router.push(myLinks[0] ? `/shop/supplier/${myLinks[0].firmId}` : '/shop/suppliers') },
           { label: '📥 Ստացեք պատվերը («✓ Ստացա»)', done: mine.some((o) => o.status === 'delivered'), onPress: () => router.push('/shop/orders') },
         ]} />
         {/* §131. վարորդը իջեցրեց հեռու՝ հասցեն ստուգել */}

@@ -27,8 +27,11 @@ const PARENT: [string, string][] = [
 /** Էջեր, որտեղ գոտի չկա (մուտք, ձևեր, չաթի զրույց՝ ներքևում գրելու դաշտ կա) */
 const hidden = (path: string) => ['/', '/signup', '/reset', '/verify'].includes(path) || path.startsWith('/chat/');
 
+/** §168. նորեկին՝ առաջին պատվերից հետո */
+const LATER = new Set(['log', 'rep', 'compl', 'stock']);
+
 export function AppNav() {
-  const { session, shops, orders, cart, employees, textOrders, perms, moneyHidden, firms } = useStore();
+  const { session, shops, orders, payments, cart, employees, textOrders, perms, moneyHidden, firms } = useStore();
   const rawPath = usePathname();
   // ներքին էջերը՝ իրենց բաժնի կոճակով (օր.՝ քաղվածքը՝ «Հաշիվներ», ոչ «Գլխավոր»)
   const path = PARENT.find(([pre]) => rawPath.startsWith(pre))?.[1] ?? rawPath;
@@ -50,7 +53,9 @@ export function AppNav() {
   }, []);
 
   // §157, §164. ⭐ Վստահելի գործընկերները՝ ոչ ներքևի գոտում, այլ ⭐ պատուհանից
-  const items = navItems();
+  // §168. նորեկ (90 օրում ոչ մի պատվեր և վճարում)՝ ներքևի գոտում չեն երևում դեռ պետք չեղածները (էջերը մնում են)
+  const fresh = isFresh();
+  const items = navItems().filter((it) => !(fresh && LATER.has(it.key)));
   const here = path + (tab ? `?tab=${tab}` : '');
   // ակտիվը՝ ամենաերկար համընկնող հասցեն (օր.՝ /manager?tab=orders, ոչ /manager)
   const active = items
@@ -66,6 +71,13 @@ export function AppNav() {
   }, [idx, w, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!session || hidden(rawPath) || !items.length || kb) return null;
+
+  function isFresh(): boolean {
+    if (session?.kind === 'shop') return !orders.some((o) => o.shopId === session.shopId) && !payments.some((p) => p.shopId === session.shopId);
+    if (session?.kind !== 'employee' || (session.role !== 'admin' && session.role !== 'manager')) return false;
+    const firmId = employees.find((e) => e.id === session.employeeId)?.firmId;
+    return !orders.some((o) => o.firmId === firmId) && !payments.some((p) => p.firmId === firmId);
+  }
 
   function navItems(): Item[] {
     if (!session) return [];

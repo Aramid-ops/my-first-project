@@ -198,15 +198,15 @@ export default function DriverStops() {
       {/* §131. առաջին քայլերը */}
       {loader ? (
         <RoleStart who="loader" steps={[
-          { label: '💪 Բարձեք առաջին պատվերը («Բարձված է»)', done: withOutbox.some((o) => o.loadedBy === me.id), onPress: () => {} },
+          { label: '💪 Բարձեք առաջին պատվերը («Բարձված է»)', done: withOutbox.some((o) => o.loadedBy === me.id), onPress: () => say(stops.length ? 'Կանգառի քարտում սեղմեք «✓ Բարձված է»' : 'Պատվերը հավաքվելուց հետո այստեղ կհայտնվի «✓ Բարձված է» կոճակը') },
           { id: 'start:rules', label: '🏆 Իմ քարտը և դիրքը', done: false, soft: true, onPress: () => router.push('/rules') },
         ]} />
       ) : (
         <RoleStart who="driver" steps={[
           { label: '📍 Թույլատրեք տեղորոշումը', sub: 'որ սպառողը տեսնի, որ մոտենում եք', done: geoOk, soft: true,
             onPress: () => { Location.requestForegroundPermissionsAsync().then((r) => setGeoOk(r.granted)).catch(() => {}); } },
-          { label: '🚚 Սեղմեք «Մեկնեցի»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && (o.status === 'on_the_way' || o.status === 'delivered')), onPress: () => {} },
-          { label: '✓ Սեղմեք «Իջեցված է»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered'), onPress: () => {} },
+          { label: '🚚 Սեղմեք «Մեկնեցի»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && (o.status === 'on_the_way' || o.status === 'delivered')), onPress: () => say(ready.length ? 'Սեղմեք ներքևի «🚚 Մեկնեցի» կոճակը' : 'Պատվերները բարձվելուց և ստուգվելուց հետո ներքևում կհայտնվի «🚚 Մեկնեցի» կոճակը') },
+          { label: '✓ Սեղմեք «Իջեցված է»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered'), onPress: () => say('Տեղ հասնելիս կանգառի քարտում սեղմեք «✓ Իջեցված է»') },
         ]} />
       )}
       {loader ? (() => {

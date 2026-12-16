@@ -3,6 +3,7 @@ import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { RoleStart } from '@/components/guide';
 import { InviteCodeCard } from '@/components/invite-button';
 import { InvitesCard } from '@/components/invites-card';
 import { MyCodeCard, useMyCode } from '@/components/my-code';
@@ -43,6 +44,13 @@ export default function NoWork() {
           </Text>
           <MyCodeCard code={code} big />
         </Card>
+        {/* §168. ազատ հաշվապահ՝ առաջին քայլերը (ֆիրմային միանալուն պես էջը փոխվում է) */}
+        {session.kind === 'free' ? (
+          <RoleStart who="free" steps={[
+            { id: 'start:free-code', label: '📤 Ուղարկեք վերևի կոդը գործատուին', done: false, soft: true, onPress: () => {} },
+            { label: '🔑 Կամ գրեք նրա հրավերի կոդը ներքևում', done: false, onPress: () => {} },
+          ]} />
+        ) : null}
         <InvitesCard />
         <InviteCodeCard />
         {session.kind === 'none' ? <StartPlace /> : null}
