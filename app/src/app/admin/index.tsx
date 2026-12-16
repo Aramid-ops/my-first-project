@@ -160,9 +160,7 @@ export default function Admin() {
                 <Tiles items={[
                   { icon: '👥', title: 'Թիմ', sub: `${staff.length} մարդ`, onPress: () => setTab('people') },
                   { icon: '🛣', title: 'Գծեր', sub: `${firmLines.length} գիծ`, onPress: () => setTab('lines') },
-                  { icon: '🏪', title: 'Սպառողներ', sub: 'տարածքներ, մենեջերներ', onPress: () => setTab('shops') },
                   { icon: '💳', title: 'Վճարումներ', sub: pend.length ? `${pend.length} սպասում է հաստատման` : totalDebt >= 0 ? `պարտք՝ ${formatAmd(totalDebt)}` : `կանխավճար՝ ${formatAmd(-totalDebt)}`, warn: pend.length > 0, onPress: () => router.push('/manager?tab=payments') },
-                  { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', onPress: () => router.push('/firm/stock') },
                   // §158. «🏢 Ֆիրմա»-ի տեղում՝ Հետախույզ (Ֆիրման՝ ներքևի գոտում)
                   { icon: '🕵️', title: 'Հետախույզ օգնական', sub: 'նոր սպառողներ', onPress: () => router.push('/firm/shops?demand=1') },
                   { icon: '⭐', title: 'Առաջադրել', sub: 'լավագույն աշխատող կամ սպառող', onPress: () => router.push('/firm/nominate') },
@@ -294,8 +292,6 @@ export default function Admin() {
             {/* Սպառողները սա տեսնում են «Բոլոր մատակարարները» էջում */}
             <FirmProfile firm={firm} />
             <WarehouseLocation firm={firm} />
-            <Button kind="dark" label="Ապրանքներ →" onPress={() => router.push('/firm/products')} />
-            <Button kind="outline" label="📦 Պահեստ →" onPress={() => router.push('/firm/stock')} />
           </Card>
         ) : null}
 
@@ -310,7 +306,6 @@ export default function Admin() {
         ) : null}
 
         {tab === 'shops' ? <HelpBox id="territories" /> : null}
-        {tab === 'shops' ? <Button kind="dark" label="🕵️ Հետախույզ՝ նոր սպառողներ" onPress={() => router.push('/firm/shops?demand=1')} /> : null}
         {tab === 'shops' ? <Territories firmId={me.firmId} /> : null}
         {tab === 'shops'
           ? // Սպառողները՝ ըստ թաղամասերի. սեղմելով՝ սպառողի քարտ (ամփոփում, պայմաններ, պատվերներ)
