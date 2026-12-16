@@ -1,4 +1,4 @@
-// ❤️ Որակի թղթեր (հաստատել) և 🚩 բողոքներ ըստ մատակարարի. ⛔ ապրանք, ⏸ ֆիրմա, ❤ հանել (§106, §120)
+// ❤️ Որակի թղթեր (հաստատել), 🚩 բողոքներ ըստ մատակարարի (⛔ ապրանք, ⏸ ֆիրմա, ❤ հանել, §106, §120) և 📱 ծրագրի խնդիրներ (§170)
 import { useState } from 'react';
 
 import { call, date, useRpc } from '../lib/util';
@@ -6,18 +6,34 @@ import { Card, Empty, go } from '../ui';
 
 type Cert = { id: string; product: string; sku: string | null; firm: string; photo: string; at: string };
 type Complaint = { id: string; product_id: string; product: string; sku: string | null; firm: string; firm_id: string; shop: string | null; reason: string; photo: string | null; at: string; healthy: boolean; blocked: boolean; count: number };
-type Queue = { certs: Cert[]; complaints: Complaint[] };
+type Issue = { id: string; reason: string; photo: string | null; at: string; place: string | null; who: string; email: string | null; shop: string | null };
+type Queue = { certs: Cert[]; complaints: Complaint[]; issues: Issue[] };
 
 export function Heart({ onChange }: { onChange: () => void }) {
   const { data, reload } = useRpc<Queue>('admin_health_queue');
   const [note, setNote] = useState<Record<string, string>>({});
   if (!data) return <div className="muted">Բեռնվում է…</div>;
-  const q = { certs: data.certs ?? [], complaints: data.complaints ?? [] };
+  const q = { certs: data.certs ?? [], complaints: data.complaints ?? [], issues: data.issues ?? [] };
   const run = async (fn: string, args: Record<string, unknown>, ok: string) => { if (await call(fn, args, ok)) { reload(); onChange(); } };
   const firms = [...new Set(q.complaints.map((c) => c.firm_id))];
   return (
     <>
       <div className="top"><h2>❤️ Թղթեր և բողոքներ</h2></div>
+      <Card title={`📱 Ծրագրի խնդիրներ · ${q.issues.length}`}>
+        {q.issues.map((c) => (
+          <div key={c.id} className="grid" style={{ borderBottom: '1px solid var(--line)', padding: '8px 0' }}>
+            <div><b>{c.who || c.email || '—'}</b> <span className="small muted">{[c.who ? c.email : null, c.shop, c.place, date(c.at)].filter(Boolean).join(' · ')}</span></div>
+            <div style={{ whiteSpace: 'pre-wrap' }}>«{c.reason}»</div>
+            {c.photo ? <a href={c.photo} target="_blank" rel="noreferrer"><img className="doc" src={c.photo} alt="Խնդրի նկար" /></a> : null}
+            <div className="row">
+              <input className="in" style={{ flex: 1 }} placeholder="Պատասխան (օգտատերը կտեսնի «Իմ բողոքները»-ում)" value={note[c.id] ?? ''} onChange={(e) => setNote({ ...note, [c.id]: e.target.value })} />
+              <button className="btn ok" onClick={() => run('close_health_complaint', { p_id: c.id, p_note: note[c.id]?.trim() || null }, '✓ Փակված է')}>Փակել</button>
+            </div>
+          </div>
+        ))}
+        {!q.issues.length ? <Empty>Բաց խնդիր չկա</Empty> : null}
+      </Card>
+      <div style={{ height: 16 }} />
       <div className="grid g2">
         <Card title={`🚩 Բողոքներ ըստ մատակարարի · ${q.complaints.length}`}>
           {firms.map((fid) => {
