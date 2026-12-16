@@ -100,7 +100,7 @@ export function AppNav() {
           { key: 'moves', icon: '📒', label: 'Մուտքեր', href: `/place/${shop.id}` },
         ] : []),
         { key: 'biz', icon: '🏢', label: 'Իմ բիզնեսը', href: '/business' },
-        { key: 'compl', icon: '🚩', label: 'Բողոքի մատյան', href: '/shop/complaints' },
+        { key: 'compl', icon: '🚩', label: 'Բողոքներ', href: '/complaints' },
         { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
       ];
     }

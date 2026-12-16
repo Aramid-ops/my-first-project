@@ -802,6 +802,21 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
 do $$ begin assert (select count(*) from health_complaints) = 0, 'ուրիշի բողոքը չի տեսնում'; end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
 do $$ begin assert jsonb_array_length(admin_health_queue()->'complaints') = 1 and admin_health_queue()->'complaints'->0->>'shop' is not null, 'ադմինը տեսնում է բողոքը և գնորդին'; end $$;
+-- §170. 📱 ծրագրի խնդիր. ցանկացած դեր, առանց ապրանքի; ադմինը՝ 'issues'-ում, մյուսները չեն տեսնում
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  begin perform submit_app_issue('  ', '', 'x'); raise exception 'պետք է մերժվեր';
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise 'դատարկ տեքստ'; end if; end;
+  perform submit_app_issue('Կոճակը չի աշխատում', '', 'manager · 1.3.0');
+  assert (select count(*) from health_complaints where product_id is null) = 1, 'իր խնդիրը տեսնում է';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
+do $$ begin assert (select count(*) from health_complaints where product_id is null) = 0, 'ուրիշի խնդիրը չի տեսնում'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ begin
+  assert jsonb_array_length(admin_health_queue()->'issues') = 1 and admin_health_queue()->'issues'->0->>'place' = 'manager · 1.3.0', 'ադմինը տեսնում է խնդիրը';
+  assert jsonb_array_length(admin_health_queue()->'complaints') = 1, 'ապրանքի բողոքները՝ առանձին';
+end $$;
 select revoke_health('40000000-0000-0000-0000-000000000002', 'Բողոքներ որակից');
 do $$ begin assert not is_healthy('40000000-0000-0000-0000-000000000002'), '❤ հանված'; end $$;
 -- ադմին. կոդով գտնել, միավոր փոխել, վահան տալ
