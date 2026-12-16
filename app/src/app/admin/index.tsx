@@ -19,7 +19,6 @@ import { LinesEditor, LinesExplainer } from '@/components/lines-editor';
 import { ActivationCard } from '@/components/activation-card';
 import { PaymentCard } from '@/components/payment-card';
 import { FirmProfile } from '@/components/firm-profile';
-import { FirmClosed } from '@/components/firm-closed';
 import { Button, Card, Chips, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
 import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
@@ -297,7 +296,6 @@ export default function Admin() {
           </Card>
         ) : null}
 
-        {tab === 'firm' ? <FirmClosed firm={firm} /> : null}
 
         {tab === 'lines' ? <HelpBox id="lines" /> : null}
         {tab === 'lines' ? (

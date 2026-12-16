@@ -12,6 +12,7 @@ import { colors } from '@/lib/theme';
 import { permLabel, type Employee, type Perm } from '@/lib/types';
 import { Screen, styles, Title } from '@/lib/ui';
 import { HelpBox } from '@/components/guide';
+import { FirmClosed } from '@/components/firm-closed';
 
 type Row = { target: string; perm: Perm; allowed: boolean };
 const perms = Object.keys(permLabel) as Perm[];
@@ -22,7 +23,7 @@ const defaults: Record<string, Perm[]> = {
 };
 
 export default function Permissions() {
-  const { session, employees, sync } = useStore();
+  const { session, employees, firms, sync } = useStore();
   const [rows, setRows] = useState<Row[]>([]);
   const [target, setTarget] = useState('role:manager');
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
@@ -35,13 +36,14 @@ export default function Permissions() {
   }, [load]);
   if (!me || me.role !== 'admin') return <Redirect href="/" />;
 
+  const firm = firms.find((f) => f.id === me.firmId);
   const team = employees.filter((e) => e.firmId === me.firmId && e.role !== 'driver' && e.active !== false);
   const managers = team.filter((e) => e.role === 'manager');
   const staffAll = team.filter((e) => e.role === 'staff');
   const depts = [...new Set(staffAll.filter((e) => e.department).map((e) => e.department!))].sort((x, y) => x.localeCompare(y, 'hy'));
   const name = (e: Employee) => (e.id === me.id ? `${e.name} (դուք)` : e.name);
   const labelOf = (t: string) =>
-    t === 'role:manager' ? 'բոլոր մենեջերները' : t === 'role:staff' ? 'բոլոր ներքին աշխատողները' : t.startsWith('dept:') ? `«${t.slice(5)}» բաժինը` : name(employees.find((x) => x.id === t.slice(4)) as Employee);
+    t === 'wh' ? 'պահեստը' : t === 'role:manager' ? 'բոլոր մենեջերները' : t === 'role:staff' ? 'բոլոր ներքին աշխատողները' : t.startsWith('dept:') ? `«${t.slice(5)}» բաժինը` : name(employees.find((x) => x.id === t.slice(4)) as Employee);
   // ղեկավարը ամեն ինչ կարող է. իր համար նշվում է միայն վճարումների հաստատումը
   const isAdminTarget = target.startsWith('emp:') && employees.find((x) => x.id === target.slice(4))?.role === 'admin';
   const own = (t: string, p: Perm) => rows.find((r) => r.target === t && r.perm === p)?.allowed;
@@ -109,11 +111,15 @@ export default function Permissions() {
             </View>
           ))}
           {staffAll.some((e) => !e.department) ? row(staffAll.filter((e) => !e.department).map((e) => chip(`emp:${e.id}`, name(e)))) : null}
+          <Text style={[styles.strong, { marginTop: 4 }]}>📦 Պահեստ</Text>
+          {row([chip('wh', 'Պահեստի կանոններ', true)])}
           <Text style={[styles.strong, { marginTop: 4 }]}>👑 Ղեկավար</Text>
           {row(team.filter((e) => e.role === 'admin').map((e) => chip(`emp:${e.id}`, name(e))))}
         </View>
         <Text style={[styles.strong, { fontSize: 16 }]}>Ինչ կարող է՝ {labelOf(target)}</Text>
-        <View style={[styles.card, { gap: 4 }]}>
+        {target === 'wh' ? (
+          firm ? <FirmClosed firm={firm} /> : null
+        ) : <View style={[styles.card, { gap: 4 }]}>
           {perms.filter((p) => !isAdminTarget || p === 'payments_confirm').map((p) => {
             const o = own(target, p);
             const inh = inherited(target, p);
@@ -138,7 +144,7 @@ export default function Permissions() {
               </View>
             );
           })}
-        </View>
+        </View>}
       </ScrollView>
     </Screen>
   );
