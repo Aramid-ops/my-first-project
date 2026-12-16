@@ -302,6 +302,9 @@ export default function Inbox() {
                 { icon: '🏪', label: 'Իմ սպառողները', sub: `${myLinks.length ? `${myLinks.length} սպառող` : 'դեռ չկա'}${requests.length ? ` · ${requests.length} հայտ` : ''}`, badge: requests.length, onPress: () => setTab('shops') },
                 // §134. Հետախույզը՝ միշտ (առանց տնօրենի՝ 🔒 և «Հրավիրել տնօրենին»)
                 { icon: '🕵️', label: 'Հետախույզ օգնական', sub: firmHasAdmin(s.employees, firm) ? 'նոր սպառողներ' : '🔒 թիմով ընկերությունների համար', onPress: () => router.push('/firm/shops?demand=1') },
+                ...(start ? [] : [
+                  { icon: '🟢', label: 'Live շուկա', sub: 'առաջարկ և պահանջարկ', onPress: () => router.push('/market') },
+                ]),
                 // 4-րդը. թիմ ունի՝ 👥 Իմ թիմը, չունի՝ 🛒 Իմ ապրանքները (թիմը՝ ներքևի գոտում)
                 ...(solo && hasTeam && !start
                   ? [{ icon: '👥', label: 'Իմ թիմը', sub: 'աշխատակիցներ, հրավեր', onPress: () => router.push('/manager/team') }]
@@ -312,6 +315,7 @@ export default function Inbox() {
                 // §74. պահեստի աշխատողը վճարումներ չի տեսնում
                 ...(s.perms.includes('payments_view') && staffKind(me.department) !== 'warehouse' ? [{ icon: '💳', label: 'Վճարումներ', sub: pendingPayments.length ? `${pendingPayments.length} սպասում է` : 'նոր վճարում չկա', badge: pendingPayments.length, onPress: () => setTab('payments') }] : []),
                 { icon: '⚠️', label: 'Խնդիրներ', sub: openIssues.length + low.length ? `${openIssues.length + low.length} բաց` : 'խնդիր չկա', badge: openIssues.length + low.length, onPress: () => setTab('issues') },
+                ...(staffKind(me.department) !== 'accounting' ? [{ icon: '📦', label: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', onPress: () => router.push('/firm/stock') }] : []),
                 ...(staffKind(me.department) === 'accounting' ? [{ icon: '📊', label: 'Հաշվետվություններ', sub: 'ամփոփում, Excel', onPress: () => router.push('/reports') }] : []),
               ]}
             />

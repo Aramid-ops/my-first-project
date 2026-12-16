@@ -160,7 +160,9 @@ export default function Admin() {
                 <Tiles items={[
                   { icon: '👥', title: 'Թիմ', sub: `${staff.length} մարդ`, onPress: () => setTab('people') },
                   { icon: '🛣', title: 'Գծեր', sub: `${firmLines.length} գիծ`, onPress: () => setTab('lines') },
+                  { icon: '🏪', title: 'Սպառողներ', sub: 'տարածքներ, մենեջերներ', onPress: () => setTab('shops') },
                   { icon: '💳', title: 'Վճարումներ', sub: pend.length ? `${pend.length} սպասում է հաստատման` : totalDebt >= 0 ? `պարտք՝ ${formatAmd(totalDebt)}` : `կանխավճար՝ ${formatAmd(-totalDebt)}`, warn: pend.length > 0, onPress: () => router.push('/manager?tab=payments') },
+                  { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', onPress: () => router.push('/firm/stock') },
                   // §158. «🏢 Ֆիրմա»-ի տեղում՝ Հետախույզ (Ֆիրման՝ ներքևի գոտում)
                   { icon: '🕵️', title: 'Հետախույզ օգնական', sub: 'նոր սպառողներ', onPress: () => router.push('/firm/shops?demand=1') },
                   { icon: '⭐', title: 'Առաջադրել', sub: 'լավագույն աշխատող կամ սպառող', onPress: () => router.push('/firm/nominate') },
