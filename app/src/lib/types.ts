@@ -6,7 +6,7 @@ export interface Firm {
   id: string;
   /** §117. «📋 Իմ ապրանքները». N օր մուտք չի եղել → կարմիր */
   staleDays?: number;
-  /** §120. ղեկավարը փակել է (manager_invite, warehouse_new_product, warehouse_undo, warehouse_count) */
+  /** §120, §176. ղեկավարը փակել է (warehouse_new_product, warehouse_undo, warehouse_count) */
   closed?: string[];
   /** §120. ադմինը ժամանակավոր փակել է */
   suspendedUntil?: string;
