@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppIcon } from '@/components/app-icon';
+import { AppIcon, iconColor } from '@/components/app-icon';
 import { useChatBadge } from '@/components/home-kit';
 import { staffKind } from '@/lib/flow';
 import { firmHasAdmin } from '@/lib/rules';
@@ -14,7 +14,7 @@ import { colors } from '@/lib/theme';
 
 type Item = { key: string; icon: string; label: string; href: string; badge?: number; count?: number; center?: boolean };
 
-const ITEM_W = 78;
+const ITEM_W = 80;
 const CENTER_W = 64;
 /** Ներքին էջ → բաժնի հասցե (ակտիվ կոճակի համար) */
 const PARENT: [string, string][] = [
@@ -190,8 +190,8 @@ export function AppNav() {
           ) : (
             <Pressable key={it.key} accessibilityRole="tab" accessibilityLabel={it.label} accessibilityState={{ selected: it.key === active }} onPress={() => router.navigate(it.href as Href)}
               style={{ width: ITEM_W, alignItems: 'center', justifyContent: 'center', minHeight: 52 }}>
-              <AppIcon emoji={it.icon} size={23} active={it.key === active} color={it.key === active ? undefined : colors.textMuted} />
-              <Text style={{ fontSize: 12, color: it.key === active ? colors.primaryText : colors.textMuted, fontWeight: it.key === active ? '800' : '500' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{it.label}</Text>
+              <AppIcon emoji={it.icon} size={23} active={it.key === active} />
+              <Text style={{ fontSize: 11.5, color: it.key === active ? iconColor(it.icon) : colors.textMuted, fontWeight: it.key === active ? '800' : '500' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1}>{it.label}</Text>
               {it.badge ? (
                 <View style={{ position: 'absolute', top: 0, right: 12, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
                   <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{it.badge}</Text>
