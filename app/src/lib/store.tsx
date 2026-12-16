@@ -17,6 +17,7 @@ import { shopActions } from './actions/shop';
 import { emptyData, loadData, loadOrderData, PLACE_KEY } from './data';
 import { registerPush } from './push';
 import type { ActionCtx, Cart, Data, Store } from './store-types';
+import { authError } from './rules';
 import { channelName, supabase } from './supabase';
 
 export type { Session, Store } from './store-types';
@@ -126,8 +127,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       userId: auth?.user.id,
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        // §141. ադմինը արգելափակել է մարդուն
-        return error ? (/banned/i.test(error.message) ? '⛔ Ձեր հաշիվը ժամանակավորապես արգելափակված է։ Հարցերի համար՝ գրեք մեզ։' : error.message) : null;
+        // §141 արգելափակում, §169 հայերեն սխալներ
+        return error ? authError(error) : null;
       },
       signOut: async () => {
         setCart({});

@@ -125,3 +125,17 @@ export function placeLine(district?: string | null, address?: string | null, sep
   if (district && address && address.includes(district)) return address;
   return [district, address].filter(Boolean).join(sep);
 }
+
+/** §169. Supabase auth-ի սխալները՝ հայերեն (անծանոթը՝ ինչպես կա) */
+export function authError(e: { message: string; status?: number; code?: string }): string {
+  const m = e.message;
+  if (e.status === 429 || /rate limit|too many/i.test(m)) return 'Շատ փորձեր. փորձեք մի քիչ ուշ (մոտ 1 ժամից)';
+  if (/already (registered|been registered)|user_already_exists/i.test(m + (e.code ?? ''))) return 'Այս փոստով արդեն գրանցված եք. մտեք «Մուտք»-ով կամ վերականգնեք գաղտնաբառը';
+  if (/email not confirmed/i.test(m)) return '📩 Փոստը դեռ հաստատված չէ. բացեք մեր նամակը (ստուգեք նաև Spam-ը)';
+  if (/invalid login credentials/i.test(m)) return 'Փոստը կամ գաղտնաբառը սխալ է';
+  if (/invalid.*email|email.*invalid/i.test(m)) return 'Էլ. փոստը սխալ է գրված';
+  if (/password/i.test(m) && /(weak|short|at least|characters)/i.test(m)) return 'Գաղտնաբառը թույլ է. գրեք առնվազն 8 նիշ՝ տառ և թիվ';
+  if (/banned/i.test(m)) return '⛔ Ձեր հաշիվը ժամանակավորապես արգելափակված է։ Հարցերի համար՝ գրեք մեզ։';
+  if (/fetch|network/i.test(m)) return 'Կապ չկա. ստուգեք ինտերնետը';
+  return m;
+}

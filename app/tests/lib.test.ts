@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { driverDays, earlierThanUsualMin } from '../src/lib/driver-stats';
 import { toHits } from '../src/lib/photon';
 import { orderByNearest } from '../src/lib/route';
-import { decQty, incQty, isValidPhone, isValidQty, nextDeliveryDate, normalizePhone, orderDeadlineLabel } from '../src/lib/rules';
+import { authError, decQty, incQty, isValidPhone, isValidQty, nextDeliveryDate, normalizePhone, orderDeadlineLabel } from '../src/lib/rules';
 import { fuzzyMatch, matches, searchSkeleton, startsWithWord } from '../src/lib/search';
 import type { Product } from '../src/lib/types';
 
@@ -176,4 +176,12 @@ test('§131 Photon. տուն, թաղամաս, մարզ, կրկնությունն
   assert.equal(h.length, 2);
   assert.deepEqual([h[0].address, h[0].district, h[0].lat], ['Կոմիտասի պողոտա 5', 'Արաբկիր', 40.2]);
   assert.deepEqual([h[1].city, h[1].region, h[1].district], ['Վանաձոր', 'Լոռի', undefined]);
+});
+
+test('§169 auth սխալները՝ հայերեն', () => {
+  assert.match(authError({ message: 'User already registered' }), /արդեն գրանցված/);
+  assert.match(authError({ message: 'Email not confirmed' }), /հաստատված չէ/);
+  assert.match(authError({ message: 'x', status: 429 }), /Շատ փորձեր/);
+  assert.equal(authError({ message: 'Invalid login credentials' }), 'Փոստը կամ գաղտնաբառը սխալ է');
+  assert.equal(authError({ message: 'Something else' }), 'Something else');
 });
