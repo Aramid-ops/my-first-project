@@ -1,7 +1,9 @@
-// SPEC §142, §164. ⭐ Վստահելի գործընկերներ (նախկին 🏆 Թոփ). առաջին 30-ը՝ 4 ներդիրով, 1, 2, 3… համարներով։
-// Դասավորում՝ վստահություն = աշխատանք + ⭐ աստղեր + ամսվա միավոր (🎁, 🗳)։ Գովազդը չի ազդում։
+// SPEC §142, §164, §178. Երկու էջ մեկ ֆայլում, առաջին 30-ը՝ 1, 2, 3… համարներով։
+// ⭐ Վստահելի գործընկերներ (`/top`)՝ ըստ դիտողի. սպառողին՝ ֆիրմաներ և մենեջերներ, ֆիրմային՝ սպառողներ.
+//   դասավորում՝ վստահություն = աշխատանք + ⭐ աստղեր + ամսվա միավոր (top_list)։ Գովազդը չի ազդում։
+// 🏆 Թոփ (`/top?best=1`)՝ բոլորին նույնը. լավագույն ֆիրմա / մենեջեր / սպառող՝ ամսվա կամ տարվա միավորով (best_list)։
 // Տողը սեղմելի է. սպառողը՝ → մատակարարի էջ, մատակարարի աշխատողը՝ սպառողի էջ կամ «🤝 Առաջարկել համագործակցություն»։
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -9,7 +11,7 @@ import { HelpBox } from '@/components/guide';
 import { GOLD } from '@/components/reward';
 import { StarMark } from '@/components/stars';
 import type { ScoreKind } from '@/lib/scores';
-import { TOP_TABS, useStarSubject, type Top, type TopRow, type TopTab } from '@/lib/stars';
+import { BEST_TABS, type Top, type TopRow, type TopTab } from '@/lib/stars';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -18,23 +20,29 @@ import { Button, Chips, say, Screen, styles, Title } from '@/lib/ui';
 const kindOf = (t: TopTab): ScoreKind => (t === 'shop' ? 'shop' : t === 'firm' ? 'firm' : 'user');
 const MEDAL = ['🥇', '🥈', '🥉'];
 
+const PERIODS = [{ value: 'month', label: 'Այս ամիս' }, { value: 'year', label: 'Այս տարի' }];
+
 export default function TrustedPage() {
-  const who = useStarSubject();
+  const best = !!useLocalSearchParams<{ best?: string }>().best;
   const { session, links } = useStore();
-  const [tab, setTab] = useState<TopTab>(who?.tab ?? 'firm');
-  const [data, setData] = useState<{ tab: TopTab; top: Top } | null>(null);
+  const isShop = session?.kind === 'shop';
+  const isFirm = session?.kind === 'employee' && session.role !== 'driver';
+  const tabs = best ? BEST_TABS : isShop ? BEST_TABS.filter((t) => t.value !== 'shop') : BEST_TABS.filter((t) => t.value === 'shop');
+  const [tab, setTab] = useState<TopTab>(tabs[0].value);
+  const [period, setPeriod] = useState('month');
+  const key = `${best}${tab}${period}`;
+  const [data, setData] = useState<{ key: string; top: Top } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let live = true;
-    supabase.rpc('top_list', { p_tab: tab }).then(({ data: d }) => { if (live && d) setData({ tab, top: d as Top }); });
+    const q = best ? supabase.rpc('best_list', { p_tab: tab, p_period: period }) : supabase.rpc('top_list', { p_tab: tab });
+    q.then(({ data: d }) => { if (live && d) setData({ key, top: d as Top }); });
     return () => { live = false; };
-  }, [tab]);
-  const top = data?.tab === tab ? data.top : null;
+  }, [best, tab, period, key]);
+  const top = data?.key === key ? data.top : null;
   const kind = kindOf(tab);
   const me = top?.me;
-  const isShop = session?.kind === 'shop';
-  const isFirm = session?.kind === 'employee' && session.role !== 'driver';
 
   // ուր տանի տողը (null՝ ոչ մի տեղ)
   const go = (r: TopRow): (() => void) | null => {
@@ -60,11 +68,12 @@ export default function TrustedPage() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title>⭐ Վստահելի գործընկերներ</Title>
+        <Title>{best ? '🏆 Թոփ' : '⭐ Վստահելի գործընկերներ'}</Title>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
-        <HelpBox id="top" />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}><Chips value={tab} onChange={setTab} options={TOP_TABS} /></ScrollView>
+        <HelpBox id={best ? 'best' : 'top'} />
+        {best ? <Chips value={period} onChange={setPeriod} options={PERIODS} /> : null}
+        {tabs.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false}><Chips value={tab} onChange={setTab} options={tabs} /></ScrollView> : null}
         {!top ? <Text style={styles.muted}>Բեռնվում է…</Text> : !top.rows.length ? (
           <Text style={styles.muted}>Դեռ ոչ ոք չկա։ Առաջինը եղեք։</Text>
         ) : (
@@ -89,7 +98,7 @@ export default function TrustedPage() {
                   </Pressable>
                   {open === r.id ? (
                     <View style={{ paddingBottom: 10, gap: 6 }}>
-                      <Text style={styles.muted}>🛡 Աշխատանք՝ {r.work} / 100{r.stars ? ` · ⭐ ${r.stars}` : ''}</Text>
+                      {r.work != null ? <Text style={styles.muted}>🛡 Աշխատանք՝ {r.work} / 100{r.stars ? ` · ⭐ ${r.stars}` : ''}</Text> : null}
                       <Button kind="dark" label="🤝 Առաջարկել համագործակցություն" disabled={busy} onPress={() => offer(r.id)} />
                     </View>
                   ) : null}
@@ -105,7 +114,7 @@ export default function TrustedPage() {
           <View style={{ flex: 1 }}>
             <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }}>{me.place ? `Դուք՝ ${me.place}-րդ` : 'Դուք դեռ ցուցակում չեք'}</Text>
             <Text style={{ color: colors.onDarkMuted, fontSize: 12 }}>
-              Վստահություն՝ {me.points}{me.need > 0 ? ` · առաջին 30-ում՝ ևս ${me.need}` : ''}
+              {best ? 'Միավոր' : 'Վստահություն'}՝ {me.points}{me.need > 0 ? ` · առաջին 30-ում՝ ևս ${me.need}` : ''}
             </Text>
           </View>
         </View>

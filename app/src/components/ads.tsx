@@ -140,7 +140,7 @@ export function ShopHomeAds() {
 export function SupplierAds() {
   const ads = useAds('suppliers', 2);
   if (!ads.length) return null;
-  return <View style={{ width: '100%', gap: 8 }}>{ads.map((a) => <AdCard key={a.id} ad={a} place="suppliers" />)}</View>;
+  return <View style={{ width: '100%', gap: 8 }}>{ads.map((a) => <AdCard key={a.id} ad={a} place="suppliers" label={false} />)}</View>;
 }
 
 /** Live շուկայի ամբողջ էկրանով քարտ (դիտումը՝ երբ քարտը դառնում է ընթացիկը) */

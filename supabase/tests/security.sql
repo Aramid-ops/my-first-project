@@ -3013,4 +3013,12 @@ do $$ declare pid uuid; before numeric; begin
   assert not exists (select 1 from payments where id = pid), 'չեղարկվածը՝ ջնջված (ոչ «սպասող»)';
   assert (select debt from debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001') = before, 'պարտքը վերադարձավ';
 end $$;
+-- §178. 🏆 Թոփ՝ ամսվա/տարվա միավորով, ձևը՝ ինչպես top_list
+do $$ declare m jsonb := best_list('firm', 'month'); y jsonb := best_list('manager', 'year'); begin
+  assert jsonb_typeof(m -> 'rows') = 'array' and jsonb_typeof(y -> 'rows') = 'array', 'Թոփ՝ ամիս/տարի';
+  assert (select coalesce(sum((r ->> 'points')::int), 0) from jsonb_array_elements(m -> 'rows') r)
+      <= (select coalesce(sum((r ->> 'points')::int), 0) from jsonb_array_elements(best_list('firm', 'year') -> 'rows') r), 'տարին ≥ ամիսը';
+  begin perform best_list('staff', 'month'); assert false, 'աշխատողների թոփ չկա'; exception when raise_exception then null; end;
+  begin perform best_list('firm', 'week'); assert false, 'սխալ ժամանակահատված'; exception when raise_exception then null; end;
+end $$;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
