@@ -3021,4 +3021,50 @@ do $$ declare m jsonb := best_list('firm', 'month'); y jsonb := best_list('manag
   begin perform best_list('staff', 'month'); assert false, 'աշխատողների թոփ չկա'; exception when raise_exception then null; end;
   begin perform best_list('firm', 'week'); assert false, 'սխալ ժամանակահատված'; exception when raise_exception then null; end;
 end $$;
+-- §179. 👑 Ղեկավարության փոխանցում. նորը՝ ղեկավար, հինը՝ արխիվ; հետ՝ վերականգնում + հետ փոխանցում
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր
+do $$ begin
+  begin perform firm_transfer_admin('00000000-0000-0000-0000-000000000002'::uuid); assert false, 'մենեջերը չի փոխանցում'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
+select id as e02 from employees where user_id = '00000000-0000-0000-0000-000000000002' \gset
+select id as e07 from employees where user_id = '00000000-0000-0000-0000-000000000007' \gset
+select firm_transfer_admin(:'e02');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  assert (my_employee()).role = 'admin', 'նորը՝ ղեկավար';
+  assert (select not active and role = 'manager' from employees where user_id = '00000000-0000-0000-0000-000000000007'), 'հինը՝ արխիվում, մենեջեր';
+end $$;
+select restore_item((select id from archive_items where ref_id = :'e07' and deleted_at is null));
+select firm_transfer_admin(:'e07');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+select restore_item((select id from archive_items where ref_id = :'e02' and deleted_at is null));
+do $$ begin
+  assert (my_employee()).role = 'admin', 'հետ՝ ղեկավար';
+  assert (select active and role = 'manager' from employees where user_id = '00000000-0000-0000-0000-000000000002'), 'Կարենը՝ վերականգնված մենեջեր';
+end $$;
+-- բիզնես. տնօրենը → հաշվետար; հինը՝ արխիվ; նորը վերականգնում է, հետ փոխանցում
+reset role;
+insert into business_staff (business_id, user_id, role, name) values (:'biz', '00000000-0000-0000-0000-000000000003', 'accountant', 'Թեստ հաշվետար') returning id as bst \gset
+set role authenticated;
+select set_config('test.bst', :'bst', false);
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
+do $$ begin
+  begin perform business_transfer_owner(current_setting('test.bst')::uuid); assert false, 'միայն տնօրենը'; exception when raise_exception then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select business_transfer_owner(:'bst');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
+select id as oldst from business_staff where business_id = :'biz' and user_id = '00000000-0000-0000-0000-000000000001' and archived_at is not null \gset
+do $$ begin
+  assert (select count(*) from businesses where owner = '00000000-0000-0000-0000-000000000003') >= 1, 'նորը՝ տնօրեն';
+  assert not exists (select 1 from business_staff where user_id = '00000000-0000-0000-0000-000000000003' and role = 'accountant' and archived_at is null
+                     and business_id in (select id from businesses where owner = '00000000-0000-0000-0000-000000000003')), 'հին դերը՝ ջնջված';
+end $$;
+select restore_item((select id from archive_items where ref_id = :'oldst' and deleted_at is null));
+select business_transfer_owner(:'oldst');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  assert exists (select 1 from businesses where owner = '00000000-0000-0000-0000-000000000001'), 'հետ՝ տնօրեն';
+end $$;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
