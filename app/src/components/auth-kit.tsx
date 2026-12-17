@@ -58,17 +58,20 @@ export function ArrowGo({ on, label, onPress }: { on: boolean; label: string; on
     loop.start();
     return () => loop.stop();
   }, [on, x]);
+  // §197. փայլը՝ արտաքին բարակ կանաչ օղակով (Android-ի ստվերը թափանցիկ ֆոնի միջով բորդո բիծ էր տալիս)
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !on }} disabled={!on} onPress={onPress}
-      style={({ pressed }) => ({
-        alignSelf: 'center', width: 92, height: 92, borderRadius: 46, alignItems: 'center', justifyContent: 'center',
-        borderWidth: 1, borderColor: on ? GREEN : 'rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.05)',
-        shadowColor: GREEN, shadowOpacity: on ? 0.6 : 0, shadowRadius: 18, elevation: on ? 8 : 0, transform: [{ scale: pressed ? 0.94 : 1 }],
-      })}>
-      <Animated.View style={{ opacity: on ? 1 : 0.3, transform: [{ translateX: x }] }}>
-        <Image source={require('../../assets/images/splash-icon.png')} style={{ width: 56, height: 56, marginLeft: 6 }} contentFit="contain" />
-      </Animated.View>
-    </Pressable>
+    <View style={{ alignSelf: 'center', width: 106, height: 106, borderRadius: 53, alignItems: 'center', justifyContent: 'center',
+      borderWidth: 4, borderColor: on ? 'rgba(61,186,114,0.22)' : 'transparent' }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !on }} disabled={!on} onPress={onPress}
+        style={({ pressed }) => ({
+          width: 92, height: 92, borderRadius: 46, alignItems: 'center', justifyContent: 'center',
+          borderWidth: 1, borderColor: on ? GREEN : 'rgba(255,255,255,0.25)', transform: [{ scale: pressed ? 0.94 : 1 }],
+        })}>
+        <Animated.View style={{ opacity: on ? 1 : 0.3, transform: [{ translateX: x }] }}>
+          <Image source={require('../../assets/images/splash-icon.png')} style={{ width: 56, height: 56, marginLeft: 6 }} contentFit="contain" />
+        </Animated.View>
+      </Pressable>
+    </View>
   );
 }
 

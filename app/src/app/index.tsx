@@ -77,7 +77,7 @@ export default function SignIn() {
       {/* բորդո ֆոն (SPEC §50) բոլոր թեմաներում; ձևը՝ §196 (Գ տարբերակ) */}
       <StatusBar style="light" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: 20, paddingVertical: 24 }}>
-        <AuthTitle title={forgot ? 'Նոր գաղտնաբառ' : 'Բարի գալուստ'} sub={forgot ? 'Կուղարկենք հղում ձեր էլ. փոստին' : 'Մուտք գործեք ձեր հաշվով'} />
+        <AuthTitle title={forgot ? 'Նոր գաղտնաբառ' : 'Մատակարար'} sub={forgot ? 'Կուղարկենք հղում ձեր էլ. փոստին' : 'Մուտք գործեք ձեր հաշվով'} />
 
         {session?.kind === 'deleted' ? (
           <RestoreAccount until={session.until} />
