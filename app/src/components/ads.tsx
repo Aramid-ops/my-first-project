@@ -7,6 +7,7 @@ import { Dimensions, Pressable, ScrollView, Text, View } from 'react-native';
 import { ProductPhoto } from '@/components/product-photo';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import { head } from '@/components/thin';
 import { colors, radius } from '@/lib/theme';
 import { Logo, styles } from '@/lib/ui';
 
@@ -116,7 +117,7 @@ function AdRow({ ads, place, title }: { ads: Ad[]; place: 'home'; title: string 
   if (!n) return null;
   return (
     <>
-      <Text style={[styles.strong, { fontSize: 14, color: colors.textMuted, marginTop: 6 }]}>{title}</Text>
+      <Text style={[head(), { marginTop: 6, marginLeft: 4 }]}>{title}</Text>
       {n === 1 ? <AdCard ad={list[0]} place={place} label={false} big />
         : n === 2 ? (
           <View style={{ flexDirection: 'row', gap: GAP }}>{list.map((a) => <AdCard key={a.id} ad={a} place={place} shape="tile" label={false} />)}</View>
@@ -133,7 +134,7 @@ function AdRow({ ads, place, title }: { ads: Ad[]; place: 'home'; title: string 
 /** Գնորդի գլխավոր էջ. «🔥 Առաջարկվող»՝ գովազդները, առանց «ԳՈՎԱԶԴ» պիտակի (⭐ Վստահելին՝ ավտոմատ, §164) */
 export function ShopHomeAds() {
   const home = useAds('home', 10);
-  return <AdRow ads={home} place="home" title="🔥 Առաջարկվող" />;
+  return <AdRow ads={home} place="home" title="Առաջարկվող" />;
 }
 
 /** «🏭 Մատակարարներ» էջի վերևում՝ 1–2 ֆիրմա, որոնց հետ գնորդը դեռ չի աշխատում */

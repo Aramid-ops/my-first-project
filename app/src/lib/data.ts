@@ -33,7 +33,8 @@ const cacheKey = (uid: string) => `snapshot:${uid}`;
 /** Ընտրված գնորդը (մի քանի գնորդ ունեցողի համար) */
 export const PLACE_KEY = 'matakarar.place';
 
-async function fromCache(uid: string): Promise<Data | null> {
+/** §196. նախորդ անգամ պահված պատկերը՝ բացելիս միանգամից ցույց տալու համար */
+export async function fromCache(uid: string): Promise<Data | null> {
   const raw = await AsyncStorage.getItem(cacheKey(uid)).catch(() => null);
   return raw ? { ...emptyData, ...JSON.parse(raw) } : null;
 }

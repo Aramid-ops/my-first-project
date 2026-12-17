@@ -7,6 +7,7 @@ import { GOLD } from '@/components/reward';
 import type { Top, TopRow } from '@/lib/stars';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import { head } from '@/components/thin';
 import { colors } from '@/lib/theme';
 import { Logo, styles } from '@/lib/ui';
 
@@ -22,7 +23,7 @@ export function TrustedFirms() {
   return (
     <>
       <Pressable accessibilityRole="button" onPress={() => router.push('/top')} style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-        <Text style={[styles.strong, { fontSize: 14, color: colors.textMuted }]}>⭐ Վստահելի գործընկերներ</Text>
+        <Text style={[head(), { marginLeft: 4 }]}>Վստահելի գործընկերներ</Text>
         <Text style={[styles.muted, { fontSize: 13 }]}>Բոլորը ›</Text>
       </Pressable>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>

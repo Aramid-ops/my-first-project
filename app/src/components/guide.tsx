@@ -1,6 +1,8 @@
 // SPEC §130. 🧭 Ուղեցույց.
 // HelpBox՝ էջի վերևում «ⓘ Ինչպես է աշխատում» (առաջին անգամ՝ բաց, հետո՝ ծալված)։
-// TourCard՝ «🧭 Ծանոթացեք հնարավորություններին» (մատակարար / տնօրեն)։ Էջը բացվեց → տողը ✓։
+// TourCard՝ «Ծանոթացեք հնարավորություններին» (մատակարար / տնօրեն)։ Էջը բացվեց → տողը ✓։
+import { AppIcon } from '@/components/app-icon';
+import { cap, thin } from '@/components/thin';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, type Href } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -92,9 +94,9 @@ export function TourCard({ who, groups, always }: { who: string; groups: TourGro
   const done = items.filter((x) => all.has(x.id)).length;
   if (!ready || hidden !== false || (!always && done === items.length)) return null;
   return (
-    <View style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, padding: 16, gap: 4, marginVertical: 6 }}>
+    <View style={{ ...thin(), gap: 4, marginVertical: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ flex: 1, fontSize: 18, fontWeight: '400', color: colors.text }}>🧭 Ծանոթացեք հնարավորություններին</Text>
+        <Text style={{ flex: 1, fontSize: 19, fontWeight: '300', color: colors.text }}>Ծանոթացեք հնարավորություններին</Text>
         {always ? null : (
           <Pressable accessibilityRole="button" accessibilityLabel="Փակել ուղեցույցը" hitSlop={12}
             onPress={() => { setHidden(true); AsyncStorage.setItem(hideKey, '1').catch(() => {}); }}>
@@ -102,22 +104,22 @@ export function TourCard({ who, groups, always }: { who: string; groups: TourGro
           </Pressable>
         )}
       </View>
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.primarySoft, marginTop: 6 }}>
-        <View style={{ height: 6, borderRadius: 3, width: `${(done / items.length) * 100}%`, backgroundColor: colors.primary }} />
+      <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.border, marginTop: 6 }}>
+        <View style={{ height: 3, borderRadius: 2, width: `${(done / items.length) * 100}%`, backgroundColor: colors.primaryText }} />
       </View>
-      <Text style={styles.muted}>{done} / {items.length} ծանոթացա{always ? '' : ' · «👤 Ես»-ում՝ միշտ'}</Text>
+      <Text style={styles.muted}>{done} / {items.length} ծանոթացա{always ? '' : ' · «Ես»-ում՝ միշտ'}</Text>
       {groups.map((g) => (
         <View key={g.title}>
-          <Text style={{ fontSize: 12, fontWeight: '400', color: colors.textMuted, marginTop: 10, marginBottom: 2 }}>{g.title.toUpperCase()}</Text>
+          <Text style={[cap(), { marginTop: 12, marginBottom: 2 }]}>{g.title.replace(/^[^\p{L}«]+/u, '').toUpperCase()}</Text>
           {g.items.map((x) => {
             const p = guidePage(x.id, boss);
             const ok = all.has(x.id);
             return (
               <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${p.title}. ${p.sub}`} onPress={() => { openFromGuide(x.id); router.push(x.route as Href); }}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
-                <Text style={{ fontSize: 20, width: 28, textAlign: 'center' }}>{p.icon}</Text>
+                <View style={{ width: 28, alignItems: 'center' }}><AppIcon emoji={p.icon} size={20} /></View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 15, fontWeight: ok ? '500' : '700', color: ok ? colors.textMuted : colors.text }}>{p.title}</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '300', color: ok ? colors.textMuted : colors.text }}>{p.title}</Text>
                   {ok ? null : <Text style={{ fontSize: 12, color: colors.textMuted }}>{p.sub}</Text>}
                 </View>
                 <Text style={{ color: ok ? colors.primaryText : colors.textMuted, fontWeight: '400' }}>{ok ? '✓' : '›'}</Text>

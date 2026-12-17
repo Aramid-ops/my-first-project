@@ -13,11 +13,10 @@ import { StoreProvider, useStore } from '@/lib/store';
 import { applyTheme, colors, onThemeChange, switchColors, themeIsDark } from '@/lib/theme';
 import { rebuildStyles } from '@/lib/ui';
 
-/** Բացելիս բրենդի էկրանը մնում է առնվազն 1.2 վրկ կամ մինչև տվյալները բեռնվեն */
+/** Բացելիս բրենդի էկրանը՝ մինչև թեման և (պահված կամ թարմ) տվյալները պատրաստ են, հետո՝ սլաքների թռիչք (§196) */
 function App() {
   const { ready, session } = useStore();
   usePushTap(ready ? session?.kind : undefined);
-  const [minDone, setMinDone] = useState(false);
   const [themed, setThemed] = useState(false);
   // թեման՝ մինչ էջերը կնկարվեն (գույներ + ընդհանուր ոճեր)
   useEffect(() => {
@@ -33,10 +32,6 @@ function App() {
         clearTimeout(t);
         done();
       });
-    return () => clearTimeout(t);
-  }, []);
-  useEffect(() => {
-    const t = setTimeout(() => setMinDone(true), 1200);
     return () => clearTimeout(t);
   }, []);
   // §132. թեմայի սահուն փոխում. հին ֆոնի գույնով վարագույր → գույները փոխվում են, էջերը նկարվում են նորից → վարագույրը մարում է
@@ -56,7 +51,7 @@ function App() {
       veil.value = withTiming(1, { duration: 160 }, (ok) => { if (ok) runOnJS(swap)(); });
     });
   }, [veil]);
-  const splash = !ready || !minDone || !themed;
+  const splash = !ready || !themed;
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style={splash || themeIsDark() ? 'light' : 'dark'} />
@@ -73,7 +68,7 @@ function App() {
         </View>
       ) : null}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: veilColor }, veilStyle]} />
-      <BrandSplash visible={splash} />
+      <BrandSplash visible={splash} main />
     </View>
   );
 }

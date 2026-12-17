@@ -139,16 +139,16 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
               </View>
             ))}
             <View style={{ position: 'absolute', top: 18, left: 18, right: 18, bottom: 18, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text }} numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
+              <Text style={{ fontSize: 20, fontWeight: '300', color: colors.text }} numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
               <Text style={{ fontSize: 12, color: colors.textMuted }}>այս ամիս ✓</Text>
             </View>
           </View>
           <View style={{ flex: 1, height: R, backgroundColor: colors.card, borderRadius: 18, borderCurve: 'continuous', borderWidth: 1, borderColor: colors.border, paddingVertical: 10, paddingHorizontal: 14, justifyContent: 'center', gap: 3 }}>
-            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.5 }}>ԱՅՍՕՐ</Text>
+            <Text style={{ fontSize: 12, fontWeight: '400', color: colors.textMuted, letterSpacing: 0.5 }}>ԱՅՍՕՐ</Text>
             {today.map((r) => (
               <Pressable key={r.label} accessibilityRole={r.onPress ? 'button' : undefined} disabled={!r.onPress} onPress={r.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: r.color }} />
-                <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text, minWidth: 20 }}>{r.value}</Text>
+                <Text style={{ fontSize: 16, fontWeight: '300', color: colors.text, minWidth: 20 }}>{r.value}</Text>
                 <Text style={{ fontSize: 13, color: colors.text, flexShrink: 1 }} numberOfLines={1}>{r.label}</Text>
               </Pressable>
             ))}
@@ -170,7 +170,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
             paddingTop: 8, paddingBottom: 6, paddingHorizontal: 4, alignItems: 'center', opacity: pressed ? 0.75 : 1,
             boxShadow: c.warn ? '0 0 12px rgba(242,140,40,0.45), inset 0 1.5px 0 rgba(255,255,255,0.45)' : 'inset 0 1.5px 0 rgba(255,255,255,0.6), inset 0 -2px 0 rgba(0,0,0,0.18), 0 6px 10px -4px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.25)' })}>
           {c.onPress ? <Text style={{ position: 'absolute', right: 6, top: 2, fontSize: 12, color: t.fg, opacity: 0.75 }}>›</Text> : null}
-          <Text style={{ fontSize: 15, fontWeight: '800', color: t.fg }} numberOfLines={1} adjustsFontSizeToFit>{c.value}</Text>
+          <Text style={{ fontSize: 15, fontWeight: '300', color: t.fg }} numberOfLines={1} adjustsFontSizeToFit>{c.value}</Text>
           <Text style={{ fontSize: 11, color: t.fg, opacity: 0.9, textAlign: 'center' }} numberOfLines={1}>{c.label}</Text>
         </Pressable>
       ))}
@@ -191,18 +191,18 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
               <Text style={{ color: '#3B2A08', fontSize: 12, fontWeight: '800' }}>🥇 {goldLabel ?? 'Ոսկե'}</Text>
             </View>
           ) : null}
-          <Text style={{ textAlign: 'center', fontSize: 12, color: hl, opacity: 0.95, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: t.light ? 0 : 3, textShadowOffset: { width: 0, height: 1 } }}>{head}{level === 1 ? '  ✓' : ''}</Text>
+          <Text style={{ textAlign: 'center', fontSize: 12, color: hl, opacity: 0.95, fontWeight: '400', textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: t.light ? 0 : 3, textShadowOffset: { width: 0, height: 1 } }}>{head}{level === 1 ? '  ✓' : ''}</Text>
           {level === 1 ? (
             // 1 ✓. պարզ քարտ՝ կլոր օղակ
             <View style={{ alignSelf: 'center', width: 150, height: 150, borderRadius: 75, borderWidth: 10, borderColor: t.light ? 'rgba(59,42,8,0.25)' : 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center', marginVertical: 4 }}>
-              <Text style={{ fontSize: 24, fontWeight: '800', color: t.fg, paddingHorizontal: 10 }} numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
+              <Text style={{ fontSize: 24, fontWeight: '300', color: t.fg, paddingHorizontal: 10 }} numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
             </View>
           ) : (
-            <Text style={{ textAlign: 'center', fontSize: ceo ? 36 : 32, fontWeight: '900', color: hl, letterSpacing: -0.5, textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: t.light ? 0 : 8, textShadowOffset: { width: 0, height: 2 } }}
+            <Text style={{ textAlign: 'center', fontSize: ceo ? 36 : 32, fontWeight: '300', color: hl, letterSpacing: -0.5, textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: t.light ? 0 : 8, textShadowOffset: { width: 0, height: 2 } }}
               numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
           )}
           <View style={{ alignSelf: 'center', backgroundColor: t.light ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: t.light ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.28)', borderRadius: 999, paddingVertical: 4, paddingHorizontal: 12 }}>
-            <Text style={{ fontSize: 13, fontWeight: '800', color: t.fg }}>{pill}</Text>
+            <Text style={{ fontSize: 13, fontWeight: '400', color: t.fg }}>{pill}</Text>
           </View>
           {ceo ? <View style={{ flex: 1 }} /> : null}
           {chipRow}

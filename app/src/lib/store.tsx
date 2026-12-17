@@ -14,7 +14,7 @@ import { cartActions } from './actions/cart';
 import { firmActions } from './actions/firm';
 import { orderActions } from './actions/orders';
 import { shopActions } from './actions/shop';
-import { emptyData, loadData, loadOrderData, PLACE_KEY } from './data';
+import { emptyData, fromCache, loadData, loadOrderData, PLACE_KEY } from './data';
 import { registerPush } from './push';
 import type { ActionCtx, Cart, Data, Store } from './store-types';
 import { authError } from './rules';
@@ -43,9 +43,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // gen. եթե բեռնման ընթացքում տեղային փոփոխություն եղավ, հին պատասխանը չի ջնջում այն (կբեռնվի կրկին)
   const [ctl] = useState(() => {
     let gen = 0;
+    let first = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
     return {
       gen: () => gen,
+      /** §196. առաջին բեռնումը (մեկ անգամ true) */
+      first: () => {
+        const f = first;
+        first = false;
+        return f;
+      },
       bump: () => void gen++,
       later: (fn: () => void) => {
         if (timer) clearTimeout(timer);
@@ -59,6 +66,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return;
     }
     const g = ctl.gen();
+    // §196. առաջին բացում՝ պահված պատկերով միանգամից, թարմը՝ հետևից
+    if (ctl.first()) {
+      const c = await fromCache(auth.user.id);
+      if (c && g === ctl.gen()) {
+        setData(c);
+        setReady(true);
+      }
+    }
     const d = await loadData(auth.user.id);
     if (d && g === ctl.gen()) setData(d);
     setReady(true);
