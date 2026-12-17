@@ -9,7 +9,8 @@ import { exportCsv } from '@/lib/export';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
-import { Chips, Screen, styles, Title } from '@/lib/ui';
+import { Chips, Screen, styles } from '@/lib/ui';
+import { cap, PageHead, thin } from '@/components/thin';
 import { PeriodPicker, presetRange, rangeBounds, type Range } from '@/components/period-picker';
 import { HelpBox } from '@/components/guide';
 
@@ -93,22 +94,18 @@ export default function Log() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
-          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}><Title sub={canUndo ? '🔒 Ոչինչ չի ջնջվում · ↺ չեղարկում՝ 48 ժամում' : '🔒 Միայն կարդալու'}>📒 Մատյան</Title></View>
+      <PageHead title="Մատյան" sub={canUndo ? '🔒 Ոչինչ չի ջնջվում · ↺ չեղարկում՝ 48 ժամում' : '🔒 Միայն կարդալու'} right={
         <Pressable accessibilityRole="button" accessibilityLabel="Excel" onPress={download} disabled={!list.length}
-          style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, opacity: list.length ? 1 : 0.5 }}>
-          <Text style={{ color: colors.text, fontWeight: '700' }}>⬇️ Excel</Text>
+          style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, opacity: list.length ? 1 : 0.5 }}>
+          <Text style={{ color: colors.text }}>⬇️ Excel</Text>
         </Pressable>
-      </View>
+      } />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
         <HelpBox id="log" />
         <PeriodPicker value={range} onChange={setRange} />
         <Chips<Kind | 'all'> value={kind} onChange={setKind} options={isAdmin ? KINDS : KINDS.filter((k) => k.value !== 'staff')} />
         <TextInput accessibilityLabel="Որոնել մատյանում" value={q} onChangeText={setQ} placeholder="🔎 Որոնել՝ գնորդ, անուն, պատվեր…" placeholderTextColor={colors.textMuted}
-          style={{ borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, backgroundColor: colors.card, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 }} />
+          style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 999, backgroundColor: colors.card, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 }} />
         {isAdmin && people.length + Number(shopActs) > 1 ? (
           <Chips value={who} onChange={setWho} options={[{ value: 'all', label: '👤 Բոլորը' }, ...(shopActs ? [{ value: '🏪', label: '🏪 Գնորդները' }] : []), ...people.map((p) => ({ value: p, label: p }))]} />
         ) : null}
@@ -122,18 +119,18 @@ export default function Log() {
         {rows && !list.length ? <Text style={styles.muted}>Այս ժամանակահատվածում գրառում չկա</Text> : null}
         {groups.map((g) => (
           <View key={g.day} style={{ gap: 6 }}>
-            <Text style={[styles.muted, { fontWeight: '700', marginTop: 4 }]}>{g.day === today ? `Այսօր · ${g.day}` : g.day}</Text>
-            <View style={[styles.card, { padding: 0, overflow: 'hidden' }]}>
+            <Text style={[cap(), { marginTop: 4, marginLeft: 4 }]}>{g.day === today ? `ԱՅՍՕՐ · ${g.day}` : g.day}</Text>
+            <View style={[thin(), { padding: 0, overflow: 'hidden' }]}>
               {g.items.map((r, i) => {
                 const href = open(r);
                 const d = new Date(r.at);
                 return (
                   <Pressable key={`${r.at}-${i}`} disabled={!href} onPress={() => href && router.push(href)} accessibilityRole={href ? 'button' : undefined}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
                     <Text style={{ fontSize: 18, width: 24, textAlign: 'center' }}>{r.icon}</Text>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={{ color: colors.text }} numberOfLines={2}>
-                        {r.who && !auto(r) ? <Text style={{ fontWeight: '700' }}>{r.who} </Text> : null}
+                        {r.who && !auto(r) ? <Text style={{ fontWeight: '600' }}>{r.who} </Text> : null}
                         {r.what}
                       </Text>
                       <Text style={[styles.muted, { fontSize: 12 }]} numberOfLines={1}>

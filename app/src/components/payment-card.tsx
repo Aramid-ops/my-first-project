@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { paymentMethodLabel, type Employee, type Firm, type Payment, type Perm } from '@/lib/types';
 import { Button, Chips, styles } from '@/lib/ui';
+import { head, thin } from '@/components/thin';
 
 /** Կարո՞ղ է այս աշխատողը հաստատել այս վճարումը. գնորդի մենեջերի դեպքում՝ բազան է որոշում (can_confirm_payment) */
 function useCanConfirm(me: Employee, perms: Perm[], employees: Employee[], firm: Firm | undefined, p: Payment, managerOfShop?: string) {
@@ -40,10 +41,10 @@ export function PaymentCard({ payment: p, me }: { payment: Payment; me: Employee
   const shopName = shops.find((x) => x.id === p.shopId)?.name ?? '';
 
   return (
-    <View style={[styles.card, { gap: 8 }]}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-        <Text style={[styles.strong, { flex: 1 }]}>{shopName}</Text>
-        <Text style={styles.strong}>{formatAmd(p.amount)}</Text>
+    <View style={[thin(), { gap: 8 }]}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <Text style={[head(), { flex: 1 }]}>{shopName}</Text>
+        <Text style={{ fontSize: 22, fontWeight: '300', color: colors.primaryText }}>{formatAmd(p.amount)}</Text>
       </View>
       <Text style={styles.body}>{paymentMethodLabel[p.method] ?? p.method}</Text>
       <Text style={styles.muted}>

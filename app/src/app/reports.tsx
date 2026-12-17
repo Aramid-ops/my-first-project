@@ -11,7 +11,8 @@ import { formatAmd, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, Screen, styles } from '@/lib/ui';
+import { head, PageHead, StatRow, thin } from '@/components/thin';
 import { HelpBox } from '@/components/guide';
 
 type Row = { id?: string; name: string; last_pay?: { at: string; amount: number } | null; orders: number; ordered: number; delivered: number; paid?: number; debt?: number };
@@ -118,12 +119,7 @@ export default function Reports() {
   const day = (iso: string) => toISODate(new Date(iso)).split('-').reverse().join('.');
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
-          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
-        </Pressable>
-        <Title sub={rep?.title}>📊 Հաշվետվություն</Title>
-      </View>
+      <PageHead title="Հաշվետվություն" sub={rep?.title} />
       <RefreshScroll onRefresh={() => setTick((x) => x + 1)} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="reports" />
         <PeriodPicker value={range} onChange={setRange} />
@@ -132,28 +128,26 @@ export default function Reports() {
 
         {rep && T ? (
           <>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <View style={[styles.card, { flexGrow: 1, minWidth: '100%', gap: 2, padding: 12 }]}>
-                <Text style={styles.muted}>Պատվեր</Text>
-                <Text style={[styles.strong, { fontSize: 17 }]}>
-                  📦 {T.orders} · <Text style={{ color: colors.primaryText }}>✓ {n(T.delivered_count)} առաքված</Text> · ⏳ {T.orders - n(T.delivered_count)} դեռ ոչ
-                </Text>
-              </View>
-              {[
-                { l: 'Պատվիրված', v: formatAmd(n(T.ordered)) },
-                { l: 'Առաքված', v: formatAmd(n(T.delivered)) },
-                ...(n(T.delivered_count) ? [{ l: 'Միջին պատվեր', v: formatAmd(n(T.delivered) / n(T.delivered_count)) }] : []),
-                ...(rep.scope !== 'driver' ? [{ l: 'Վճարված', v: formatAmd(n(T.paid)) }, { l: 'Պարտք (հիմա)', v: formatAmd(n(T.debt)) }] : []),
-              ].map((x) => (
-                <View key={x.l} style={[styles.card, { flexGrow: 1, minWidth: '30%', gap: 2, padding: 12 }]}>
-                  <Text style={styles.muted}>{x.l}</Text>
-                  <Text style={[styles.strong, { fontSize: 17 }]}>{x.v}</Text>
-                </View>
-              ))}
-            </View>
+            {/* §189. թվերի տողեր (նուրբ ոճ) */}
+            <StatRow caption="ՊԱՏՎԵՐ" items={[
+              { label: 'ընդամենը', value: String(T.orders) },
+              { label: '✓ առաքված', value: String(n(T.delivered_count)), color: colors.primaryText },
+              { label: 'դեռ ոչ', value: String(T.orders - n(T.delivered_count)) },
+            ]} />
+            <StatRow caption="ԳՈՒՄԱՐ" items={[
+              { label: 'պատվիրված', value: formatAmd(n(T.ordered)) },
+              { label: 'առաքված', value: formatAmd(n(T.delivered)) },
+              ...(n(T.delivered_count) ? [{ label: 'միջին պատվեր', value: formatAmd(n(T.delivered) / n(T.delivered_count)) }] : []),
+            ]} />
+            {rep.scope !== 'driver' ? (
+              <StatRow items={[
+                { label: 'վճարված', value: formatAmd(n(T.paid)), color: colors.primaryText },
+                { label: 'պարտք (հիմա)', value: formatAmd(n(T.debt)), color: n(T.debt) > 0 ? colors.brandText : colors.text },
+              ]} />
+            ) : null}
 
             {rep.scope !== 'driver' ? (
-              <Card style={{ gap: 6 }}>
+              <Card style={{ ...thin(), gap: 6 }}>
                 <TextInput accessibilityLabel="Փնտրել" value={q} onChangeText={(v) => { setQ(v); setFound(null); }} placeholder={rep.scope === 'shop' ? '🔎 Մատակարար կամ պատվերի №' : '🔎 Գնորդ կամ պատվերի №'}
                   placeholderTextColor={colors.textMuted} importantForAutofill="no"
                   style={{ minHeight: 44, borderWidth: 1.5, borderColor: colors.dark, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
@@ -177,13 +171,13 @@ export default function Reports() {
             ) : null}
 
             {rep.groups.map((g) => (
-              <Card key={g.title} style={{ gap: 6 }}>
-                <Text style={styles.strong}>{g.title}</Text>
+              <Card key={g.title} style={{ ...thin(), gap: 6 }}>
+                <Text style={head()}>{g.title}</Text>
                 {g.rows.length === 0 ? <Text style={styles.muted}>Չկա</Text> : null}
                 {g.rows.filter((x) => !needle || isNo || !x.id || x.name.toLowerCase().includes(needle)).map((x) => (
                   <Pressable key={x.name} accessibilityRole={x.id && g.money ? 'button' : undefined} disabled={!x.id || !g.money} onPress={() => x.id && openRow(x.id)}
                     style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, gap: 2 }}>
-                    <Text style={[styles.body, { fontWeight: '700' }]} numberOfLines={1}>{x.name}{x.id && g.money ? ' ›' : ''}</Text>
+                    <Text style={[styles.body, { fontWeight: '500' }]} numberOfLines={1}>{x.name}{x.id && g.money ? ' ›' : ''}</Text>
                     <Text style={styles.muted}>
                       {x.orders} պատվեր · {formatAmd(n(x.ordered))} · առաքված {formatAmd(n(x.delivered))}
                       {g.money ? ` · վճարված ${formatAmd(n(x.paid))} · պարտք ${formatAmd(n(x.debt))}` : ''}
@@ -202,8 +196,8 @@ export default function Reports() {
         ) : null}
 
         {getsAuto && freq ? (
-          <Card style={{ gap: 8 }}>
-            <Text style={styles.strong}>🔔 Ինքնաշխատ հաշվետվություն հեռախոսին</Text>
+          <Card style={{ ...thin(), gap: 8 }}>
+            <Text style={head()}>🔔 Ինքնաշխատ հաշվետվություն հեռախոսին</Text>
             <Text style={styles.muted}>Ձեր ընտրած ժամին հեռախոսին կգա կարճ ծանուցում՝ ձեր օրվա (շաբաթվա, ամսվա) պատվերների, առաքվածի, վճարվածի և պարտքի ամփոփումով։ Սեղմելով՝ կբացվի ամբողջական հաշվետվությունը։ Աշխատում է միայն հավելվածում (ոչ կայքում)։</Text>
             <Chips options={[{ value: 'day', label: 'Ամեն օր' }, { value: 'week', label: 'Ամեն շաբաթ' }, { value: 'month', label: 'Ամեն ամիս' }, { value: 'off', label: 'Չուղարկել' }]}
               value={freq.freq} onChange={(v) => saveFreq({ ...freq, freq: v as Freq })} />

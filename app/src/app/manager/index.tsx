@@ -176,7 +176,7 @@ export default function Inbox() {
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => (seesAll ? router.replace('/admin') : setTab('home'))} hitSlop={12}>
             <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
           </Pressable>
-          <Title>{tabTitle[tab]}</Title>
+          {tab === 'payments' ? <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }}>Վճարումներ</Text> : <Title>{tabTitle[tab]}</Title>}
         </View>
       )}
       <RefreshScroll style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>

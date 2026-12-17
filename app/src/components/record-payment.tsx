@@ -8,6 +8,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Field, styles } from '@/lib/ui';
+import { head, thin } from '@/components/thin';
 
 type ShopOpt = { id: string; name: string; debt: number };
 const METHODS = [
@@ -43,9 +44,9 @@ export function RecordPayment({ shops, fixed }: { shops: ShopOpt[]; fixed?: bool
   const input = { minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text } as const;
 
   return (
-    <Card style={{ gap: 10 }}>
+    <Card style={{ ...thin(), gap: 10 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={styles.strong}>➕ Ստացված վճարում</Text>
+        <Text style={head()}>➕ Ստացված վճարում</Text>
         <Pressable accessibilityRole="button" onPress={() => setOpen(false)} hitSlop={8}><Text style={{ color: colors.textMuted, fontSize: 18 }}>✕</Text></Pressable>
       </View>
       {pick ? (
