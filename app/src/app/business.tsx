@@ -22,7 +22,8 @@ import { DangerZone } from '@/components/danger-zone';
 import { supabase } from '@/lib/supabase';
 import { WH_CATS, whCatsLabel } from '@/lib/warehouse';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, confirm, Field, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, confirm, Field, Screen, styles } from '@/lib/ui';
+import { head, StatRow, thin } from '@/components/thin';
 
 type Place = { id: string; name: string; code: string | null; address: string | null; warehouse: boolean; member: boolean; categories: string[]; open: boolean };
 type Staff = { id: string; role: 'accountant' | 'storekeeper' | 'worker'; place_id: string | null; name: string | null; user_id: string | null; code: string | null; expires: string | null; person_code: string | null; invited?: boolean; declined?: boolean };
@@ -89,7 +90,10 @@ export default function Business() {
             <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
           </Pressable>
         ) : null}
-        <Title sub="Կետեր, պահեստ, հաշվետար">🏢 Իմ բիզնեսը</Title>
+        <View style={{ flex: 1, gap: 2, marginBottom: 12 }}>
+          <Text style={styles.sub}>Կետեր, պահեստ, հաշվետար</Text>
+          <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }}>Իմ բիզնեսը</Text>
+        </View>
       </View>
       <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <InvitesCard />
@@ -97,7 +101,7 @@ export default function Business() {
 
         {incoming.map((r) => (
           <Card key={r.id} style={{ gap: 10, borderColor: colors.dark }}>
-            <Text style={styles.strong}>🏢 «{r.business}»-ը ուզում է միացնել «{r.shop}»-ը իր բիզնեսին</Text>
+            <Text style={head()}>🏢 «{r.business}»-ը ուզում է միացնել «{r.shop}»-ը իր բիզնեսին</Text>
             <Text style={styles.muted}>Միանալուց հետո տնօրենը և հաշվետարը կտեսնեն կետի մուտքերը, թափոնը և գույքագրումները</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button kind="outline" label="✕ Մերժել" onPress={() => run(supabase.rpc('answer_business_request', { p_id: r.id, p_accept: false }))} style={{ flex: 1 }} />
@@ -107,8 +111,8 @@ export default function Business() {
         ))}
 
         {list && !list.length && shopId ? (
-          <Card style={{ gap: 10 }}>
-            <Text style={[styles.strong, { fontSize: 17 }]}>👑 Դարձեք տնօրեն</Text>
+          <Card style={{ ...thin(), gap: 10 }}>
+            <Text style={head()}>👑 Դարձեք տնօրեն</Text>
             <Text style={styles.body}>• բացեք մի քանի կետ (ճյուղ) և պահեստ{'\n'}• ամեն ճյուղին նշանակեք աշխատող կամ ամեն ինչ արեք ինքներդ{'\n'}• մեկ էջում տեսեք՝ ով, ինչ և որտեղից է պատվիրում{'\n'}• մուտքեր, թափոն, վերադարձ, գույքագրում, հաշվետար</Text>
             <Button kind="dark" label="👑 Դառնալ տնօրեն" onPress={() => run(supabase.rpc('business_enable', { p_shop: shopId }), 'Դուք տնօրեն եք ✓')} />
           </Card>
@@ -123,7 +127,13 @@ export default function Business() {
           const shopCount = b.places.filter((p) => !p.warehouse).length;
           return (
             <View key={b.id} style={{ gap: 12 }}>
-              <Text style={[styles.strong, { fontSize: 18 }]}>{b.name} <Text style={styles.muted}>· {roleName[b.role]}</Text></Text>
+              <Text style={{ fontSize: 20, fontWeight: '300', color: colors.text }}>{b.name} <Text style={styles.muted}>· {roleName[b.role]}</Text></Text>
+              {/* §192. թվերի տող */}
+              <StatRow items={[
+                { label: 'կետ', value: String(shopCount) },
+                { label: 'պահեստ', value: String(whs.length) },
+                { label: 'աշխատող', value: String(b.staff.filter((x) => x.user_id).length), color: colors.primaryText },
+              ]} />
               {owner ? (() => {
                 // §125. 👑 բիզնեսի տնօրեն՝ մուգ զմրուխտ քարտ, բոլոր ճյուղերի գնումները
                 const ids = b.places.filter((p) => !p.warehouse).map((p) => p.id);
@@ -148,7 +158,7 @@ export default function Business() {
               ) : null}
               {b.places.map((p) => (
                 <Card key={p.id} style={{ gap: 8, borderColor: p.id === shopId ? colors.primary : colors.border }}>
-                  <Text style={styles.strong}>{p.warehouse ? '📦' : '🏪'} {p.name} <Text style={styles.muted}>· {p.code}</Text></Text>
+                  <Text style={head()}>{p.warehouse ? '📦' : '🏪'} {p.name} <Text style={styles.muted}>· {p.code}</Text></Text>
                   {p.address ? <Text style={styles.muted}>{p.address}</Text> : null}
                   {p.warehouse ? (
                     editCats?.id === p.id ? (
@@ -187,7 +197,7 @@ export default function Business() {
               ))}
 
               {owner ? (
-                <Card style={{ gap: 10 }}>
+                <Card style={{ ...thin(), gap: 10 }}>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <Button kind={add === 'new' || add === 'code' ? 'dark' : 'outline'} label="+ Ավելացնել կետ" onPress={() => { setAdd(add === 'new' || add === 'code' ? null : 'new'); setMsg(null); }} style={{ flex: 1 }} />
                     <Button kind={add === 'wh' ? 'dark' : 'outline'} label="+ Պահեստ" onPress={() => { setAdd(add === 'wh' ? null : 'wh'); setMsg(null); }} style={{ flex: 1 }} />
@@ -229,7 +239,7 @@ export default function Business() {
                 const pending = b.staff.find((x) => x.role === role && !x.user_id && x.code);
                 return (
                   <Card key={role} style={{ gap: 8 }}>
-                    <Text style={styles.strong}>{role === 'accountant' ? '🧮 Հաշվետար' : '🗝 Գլխավոր պահեստապետ'}</Text>
+                    <Text style={head()}>{role === 'accountant' ? '🧮 Հաշվետար' : '🗝 Գլխավոր պահեստապետ'}</Text>
                     {role === 'storekeeper' ? <Text style={styles.muted}>Տեսնում է բոլոր պահեստների պատվերները. ամեն պահեստ ունի իր աշխատողը (պահեստի քարտում)</Text> : null}
                     {assigned.map((x) => (
                       <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -263,8 +273,8 @@ export default function Business() {
 
               {/* §179. 👑 տնօրենությունը՝ իր աշխատողին, ինքը՝ արխիվ */}
               {owner && b.staff.some((x) => x.user_id) ? (
-                <Card style={{ gap: 8 }}>
-                  <Text style={styles.strong}>👑 Փոխանցել տնօրենությունը</Text>
+                <Card style={{ ...thin(), gap: 8 }}>
+                  <Text style={head()}>👑 Փոխանցել տնօրենությունը</Text>
                   <Text style={styles.muted}>Ընտրվածը կդառնա տնօրեն, դուք՝ արխիվ (նա կորոշի՝ վերականգնել, թե ոչ)</Text>
                   {b.staff.filter((x) => x.user_id).map((x) => (
                     <Button key={x.id} kind="outline" label={`👑 ${x.name ?? x.person_code ?? ''} · ${inviteRole[x.role]}`}
@@ -279,7 +289,7 @@ export default function Business() {
 
         {bizSession ? (
           <>
-            <Card style={{ gap: 10 }}>
+            <Card style={{ ...thin(), gap: 10 }}>
               <ThemeSwitch />
             </Card>
             <View style={{ marginTop: 12 }}><PasswordChange /></View>
