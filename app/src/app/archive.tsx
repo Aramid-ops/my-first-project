@@ -1,5 +1,5 @@
 // 🗄 Արխիվ (SPEC §55, մաս 2). ինչ է արխիվացված, վերականգնել, ջնջել
-// Ֆիրմայինը՝ ինքնիրեն չի ջնջվում, ջնջում է միայն ղեկավարը 30 օրից հետո; սեփականը՝ 6 ամիս հետո ավտոմատ
+// Ձեռքով ջնջել՝ 30 օրից հետո, ինքնաբերաբար (purge_archive)՝ 90 օր հետո (SPEC §180)
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';

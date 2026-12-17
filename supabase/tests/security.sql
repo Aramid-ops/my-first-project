@@ -3067,4 +3067,24 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 do $$ begin
   assert exists (select 1 from businesses where owner = '00000000-0000-0000-0000-000000000001'), 'հետ՝ տնօրեն';
 end $$;
+-- §180. Գիշերային մաքրում. միայն սերվերը; հին չաթը՝ ջնջված, նկարը՝ հերթում, թարմը և պատվերները՝ մնում են
+do $$ begin
+  begin perform purge_old_data(); assert false, 'մաքրումը՝ միայն սերվերը'; exception when insufficient_privilege then null; end;
+  begin perform * from storage_purge; assert not found, 'հերթը՝ փակ'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ declare c uuid := (select id from conversations limit 1); o int := (select count(*) from orders); begin
+  if c is not null then
+    insert into messages (conversation_id, sender, body, photo_url, created_at) values
+      (c, '00000000-0000-0000-0000-000000000001', 'Թեստ հին', 'https://x.supabase.co/storage/v1/object/public/media/user/t/old.jpg', now() - interval '7 months'),
+      (c, '00000000-0000-0000-0000-000000000001', 'Թեստ նոր', null, now());
+    perform purge_old_data();
+    assert not exists (select 1 from messages where body = 'Թեստ հին'), 'հինը՝ ջնջված';
+    assert exists (select 1 from messages where body = 'Թեստ նոր'), 'նորը՝ մնաց';
+    assert exists (select 1 from storage_purge where path = 'user/t/old.jpg'), 'նկարը՝ հերթում';
+    delete from messages where body = 'Թեստ նոր'; delete from storage_purge where path = 'user/t/old.jpg';
+  end if;
+  assert (select count(*) from orders) = o, 'պատվերները՝ անձեռնմխելի';
+end $$;
+set role authenticated;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
