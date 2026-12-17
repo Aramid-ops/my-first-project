@@ -4,10 +4,13 @@ import { Card, Empty, go, Pill, Stat } from '../ui';
 
 type Sum = { n: number; sum: number };
 type Named = { id: string; name: string; sum: number; n?: number; firm?: string; district?: string };
+export type TopProduct = { id: string; name: string; firm: string; unit: string; sum: number; qty: number; n?: number };
 export type OverviewData = {
   people: { shops: number; shops_new: number; firms: number; firms_new: number; employees: number; employees_new: number; drivers: number; drivers_new: number; users: number; roles: Record<string, number> };
   trade: { today: Sum; week: Sum; month: Sum; prev: Sum; returned_pct: number | null; weeks: { from: string; sum: number; ads: boolean }[] };
-  top_products: { id: string; name: string; firm: string; unit: string; sum: number; qty: number }[];
+  top_products: TopProduct[];
+  top_products_n?: TopProduct[];
+  top_products_qty?: TopProduct[];
   top_categories: { name: string; sum: number }[];
   top_firms: Named[]; top_shops: Named[]; top_districts: { name: string; sum: number }[];
   inflation: { avg: number | null; up: { name: string; firm: string; firm_id: string; pct: number }[]; down: { name: string; firm: string; firm_id: string; pct: number }[]; firms: { id: string; name: string; pct: number; n: number }[] };

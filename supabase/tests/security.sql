@@ -2740,6 +2740,7 @@ do $$ declare d0 numeric := current_setting('test.debt0')::numeric; s uuid := '3
   assert (select blocked_until > now() + interval '6 days' from shops where id = s), 'խանութը բլոկավորված է';
   assert (select count(*) from admin_log where action = 'ad_adjust') = 2, 'միավորների ուղղումը՝ մատյանում';
   assert position('queues' in pg_get_functiondef('admin_overview()'::regprocedure)) = 0, 'Ամփոփում՝ առանց հերթերի (թվերը՝ admin_badges)';
+  assert admin_overview() ?& array['top_products', 'top_products_n', 'top_products_qty'], 'թոփ՝ 3 դասավորությամբ (0505)';
   assert (select banned_until > now() from auth.users where id = '00000000-0000-0000-0000-000000000002'), 'մարդը մուտք չի գործում';
   assert (select status from ad_campaigns where id = '70000000-0000-0000-0000-000000000137') = 'blocked', 'գովազդը կանգնեց';
   begin insert into orders (shop_id, firm_id) values (s, f); assert false, 'բլոկավորված խանութը չի պատվիրում'; exception when raise_exception then null; end;
