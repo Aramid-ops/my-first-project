@@ -95,8 +95,8 @@ export function ScoreCardView({ kind, id }: { kind: ScoreKind; id?: string }) {
 
 type Target = { kind: 'shop' | 'user'; subject: string; label: string; voted: boolean; up: boolean | null };
 
-/** 👍/👎 առաքված պատվերից հետո. սպառողը՝ մենեջերին և վարորդին, մենեջերը՝ սպառողին */
-export function RateCard({ orderId }: { orderId: string | undefined }) {
+/** 👍/👎 առաքված պատվերից հետո. սպառողը՝ մենեջերին և վարորդին, մենեջերը՝ սպառողին. `pending`՝ միայն չգնահատվածները (§185) */
+export function RateCard({ orderId, pending }: { orderId: string | undefined; pending?: boolean }) {
   const [list, setList] = useState<Target[]>([]);
   const [bad, setBad] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -106,7 +106,8 @@ export function RateCard({ orderId }: { orderId: string | undefined }) {
     supabase.rpc('order_rating_targets', { p_order: orderId }).then(({ data }) => setList((data ?? []) as Target[]));
   }, [orderId]);
   useEffect(load, [load]);
-  if (!list.length) return null;
+  const shown = pending ? list.filter((t) => !t.voted) : list;
+  if (!shown.length) return null;
   const send = async (t: Target, up: boolean) => {
     const { error } = await supabase.rpc('rate', { p_order: orderId, p_kind: t.kind, p_subject: t.subject, p_up: up, p_reason: up ? null : reason });
     setMsg(error?.message ?? null);
@@ -115,7 +116,7 @@ export function RateCard({ orderId }: { orderId: string | undefined }) {
   return (
     <Card style={{ gap: 10 }}>
       <Text style={styles.strong}>Գնահատեք</Text>
-      {list.map((t) => (
+      {shown.map((t) => (
         <View key={t.kind + t.subject} style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={[styles.body, { flex: 1 }]}>{t.label}</Text>
