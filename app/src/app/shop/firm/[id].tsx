@@ -12,6 +12,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Logo, Pill, Screen, styles } from '@/lib/ui';
+import { head, thin } from '@/components/thin';
 
 type Item = { id: string; sku: string | null; name: string; image_url: string | null; unit: string; pack_note: string | null; in_stock: boolean; price: number; old_price: number };
 
@@ -70,7 +71,7 @@ export default function FirmProfile() {
         </Pressable>
         <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={56} />
         <View style={{ flex: 1 }}>
-          <Text style={[styles.strong, { fontSize: 19 }]}>{f.name}</Text>
+          <Text style={{ fontSize: 22, fontWeight: '300', color: colors.text }} numberOfLines={2}>{f.name}</Text>
           {f.category ? <Text style={styles.muted}>{f.category}</Text> : null}
           <BadgeLine kind="firm" id={f.id} />
         </View>
@@ -79,7 +80,7 @@ export default function FirmProfile() {
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         {hit ? (
           <>
-            <Card style={{ gap: 8, borderWidth: 2, borderColor: colors.primary }}>
+            <Card style={{ ...thin(), gap: 8, borderColor: colors.primary }}>
               <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primaryText }}>🔍 Դուք փնտրում էիք</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 {hit.image_url ? <ProductPhoto uri={hit.image_url} width={76} height={76} label={hit.name} off={offPct(Number(hit.price), Number(hit.old_price))} /> : null}
@@ -94,7 +95,7 @@ export default function FirmProfile() {
           </>
         ) : null}
         {f.description ? <Text style={styles.body}>{f.description}</Text> : null}
-        <Card style={{ gap: 8 }}>
+        <Card style={{ ...thin(), gap: 8 }}>
           {rows.map(([k, v]) =>
             v ? (
               <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
@@ -114,11 +115,11 @@ export default function FirmProfile() {
 
         {hit ? null : join}
 
-        <Text style={[styles.strong, { marginTop: 4 }]}>Տեսականի{items ? ` · ${items.length}` : ''}</Text>
+        <Text style={[head(), { marginTop: 4 }]}>Տեսականի{items ? ` · ${items.length}` : ''}</Text>
         {items?.length === 0 ? <Text style={styles.muted}>Ապրանքներ դեռ չկան</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {(items ?? []).map((p) => (
-            <View key={p.id} style={[styles.card, { width: '47%', flexGrow: 1, gap: 6, opacity: p.in_stock ? 1 : 0.55 }]}>
+            <View key={p.id} style={[thin(), { padding: 12, width: '47%', flexGrow: 1, gap: 6, opacity: p.in_stock ? 1 : 0.55 }]}>
               {p.image_url ? (
                 <ProductPhoto uri={p.image_url} width="100%" height={90} radius={radius.sm} label={p.name} off={offPct(Number(p.price), Number(p.old_price))} />
               ) : null}

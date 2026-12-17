@@ -6,7 +6,7 @@ import { PriceTag, ProductPhoto } from '@/components/product-photo';
 import { changeMark, offPct, usePriceChanges } from '@/lib/prices';
 import { matches } from '@/lib/search';
 import { xnum, type Col, type XRow } from '@/lib/excel';
-import { decQty, incQty, isValidQty, orderDeadlineLabel } from '@/lib/rules';
+import { decQty, formatAmd, incQty, isValidQty, orderDeadlineLabel } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { ArchiveButton } from '@/components/archive-kit';
 import { ExcelImport } from '@/components/excel-import';
@@ -14,6 +14,7 @@ import { WarehouseHint } from '@/components/warehouse-hint';
 import { colors, radius } from '@/lib/theme';
 import { useShopHides } from '@/components/product-hides';
 import { Button, Logo, Pill, Screen, styles } from '@/lib/ui';
+import { head, StatRow, thin } from '@/components/thin';
 
 const ORDER_COLS: Col[] = [
   { key: 'sku', label: 'Կոդ', alias: ['sku', 'արտիկուլ'] },
@@ -25,7 +26,7 @@ const ORDER_COLS: Col[] = [
 
 export default function SupplierCatalog() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, firms, links, employees, products, cart, setQty, deliveryDate, deliveryText, cutoffOf, priceOf } = useStore();
+  const { session, firms, links, employees, products, cart, setQty, deliveryDate, deliveryText, cutoffOf, priceOf, debts, moneyHidden } = useStore();
   const [filter, setFilter] = useState('');
   // §145. ▼▲🏷 վերջին 7 օրվա փոփոխությունները
   const changes = usePriceChanges(session?.kind === 'shop' ? session.shopId : undefined);
@@ -40,6 +41,7 @@ export default function SupplierCatalog() {
   const manager = employees.find((e) => e.id === link.managerId);
   const list = products.filter((p) => p.firmId === firm.id && !p.archived && !hides.ids.has(p.id) && (matches(`${p.name} ${p.packNote ?? ''}`, filter) || (p.sku ?? '').toLowerCase().startsWith(filter.trim().toLowerCase())));
   const inCart = Object.keys(cart).length;
+  const debt = debts.find((d) => d.shopId === link.shopId && d.firmId === firm.id)?.debt ?? 0;
   const all = products.filter((p) => p.firmId === firm.id && !p.archived);
   const hidden = all.filter((p) => hides.ids.has(p.id));
   const find = (r: XRow) => all.find((p) => (r.sku && p.sku === r.sku) || p.name.toLowerCase() === r.name.toLowerCase());
@@ -52,7 +54,7 @@ export default function SupplierCatalog() {
         </Pressable>
         <Logo name={firm.name} uri={firm.logoUrl} bg={firm.color.bg} fg={firm.color.fg} size={44} />
         <View style={{ flex: 1 }}>
-          <Text style={[styles.strong, { fontSize: 18 }]}>{firm.name}</Text>
+          <Text style={{ fontSize: 22, fontWeight: '300', color: colors.text }} numberOfLines={2}>{firm.name}</Text>
           <Text style={styles.muted}>
             {manager ? `${manager.name} · ` : ''}առաքում՝ {deliveryText(link.shopId, link.firmId)}
             {cutoffOf(link) ? ` · պատվիրեք ${orderDeadlineLabel(deliveryDate(link), cutoffOf(link))}` : ''}
@@ -69,7 +71,14 @@ export default function SupplierCatalog() {
         ) : null}
       </View>
 
-      {link.discountPct ? <Text style={[styles.body, { color: colors.primaryText, fontWeight: '700' }]}>🤝 Այս մատակարարը ձեզ տալիս է {link.discountPct}% զեղչ</Text> : null}
+      {/* §191. պարտք · զեղչ · վճարման ժամկետ՝ մեկ թվերի տող */}
+      <View style={{ marginBottom: 10 }}>
+        <StatRow items={[
+          ...(moneyHidden ? [] : [{ label: 'պարտք', value: formatAmd(Math.max(0, debt)), color: debt > 0 ? colors.brandText : colors.text }]),
+          { label: 'զեղչ', value: `${link.discountPct ?? 0}%`, color: link.discountPct ? colors.primaryText : colors.text },
+          { label: 'վճ. ժամկետ', value: link.paymentDays != null ? `${link.paymentDays} օր` : '—' },
+        ]} />
+      </View>
       <WarehouseHint firmId={firm.id} productCats={[...new Set([...(firm.categories ?? []), ...all.map((p) => p.category ?? '')].filter(Boolean))]} />
       {link.blocked ? (
         <View style={{ backgroundColor: colors.warmBg, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 12, marginBottom: 10 }}>
@@ -115,10 +124,10 @@ export default function SupplierCatalog() {
         {list.map((p) => {
           const qty = cart[p.id] ?? 0;
           return (
-            <View key={p.id} style={[styles.card, { gap: 6, opacity: p.inStock ? 1 : 0.55 }]}>
+            <View key={p.id} style={[thin(), { padding: 14, gap: 6, opacity: p.inStock ? 1 : 0.55 }]}>
               {p.imageUrl ? <ProductPhoto uri={p.imageUrl} width="100%" height={140} radius={radius.md} label={p.name} off={offPct(priceOf(p), p.price)} /> : null}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                <Text style={[styles.strong, { flex: 1 }]}>{p.name}</Text>
+                <Text style={{ flex: 1, fontSize: 16, fontWeight: '500', color: colors.text }}>{p.name}</Text>
                 {p.sku ? <Text style={{ fontSize: 12, fontWeight: '700', color: colors.brandText }}>{p.sku}</Text> : null}
                 <Pressable accessibilityRole="button" accessibilityLabel={`Թաքցնել՝ ${p.name}`} hitSlop={8} onPress={() => hides.set(p.id, true)}>
                   <Text style={{ fontSize: 15 }}>🙈</Text>
@@ -162,9 +171,9 @@ export default function SupplierCatalog() {
         })}
         {/* §163. 🙈 թաքցվածները՝ ներքևում, սեղմելով՝ նորից ցույց տալ */}
         {hidden.length > 0 ? (
-          <View style={[styles.card, { gap: 8 }]}>
+          <View style={[thin(), { gap: 8 }]}>
             <Pressable accessibilityRole="button" onPress={() => setShowHidden(!showHidden)} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={styles.strong}>🙈 Թաքցված · {hidden.length}</Text>
+              <Text style={head()}>🙈 Թաքցված · {hidden.length}</Text>
               <Text style={styles.muted}>{showHidden ? '⌃' : '⌄'}</Text>
             </Pressable>
             {showHidden
@@ -181,7 +190,7 @@ export default function SupplierCatalog() {
         ) : null}
         {/* 🔁 Ավտոմատ պատվեր՝ այս մատակարարի համար (SPEC §74) */}
         {session?.kind === 'shop' ? (
-          <Pressable accessibilityRole="button" onPress={() => router.push(`/shop/auto?firm=${firm.id}`)} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/shop/auto?firm=${firm.id}`)} style={[thin(), { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
             <Text style={{ fontSize: 22 }}>🔁</Text>
             <View style={{ flex: 1 }}>
               <Text style={styles.strong}>Ավտոմատ պատվեր</Text>
