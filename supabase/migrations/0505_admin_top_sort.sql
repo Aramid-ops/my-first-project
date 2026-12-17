@@ -17,6 +17,7 @@ begin
         where i.created_at >= m30 group by p.id, f.name order by %s desc, 5 desc limit 10) x),
     $q$, (array['top_products', 'top_products_n', 'top_products_qty'])[k], (array['sum', 'n', 'qty'])[k], (array['5', '7', '6'])[k]);
   end loop;
+  old_top := replace(old_top, E'\r\n', E'\n'); new_top := replace(new_top, E'\r\n', E'\n');  -- Windows-ից տեղադրելիս ֆայլն էլ է CRLF
   if position(old_top in d) = 0 or d = d0 then raise exception 'admin_overview: patch failed'; end if;
   d := replace(d, old_top, rtrim(new_top, E' \n'));
   execute d;
