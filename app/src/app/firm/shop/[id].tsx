@@ -17,7 +17,7 @@ import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { linePrice, lineQty, type Order, type Perm } from '@/lib/types';
 import { openChat } from '@/lib/chat';
-import { Button, Card, Chips, Field, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, Field, Screen, ShopLogo, styles } from '@/lib/ui';
 
 const dayShort: Record<number, string> = { 1: 'երկ', 2: 'երք', 3: 'չրք', 4: 'հնգ', 5: 'ուրբ', 6: 'շբթ', 7: 'կիր' };
 const orderTotal = (o: Order) => o.items.reduce((s, i) => s + lineQty(i) * linePrice(i), 0);
@@ -70,14 +70,21 @@ export default function FirmShopCard() {
   const firmLines = lines.filter((x) => x.firmId === me.firmId);
   const canLine = can('lines') || can('shop_terms') || me.role === 'manager' || isAdmin;
 
+  const thin = { borderWidth: 1, borderColor: colors.border, borderRadius: 22, backgroundColor: colors.card, padding: 16 } as const;
+  const cap = { fontSize: 12, color: colors.textMuted, letterSpacing: 0.4 } as const;
+  const head = { fontSize: 17, color: colors.text } as const;
+
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <ShopLogo name={shop.name} uri={shop.logoUrl} size={44} />
-        <Title sub={`${placeLine(shop.district, shop.address)}${shop.addrCheckedAt ? ' · ✓ հասցեն ստուգված' : shop.addrOffM ? ` · ⚠️ վարորդը իջեցրեց ${shop.addrOffM} մ հեռու` : ''}`}>{shop.name}</Title>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.sub} numberOfLines={2}>{`${placeLine(shop.district, shop.address)}${shop.addrCheckedAt ? ' · ✓ հասցեն ստուգված' : shop.addrOffM ? ` · ⚠️ վարորդը իջեցրեց ${shop.addrOffM} մ հեռու` : ''}`}</Text>
+          <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }} numberOfLines={2}>{shop.name}</Text>
+        </View>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <BadgeLine kind="shop" id={shop.id} />
@@ -102,26 +109,29 @@ export default function FirmShopCard() {
           </Pressable>
         ) : null}
 
-        <Text style={[styles.strong, { color: colors.textMuted, fontSize: 14 }]}>Վերջին 30 օր</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {[
-            ['Պատվիրել է', ordered],
-            ['Վճարել է', paid],
-            ['Պարտք', debt],
-          ].map(([k, v]) => (
-            <Card key={k as string} style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.muted}>{k}</Text>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: k === 'Պարտք' && Number(v) > 0 ? colors.brandText : colors.text }}>{formatAmd(Number(v))}</Text>
-            </Card>
-          ))}
+        {/* §188. «Վերջին 30 օր»՝ մեկ թվերի տող (նուրբ ոճ) */}
+        <View style={[thin, { paddingHorizontal: 4, paddingVertical: 12, gap: 8 }]}>
+          <Text style={[cap, { textAlign: 'center' }]}>ՎԵՐՋԻՆ 30 ՕՐ</Text>
+          <View style={{ flexDirection: 'row' }}>
+            {([
+              ['պատվիրել է', ordered, colors.text],
+              ['վճարել է', paid, colors.primaryText],
+              ['պարտք', debt, Number(debt) > 0 ? colors.brandText : colors.text],
+            ] as const).map(([k, v, c], i) => (
+              <View key={k} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderColor: colors.border, paddingHorizontal: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: '300', color: c }} numberOfLines={1} adjustsFontSizeToFit>{formatAmd(Number(v))}</Text>
+                <Text style={cap}>{k}</Text>
+              </View>
+            ))}
+          </View>
         </View>
 
         <CreditBar shopId={id} firmId={me.firmId} />
         {dRow?.overdue ? (
           <Text style={{ color: colors.warnText, fontWeight: '600' }}>⏰ Ժամկետանց՝ {formatAmd(dRow.overdue)} · {dRow.daysLate} օր ուշացում</Text>
         ) : null}
-        <Card style={{ gap: 10 }}>
-          <Text style={styles.strong}>Պայմաններ</Text>
+        <Card style={{ ...thin, gap: 10 }}>
+          <Text style={head}>Պայմաններ</Text>
           {can('shop_terms') ? (
           <>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
@@ -208,8 +218,8 @@ export default function FirmShopCard() {
 
         {/* ⛔ Սև ցուցակ. գնորդը չի կարող պատվիրել (միայն վճարել); պատճառը տեսնում է միայն ֆիրման */}
         {can('blacklist') || link.blocked ? (
-          <Card style={{ gap: 8, borderColor: link.blocked ? colors.warnText : colors.border }}>
-            <Text style={styles.strong}>{link.blocked ? '⛔ Սև ցուցակում է' : '⛔ Սև ցուցակ'}</Text>
+          <Card style={{ ...thin, gap: 8, borderColor: link.blocked ? colors.warnText : colors.border }}>
+            <Text style={head}>{link.blocked ? '⛔ Սև ցուցակում է' : '⛔ Սև ցուցակ'}</Text>
             {link.blocked && note ? <Text style={styles.body}>Պատճառը՝ {note}</Text> : null}
             {can('blacklist') ? (
               link.blocked ? (
@@ -228,7 +238,7 @@ export default function FirmShopCard() {
         {money ? (
           <>
             {me.role === 'admin' || me.role === 'manager' || perms.includes('payments_confirm') ? <RecordPayment fixed shops={[{ id, name: shop.name, debt }]} /> : null}
-            <Text style={[styles.strong, { color: colors.textMuted, fontSize: 14, marginTop: 6 }]}>📒 Հաշվի պատմություն</Text>
+            <Text style={[head, { marginTop: 6 }]}>📒 Հաշվի պատմություն</Text>
             <DebtStatement shopId={id} firmId={me.firmId} side="firm" name={shop.name} />
           </>
         ) : null}
