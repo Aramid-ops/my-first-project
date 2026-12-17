@@ -82,7 +82,7 @@ export default function FirmShopCard() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <BadgeLine kind="shop" id={shop.id} />
         {/* 👍/👎 վերջին առաքված պատվերի համար (մենեջերը՝ սպառողին) */}
-        <RateCard orderId={mine.find((o) => o.status === 'delivered')?.id} />
+        <RateCard pending orderId={mine.find((o) => o.status === 'delivered')?.id} />
         {/* §57. արագ գործողություններ՝ գրել, նոր պատվեր */}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button kind="dark" label="💬 Գրել" style={{ flex: 1 }} onPress={async () => {
