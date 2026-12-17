@@ -16,7 +16,9 @@ import { currentPoint, type Point } from '@/lib/geo';
 import { authError, isValidPhone, normalizePhone } from '@/lib/rules';
 import { startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
-import { colors, radius } from '@/lib/theme';
+import { colors } from '@/lib/theme';
+import { StatusBar } from 'expo-status-bar';
+import { AuthTitle, GhostButton, OrLine } from '@/components/auth-kit';
 import { Button, Card, Chips, Field, MultiChips, Screen, styles, Title } from '@/lib/ui';
 import { AddressField } from '@/components/address-field';
 
@@ -126,23 +128,25 @@ export default function SignUp() {
     .filter((x) => !firmQuery.trim() || startsWithWord(x.name, firmQuery))
     .slice(0, 5);
 
-  // ── Քայլ 1. Ո՞վ եք ──
+  // ── Քայլ 1. Ո՞վ եք ── (§196. բորդո, ինչպես մուտքը)
   if (!kind) {
     return (
-      <Screen>
-        <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
-          <Title sub="Քայլ 1 / 2 · մնացածը կլրացնեք հետո">Ո՞վ եք</Title>
+      <Screen bg={colors.dark}>
+        <StatusBar style="light" />
+        <ScrollView contentContainerStyle={{ gap: 14, paddingVertical: 24 }}>
+          <AuthTitle title="Ո՞վ եք" sub="Քայլ 1 / 2 · մնացածը կլրացնեք հետո" />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {kinds.map((k) => (
               <Pressable key={k.value} accessibilityRole="button" accessibilityLabel={k.label} onPress={() => { setKind(k.value); setMsg(null); }}
-                style={({ pressed }) => ({ width: '48%', flexGrow: 1, minHeight: 104, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 14, gap: 4, opacity: pressed ? 0.85 : 1 })}>
-                <Text style={{ fontSize: 26 }}>{k.icon}</Text>
-                <Text style={styles.strong}>{k.label}</Text>
-                <Text style={styles.muted}>{k.hint}</Text>
+                style={({ pressed }) => ({ width: '48%', flexGrow: 1, minHeight: 104, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', borderRadius: 22, padding: 14, gap: 4, opacity: pressed ? 0.7 : 1 })}>
+                <Text style={{ fontSize: 24 }}>{k.icon}</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{k.label}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 13, fontWeight: '300' }}>{k.hint}</Text>
               </Pressable>
             ))}
           </View>
-          <Button kind="outline" label="Արդեն ունեմ հաշիվ" onPress={() => router.replace('/')} />
+          <OrLine />
+          <GhostButton label="Արդեն ունեմ հաշիվ · Մուտք" onPress={() => router.replace('/')} />
         </ScrollView>
       </Screen>
     );

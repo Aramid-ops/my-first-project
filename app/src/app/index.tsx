@@ -1,12 +1,12 @@
 // Մուտք էլ. փոստով և գաղտնաբառով (Supabase Auth)
-import { Image } from 'expo-image';
 import { ActivationCard } from '@/components/activation-card';
-import { Link, Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, ScrollView, Text } from 'react-native';
 
-import { BrandSplash } from '@/components/brand-splash';
+import { ArrowGo, AuthField, AuthLink, AuthTitle, authErr, authOk, GhostButton, GlassCard, OrLine } from '@/components/auth-kit';
+import { BrandSplash, playSplash } from '@/components/brand-splash';
 import { DangerZone, RestoreAccount } from '@/components/danger-zone';
 
 import { resetLink } from '@/lib/links';
@@ -14,7 +14,7 @@ import { useStore } from '@/lib/store';
 import { authError } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
-import { Button, Card, Field, Screen, styles } from '@/lib/ui';
+import { Button, Card, Screen, styles } from '@/lib/ui';
 
 export default function SignIn() {
   const { ready, session, signIn, signOut, userEmail, reload } = useStore();
@@ -36,6 +36,13 @@ export default function SignIn() {
     setWas(session);
     if (session) setBusy(false);
   }
+  // §196. մուտքից հետո՝ սլաքների թռիչքը (նույն բացման էկրանը)
+  const loggingIn = useRef(false);
+  useEffect(() => {
+    if (!session || !loggingIn.current) return;
+    loggingIn.current = false;
+    playSplash();
+  }, [session]);
   useEffect(() => {
     if (session?.kind !== 'none') return;
     // ֆիրմայի փոխանցում՝ այստեղ; մնացածը՝ դատարկ հաշվի էջ (/nowork)
@@ -54,21 +61,23 @@ export default function SignIn() {
   if (session?.kind === 'employee')
     return <Redirect href={session.role === 'driver' ? '/driver' : session.role === 'admin' ? '/admin' : '/manager'} />;
 
+  const go = async () => {
+    loggingIn.current = true;
+    setBusy(true);
+    setError(null);
+    const err = await signIn(email, password);
+    if (err) {
+      loggingIn.current = false;
+      setBusy(false);
+      setError('Սխալ էլ. փոստ կամ գաղտնաբառ');
+    }
+  };
   return (
     <Screen bg={colors.dark}>
-      {/* բորդո ֆոն (SPEC §50). ժամ/մարտկոց՝ սպիտակ */}
+      {/* բորդո ֆոն (SPEC §50) բոլոր թեմաներում; ձևը՝ §196 (Գ տարբերակ) */}
       <StatusBar style="light" />
-      <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
-        <View style={{ gap: 6, marginBottom: 8 }}>
-          <Image
-            // բորդո ֆոնի վրա՝ միայն «››» (առանց բորդո քառակուսու, SPEC §51)
-            source={require('../../assets/images/splash-icon.png')}
-            contentFit="contain"
-            accessibilityLabel="Մատակարար"
-            style={{ width: 96, height: 96, alignSelf: 'center', marginBottom: 12 }}
-          />
-          <Text style={{ textAlign: 'center', color: colors.onDarkMuted, fontSize: 15 }}>Մուտք գործեք ձեր հաշվով</Text>
-        </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: 20, paddingVertical: 24 }}>
+        <AuthTitle title={forgot ? 'Նոր գաղտնաբառ' : 'Բարի գալուստ'} sub={forgot ? 'Կուղարկենք հղում ձեր էլ. փոստին' : 'Մուտք գործեք ձեր հաշվով'} />
 
         {session?.kind === 'deleted' ? (
           <RestoreAccount until={session.until} />
@@ -80,59 +89,39 @@ export default function SignIn() {
             <Button kind="outline" label="Դուրս գալ" onPress={signOut} />
             <DangerZone />
           </Card>
+        ) : forgot ? (
+          <GlassCard>
+            <AuthField label="Էլ. փոստ" value={email} onChangeText={setEmail} keyboardType="email-address" />
+            {sent ? <Text style={authOk}>✓ Եթե այս փոստով հաշիվ կա, նամակը կգա մի քանի րոպեում (ստուգեք նաև Spam-ը)։</Text> : null}
+            {error ? <Text style={authErr}>{error}</Text> : null}
+            <GhostButton
+              label={busy ? 'Ուղարկվում է…' : 'Ուղարկել հղումը'}
+              disabled={busy || !email.includes('@')}
+              onPress={async () => {
+                setBusy(true);
+                setError(null);
+                const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: resetLink });
+                setBusy(false);
+                if (e) setError(authError(e));
+                else setSent(true);
+              }}
+            />
+            <AuthLink label="‹ Վերադառնալ մուտքին" onPress={() => { setForgot(false); setSent(false); setError(null); }} />
+          </GlassCard>
         ) : (
-          <Card style={{ gap: 12 }}>
-            <Field label="Էլ. փոստ" value={email} onChangeText={setEmail} keyboardType="email-address" />
-            {forgot ? (
-              <>
-                <Text style={styles.body}>Գրեք ձեր էլ. փոստը. կուղարկենք հղում՝ նոր գաղտնաբառ դնելու համար։</Text>
-                {sent ? <Text style={{ color: colors.primaryText }}>✓ Եթե այս փոստով հաշիվ կա, նամակը կգա մի քանի րոպեում (ստուգեք նաև Spam-ը)։</Text> : null}
-                {error ? <Text style={{ color: colors.warnText }}>{error}</Text> : null}
-                <Button
-                  label={busy ? 'Ուղարկվում է…' : '📧 Ուղարկել հղումը'}
-                  disabled={busy || !email.includes('@')}
-                  onPress={async () => {
-                    setBusy(true);
-                    setError(null);
-                    const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: resetLink });
-                    setBusy(false);
-                    if (e) setError(authError(e));
-                    else setSent(true);
-                  }}
-                />
-                <Pressable accessibilityRole="button" onPress={() => { setForgot(false); setSent(false); setError(null); }} hitSlop={8}>
-                  <Text style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '400', paddingVertical: 8 }}>‹ Վերադառնալ մուտքին</Text>
-                </Pressable>
-              </>
-            ) : (
-              <>
-                <Field label="Գաղտնաբառ" value={password} onChangeText={setPassword} secure />
-                {error ? <Text style={{ color: colors.warnText }}>{error}</Text> : null}
-                <Button
-                  label={busy ? 'Մուտք…' : 'Մուտք'}
-                  disabled={busy || !email || !password}
-                  onPress={async () => {
-                    setBusy(true);
-                    setError(null);
-                    const err = await signIn(email, password);
-                    if (err) {
-                      setBusy(false);
-                      setError('Սխալ էլ. փոստ կամ գաղտնաբառ');
-                    }
-                  }}
-                />
-                <Pressable accessibilityRole="button" onPress={() => { setForgot(true); setError(null); }} hitSlop={8}>
-                  <Text style={{ textAlign: 'center', color: colors.textMuted, paddingVertical: 4 }}>Մոռացե՞լ եք գաղտնաբառը</Text>
-                </Pressable>
-              </>
-            )}
-            <Link href="/signup" style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '400', paddingVertical: 8 }}>
-              Չունեք հաշիվ. գրանցվել
-            </Link>
-          </Card>
+          <>
+            <GlassCard>
+              <AuthField label="Էլ. փոստ" value={email} onChangeText={setEmail} keyboardType="email-address" />
+              <AuthField label="Գաղտնաբառ" value={password} onChangeText={setPassword} secure />
+              {error ? <Text style={authErr}>{error}</Text> : null}
+              <ArrowGo on={!busy && !!email && !!password} label="Մուտք" onPress={go} />
+              <AuthLink label="Մոռացե՞լ եք գաղտնաբառը" onPress={() => { setForgot(true); setError(null); }} />
+            </GlassCard>
+            <OrLine />
+            <GhostButton label="Ստեղծել նոր հաշիվ" onPress={() => router.push('/signup')} />
+          </>
         )}
-      </View>
+      </ScrollView>
     </Screen>
   );
 }
-

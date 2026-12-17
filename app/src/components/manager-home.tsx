@@ -1,41 +1,48 @@
-// Մենեջերի գլխավոր էջի մասերը (SPEC §54, §101). «🚀 Սկսեք այստեղից» և մեծ քառակուսիներ
+// Մենեջերի գլխավոր էջի մասերը (SPEC §54, §101). «Սկսեք այստեղից» և մեծ քառակուսիներ
 import { Pressable, Text, View } from 'react-native';
 
 import { Tiles } from '@/components/d-home';
+import { cap, thin } from '@/components/thin';
 import { colors, radius } from '@/lib/theme';
+import { styles } from '@/lib/ui';
 
 /** soft՝ օգնող քայլ (օր.՝ «բացեք էջը»). քարտը չի պահում, եթե հիմնականներն արված են (§131) */
 export type StartStep = { label: string; done: boolean; onPress: () => void; soft?: boolean; sub?: string };
 
-/** §101. Նորեկի բորդո քարտ. քայլերը, «2 / 4 արված», կանաչ կոճակ՝ առաջին չարվածին */
+/** §101, §196. Նորեկի քարտ՝ նուրբ. սպիտակ, բորդո բարակ եզր, քայլերը առանց էմոջիի, կանաչ գիծ և կոճակ՝ առաջին չարվածին */
 export function StartCard({ steps, action, onHide }: { steps: StartStep[]; action: string; onHide?: () => void }) {
   const done = steps.filter((x) => x.done).length;
   const next = steps.find((x) => !x.done);
+  const clean = (t: string) => t.replace(/^[^\p{L}«]+/u, '');
   return (
-    <View style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 16, gap: 6, marginVertical: 6 }}>
+    <View style={{ ...thin(), borderColor: colors.brandText, gap: 6, marginVertical: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 19, fontWeight: '400' }}>🚀 Սկսեք այստեղից</Text>
+        <Text style={[cap(), { flex: 1 }]}>ՍԿՍԵՔ ԱՅՍՏԵՂԻՑ · {done} / {steps.length}</Text>
         {onHide ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Թաքցնել" hitSlop={12} onPress={onHide}>
-            <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>✕ Հետո</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 13 }}>✕ Հետո</Text>
           </Pressable>
         ) : null}
       </View>
-      <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>{done} / {steps.length} արված</Text>
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)' }}>
-        <View style={{ height: 6, borderRadius: 3, width: `${(done / steps.length) * 100}%`, backgroundColor: colors.primary }} />
+      <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.border, marginVertical: 4 }}>
+        <View style={{ height: 3, borderRadius: 2, width: `${(done / steps.length) * 100}%`, backgroundColor: colors.primaryText }} />
       </View>
       {steps.map((x, i) => (
-        <Pressable key={x.label} accessibilityRole="button" onPress={x.onPress} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)' }}>
-          <Text style={{ color: x.done ? colors.onDarkMuted : '#FFFFFF', fontSize: 15, fontWeight: x === next ? '800' : '400' }}>
-            {x.done ? '✓' : `${i + 1}.`} {x.label}{x.done ? '' : ' ›'}
-          </Text>
-          {x.sub && !x.done ? <Text style={{ color: colors.onDarkMuted, fontSize: 12 }}>{x.sub}</Text> : null}
+        <Pressable key={x.label} accessibilityRole="button" onPress={x.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
+          <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center',
+            borderColor: x.done ? colors.primaryText : x === next ? colors.brandText : colors.border, backgroundColor: x.done ? colors.primarySoft : 'transparent' }}>
+            <Text style={{ fontSize: 12, color: x.done ? colors.primaryText : colors.text }}>{x.done ? '✓' : i + 1}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: x.done ? colors.textMuted : colors.text, fontSize: 16, fontWeight: '300', textDecorationLine: x.done ? 'line-through' : 'none' }}>{clean(x.label)}</Text>
+            {x.sub && !x.done ? <Text style={styles.muted}>{x.sub}</Text> : null}
+          </View>
+          {x.done ? null : <Text style={{ color: colors.textMuted }}>›</Text>}
         </Pressable>
       ))}
       {next ? (
         <Pressable accessibilityRole="button" onPress={next.onPress} style={{ minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 6 }}>
-          <Text style={{ color: '#FFFFFF', fontWeight: '400' }}>{action}</Text>
+          <Text style={{ color: '#FFFFFF' }}>{clean(action)}</Text>
         </Pressable>
       ) : null}
     </View>

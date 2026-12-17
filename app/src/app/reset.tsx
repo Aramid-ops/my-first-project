@@ -8,7 +8,8 @@ import { Platform, Text, View } from 'react-native';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
-import { Button, Card, Field, Screen, styles } from '@/lib/ui';
+import { ArrowGo, AuthField, AuthTitle, authErr, authOk, authText, GhostButton, GlassCard } from '@/components/auth-kit';
+import { Screen } from '@/lib/ui';
 
 /** Հղման #… մասից՝ access_token, refresh_token, type կամ error_description */
 const readHash = (): Record<string, string> => {
@@ -51,35 +52,32 @@ export default function ResetPassword() {
     <Screen bg={colors.dark}>
       {/* բորդո ֆոն (SPEC §50). ժամ/մարտկոց՝ սպիտակ */}
       <StatusBar style="light" />
-      <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
-        <View style={{ gap: 2 }}>
-          <Text style={{ color: colors.onDarkMuted, fontSize: 14 }}>Մատակարար</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '400' }}>🔑 Նոր գաղտնաբառ</Text>
-        </View>
-        <Card style={{ gap: 12 }}>
-          {state === 'checking' ? <Text style={styles.muted}>Ստուգվում է…</Text> : null}
+      <View style={{ flex: 1, justifyContent: 'center', gap: 20 }}>
+        <AuthTitle title="Նոր գաղտնաբառ" sub="Մատակարար" />
+        <GlassCard>
+          {state === 'checking' ? <Text style={authText}>Ստուգվում է…</Text> : null}
           {state === 'bad' ? (
             <>
-              <Text style={styles.body}>Հղումը սխալ է կամ ժամկետն անցել է։ Մուտքի էջում սեղմեք «Մոռացե՞լ եք գաղտնաբառը» և ստացեք նոր նամակ։</Text>
-              {error ? <Text style={styles.muted}>{error}</Text> : null}
-              <Button label="Մուտքի էջ" onPress={() => router.replace('/')} />
+              <Text style={authText}>Հղումը սխալ է կամ ժամկետն անցել է։ Մուտքի էջում սեղմեք «Մոռացե՞լ եք գաղտնաբառը» և ստացեք նոր նամակ։</Text>
+              {error ? <Text style={authErr}>{error}</Text> : null}
+              <GhostButton label="Մուտքի էջ" onPress={() => router.replace('/')} />
             </>
           ) : null}
           {state === 'ready' ? (
             <>
-              <Field label="Նոր գաղտնաբառ" value={pw} onChangeText={setPw} secure />
-              <Field label="Կրկնեք" value={pw2} onChangeText={setPw2} secure />
-              {error ? <Text style={{ color: colors.warnText }}>{error}</Text> : null}
-              <Button label={busy ? 'Պահվում է…' : '✓ Պահպանել'} disabled={busy || !pw || !pw2} onPress={save} />
+              <AuthField label="Նոր գաղտնաբառ" value={pw} onChangeText={setPw} secure autoComplete="new-password" />
+              <AuthField label="Կրկնեք" value={pw2} onChangeText={setPw2} secure autoComplete="new-password" />
+              {error ? <Text style={authErr}>{error}</Text> : null}
+              <ArrowGo on={!busy && !!pw && !!pw2} label="Պահպանել" onPress={save} />
             </>
           ) : null}
           {state === 'done' ? (
             <>
-              <Text style={[styles.body, { color: colors.primaryText }]}>✓ Գաղտնաբառը փոխված է</Text>
-              <Button label="Շարունակել →" onPress={() => router.replace('/')} />
+              <Text style={authOk}>✓ Գաղտնաբառը փոխված է</Text>
+              <ArrowGo on label="Շարունակել" onPress={() => router.replace('/')} />
             </>
           ) : null}
-        </Card>
+        </GlassCard>
       </View>
     </Screen>
   );
