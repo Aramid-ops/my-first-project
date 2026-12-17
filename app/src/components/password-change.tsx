@@ -6,6 +6,7 @@ import { RowCard } from '@/components/home-kit';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Button, Card, Field } from '@/lib/ui';
+import { head, thin } from '@/components/thin';
 
 export function PasswordChange() {
   const [open, setOpen] = useState(false);
@@ -43,8 +44,8 @@ export function PasswordChange() {
   };
 
   return (
-    <Card style={{ gap: 10 }}>
-      <Text style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>🔑 Փոխել գաղտնաբառը</Text>
+    <Card style={{ ...thin(), gap: 10 }}>
+      <Text style={head()}>🔑 Փոխել գաղտնաբառը</Text>
       <Field label="Հին գաղտնաբառ" value={f.old} onChangeText={set('old')} secure />
       <Field label="Նոր գաղտնաբառ (առնվազն 8 նիշ)" value={f.pw} onChangeText={set('pw')} secure autoComplete="new-password" />
       <Field label="Կրկնել նոր գաղտնաբառը" value={f.pw2} onChangeText={set('pw2')} secure autoComplete="new-password" />

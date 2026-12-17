@@ -1,12 +1,12 @@
 // SPEC §125, §135, §139. 📜 Կանոնադրություն. ամեն դեր տեսնում է միայն իրեն վերաբերողը
-import { router } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { HelpBox } from '@/components/guide';
 import { staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
-import { Card, Screen, styles, Title } from '@/lib/ui';
+import { Card, Screen, styles } from '@/lib/ui';
+import { cap, head, PageHead, thin } from '@/components/thin';
 
 /** shop՝ գնորդ, sup՝ մատակարար (տնօրեն/մենեջեր), acc՝ հաշվապահ, staff՝ պահեստ/վարորդ/բանվոր */
 type Who = 'shop' | 'sup' | 'acc' | 'staff';
@@ -81,29 +81,24 @@ export default function Rules() {
   // 👑 տնօրենին՝ կառավարման կանոնները վերևում
   const firm = me ? firmRules.filter((r) => who === 'sup' || !r.supOnly).map((r) => (
           <Card key={r.title} style={{ gap: 4 }}>
-            <Text style={styles.strong}>{r.title}</Text>
+            <Text style={head()}>{r.title}</Text>
             {[...((boss ? r.boss : r.mgr) ?? []), ...r.rows].map((x) => <Text key={x} style={styles.body}>• {x}</Text>)}
           </Card>
         )) : null;
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
-          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
-        </Pressable>
-        <Title>📜 Կանոնադրություն</Title>
-      </View>
+      <PageHead title="Կանոնադրություն" />
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         <HelpBox id="rules" />
         {boss ? firm : null}
-        {levels(who).map((l) => (
+        {levels(who).map((l, i) => (
           <Card key={l.name} style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: l.bg, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800' }}>{l.mark}</Text>
+              <View style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: l.bg, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: l.bg, fontSize: 18 }}>{l.mark}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.strong, { fontSize: 17 }]}>{l.name}</Text>
+                <Text style={{ fontSize: 18, fontWeight: '300', color: colors.text }}>{i + 1}. {l.name}</Text>
                 <Text style={styles.muted}>{l.how}</Text>
               </View>
             </View>
@@ -112,15 +107,15 @@ export default function Rules() {
         ))}
         {t ? (
           <>
-            <Text style={[styles.strong, { fontSize: 16, marginTop: 6 }]}>🛡 Վստահության ինդեքս (0–100)</Text>
-            <Card style={{ gap: 4 }}>
-              <Text style={styles.strong}>{t.who}</Text>
+            <Text style={[cap(), { marginTop: 6, marginLeft: 4 }]}>🛡 ՎՍՏԱՀՈՒԹՅԱՆ ԻՆԴԵՔՍ (0–100)</Text>
+            <Card style={{ ...thin(), gap: 4 }}>
+              <Text style={head()}>{t.who}</Text>
               {t.rows.map((r) => <Text key={r} style={styles.body}>• {r}</Text>)}
             </Card>
           </>
         ) : null}
-        <Card style={{ gap: 4 }}>
-          <Text style={styles.strong}>👍 / 👎 և միավորներ</Text>
+        <Card style={{ ...thin(), gap: 4 }}>
+          <Text style={head()}>👍 / 👎 և միավորներ</Text>
           <Text style={styles.body}>• 👍 կարելի է դնել ամեն պատվերի և ամեն վճարման համար (մեկ անգամ)</Text>
           <Text style={styles.body}>• 👎՝ միայն պատճառը գրելով</Text>
           <Text style={styles.body}>• ✨ Ամեն օր առաջին բացելիս՝ երեկվա «+N» միավորը</Text>

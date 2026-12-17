@@ -1,7 +1,7 @@
 // Իմ տվյալները. այն, ինչ մատակարարը տեսնում է միանալու հայտում և «Բոլոր գնորդները» ցուցակում
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, Switch, Text, View } from 'react-native';
 
 import { districts } from '@/lib/districts';
 import { currentPoint } from '@/lib/geo';
@@ -15,7 +15,8 @@ import { ThemeSwitch } from '@/components/theme-switch';
 import { ScoreCardView } from '@/components/score';
 import { pickAndUpload } from '@/lib/media';
 import { colors } from '@/lib/theme';
-import { Button, Card, Chips, Field, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, Field, Screen, ShopLogo, styles } from '@/lib/ui';
+import { head, PageHead, thin } from '@/components/thin';
 import { AddressField } from '@/components/address-field';
 
 export default function ShopProfile() {
@@ -41,16 +42,11 @@ export default function ShopProfile() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
-        </Pressable>
-        <Title sub="Մատակարարները տեսնում են սրանք միանալու հայտում">Իմ տվյալները</Title>
-      </View>
+      <PageHead title="Իմ տվյալները" sub="Մատակարարները տեսնում են սրանք միանալու հայտում" />
       {/* §120. flex:1, որ էջը թերթվի և վերնագրի տակ չկտրվի */}
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         <ScoreCardView key={`${shop.taxId}${shop.phone}${shop.lat}${shop.legalName}${shop.logoUrl}`} kind="shop" id={shop.id} />
-        <Card style={{ gap: 12 }}>
+        <Card style={{ ...thin(), gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <ShopLogo name={shop.name} uri={shop.logoUrl} size={56} />
             <Text style={[styles.body, { flex: 1 }]}>{shop.logoUrl ? 'Լոգո' : 'Նկար կամ լոգո'}{'\n'}<Text style={styles.muted}>Երևում է մատակարարներին և վարորդին</Text></Text>
@@ -93,9 +89,9 @@ export default function ShopProfile() {
           <Field label="Էլ. փոստ" value={f.email} onChangeText={set('email')} keyboardType="email-address" />
           <Field label="Կոնտակտային անձ" value={f.contact_person} onChangeText={set('contact_person')} autoComplete="name" />
         </Card>
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Card style={{ ...thin(), flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.strong}>Երևալ մատակարարներին</Text>
+            <Text style={head()}>Երևալ մատակարարներին</Text>
             <Text style={styles.muted}>Մատակարարները կտեսնեն ձեզ «Բոլոր գնորդները» ցուցակում և կարող են զանգել առաջարկով</Text>
           </View>
           <Switch
@@ -116,13 +112,13 @@ export default function ShopProfile() {
           }}
         />
         <MyCodes />
-        <Card>
+        <Card style={thin()}>
           <ThemeSwitch />
         </Card>
         <View style={{ marginTop: 12 }}><PasswordChange /></View>
-        <View style={{ marginTop: 12 }}><RowCard title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
-        <View style={{ marginTop: 12 }}><RowCard title="💲 Գների փոփոխություններ" sub="ձեր գնած ապրանքների գները և զեղչերը" onPress={() => router.push('/shop/prices')} /></View>
-        <View style={{ marginTop: 12 }}><RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
+        <View style={{ marginTop: 12 }}><RowCard thin title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
+        <View style={{ marginTop: 12 }}><RowCard thin title="💲 Գների փոփոխություններ" sub="ձեր գնած ապրանքների գները և զեղչերը" onPress={() => router.push('/shop/prices')} /></View>
+        <View style={{ marginTop: 12 }}><RowCard thin title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
       </ScrollView>

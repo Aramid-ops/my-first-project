@@ -19,7 +19,8 @@ import { RowCard } from '@/components/home-kit';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { colors } from '@/lib/theme';
-import { Card, Screen, styles, Title } from '@/lib/ui';
+import { Card, Screen, styles } from '@/lib/ui';
+import { head, thin } from '@/components/thin';
 
 const vehicleLabel: Record<string, string> = { car: 'Մարդատար', van: 'Ֆուրգոն', truck: 'Բեռնատար' };
 
@@ -59,7 +60,10 @@ export default function Me() {
           </Pressable>
         </View>
       </View>
-      <Title sub={d.verificationStatus === 'approved' ? 'Վարորդ · ✅ նույնականացված' : 'Վարորդ'}>{d.name}</Title>
+      <View style={{ gap: 2, marginBottom: 12 }}>
+        <Text style={styles.sub}>{d.verificationStatus === 'approved' ? 'Վարորդ · ✅ նույնականացված' : 'Վարորդ'}</Text>
+        <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }}>{d.name}</Text>
+      </View>
       <VerificationBanner />
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         {/* §168. անկախ վարորդ՝ առաջին քայլերը (ֆիրմային միանալուն պես էջը փոխվում է) */}
@@ -68,7 +72,7 @@ export default function Me() {
           { label: '🔑 Ստացել եք հրավերի կոդ՝ գրեք ներքևում', done: false, onPress: () => {} },
         ]} />
         <ScoreCardView kind="user" />
-        <Card style={{ gap: 10 }}>
+        <Card style={{ ...thin(), gap: 10 }}>
           {rows.map(([k, v]) =>
             v ? (
               <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
@@ -79,9 +83,9 @@ export default function Me() {
           )}
         </Card>
         <InvitesCard />
-        <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <Card style={{ ...thin(), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.strong}>Փնտրում եմ աշխատանք</Text>
+            <Text style={head()}>Փնտրում եմ աշխատանք</Text>
             <Text style={styles.muted}>Միացված լինելու դեպքում ֆիրմաները կտեսնեն ձեզ և կարող են հրավիրել</Text>
           </View>
           <Switch
@@ -91,11 +95,11 @@ export default function Me() {
         </Card>
         <InviteCodeCard />
         <MyCodes />
-        <Card>
+        <Card style={thin()}>
           <ThemeSwitch />
         </Card>
         <View style={{ marginTop: 12 }}><PasswordChange /></View>
-        <View style={{ marginTop: 12 }}><RowCard title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
+        <View style={{ marginTop: 12 }}><RowCard thin title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
         <DangerZone />
       </ScrollView>
     </Screen>
