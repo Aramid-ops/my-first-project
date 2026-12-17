@@ -8,7 +8,8 @@ import { formatAmd } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { shopStatusLabel, type OrderStatus } from '@/lib/types';
-import { Card, Screen, styles, Title } from '@/lib/ui';
+import { Card, Screen, styles } from '@/lib/ui';
+import { cap, head, PageHead, StatRow, thin } from '@/components/thin';
 
 type Row = { order_id: string; created_at: string; place_id: string; place: string; warehouse: boolean; firm: string; who: string | null; status: OrderStatus; amount: number; items: number };
 
@@ -50,12 +51,7 @@ export default function BusinessOverview() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/business'))} hitSlop={12}>
-          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
-        </Pressable>
-        <Title sub="Բոլոր ճյուղերի պատվերները">📊 Ամփոփում</Title>
-      </View>
+      <PageHead title="Ամփոփում" sub="Բոլոր ճյուղերի պատվերները" onBack={() => (router.canGoBack() ? router.back() : router.replace('/business'))} />
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <PeriodPicker value={range} onChange={setRange} />
         {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
@@ -63,14 +59,21 @@ export default function BusinessOverview() {
         {rows && !rows.length ? <Text style={styles.muted}>Այս ժամանակահատվածում պատվեր չկա։</Text> : null}
 
         {places.length ? (
-          <Card style={{ gap: 8 }}>
-            <Text style={styles.muted}>Ընդամենը՝ <Text style={styles.strong}>{formatAmd(total)}</Text> · {rows?.length} պատվեր</Text>
+          <StatRow items={[
+            { label: 'գումար', value: formatAmd(total), color: colors.brandText },
+            { label: 'պատվեր', value: String(rows?.length ?? 0) },
+            { label: 'բաց', value: String(places.reduce((a, p) => a + p.open, 0)), color: colors.primaryText },
+          ]} />
+        ) : null}
+        {places.length ? (
+          <Card style={{ ...thin(), gap: 8 }}>
+            <Text style={cap()}>ԸՍՏ ՃՅՈՒՂԵՐԻ</Text>
             {places.map((p) => (
               <Pressable key={p.id} accessibilityRole="button" onPress={() => setPlace(place === p.id ? 'all' : p.id)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, opacity: place === 'all' || place === p.id ? 1 : 0.45 }}>
                 <Text style={[styles.body, { flex: 1 }]}>{p.warehouse ? '📦' : '🏪'} {p.name}</Text>
                 <Text style={styles.muted}>{p.count} պատվեր{p.open ? ` · ${p.open} բաց` : ''}</Text>
-                <Text style={[styles.strong, { minWidth: 90, textAlign: 'right' }]}>{formatAmd(p.sum)}</Text>
+                <Text style={{ minWidth: 90, textAlign: 'right', fontSize: 16, fontWeight: '300', color: colors.text }}>{formatAmd(p.sum)}</Text>
               </Pressable>
             ))}
             {place !== 'all' ? <Text style={{ color: colors.primaryText }} onPress={() => setPlace('all')}>× Ցույց տալ բոլոր ճյուղերը</Text> : null}
@@ -80,8 +83,8 @@ export default function BusinessOverview() {
         {shown.map((r) => (
           <Card key={r.order_id} style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{r.firm}</Text>
-              <Text style={styles.strong}>{formatAmd(r.amount)}</Text>
+              <Text style={[head(), { flex: 1 }]} numberOfLines={1}>{r.firm}</Text>
+              <Text style={{ fontSize: 17, fontWeight: '300', color: colors.text }}>{formatAmd(r.amount)}</Text>
             </View>
             <Text style={styles.muted}>
               {r.warehouse ? '📦' : '🏪'} {r.place} · 👤 {r.who ?? '—'} · {r.items} ապրանք

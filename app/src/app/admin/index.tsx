@@ -20,6 +20,7 @@ import { ActivationCard } from '@/components/activation-card';
 import { PaymentCard } from '@/components/payment-card';
 import { FirmProfile } from '@/components/firm-profile';
 import { Button, Card, Chips, confirm, CopyRow, Field, Logo, say, Screen, styles, Title } from '@/lib/ui';
+import { cap, head, thin } from '@/components/thin';
 import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
 import { InviteHint, InviteSend } from '@/components/invite-send';
@@ -103,7 +104,10 @@ export default function Admin() {
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => setTab('today')} hitSlop={12}>
             <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
           </Pressable>
-          <Title sub={`${firm.name} · ղեկավար`}>{({ lines: '🛣 Գծեր', shops: '🏪 Գնորդներ', people: '👥 Թիմ', firm: '🏢 Ֆիրմա', today: '' } as Record<string, string>)[tab]}</Title>
+          <View style={{ flex: 1, gap: 2, marginBottom: 12 }}>
+            <Text style={styles.sub}>{`${firm.name} · ղեկավար`}</Text>
+            <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }}>{({ lines: 'Գծեր', shops: 'Գնորդներ', people: 'Թիմ', firm: 'Ֆիրմա', today: '' } as Record<string, string>)[tab]}</Text>
+          </View>
         </View>
       )}
       {tab === 'today' || tab === 'people' ? <JoinRequests firmId={me.firmId} /> : null}
@@ -126,7 +130,7 @@ export default function Admin() {
         {tab === 'today' ? <TourCard who="boss" groups={bossTour} /> : null}
         {/* Հիշեցում. պահեստի տեղը (վարորդի կմ և երթուղի) */}
         {tab === 'today' && firm.baseLat == null ? (
-          <Pressable accessibilityRole="button" onPress={() => setTab('firm')} style={[styles.card, { backgroundColor: colors.warmBg, borderColor: colors.warmBg }]}>
+          <Pressable accessibilityRole="button" onPress={() => setTab('firm')} style={[thin(), { backgroundColor: colors.warmBg, borderColor: colors.warmBg }]}>
             <Text style={[styles.strong, { color: colors.warnText }]}>📍 Նշեք պահեստի տեղը</Text>
             <Text style={styles.body}>վարորդի կիլոմետրերը և երթուղին հաշվելու համար · «Ֆիրմա» ներդիր →</Text>
           </Pressable>
@@ -166,24 +170,24 @@ export default function Admin() {
                   { icon: '🕵️', title: 'Հետախույզ օգնական', sub: 'նոր գնորդներ', onPress: () => router.push('/firm/shops?demand=1') },
                   { icon: '⭐', title: 'Առաջադրել', sub: 'լավագույն աշխատող կամ գնորդ', onPress: () => router.push('/firm/nominate') },
                 ]} />
-                <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Մենեջերներ</Text>
+                <Text style={[head(), { marginTop: 6 }]}>Մենեջերներ</Text>
                 {managers.map((m) => (
-                  <View key={m.id} style={[styles.card, { flexDirection: 'row', justifyContent: 'space-between' }]}>
-                    <Text style={styles.strong}>{m.name}</Text>
+                  <View key={m.id} style={[thin(), { flexDirection: 'row', justifyContent: 'space-between' }]}>
+                    <Text style={head()}>{m.name}</Text>
                     <Text style={styles.muted}>
                       սպասում՝ {fo.filter((o) => o.managerId === m.id && o.status === 'sent').length} · այսօր՝ {todayOrders.filter((o) => o.managerId === m.id).length}
                     </Text>
                   </View>
                 ))}
-                <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Վարորդներ</Text>
+                <Text style={[head(), { marginTop: 6 }]}>Վարորդներ</Text>
                 {drivers.map((d) => (
-                  <View key={d.driver_id} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+                  <View key={d.driver_id} style={[thin(), { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
                     <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: d.checked_in ? colors.live : colors.borderStrong }} />
-                    <Text style={[styles.strong, { flex: 1 }]}>{d.name}</Text>
+                    <Text style={[head(), { flex: 1 }]}>{d.name}</Text>
                     <Text style={styles.muted}>{d.checked_in ? 'գործի է' : 'դեռ ոչ'} · {d.open_orders} պատվեր</Text>
                   </View>
                 ))}
-                {pend.length ? <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Վճարումներ՝ սպասում են հաստատման</Text> : null}
+                {pend.length ? <Text style={[head(), { marginTop: 6 }]}>Վճարումներ՝ սպասում են հաստատման</Text> : null}
                 {/* Ղեկավարը հաստատում է միայն եթե ինքն իրեն նշել է «հաստատում է վճարումներ» (Աշխատողներ ներդիր) */}
                 {pend.map((p) => <PaymentCard key={p.id} payment={p} me={me} />)}
               </>
@@ -194,10 +198,42 @@ export default function Admin() {
         {tab === 'people' ? <HelpBox id="team" /> : null}
         {tab === 'people' ? (
           <>
-            <Card style={{ gap: 10 }}>
+            {/* §192. վերևում՝ գործիքներ, հետո՝ թիմը, ներքևում՝ նոր աշխատող և բաժիններ */}
+            <View style={{ gap: 8 }}>
               <Button kind="dark" label="🔐 Թույլտվություններ (ում ինչ կարելի է)" onPress={() => router.push('/firm/permissions')} />
               <Button kind="outline" label="🔍 Գտնել վարորդ հավելվածում" onPress={() => router.push('/firm/drivers')} />
-              <Text style={styles.strong}>Նոր աշխատող (կոդով)</Text>
+            </View>
+            <Text style={[cap(), { marginTop: 6, marginLeft: 4 }]}>ԹԻՄԸ · {staff.length + 1}</Text>
+            {[me, ...staff].map((e) => (
+              <View key={e.id} style={[thin(), { gap: 6 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Text style={[head(), { flex: 1 }]}>{e.name}{e.id === me.id ? ' (դուք)' : ''}</Text>
+                  <Text style={styles.muted}>{roleName(e.role, e.department)}</Text>
+                </View>
+                {badges[e.id] ? <RewardBadge star={badges[e.id]} /> : null}
+                {e.role === 'manager' ? <MergedWork employeeId={e.id} /> : null}
+                {e.id !== me.id && e.role !== 'admin' ? (
+                  <ArchiveButton kind="employee" refId={e.id} title={`🗄 Հեռացնել՝ ${e.name}`}>
+                    <Text style={{ color: colors.warnText }}>🗄 Հեռացնել թիմից</Text>
+                  </ArchiveButton>
+                ) : null}
+                {/* §179. ղեկավարությունը՝ մենեջերին կամ ներքին աշխատողին, ինքը՝ արխիվ */}
+                {(e.role === 'manager' || e.role === 'staff') && e.hasAccount && !e.pending ? (
+                  <Pressable accessibilityRole="button" hitSlop={6}
+                    onPress={() => confirm(`Փոխանցե՞լ ղեկավարությունը՝ ${e.name}։ Դուք կանցնեք արխիվ և կկորցնեք ղեկավարի իրավունքները։`, async () => {
+                      const { error } = await supabase.rpc('firm_transfer_admin', { p_employee: e.id });
+                      if (error) return say(error.message);
+                      await reload();
+                      router.replace('/');
+                    })}>
+                    <Text style={{ color: colors.primaryText, fontWeight: '700' }}>👑 Փոխանցել ղեկավարությունը</Text>
+                  </Pressable>
+                ) : null}
+
+              </View>
+            ))}
+            <Card style={{ ...thin(), gap: 10 }}>
+              <Text style={head()}>Նոր աշխատող (կոդով)</Text>
               <Field label="Անուն" value={inv.name} onChangeText={(v) => setInv({ ...inv, name: v })} />
               <Chips
                 options={[{ value: 'manager', label: 'Մենեջեր' }, { value: 'staff', label: 'Ներքին աշխատող' }, { value: 'driver', label: 'Առաքում' }]}
@@ -255,41 +291,13 @@ export default function Admin() {
               ) : null}
             </Card>
             <DepartmentsEditor firmId={me.firmId} />
-            {[me, ...staff].map((e) => (
-              <View key={e.id} style={[styles.card, { gap: 6 }]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Text style={[styles.strong, { flex: 1 }]}>{e.name}{e.id === me.id ? ' (դուք)' : ''}</Text>
-                  <Text style={styles.muted}>{roleName(e.role, e.department)}</Text>
-                </View>
-                {badges[e.id] ? <RewardBadge star={badges[e.id]} /> : null}
-                {e.role === 'manager' ? <MergedWork employeeId={e.id} /> : null}
-                {e.id !== me.id && e.role !== 'admin' ? (
-                  <ArchiveButton kind="employee" refId={e.id} title={`🗄 Հեռացնել՝ ${e.name}`}>
-                    <Text style={{ color: colors.warnText }}>🗄 Հեռացնել թիմից</Text>
-                  </ArchiveButton>
-                ) : null}
-                {/* §179. ղեկավարությունը՝ մենեջերին կամ ներքին աշխատողին, ինքը՝ արխիվ */}
-                {(e.role === 'manager' || e.role === 'staff') && e.hasAccount && !e.pending ? (
-                  <Pressable accessibilityRole="button" hitSlop={6}
-                    onPress={() => confirm(`Փոխանցե՞լ ղեկավարությունը՝ ${e.name}։ Դուք կանցնեք արխիվ և կկորցնեք ղեկավարի իրավունքները։`, async () => {
-                      const { error } = await supabase.rpc('firm_transfer_admin', { p_employee: e.id });
-                      if (error) return say(error.message);
-                      await reload();
-                      router.replace('/');
-                    })}>
-                    <Text style={{ color: colors.primaryText, fontWeight: '700' }}>👑 Փոխանցել ղեկավարությունը</Text>
-                  </Pressable>
-                ) : null}
-
-              </View>
-            ))}
           </>
         ) : null}
 
         {tab === 'firm' ? <HelpBox id="firm" /> : null}
         {tab === 'firm' ? <RowCard title="📣 Գովազդ" sub="Live շուկա, Առաջարկվող, որոնում, ծանուցում" onPress={() => router.push('/firm/ads')} /> : null}
         {tab === 'firm' ? (
-          <Card style={{ gap: 12 }}>
+          <Card style={{ ...thin(), gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Logo name={firm.name} uri={firm.logoUrl} bg={firm.color.bg} fg={firm.color.fg} size={64} />
               <Button
@@ -325,7 +333,7 @@ export default function Admin() {
               const inDist = firmLinks.filter((l) => (shops.find((x) => x.id === l.shopId)?.district || 'Առանց թաղամասի') === dist);
               return (
                 <View key={dist} style={{ gap: 6 }}>
-                  <Text style={[styles.strong, { color: colors.textMuted, fontSize: 14, marginTop: 6 }]}>
+                  <Text style={[cap(), { marginTop: 6, marginLeft: 4 }]}>
                     {dist} · {inDist.length} գնորդ
                   </Text>
                   {inDist.map((l) => {
@@ -336,9 +344,9 @@ export default function Admin() {
                         key={l.shopId}
                         accessibilityRole="button"
                         onPress={() => router.push(`/firm/shop/${l.shopId}`)}
-                        style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }]}>
+                        style={[thin(), { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }]}>
                         <View style={{ flex: 1 }}>
-                          <Text style={styles.strong}>{shop?.name}</Text>
+                          <Text style={head()}>{shop?.name}</Text>
                           <Text style={styles.muted}>
                             {managers.find((m) => m.id === l.managerId)?.name ?? ''}
                             {l.discountPct ? ` · զեղչ ${l.discountPct}%` : ''}

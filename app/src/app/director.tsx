@@ -3,13 +3,14 @@
 // Եթե տնօրենն արդեն ունի ֆիրմա, այս ֆիրման նրա մոտ կդառնա նոր ճյուղ (⇄)։
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { isValidPhone, normalizePhone } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
-import { Button, Card, Field, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Field, Screen, styles } from '@/lib/ui';
+import { thin } from '@/components/thin';
 
 export default function Director() {
   const { code: param } = useLocalSearchParams<{ code?: string }>();
@@ -55,8 +56,11 @@ export default function Director() {
   return (
     <Screen>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
-        <Title sub={firm ? `«${firm.name}»` : 'Մատակարար'}>👑 Տնօրենի հրավեր</Title>
-        <Card style={{ gap: 8 }}>
+        <View style={{ gap: 2 }}>
+          <Text style={styles.sub}>{firm ? `«${firm.name}»` : 'Մատակարար'}</Text>
+          <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }}>Տնօրենի հրավեր</Text>
+        </View>
+        <Card style={{ ...thin(), gap: 8 }}>
           <Text style={styles.body}>
             Մենեջերը ձեզ հրավիրում է որպես ֆիրմայի տնօրեն կամ անմիջական ղեկավար։ Դուք կտեսնեք թիմի ամբողջ աշխատանքը՝ պատվերներ, գծեր, վարորդներ, վճարումներ,
             և կորոշեք գծերը, օրերը, ժամերը և ով որ գծում է։
@@ -68,7 +72,7 @@ export default function Director() {
         {firm === null ? <Text style={{ color: colors.warnText }}>Կոդը սխալ է կամ ժամկետն անցել է. խնդրեք մենեջերից նորը</Text> : null}
 
         {firm && ready && !userEmail ? (
-          <Card style={{ gap: 10 }}>
+          <Card style={{ ...thin(), gap: 10 }}>
             <Button label="Գրանցվել որպես տնօրեն" onPress={() => router.push(`/signup?dcode=${code}`)} />
             <Text style={styles.muted}>Արդեն ունե՞ք հաշիվ. մուտք գործեք և նորից բացեք այս հղումը</Text>
             <Button kind="outline" label="Մուտք" onPress={() => router.replace('/')} />
@@ -76,7 +80,7 @@ export default function Director() {
         ) : null}
 
         {firm && userEmail && !msg?.ok ? (
-          <Card style={{ gap: 10 }}>
+          <Card style={{ ...thin(), gap: 10 }}>
             {me ? <Text style={styles.muted}>Դուք արդեն ֆիրմայում եք. հաստատելուց հետո «{firm.name}»-ը ձեզ մոտ կլինի նոր ճյուղ (⇄)։</Text> : null}
             <Field label="Ֆիրմայի անունը" value={f.firm_name} onChangeText={set('firm_name')} />
             <Field label="ՀՎՀՀ" value={f.tax_id} onChangeText={(v) => set('tax_id')(v.replace(/\D/g, '').slice(0, 8))} keyboardType="number-pad" />
