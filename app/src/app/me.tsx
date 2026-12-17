@@ -12,7 +12,6 @@ import { InviteCodeCard } from '@/components/invite-button';
 import { InvitesCard } from '@/components/invites-card';
 import { WorkLink } from '@/components/work-link';
 import { MyCodes } from '@/components/my-code';
-import { RewardFrame } from '@/components/reward';
 import { ScoreCardView } from '@/components/score';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
@@ -68,7 +67,7 @@ export default function Me() {
           { label: '🔎 Միացրեք «Փնտրում եմ աշխատանք»', sub: 'ֆիրմաները կտեսնեն ձեզ', done: looking, soft: true, onPress: () => setLook(true) },
           { label: '🔑 Ստացել եք հրավերի կոդ՝ գրեք ներքևում', done: false, onPress: () => {} },
         ]} />
-        <RewardFrame><ScoreCardView kind="user" /></RewardFrame>
+        <ScoreCardView kind="user" />
         <Card style={{ gap: 10 }}>
           {rows.map(([k, v]) =>
             v ? (

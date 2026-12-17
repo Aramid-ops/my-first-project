@@ -1,13 +1,13 @@
 // SPEC §142. ⭐ Աստղեր. մնում են միշտ, երևում են անվան կողքին (ցանկեր, ⭐ Վստահելի գործընկերներ) և գլխավոր էջի վերևում։
 // Սեղմելիս՝ ցանկը (ամիս, տիտղոս, ձայներ)։ Գլխավոր էջում՝ կողքից բացվող պատուհան. դիրք, վստահություն, տեղը վստահելիների մեջ, աստղերը։
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { GOLD } from '@/components/reward';
-import { levelName, useScoreCard, type ScoreKind } from '@/lib/scores';
+import { GOLD, useMyRewards } from '@/components/reward';
+import { levelName, pct, shieldItemLabel, useScoreCard, type ScoreKind } from '@/lib/scores';
 import { monthName, useStarSubject, type StarItem, type Top, type TopMe } from '@/lib/stars';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -121,6 +121,7 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
   const insets = useSafeAreaInsets();
   const w = Math.min(380, width * 0.88);
   const card = useScoreCard(kind, id);
+  const { mine } = useMyRewards();
   const [top, setTop] = useState<Top | null>(null);
   const [best, setBest] = useState<TopMe | null>(null);
   const [x] = useState(() => new Animated.Value(w));
@@ -140,6 +141,7 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
   }, [x, tab]);
   const me = top?.me;
   const level = card?.level ?? 0;
+  const like = card ? pct(card) : null;
   const bordo = colors.brandText;
   const cap = { fontSize: 12, color: colors.textMuted, letterSpacing: 0.4 } as const;
   const box = { borderWidth: 1, borderColor: colors.border, borderRadius: 22, padding: 16, backgroundColor: colors.card } as const;
@@ -159,6 +161,12 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
               </Pressable>
             </View>
 
+            {mine.badge ? (
+              <View style={{ borderWidth: 1, borderColor: GOLD, borderRadius: 999, paddingVertical: 8, alignItems: 'center' }}>
+                <Text style={{ color: GOLD, fontSize: 14 }}>{(mine.stars ?? 1) > 1 ? `⭐×${mine.stars}` : '⭐'} {mine.badge}</Text>
+              </View>
+            ) : null}
+
             <View style={[box, { borderColor: bordo, flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
               <View style={{ width: 96, height: 96, alignItems: 'center', justifyContent: 'center' }}>
                 <Svg width={96} height={96} style={{ position: 'absolute' }}>
@@ -174,6 +182,7 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
                 <Text style={cap}>ՄԱԿԱՐԴԱԿ</Text>
                 <Text style={{ fontSize: 24, color: colors.text }}>{card ? levelName(card.level).replace(/^\S+\s/, '') : '—'}</Text>
                 {card ? <Text style={{ fontSize: 15, fontWeight: '300', color: bordo }}>{fmt(card.points)} միավոր</Text> : null}
+                {card?.brought ? <Text style={cap}>որից {fmt(card.brought)}՝ աշխատողների բերած</Text> : null}
                 <Text style={{ fontSize: 12, color: colors.primaryText }}>{level >= 3 ? 'Դուք Ոսկե եք' : `Մինչև Ոսկե՝ ${3 - level} քայլ`}</Text>
               </View>
             </View>
@@ -193,9 +202,9 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
 
             <View style={[box, { flexDirection: 'row', paddingHorizontal: 6, paddingVertical: 12 }]}>
               {[
-                [me ? fmt(me.points) : '…', 'վստահություն', colors.primaryText],
+                [card?.trust != null ? `${card.trust}/100` : '—', 'վստահություն', colors.primaryText],
                 [String(items.length), 'աստղ', GOLD],
-                [`${Math.min(level, 3)}/3`, 'Ոսկեի քայլ', bordo],
+                [like != null ? `${like}%` : '—', '👍 հավանում', bordo],
               ].map(([v, l, c], i) => (
                 <View key={l} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderColor: colors.border }}>
                   <Text style={{ fontSize: 22, fontWeight: '300', color: c }}>{v}</Text>
@@ -203,7 +212,15 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
                 </View>
               ))}
             </View>
-            {me && me.need > 0 ? <Text style={[cap, { textAlign: 'center', marginTop: -4 }]}>Վստահելի առաջին 30-ում՝ ևս {fmt(me.need)}</Text> : null}
+            {card?.trust != null && card.gold_index ? (
+              <View style={{ gap: 6, marginTop: -4 }}>
+                <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' }}>
+                  <View style={{ width: `${Math.min(100, Math.round((100 * card.trust) / card.gold_index))}%`, height: 3, backgroundColor: card.gold ? GOLD : colors.primaryText }} />
+                </View>
+                <Text style={[cap, { textAlign: 'center' }]}>🥇 Ոսկե՝ վստահությունը {card.gold_index}-ից (վերջին 90 օրը)</Text>
+              </View>
+            ) : null}
+            {me && me.need > 0 ? <Text style={[cap, { textAlign: 'center' }]}>⭐ Վստահելի առաջին 30-ում՝ ևս {fmt(me.need)} միավոր</Text> : null}
 
             <View style={[box, { gap: 11 }]}>
               <Text style={{ fontSize: 15, color: colors.text }}>Ոսկե դառնալու համար</Text>
@@ -220,10 +237,22 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
               })}
             </View>
 
+            {card?.items.length ? (
+              <View style={[box, { gap: 8 }]}>
+                <Text style={{ fontSize: 15, color: colors.text }}>{card.verified ? '✓ Դուք «Ստուգված» եք' : '🔒 «Ստուգված» դառնալու համար'}</Text>
+                {card.items.map((i) => (
+                  <Text key={i.item} style={{ fontSize: 14, fontWeight: '300', color: i.done ? colors.primaryText : colors.textMuted }}>
+                    {i.done ? '✓' : '○'} {shieldItemLabel[i.item] ?? i.item}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+
             <View style={[box, { gap: 4 }]}>
               <Text style={{ fontSize: 15, color: colors.text, marginBottom: 4 }}>Աստղեր ({items.length})</Text>
               <StarRows items={items} />
             </View>
+            <Link href="/rules" onPress={onClose} style={{ textAlign: 'center', color: colors.primaryText, fontSize: 14, paddingVertical: 6 }}>📜 Կանոնադրություն ›</Link>
           </ScrollView>
         </Animated.View>
       </View>

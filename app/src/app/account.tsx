@@ -6,7 +6,6 @@ import { RowCard } from '@/components/home-kit';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { MyCodes } from '@/components/my-code';
-import { RewardFrame } from '@/components/reward';
 import { ScoreCardView } from '@/components/score';
 import { firmHasAdmin } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -36,7 +35,7 @@ export default function Account() {
         {me.phone ? <Text style={styles.body}>📞 {me.phone}</Text> : null}
       </Card>
       <View style={{ marginTop: 12 }}>
-        <RewardFrame>{me.role === 'admin' ? <ScoreCardView kind="firm" id={me.firmId} /> : <ScoreCardView kind="user" />}</RewardFrame>
+        {me.role === 'admin' ? <ScoreCardView kind="firm" id={me.firmId} /> : <ScoreCardView kind="user" />}
       </View>
       <View style={{ marginTop: 12 }}><MyCodes /></View>
       {me.role === 'manager' ? <View style={{ marginTop: 12 }}><ShopHistory /></View> : null}
