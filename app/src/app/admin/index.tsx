@@ -10,16 +10,14 @@ import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { DepartmentsEditor } from '@/components/departments-editor';
 import { Territories } from '@/components/territories';
-import { WarehouseLocation } from '@/components/warehouse-location';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
-import { pickAndUpload } from '@/lib/media';
 import { LinesEditor, LinesExplainer } from '@/components/lines-editor';
 import { ActivationCard } from '@/components/activation-card';
 import { PaymentCard } from '@/components/payment-card';
-import { FirmProfile } from '@/components/firm-profile';
-import { Button, Card, Chips, confirm, CopyRow, Field, Logo, say, Screen, styles, Title } from '@/lib/ui';
+import { FirmDataSheet } from '@/components/firm-data';
+import { Button, Card, Chips, confirm, CopyRow, Field, say, Screen, styles, Title } from '@/lib/ui';
 import { cap, head, thin } from '@/components/thin';
 import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
@@ -53,7 +51,7 @@ const ROLE_OF: Record<string, ['manager' | 'staff' | 'driver', string]> = {
 
 export default function Admin() {
   const codes = useRef<string[][]>([]);
-  const { session, employees, firms, shops, links, lines, orders, debts, payments, products, inviteEmployee, updateFirm, signOut, reload, departments } = useStore();
+  const { session, employees, firms, shops, links, lines, orders, debts, payments, products, inviteEmployee, signOut, reload, departments } = useStore();
   const month = useMonthStats();
   // ներդիրը պահվում է հասցեում (?tab=…), որ ներքևի գոտին և էջի կոճակները համաձայն լինեն (SPEC §52)
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
@@ -74,7 +72,6 @@ export default function Admin() {
   const managers = staff.filter((e) => e.role === 'manager');
   const firmLines = lines.filter((l) => l.firmId === me.firmId);
   const firmLinks = links.filter((l) => l.firmId === me.firmId);
-  const run = async (p: Promise<string | null>) => setError(await p);
   const roleName = (r: string, d?: string) => d ?? ({ manager: 'մենեջեր', driver: 'վարորդ', staff: 'աշխատող', admin: 'ղեկավար' } as Record<string, string>)[r];
 
   // Նոր ֆիրմա. գործիքները բաց են միայն բանկային ստուգումից հետո
@@ -296,25 +293,7 @@ export default function Admin() {
 
         {tab === 'firm' ? <HelpBox id="firm" /> : null}
         {tab === 'firm' ? <RowCard title="📣 Գովազդ" sub="Live շուկա, Առաջարկվող, որոնում, ծանուցում" onPress={() => router.push('/firm/ads')} /> : null}
-        {tab === 'firm' ? (
-          <Card style={{ ...thin(), gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Logo name={firm.name} uri={firm.logoUrl} bg={firm.color.bg} fg={firm.color.fg} size={64} />
-              <Button
-                kind="outline"
-                label="Փոխել լոգոն"
-                onPress={async () => {
-                  const r = await pickAndUpload(`firm/${firm.id}`);
-                  if (r.url) run(updateFirm({ logo_url: r.url }));
-                  if (r.error) setError(r.error);
-                }}
-              />
-            </View>
-            {/* Գնորդները սա տեսնում են «Բոլոր մատակարարները» էջում */}
-            <FirmProfile firm={firm} />
-            <WarehouseLocation firm={firm} />
-          </Card>
-        ) : null}
+        {tab === 'firm' ? <FirmDataSheet firm={firm} /> : null}
 
 
         {tab === 'lines' ? <HelpBox id="lines" /> : null}

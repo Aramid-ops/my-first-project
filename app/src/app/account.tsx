@@ -3,7 +3,8 @@ import { Redirect, router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 
 import { RowCard } from '@/components/home-kit';
-import { PasswordChange } from '@/components/password-change';
+import { DataSheet } from '@/components/my-data';
+import { FirmDataSheet } from '@/components/firm-data';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { MyCodes } from '@/components/my-code';
 import { ScoreCardView } from '@/components/score';
@@ -27,7 +28,10 @@ export default function Account() {
       <PageHead title={me.name} sub={`${firm?.name ?? ''} · ${me.department ?? roleName[me.role]}`} />
       {/* էջը թերթվում է (ներքևի գոտին ոչինչ չի փակում, SPEC §54) */}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }}>
-      {me.phone ? <Card style={{ ...thin(), gap: 12 }}><Text style={styles.body}>📞 {me.phone}</Text></Card> : null}
+      {/* §194. «Իմ տվյալները» (և ղեկավարին՝ «Ֆիրմայի տվյալները»)՝ քարտ → պատուհան */}
+      <DataSheet title="Իմ տվյալները" name={me.name} login line={[me.phone, me.department ?? roleName[me.role]].filter(Boolean).join(' · ')}
+        rows={[['Անուն', me.name], ['Հեռախոս', me.phone], ['Դեր', me.department ?? roleName[me.role]], ['Ֆիրմա', firm?.name]]} />
+      {me.role === 'admin' && firm ? <View style={{ marginTop: 12 }}><FirmDataSheet firm={firm} /></View> : null}
       <View style={{ marginTop: 12 }}>
         {me.role === 'admin' ? <ScoreCardView kind="firm" id={me.firmId} /> : <ScoreCardView kind="user" />}
       </View>
@@ -36,7 +40,6 @@ export default function Account() {
       <Card style={{ ...thin(), marginTop: 12 }}>
         <ThemeSwitch />
       </Card>
-      <View style={{ marginTop: 12 }}><PasswordChange /></View>
       {/* §101. ղեկավարին և ինքնուրույն մենեջերին՝ «Իմ թիմը» / «Իրավունքներ» էջում */}
       {me.role === 'manager' && firmHasAdmin(employees, firms.find((f) => f.id === me.firmId)) ? <View style={{ marginTop: 12 }}><RowCard thin title="📥 Ով է ստանում ընդունված պատվերը" sub="ձեր պատվերները՝ «Ընդունել»-ից հետո" onPress={() => router.push('/firm/recipients')} /></View> : null}
       {/* §130 */}

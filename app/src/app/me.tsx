@@ -16,7 +16,7 @@ import { ScoreCardView } from '@/components/score';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
 import { RowCard } from '@/components/home-kit';
-import { PasswordChange } from '@/components/password-change';
+import { DataSheet } from '@/components/my-data';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { colors } from '@/lib/theme';
 import { Card, Screen, styles } from '@/lib/ui';
@@ -72,16 +72,8 @@ export default function Me() {
           { label: '🔑 Ստացել եք հրավերի կոդ՝ գրեք ներքևում', done: false, onPress: () => {} },
         ]} />
         <ScoreCardView kind="user" />
-        <Card style={{ ...thin(), gap: 10 }}>
-          {rows.map(([k, v]) =>
-            v ? (
-              <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                <Text style={styles.muted}>{k}</Text>
-                <Text style={[styles.body, { flexShrink: 1, textAlign: 'right' }]}>{v}</Text>
-              </View>
-            ) : null,
-          )}
-        </Card>
+        {/* §194 */}
+        <DataSheet title="Իմ տվյալները" name={d.name} login line={[d.phone, d.plate].filter(Boolean).join(' · ')} rows={[['Անուն', d.name], ...rows]} />
         <InvitesCard />
         <Card style={{ ...thin(), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flex: 1 }}>
@@ -98,7 +90,6 @@ export default function Me() {
         <Card style={thin()}>
           <ThemeSwitch />
         </Card>
-        <View style={{ marginTop: 12 }}><PasswordChange /></View>
         <View style={{ marginTop: 12 }}><RowCard thin title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
         <DangerZone />
       </ScrollView>

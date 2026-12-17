@@ -10,7 +10,7 @@ import { monthDistinct, useMonthStats } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
-import { PasswordChange } from '@/components/password-change';
+import { DataSheet } from '@/components/my-data';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { PLACE_KEY } from '@/lib/data';
 import { inviteText } from '@/lib/links';
@@ -96,6 +96,11 @@ export default function Business() {
         </View>
       </View>
       <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
+        {/* §194. տնօրենի «Իմ տվյալները»՝ բիզնեսի անուն, մուտք, գաղտնաբառ */}
+        {bizSession && list?.[0] ? (
+          <DataSheet title="Իմ տվյալները" name={list[0].name} login line={`${list[0].places.length} կետ/պահեստ`}
+            rows={[['Բիզնես', list[0].name], ['Դեր', roleName[list[0].role]]]} />
+        ) : null}
         <InvitesCard />
         {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
 
@@ -292,7 +297,6 @@ export default function Business() {
             <Card style={{ ...thin(), gap: 10 }}>
               <ThemeSwitch />
             </Card>
-            <View style={{ marginTop: 12 }}><PasswordChange /></View>
             <View style={{ marginTop: 12 }}><RowCard title="📒 Մատյան" sub="ով ինչ արեց և երբ" onPress={() => router.push('/log')} /><View style={{ height: 8 }} /><RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />

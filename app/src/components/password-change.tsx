@@ -22,7 +22,7 @@ export function PasswordChange() {
   if (!open)
     return (
       <View style={{ gap: 6 }}>
-        <RowCard title="🔑 Փոխել գաղտնաբառը" sub={email ? `✉️ ${email}` : undefined} onPress={() => { setOpen(true); setMsg(null); }} />
+        <RowCard thin title="🔑 Փոխել գաղտնաբառը" sub={email ? `✉️ ${email}` : undefined} onPress={() => { setOpen(true); setMsg(null); }} />
         {msg?.ok ? <Text style={{ color: colors.primaryText }}>{msg.text}</Text> : null}
       </View>
     );
