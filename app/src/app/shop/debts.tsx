@@ -16,7 +16,8 @@ type Draft = { firmId: string; amount: string; method: PaymentMethod; receipt?: 
 export default function ShopDebts() {
   const { session, debts, firms, links, markPaid, moneyHidden } = useStore();
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  // §182. պատասխանը՝ հենց այդ մատակարարի քարտում (ոչ էջի ներքևում), որ չսեղմեն կրկին
+  const [msg, setMsg] = useState<{ firmId: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   // §83. պահեստի աշխատողը գումարները չի տեսնում
@@ -81,7 +82,7 @@ export default function ShopDebts() {
                     onPress={async () => {
                       const r = await pickPrivateDoc(shopId, 'receipt', 'library', 'receipts');
                       if (r.path) set({ receipt: r.path });
-                      if (r.error) setMsg(r.error);
+                      if (r.error) setMsg({ firmId: firm.id, text: r.error });
                     }}
                   />
                   <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -93,7 +94,7 @@ export default function ShopDebts() {
                         setBusy(true);
                         const err = await markPaid(firm.id, Number(draft.amount), draft.note.trim(), draft.method, draft.receipt);
                         setBusy(false);
-                        setMsg(err ?? `✓ Ուղարկված է։ ${firm.name}-ը կհաստատի, երբ գումարը ստանա։`);
+                        setMsg({ firmId: firm.id, text: err ?? `✓ Ուղարկված է ${formatAmd(Number(draft.amount))}։ ${firm.name}-ը կհաստատի, երբ գումարը ստանա։` });
                         if (!err) setDraft(null);
                       }}
                       style={{ flex: 1 }}
@@ -101,12 +102,17 @@ export default function ShopDebts() {
                   </View>
                 </View>
               ) : open > 0 ? (
-                <Button kind="outline" label="Վճարել եմ" onPress={() => { setMsg(null); setDraft({ firmId: firm.id, amount: String(open), method: 'transfer', note: '' }); }} />
+                <Button kind="outline" label={d?.pending || msg?.firmId === firm.id ? '➕ Եվս մեկ վճարում' : 'Վճարել եմ'}
+                  onPress={() => { setMsg(null); setDraft({ firmId: firm.id, amount: String(open), method: 'transfer', note: '' }); }} />
+              ) : null}
+              {msg?.firmId === firm.id ? (
+                <View style={{ padding: 12, borderRadius: 12, backgroundColor: msg.text.startsWith('✓') ? colors.primarySoft : colors.warmBg }}>
+                  <Text style={{ color: msg.text.startsWith('✓') ? colors.primaryText : colors.warnText, fontWeight: '700' }}>{msg.text}</Text>
+                </View>
               ) : null}
             </View>
           );
         })}
-        {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
         <Text style={[styles.muted, { textAlign: 'center' }]}>Վճարումը պարտքից հանվում է, երբ մատակարարը հաստատում է, որ գումարը ստացել է</Text>
       </ScrollView>
     </Screen>

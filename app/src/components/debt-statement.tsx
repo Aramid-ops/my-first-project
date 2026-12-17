@@ -84,18 +84,21 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
       ))}
       {lines === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
       {lines && !lines.length ? <Text style={styles.muted}>Դեռ գրառում չկա</Text> : null}
-      {rows.map((l) => (
+      {rows.length ? <Text style={styles.muted}>Նորերը՝ վերևում</Text> : null}
+      {rows.map((l, i) => (
         <Pressable key={l.key} accessibilityRole={l.orderId ? 'button' : undefined} disabled={!l.orderId}
           onPress={() => l.orderId && router.push(side === 'shop' ? `/shop/order/${l.orderId}` : `/firm/order/${l.orderId}`)}
-          style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderLeftWidth: 4, borderLeftColor: l.amount > 0 ? colors.dark : l.kind === 'return' ? colors.blue : colors.primary }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.body}>{l.text}</Text>
-            <Text style={styles.muted}>{day(l.date)}{l.orderId ? ' ›' : ''}</Text>
-          </View>
-          {l.payId && canRate ? <PayThumbs paymentId={l.payId} voted={votes[l.payId]} onDone={load} /> : null}
-          <View style={{ alignItems: 'flex-end' }}>
+          style={[styles.card, { gap: 4, paddingVertical: 10, borderLeftWidth: 4, borderLeftColor: l.amount > 0 ? colors.dark : l.kind === 'return' ? colors.blue : colors.primary }]}>
+          {/* §182. 2 հարկ. նեղ էկրանին ձախ գրությունը չի սեղմվում մինչև 0 */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={[styles.body, { flex: 1 }]} numberOfLines={2}>{l.text}</Text>
             <Text style={[styles.strong, { color: l.amount > 0 ? colors.text : colors.primaryText }]}>{l.amount > 0 ? '+' : '−'}{formatAmd(Math.abs(l.amount))}</Text>
-            <Text style={styles.muted}>մնացորդ {l.bal < 0 ? `կանխավճար ${formatAmd(-l.bal)}` : formatAmd(l.bal)}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={[styles.muted, { flex: 1 }]} numberOfLines={1}>
+              {day(l.date)}{l.orderId ? ' ›' : ''} · մնացորդ՝ {l.bal < 0 ? `կանխավճար ${formatAmd(-l.bal)}` : formatAmd(l.bal)}{i === 0 ? ' (այսօր)' : ''}
+            </Text>
+            {l.payId && canRate ? <PayThumbs paymentId={l.payId} voted={votes[l.payId]} onDone={load} /> : null}
           </View>
         </Pressable>
       ))}
