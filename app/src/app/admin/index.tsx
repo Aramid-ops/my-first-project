@@ -1,4 +1,4 @@
-// Ղեկավար. կարգավորում է գծերը (վարորդ), խմբերը (անդամներ) և սպառողները (մենեջեր, գիծ)։
+// Ղեկավար. կարգավորում է գծերը (վարորդ), խմբերը (անդամներ) և գնորդները (մենեջեր, գիծ)։
 // Պարզության կանոն. սա մեկ անգամ կարգավորվող էջ է, սովորական աշխատողը այն չի տեսնում։
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { RewardBadge, useTeamBadges } from '@/components/reward';
@@ -103,7 +103,7 @@ export default function Admin() {
           <Pressable accessibilityRole="button" accessibilityLabel="Գլխավոր" onPress={() => setTab('today')} hitSlop={12}>
             <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
           </Pressable>
-          <Title sub={`${firm.name} · ղեկավար`}>{({ lines: '🛣 Գծեր', shops: '🏪 Սպառողներ', people: '👥 Թիմ', firm: '🏢 Ֆիրմա', today: '' } as Record<string, string>)[tab]}</Title>
+          <Title sub={`${firm.name} · ղեկավար`}>{({ lines: '🛣 Գծեր', shops: '🏪 Գնորդներ', people: '👥 Թիմ', firm: '🏢 Ֆիրմա', today: '' } as Record<string, string>)[tab]}</Title>
         </View>
       )}
       {tab === 'today' || tab === 'people' ? <JoinRequests firmId={me.firmId} /> : null}
@@ -143,7 +143,7 @@ export default function Admin() {
                 <MonthRing tone="ceoFirm" title="Ընկերության վաճառք" stats={month} goldLabel="Ոսկե մատակարար"
                   subject={{ kind: 'firm', id: me.firmId, fix: () => setTab('firm') }}
                   chips={[
-                    { value: monthDistinct(fo, (o) => o.createdAt, (o) => o.shopId), label: 'սպառող', onPress: () => setTab('shops') },
+                    { value: monthDistinct(fo, (o) => o.createdAt, (o) => o.shopId), label: 'գնորդ', onPress: () => setTab('shops') },
                     { value: managers.length, label: 'մենեջեր', onPress: () => router.push('/lists?kind=managers&scope=firm') },
                     { value: formatAmd(Math.max(0, totalDebt)), label: 'պարտք', warn: totalDebt > 0, onPress: () => router.push('/lists?kind=debts&scope=firm') },
                   ]}
@@ -159,12 +159,12 @@ export default function Admin() {
                 <Tiles items={[
                   { icon: '👥', title: 'Թիմ', sub: `${staff.length} մարդ`, onPress: () => setTab('people') },
                   { icon: '🛣', title: 'Գծեր', sub: `${firmLines.length} գիծ`, onPress: () => setTab('lines') },
-                  { icon: '🏪', title: 'Սպառողներ', sub: 'տարածքներ, մենեջերներ', onPress: () => setTab('shops') },
+                  { icon: '🏪', title: 'Գնորդներ', sub: 'տարածքներ, մենեջերներ', onPress: () => setTab('shops') },
                   { icon: '💳', title: 'Վճարումներ', sub: pend.length ? `${pend.length} սպասում է հաստատման` : totalDebt >= 0 ? `պարտք՝ ${formatAmd(totalDebt)}` : `կանխավճար՝ ${formatAmd(-totalDebt)}`, warn: pend.length > 0, onPress: () => router.push('/manager?tab=payments') },
                   { icon: '📦', title: 'Պահեստ', sub: 'մնացորդ, մուտք, գույքագրում', onPress: () => router.push('/firm/stock') },
                   // §158. «🏢 Ֆիրմա»-ի տեղում՝ Հետախույզ (Ֆիրման՝ ներքևի գոտում)
-                  { icon: '🕵️', title: 'Հետախույզ օգնական', sub: 'նոր սպառողներ', onPress: () => router.push('/firm/shops?demand=1') },
-                  { icon: '⭐', title: 'Առաջադրել', sub: 'լավագույն աշխատող կամ սպառող', onPress: () => router.push('/firm/nominate') },
+                  { icon: '🕵️', title: 'Հետախույզ օգնական', sub: 'նոր գնորդներ', onPress: () => router.push('/firm/shops?demand=1') },
+                  { icon: '⭐', title: 'Առաջադրել', sub: 'լավագույն աշխատող կամ գնորդ', onPress: () => router.push('/firm/nominate') },
                 ]} />
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Մենեջերներ</Text>
                 {managers.map((m) => (
@@ -302,7 +302,7 @@ export default function Admin() {
                 }}
               />
             </View>
-            {/* Սպառողները սա տեսնում են «Բոլոր մատակարարները» էջում */}
+            {/* Գնորդները սա տեսնում են «Բոլոր մատակարարները» էջում */}
             <FirmProfile firm={firm} />
             <WarehouseLocation firm={firm} />
           </Card>
@@ -320,13 +320,13 @@ export default function Admin() {
         {tab === 'shops' ? <HelpBox id="territories" /> : null}
         {tab === 'shops' ? <Territories firmId={me.firmId} /> : null}
         {tab === 'shops'
-          ? // Սպառողները՝ ըստ թաղամասերի. սեղմելով՝ սպառողի քարտ (ամփոփում, պայմաններ, պատվերներ)
+          ? // Գնորդները՝ ըստ թաղամասերի. սեղմելով՝ գնորդի քարտ (ամփոփում, պայմաններ, պատվերներ)
             [...new Set(firmLinks.map((l) => shops.find((x) => x.id === l.shopId)?.district || 'Առանց թաղամասի'))].sort().map((dist) => {
               const inDist = firmLinks.filter((l) => (shops.find((x) => x.id === l.shopId)?.district || 'Առանց թաղամասի') === dist);
               return (
                 <View key={dist} style={{ gap: 6 }}>
                   <Text style={[styles.strong, { color: colors.textMuted, fontSize: 14, marginTop: 6 }]}>
-                    {dist} · {inDist.length} սպառող
+                    {dist} · {inDist.length} գնորդ
                   </Text>
                   {inDist.map((l) => {
                     const shop = shops.find((x) => x.id === l.shopId);

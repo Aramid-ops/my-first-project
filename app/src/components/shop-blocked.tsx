@@ -1,4 +1,4 @@
-// SPEC §141. ⛔ Ադմինը սահմանափակել է սպառողը (shops.blocked_until). պատվեր տալ չի կարող, տեսնում է պատճառը և ժամկետը
+// SPEC §141. ⛔ Ադմինը սահմանափակել է գնորդը (shops.blocked_until). պատվեր տալ չի կարող, տեսնում է պատճառը և ժամկետը
 import { Text, View } from 'react-native';
 
 import { colors, radius } from '@/lib/theme';

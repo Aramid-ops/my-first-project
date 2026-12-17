@@ -34,7 +34,7 @@ export const reasonLabel: Record<string, string> = {
   shop_payment: '💳 Վճարում',
   shop_late_day: '⏰ Վճարման ուշացում',
   manager_order: '📦 Առաքված պատվեր',
-  manager_new_shop: '🏪 Նոր սպառող',
+  manager_new_shop: '🏪 Նոր գնորդ',
   up: '👍 Լավ գնահատական',
   down: '👎 Վատ գնահատական',
   brought: '📥 Աշխատողների բերած',

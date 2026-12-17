@@ -72,7 +72,7 @@ function Pic({ ad, w, h }: { ad: Ad; w: number | '100%'; h: number }) {
 
 /**
  * Գովազդի քարտ. `tile`՝ ուղղահայաց (շարքում), `row`՝ նեղ տող (որոնում, մատակարարներ, մեկ գովազդը՝ ամբողջ լայնքով)։
- * `label`՝ «📣 ԳՈՎԱԶԴ» պիտակը (սպառողի գլխավոր էջում՝ չկա)
+ * `label`՝ «📣 ԳՈՎԱԶԴ» պիտակը (գնորդի գլխավոր էջում՝ չկա)
  */
 export function AdCard({ ad, place, shape = 'row', width, label = true, big }: { ad: Ad; place: AdPlace; shape?: 'row' | 'tile'; width?: number; label?: boolean; big?: boolean }) {
   const open = useOpen();
@@ -130,13 +130,13 @@ function AdRow({ ads, place, title }: { ads: Ad[]; place: 'home'; title: string 
   );
 }
 
-/** Սպառողի գլխավոր էջ. «🔥 Առաջարկվող»՝ գովազդները, առանց «ԳՈՎԱԶԴ» պիտակի (⭐ Վստահելին՝ ավտոմատ, §164) */
+/** Գնորդի գլխավոր էջ. «🔥 Առաջարկվող»՝ գովազդները, առանց «ԳՈՎԱԶԴ» պիտակի (⭐ Վստահելին՝ ավտոմատ, §164) */
 export function ShopHomeAds() {
   const home = useAds('home', 10);
   return <AdRow ads={home} place="home" title="🔥 Առաջարկվող" />;
 }
 
-/** «🏭 Մատակարարներ» էջի վերևում՝ 1–2 ֆիրմա, որոնց հետ սպառողը դեռ չի աշխատում */
+/** «🏭 Մատակարարներ» էջի վերևում՝ 1–2 ֆիրմա, որոնց հետ գնորդը դեռ չի աշխատում */
 export function SupplierAds() {
   const ads = useAds('suppliers', 2);
   if (!ads.length) return null;

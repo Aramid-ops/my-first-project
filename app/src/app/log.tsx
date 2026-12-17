@@ -1,6 +1,6 @@
 // 📒 Մատյան (SPEC §56). ով ինչ արեց և երբ։ Ոչինչ չի ջնջվում. ղեկավարը կարող է չեղարկել վերջին 48 ժամի գործարքը (SPEC §67)։
-// Ամեն մեկը տեսնում է իրեն վերաբերողը. ղեկավար՝ ամբողջ ֆիրման, մենեջեր՝ իր սպառողները, վարորդ՝ իր առաքումները,
-// սպառող՝ իրենը, բիզնեսի տնօրեն՝ բոլոր իր սպառողներն ու պահեստը (ֆիլտրումը՝ բազայում, activity_log)
+// Ամեն մեկը տեսնում է իրեն վերաբերողը. ղեկավար՝ ամբողջ ֆիրման, մենեջեր՝ իր գնորդները, վարորդ՝ իր առաքումները,
+// գնորդ՝ իրենը, բիզնեսի տնօրեն՝ բոլոր իր գնորդներն ու պահեստը (ֆիլտրումը՝ բազայում, activity_log)
 import { Redirect, router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -60,7 +60,7 @@ export default function Log() {
   const isDriver = session.kind === 'employee' && session.role === 'driver';
 
   const all = rows ?? [];
-  // §164. ⏱՝ ինքնաշխատ (տեքստում արդեն կա), սպառողը՝ առանձին «🏪 Սպառողները» կոճակով, ոչ աշխատողների մեջ
+  // §164. ⏱՝ ինքնաշխատ (տեքստում արդեն կա), գնորդը՝ առանձին «🏪 Գնորդները» կոճակով, ոչ աշխատողների մեջ
   const auto = (r: Row) => r.who === '⏱';
   const byShop = (r: Row) => !!r.who && r.who === r.shop;
   const people = [...new Set(all.filter((r) => !auto(r) && !byShop(r)).map((r) => r.who).filter((w): w is string => !!w))].sort();
@@ -87,7 +87,7 @@ export default function Log() {
   };
   const download = () =>
     exportCsv('matyan.csv', [
-      ['Ամսաթիվ', 'Ժամ', 'Ով', 'Ինչ', 'Սպառող', 'Մատակարար'],
+      ['Ամսաթիվ', 'Ժամ', 'Ով', 'Ինչ', 'Գնորդ', 'Մատակարար'],
       ...list.map((r) => { const d = new Date(r.at); return [dayKey(d), time(d), r.who, r.what, r.shop, r.firm]; }),
     ]);
 
@@ -107,10 +107,10 @@ export default function Log() {
         <HelpBox id="log" />
         <PeriodPicker value={range} onChange={setRange} />
         <Chips<Kind | 'all'> value={kind} onChange={setKind} options={isAdmin ? KINDS : KINDS.filter((k) => k.value !== 'staff')} />
-        <TextInput accessibilityLabel="Որոնել մատյանում" value={q} onChangeText={setQ} placeholder="🔎 Որոնել՝ սպառող, անուն, պատվեր…" placeholderTextColor={colors.textMuted}
+        <TextInput accessibilityLabel="Որոնել մատյանում" value={q} onChangeText={setQ} placeholder="🔎 Որոնել՝ գնորդ, անուն, պատվեր…" placeholderTextColor={colors.textMuted}
           style={{ borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, backgroundColor: colors.card, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 }} />
         {isAdmin && people.length + Number(shopActs) > 1 ? (
-          <Chips value={who} onChange={setWho} options={[{ value: 'all', label: '👤 Բոլորը' }, ...(shopActs ? [{ value: '🏪', label: '🏪 Սպառողները' }] : []), ...people.map((p) => ({ value: p, label: p }))]} />
+          <Chips value={who} onChange={setWho} options={[{ value: 'all', label: '👤 Բոլորը' }, ...(shopActs ? [{ value: '🏪', label: '🏪 Գնորդները' }] : []), ...people.map((p) => ({ value: p, label: p }))]} />
         ) : null}
         {isShop && firms.length > 1 ? (
           <Chips value={firm} onChange={setFirm} options={[{ value: 'all', label: '🏭 Բոլոր մատակարարները' }, ...firms.map((f) => ({ value: f, label: f }))]} />

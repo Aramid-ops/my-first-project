@@ -1,6 +1,6 @@
 // 🟢 Live շուկա (SPEC §61). միանգամից մեծ դիտում, վեր սահեցնել՝ հաջորդը
-//   🛒 Պահանջարկ — սպառողը գրում է ինչ է պետք → մատակարարը «🏷 Առաջարկել գին»
-//   🏷 Առաջարկ   — մատակարարը գրում է առաջարկը → սպառողը «🙋 Հետաքրքրված եմ»
+//   🛒 Պահանջարկ — գնորդը գրում է ինչ է պետք → մատակարարը «🏷 Առաջարկել գին»
+//   🏷 Առաջարկ   — մատակարարը գրում է առաջարկը → գնորդը «🙋 Հետաքրքրված եմ»
 // Ժապավենը միշտ մուգ է (ինչպես տեսանյութ), իսկ ձևերը՝ ընթացիկ թեմայով։
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, router } from 'expo-router';
@@ -156,13 +156,13 @@ export default function LiveMarket() {
               ]
             : r.mine
               ? [
-                  // §103. պահանջը մնում է, մինչև սպառողը հանի կամ ստանա ապրանքը
+                  // §103. պահանջը մնում է, մինչև գնորդը հանի կամ ստանա ապրանքը
                   { label: '🗑 Հանել պահանջը', onPress: () => closeReq(r) },
                   { label: r.offers ? `💬 Առաջարկները · ${r.offers}` : 'Դեռ առաջարկ չկա', onPress: () => router.push('/chats'), main: !!r.offers },
                 ]
               : []
         }
-        who={{ name: r.shop_name ?? (r.hidden ? '🙈 Սպառող' : 'Սպառող'), sub: r.district ? `📍 ${r.district}` : '', logo: r.shop_logo, id: r.id }}
+        who={{ name: r.shop_name ?? (r.hidden ? '🙈 Գնորդ' : 'Գնորդ'), sub: r.district ? `📍 ${r.district}` : '', logo: r.shop_logo, id: r.id }}
         onCall={me && r.phone ? () => Linking.openURL(`tel:${r.phone}`) : undefined}
       />
     );
@@ -187,7 +187,7 @@ export default function LiveMarket() {
               ]
             : d.mine
               ? [
-                  { label: `🙋 ${d.interests ?? 0} սպառող`, onPress: () => setSheet({ kind: 'who', deal: d }), main: true },
+                  { label: `🙋 ${d.interests ?? 0} գնորդ`, onPress: () => setSheet({ kind: 'who', deal: d }), main: true },
                   { label: '🗑 Հանել առաջարկը', onPress: () => closeDeal(d) },
                 ]
               : []

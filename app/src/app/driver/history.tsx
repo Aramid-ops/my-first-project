@@ -91,7 +91,7 @@ export default function DriverHistory() {
               {expanded
                 ? d.shops.map((sid, i) => (
                     <Text key={`${sid}-${i}`} style={styles.muted}>
-                      {i + 1}. {shops.find((s) => s.id === sid)?.name ?? 'Սպառող'}
+                      {i + 1}. {shops.find((s) => s.id === sid)?.name ?? 'Գնորդ'}
                     </Text>
                   ))
                 : null}

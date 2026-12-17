@@ -1,4 +1,4 @@
-// SPEC §145, §149. 🏷 Ապրանքի զեղչ բոլոր սպառողների համար. % կամ նոր գին + ժամկետ (կամ ♾)։ Դնել/մեծացնել՝ միշտ, հանել՝ միայն գների ժամերին
+// SPEC §145, §149. 🏷 Ապրանքի զեղչ բոլոր գնորդների համար. % կամ նոր գին + ժամկետ (կամ ♾)։ Դնել/մեծացնել՝ միշտ, հանել՝ միայն գների ժամերին
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -35,7 +35,7 @@ export function SaleBox({ p, onDone }: { p: Product; onDone: (msg: string) => vo
 
   return (
     <View style={{ gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Text style={styles.strong}>🏷 Զեղչ բոլոր սպառողների համար</Text>
+      <Text style={styles.strong}>🏷 Զեղչ բոլոր գնորդների համար</Text>
       <Text style={[styles.muted, small]}>Գինը իջեցնել կարող եք ցանկացած ժամի, միանում է միանգամից։</Text>
       {cur ? (
         <Text style={[styles.body, { color: colors.danger }]}>
@@ -45,7 +45,7 @@ export function SaleBox({ p, onDone }: { p: Product; onDone: (msg: string) => vo
       <Chips options={[{ value: 'pct', label: '% զեղչ' }, { value: 'amd', label: '֏ նոր գին' }]} value={mode} onChange={(m) => { setMode(m); setVal(''); }} />
       <Text style={[styles.muted, small]}>{mode === 'pct' ? 'Օր.՝ 10 = գինը 10%-ով պակաս' : 'Գրեք նոր գինը, օր.՝ 590'}</Text>
       <Field label={mode === 'pct' ? 'Զեղչ՝ %' : 'Նոր գին՝ ֏'} value={val} onChangeText={(t) => setVal(t.replace(/[^\d.,]/g, ''))} keyboardType="number-pad" />
-      {ok ? <Text style={styles.muted}>Սպառողները կտեսնեն {formatAmd(p.price)} → {formatAmd(salePrice)} (−{offPct(salePrice, p.price)}%)</Text> : null}
+      {ok ? <Text style={styles.muted}>Գնորդները կտեսնեն {formatAmd(p.price)} → {formatAmd(salePrice)} (−{offPct(salePrice, p.price)}%)</Text> : null}
       <Chips options={DAYS.map((d) => ({ value: d, label: d === FOREVER ? '♾' : `${d} օր` }))} value={days} onChange={setDays} />
       <Text style={[styles.muted, small]}>
         {days === FOREVER ? 'Զեղչը կմնա, մինչև սեղմեք «Հանել զեղչը»' : `${days} օրից զեղչն ինքն իրեն կանջատվի, որ չմոռանաք`}

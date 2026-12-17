@@ -34,7 +34,7 @@ export function JoinRequests({ firmId }: { firmId: string }) {
         </View>
       ))}
       {error ? <Text style={{ color: colors.warnText }}>{error}</Text> : null}
-      <Text style={styles.muted}>Հաստատելուց հետո մենեջերը կտեսնի իր թաղամասերի սպառողներն ու պատվերները։</Text>
+      <Text style={styles.muted}>Հաստատելուց հետո մենեջերը կտեսնի իր թաղամասերի գնորդներն ու պատվերները։</Text>
     </View>
   );
 }

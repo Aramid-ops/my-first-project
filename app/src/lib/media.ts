@@ -56,7 +56,7 @@ export async function pickPrivateDoc(
   userId: string,
   name: string,
   source: 'camera' | 'library',
-  bucket: 'kyc' | 'receipts' = 'kyc', // receipts՝ վճարման չեկեր, պանակը՝ սպառողի id
+  bucket: 'kyc' | 'receipts' = 'kyc', // receipts՝ վճարման չեկեր, պանակը՝ գնորդի id
 ): Promise<{ path?: string; previewUri?: string; error?: string }> {
   if (source === 'camera') {
     const p = await ImagePicker.requestCameraPermissionsAsync();

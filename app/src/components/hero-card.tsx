@@ -14,8 +14,8 @@ import { reasonLabel, shieldItemLabel, useScoreCard, type ScoreKind } from '@/li
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
-/** Գույնը՝ ըստ պաշտոնի. սպառող՝ լոգոյի կանաչ, մատակարար՝ բորդո, պահեստ՝ կրեմ, հաշվապահ՝ փիրուզագույն, վարորդ՝ դեղին.
- * 👑 տնօրեններ (§125)՝ մատակարարի՝ բորդոյից սև (ոսկե), սպառողների՝ կանաչից սև։ hi → bg → lo՝ գրադիենտ, լույսը՝ վերևի աջում (§126, `cards-all.png`) */
+/** Գույնը՝ ըստ պաշտոնի. գնորդ՝ լոգոյի կանաչ, մատակարար՝ բորդո, պահեստ՝ կրեմ, հաշվապահ՝ փիրուզագույն, վարորդ՝ դեղին.
+ * 👑 տնօրեններ (§125)՝ մատակարարի՝ բորդոյից սև (ոսկե), գնորդների՝ կանաչից սև։ hi → bg → lo՝ գրադիենտ, լույսը՝ վերևի աջում (§126, `cards-all.png`) */
 export type HeroTone = 'shop' | 'firm' | 'warehouse' | 'account' | 'driver' | 'loader' | 'ceoFirm' | 'ceoShop';
 type Tone = { bg: string; hi: string; lo: string; fg: string; accent?: string; edge?: string; light?: boolean };
 const TONES: Record<HeroTone, Tone> = {
@@ -43,7 +43,7 @@ const yerevanDay = (d = new Date()) => new Date(d.getTime() + 4 * 3600e3).toISOS
 export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone, title, chips = [], subject, goldLabel, today, avg }: {
   stats: ReturnType<typeof useMonthStats>; moneyHidden?: boolean; onPress?: () => void; countLabel?: string;
   tone: HeroTone; title: string; chips?: HeroChip[];
-  /** ում դիրքն է (սպառող, ֆիրմա, ես). fix՝ «Լրացնել» (👤 Ես) */
+  /** ում դիրքն է (գնորդ, ֆիրմա, ես). fix՝ «Լրացնել» (👤 Ես) */
   subject: { kind: ScoreKind; id?: string; fix?: () => void };
   goldLabel?: string;
   /** §128. տրված է՝ 1-ին դիրքը «օղակ + Այսօր» է, իսկ 2-րդ անցնելիս՝ մեծ անիմացիա */
@@ -123,7 +123,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
     );
   }
 
-  // §128. 1 ✓ (սպառող, մատակարար, հաշվապահ)՝ կլոր օղակ + «Այսօր» (նույն բարձրությամբ)
+  // §128. 1 ✓ (գնորդ, մատակարար, հաշվապահ)՝ կլոր օղակ + «Այսօր» (նույն բարձրությամբ)
   if (today && level === 1) {
     const N = 72;
     const R = 136;

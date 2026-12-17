@@ -1,5 +1,5 @@
 // SPEC §125. Գլխավոր քարտի չիպերի ցանկերը. պարտքեր (մեծից փոքր), մատակարարներ (բոլոր ճյուղերի), մենեջերներ։
-// kind = debts | suppliers | managers; scope = firm (ամբողջ ֆիրման) | mine (իմ սպառողները) | biz (ճյուղերը՝ ids)
+// kind = debts | suppliers | managers; scope = firm (ամբողջ ֆիրման) | mine (իմ գնորդները) | biz (ճյուղերը՝ ids)
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -44,7 +44,7 @@ export default function Lists() {
       const n = links.filter((l) => l.firmId === m.firmId && l.managerId === m.id && l.status === 'active').length;
       const wait = orders.filter((o) => o.managerId === m.id && o.status === 'sent').length;
       const debt = debts.filter((d) => d.firmId === m.firmId && links.some((l) => l.shopId === d.shopId && l.firmId === d.firmId && l.managerId === m.id)).reduce((a, d) => a + Math.max(0, d.debt), 0);
-      return { key: m.id, title: m.name, sub: `${n} սպառող${wait ? ` · ${wait} սպասում է` : ''}`, right: debt ? formatAmd(debt) : undefined, warn: debt > 0 };
+      return { key: m.id, title: m.name, sub: `${n} գնորդ${wait ? ` · ${wait} սպասում է` : ''}`, right: debt ? formatAmd(debt) : undefined, warn: debt > 0 };
     }).sort((a, b) => a.title.localeCompare(b.title));
   }
 

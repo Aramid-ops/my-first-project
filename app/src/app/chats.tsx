@@ -92,7 +92,7 @@ export default function Chats() {
                   <Text style={styles.muted}>{c.subtitle}</Text>
                 </Pressable>
               ))}
-            {contacts.every((c) => c.team) ? <Text style={styles.muted}>Դեռ կոնտակտ չկա. նրանք կհայտնվեն, երբ աշխատեք մատակարարների / սպառողների / գործընկերների հետ</Text> : null}
+            {contacts.every((c) => c.team) ? <Text style={styles.muted}>Դեռ կոնտակտ չկա. նրանք կհայտնվեն, երբ աշխատեք մատակարարների / գնորդների / գործընկերների հետ</Text> : null}
           </>
         )}
       </RefreshScroll>

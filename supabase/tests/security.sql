@@ -1351,7 +1351,7 @@ end $$;
 -- Վճարման հաստատման չեղարկում
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
-insert into payments (shop_id, firm_id, amount, method, marked_paid_by_shop_at) values ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 777, 'transfer', now());   -- սպառողի «Վճարել եմ»
+insert into payments (shop_id, firm_id, amount, method, marked_paid_by_shop_at) values ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 777, 'transfer', now());   -- գնորդի «Վճարել եմ»
 update payments set confirmed_at = now() where amount = 777;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
@@ -1774,7 +1774,7 @@ do $$ declare rid uuid; cid uuid; begin
   assert (select shop_name is null and phone is null and shop_logo is null and hidden from live_requests() where id = rid), 'անունը թաքնված է';
   assert not exists (select 1 from supply_requests where id = rid), 'հում աղյուսակից՝ չի երևում';
   cid := live_chat('request', rid);
-  assert (select (case when a = auth.uid() then b_name else a_name end) like '🙈 Սպառող%' from conversations where id = cid), 'չաթում՝ թաքնված';
+  assert (select (case when a = auth.uid() then b_name else a_name end) like '🙈 Գնորդ%' from conversations where id = cid), 'չաթում՝ թաքնված';
   assert (chat_coop_state(cid) ->> 'can')::boolean, 'կարող է առաջարկել';
   begin perform * from conversation_real_names; assert false, 'իրական անունները չեն կարդացվում'; exception when insufficient_privilege then null; end;
   insert into supply_offers (request_id, firm_id, employee_id, text) values (rid, (my_employee()).firm_id, (my_employee()).id, 'Թեստ առաջարկ թաքնվածին');
@@ -2866,7 +2866,7 @@ do $$ begin
   assert exists (select 1 from price_changes where product_id = '70000000-0000-0000-0000-000000000149' and kind = 'price' and new_price = 900), '▼-ը՝ 💲 ծանուցման մեջ';
 end $$;
 
--- §151. ֆիրմայի «Իմ թիմը»՝ միայն իր ֆիրմայի ակտիվ աշխատողները (օտար ֆիրմա կամ սպառող՝ ոչ)
+-- §151. ֆիրմայի «Իմ թիմը»՝ միայն իր ֆիրմայի ակտիվ աշխատողները (օտար ֆիրմա կամ գնորդ՝ ոչ)
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
 do $$ begin
   assert not exists (select 1 from my_contacts() c where c.team and not exists (
@@ -2881,7 +2881,7 @@ do $$ begin
   assert not exists (select 1 from ads_for('live', null, 10) a where a.off_pct is not null and (a.target <> 'product' or a.off_pct not between 1 and 99)), 'off_pct՝ միայն ապրանքի զեղչ';
 end $$;
 
--- §154. 📲 մենեջերի հրավերի հղումով գրանցված սպառողը՝ միանգամից հայտ (pending) այդ մենեջերին; սխալ mgr՝ ոչինչ
+-- §154. 📲 մենեջերի հրավերի հղումով գրանցված գնորդը՝ միանգամից հայտ (pending) այդ մենեջերին; սխալ mgr՝ ոչինչ
 reset role;
 select id as mgr154, firm_id as firm154 from employees where role in ('admin', 'manager') and active and firm_id = '10000000-0000-0000-0000-000000000001' limit 1 \gset
 insert into auth.users values ('00000000-0000-0000-0000-000000000154', 't-154@demo.matakarar.com',
@@ -2912,7 +2912,7 @@ end $$;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');   -- ղեկավար
 delete from firm_perms where firm_id = '10000000-0000-0000-0000-000000000001' and perm = 'payments_confirm';
-select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (սպառող 1-ի մենեջեր)
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն (գնորդ 1-ի մենեջեր)
 do $$ begin
   assert can_confirm_payment('10000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001'), 'հաշվապահ չկա՝ մենեջերը հաստատում է';
 end $$;
@@ -2925,22 +2925,22 @@ do $$ begin
   assert not can_confirm_payment('10000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001'), 'հաշվապահ կա՝ մենեջերը չի հաստատում';
 end $$;
 
--- §163. Ապրանքը փակ կոնկրետ սպառողի համար (ֆիրմա) / թաքցված իր ցանկից (սպառող)
+-- §163. Ապրանքը փակ կոնկրետ գնորդի համար (ֆիրմա) / թաքցված իր ցանկից (գնորդ)
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- Կարեն («Ապրանքներ» իրավունքով)
 insert into product_hides (shop_id, product_id, by_firm) values ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', true);
 do $$ begin
   begin insert into product_hides (shop_id, product_id, by_firm) values ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000002', false); raise exception 'պետք է մերժվեր';
-  exception when insufficient_privilege then null; end;   -- ֆիրման սպառողի անունից չի թաքցնում
+  exception when insufficient_privilege then null; end;   -- ֆիրման գնորդի անունից չի թաքցնում
 end $$;
-select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- սպառող 1
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- գնորդ 1
 do $$ begin
   assert not exists (select 1 from products where id = '40000000-0000-0000-0000-000000000001'), 'փակ ապրանքը չի երևում';
   assert exists (select 1 from products where id = '40000000-0000-0000-0000-000000000002'), 'մյուսը երևում է';
-  assert exists (select 1 from product_hides where by_firm), 'սպառողը տեսնում է իր համար փակվածը';
+  assert exists (select 1 from product_hides where by_firm), 'գնորդը տեսնում է իր համար փակվածը';
   begin insert into product_hides (shop_id, product_id, by_firm) values ('30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000003', true); raise exception 'պետք է մերժվեր';
-  exception when insufficient_privilege then null; end;   -- սպառողը ֆիրմայի անունից չի փակում
+  exception when insufficient_privilege then null; end;   -- գնորդը ֆիրմայի անունից չի փակում
   begin delete from product_hides where by_firm; end;
-  assert exists (select 1 from product_hides where by_firm), 'սպառողը ֆիրմայի փակածը չի բացում';
+  assert exists (select 1 from product_hides where by_firm), 'գնորդը ֆիրմայի փակածը չի բացում';
   begin perform place_order('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '2030-01-01', '[{"product_id":"40000000-0000-0000-0000-000000000001","qty":30}]'); raise exception 'պետք է մերժվեր';
   exception when raise_exception then if sqlerrm not like '%փակ է%' then raise; end if; end;
 end $$;
@@ -2950,7 +2950,7 @@ do $$ begin
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
 do $$ begin
-  assert not exists (select 1 from product_hides where not by_firm), 'ֆիրման սպառողի թաքցրածը չի տեսնում';
+  assert not exists (select 1 from product_hides where not by_firm), 'ֆիրման գնորդի թաքցրածը չի տեսնում';
 end $$;
 delete from product_hides where by_firm;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
@@ -2978,21 +2978,21 @@ reset role;
 
 reset role;
 set role authenticated;
--- §173. ֆիրման գրանցում է ստացված վճարումը՝ միանգամից հաստատված; սպառողը և օտարը՝ ոչ
+-- §173. ֆիրման գրանցում է ստացված վճարումը՝ միանգամից հաստատված; գնորդը և օտարը՝ ոչ
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 do $$ begin
   begin perform firm_record_payment('30000000-0000-0000-0000-000000000001', 100, 'transfer', ''); raise exception 'պետք է մերժվեր';
-  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise 'սպառողը չպետք է գրանցեր'; end if; end;
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise 'գնորդը չպետք է գրանցեր'; end if; end;
 end $$;
-select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր՝ միայն իր սպառողներին
+select pg_temp.as_user('00000000-0000-0000-0000-000000000002');   -- մենեջեր՝ միայն իր գնորդներին
 do $$ declare pid uuid; begin
   begin perform firm_record_payment(s.shop_id, 100, 'transfer', '') from shop_firm_links s
     where s.firm_id = (my_employee()).firm_id and s.manager_id is distinct from (my_employee()).id limit 1;
     if found then raise exception 'պետք է մերժվեր'; end if;
-  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise 'ուրիշի սպառողին'; end if; end;
+  exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise 'ուրիշի գնորդին'; end if; end;
   pid := (select firm_record_payment(s.shop_id, 100, 'cash_manager', '') from shop_firm_links s
     where s.firm_id = (my_employee()).firm_id and s.manager_id = (my_employee()).id limit 1);
-  assert (select confirmed_at is not null from payments where id = pid), 'իր սպառողին՝ այո, հաստատված';
+  assert (select confirmed_at is not null from payments where id = pid), 'իր գնորդին՝ այո, հաստատված';
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- հաշվապահ՝ իրավունքով
 do $$ declare pid uuid; begin
@@ -3108,3 +3108,9 @@ do $$ declare a uuid; b uuid; begin
   perform undo_action('payment', a, 'Թեստ'); perform undo_action('payment', b, 'Թեստ');
 end $$;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
+
+-- §186. «Սպառող» → «Գնորդ»՝ ֆունկցիաների տեքստերում
+do $$ begin
+  assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prokind = 'f' and p.prosrc ~ '[Սս]պառող'), 'մնացել է «սպառող»';
+end $$;

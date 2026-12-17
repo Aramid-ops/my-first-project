@@ -1,5 +1,5 @@
 // ✏️ Պատվերի ուղղում (միայն այս պատվերի համար). ուղարկվող քանակ, փոխարինող ապրանք։
-// Դատարկ դաշտ = ինչպես պատվիրված է։ §145. գինը չի փոխվում՝ սպառողը ինչ գնով պատվիրել է, այդ գնով է։
+// Դատարկ դաշտ = ինչպես պատվիրված է։ §145. գինը չի փոխվում՝ գնորդը ինչ գնով պատվիրել է, այդ գնով է։
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -47,7 +47,7 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
     const { error } = await supabase.rpc('propose_substitute', { p_item: sub.item, p_product: sub.product, p_qty: num(sub.qty) });
     if (error) return setMsg(error.message);
     setSub(null);
-    setMsg('✓ Առաջարկը ուղարկված է սպառողին');
+    setMsg('✓ Առաջարկը ուղարկված է գնորդին');
     sync();
   };
 
@@ -65,7 +65,7 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
             onChangeText={(t) => set({ qty: t.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" style={input()} />
         </View>
         {i.subStatus === 'proposed' ? (
-          <Text style={styles.muted}>🔄 Փոխարինումը սպասում է սպառողի պատասխանին</Text>
+          <Text style={styles.muted}>🔄 Փոխարինումը սպասում է գնորդի պատասխանին</Text>
         ) : sub && sub.item === i.id ? (
           <View style={{ gap: 6 }}>
             <Chips options={alternatives.filter((a) => a.id !== i.productId).map((a) => ({ value: a.id, label: `${a.name} · ${formatAmd(a.price)}` }))} value={sub!.product} onChange={(v2) => setSub((x) => x && { ...x, product: v2 })} />

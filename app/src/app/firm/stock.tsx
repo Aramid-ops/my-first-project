@@ -111,7 +111,7 @@ export default function Stock() {
     if (error) return setMsg(error.message);
     setQty('');
     setNote('');
-    setMsg(action === 'in' && p.categoryAuto !== false ? '✓ Պահված է · ապրանքը կերևա սպառողներին, երբ ընտրեք կատեգորիան 🏷' : '✓ Պահված է');
+    setMsg(action === 'in' && p.categoryAuto !== false ? '✓ Պահված է · ապրանքը կերևա գնորդներին, երբ ընտրեք կատեգորիան 🏷' : '✓ Պահված է');
     await Promise.all([load(), loadMoves(p.id)]);
     sync();
   };
@@ -177,7 +177,7 @@ export default function Stock() {
                       onDone={async (saved) => {
                         setPicking(false);
                         if (!saved) return;
-                        // պահեստում կա → ապրանքը միանգամից երևում է սպառողներին
+                        // պահեստում կա → ապրանքը միանգամից երևում է գնորդներին
                         const turnOn = !p.inStock && Number(bal[p.id]?.balance ?? 0) > 0;
                         if (turnOn) {
                           patch((d) => ({ products: d.products.map((x) => (x.id === p.id ? { ...x, inStock: true } : x)) }));
@@ -187,7 +187,7 @@ export default function Stock() {
                             return reload();
                           }
                         }
-                        setMsg(turnOn ? '✓ Կատեգորիան պահված է · ապրանքը այժմ երևում է սպառողներին' : '✓ Կատեգորիան պահված է');
+                        setMsg(turnOn ? '✓ Կատեգորիան պահված է · ապրանքը այժմ երևում է գնորդներին' : '✓ Կատեգորիան պահված է');
                         sync();
                       }}
                     />
@@ -246,7 +246,7 @@ export default function Stock() {
 
 const UNITS = ['հատ', 'կգ', 'լ', 'տուփ'] as const;
 
-/** §118. ➕ Նոր ապրանք՝ պահեստից (ապրանք + 📥 մուտք մեկ քայլով). առանց գնի՝ սպառողները չեն տեսնում, մենեջերին՝ «դրեք գինը» */
+/** §118. ➕ Նոր ապրանք՝ պահեստից (ապրանք + 📥 մուտք մեկ քայլով). առանց գնի՝ գնորդները չեն տեսնում, մենեջերին՝ «դրեք գինը» */
 function NewProduct({ onDone }: { onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: '', unit: 'հատ' as string, qty: '', price: '', category: [] as string[] });
@@ -259,11 +259,11 @@ function NewProduct({ onDone }: { onDone: () => void }) {
     const { data: pid, error } = await supabase.rpc('warehouse_new_product', { p_name: f.name.trim(), p_unit: f.unit, p_qty: num(f.qty), p_price: price > 0 ? price : null, p_category: f.category[0] ?? null });
     setBusy(false);
     if (error) return setMsg(error.message);
-    // երևո՞ւմ է սպառողներին. առանց գնի՝ մենեջերը կդնի, կատեգորիա չկա՝ ընտրել 🏷
+    // երևո՞ւմ է գնորդներին. առանց գնի՝ մենեջերը կդնի, կատեգորիա չկա՝ ընտրել 🏷
     const { data: p } = await supabase.from('products').select('in_stock').eq('id', pid as string).maybeSingle();
-    setMsg(p?.in_stock ? '✓ Մուտք է արված · ապրանքը երևում է սպառողներին'
-      : !(price > 0) ? '✓ Մուտք է արված · մենեջերը կդնի գինը, հետո սպառողները կտեսնեն'
-      : '✓ Մուտք է արված · ընտրեք կատեգորիան 🏷 (ապրանքի վրա), որ սպառողները տեսնեն');
+    setMsg(p?.in_stock ? '✓ Մուտք է արված · ապրանքը երևում է գնորդներին'
+      : !(price > 0) ? '✓ Մուտք է արված · մենեջերը կդնի գինը, հետո գնորդները կտեսնեն'
+      : '✓ Մուտք է արված · ընտրեք կատեգորիան 🏷 (ապրանքի վրա), որ գնորդները տեսնեն');
     setF({ name: '', unit: 'հատ', qty: '', price: '', category: [] });
     onDone();
   };
@@ -275,7 +275,7 @@ function NewProduct({ onDone }: { onDone: () => void }) {
       <Field label={`Քանակ, ${f.unit}`} value={f.qty} onChangeText={(v) => setF({ ...f, qty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
       <Field label="Գին, ֏ (ըստ ցանկության)" value={f.price} onChangeText={(v) => setF({ ...f, price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
       <CategorySelect value={f.category} onChange={(category) => setF({ ...f, category })} clearable />
-      <Text style={[styles.muted, { fontSize: 12 }]}>Առանց գնի ապրանքը սպառողները չեն տեսնի, մինչև մենեջերը գինը չդնի (նրան կգա ծանուցում)։</Text>
+      <Text style={[styles.muted, { fontSize: 12 }]}>Առանց գնի ապրանքը գնորդները չեն տեսնի, մինչև մենեջերը գինը չդնի (նրան կգա ծանուցում)։</Text>
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button kind="outline" label="Փակել" onPress={() => setOpen(false)} style={{ flex: 1 }} />

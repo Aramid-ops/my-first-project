@@ -95,7 +95,7 @@ export function ScoreCardView({ kind, id }: { kind: ScoreKind; id?: string }) {
 
 type Target = { kind: 'shop' | 'user'; subject: string; label: string; voted: boolean; up: boolean | null };
 
-/** 👍/👎 առաքված պատվերից հետո. սպառողը՝ մենեջերին և վարորդին, մենեջերը՝ սպառողին. `pending`՝ միայն չգնահատվածները (§185) */
+/** 👍/👎 առաքված պատվերից հետո. գնորդը՝ մենեջերին և վարորդին, մենեջերը՝ գնորդին. `pending`՝ միայն չգնահատվածները (§185) */
 export function RateCard({ orderId, pending }: { orderId: string | undefined; pending?: boolean }) {
   const [list, setList] = useState<Target[]>([]);
   const [bad, setBad] = useState<string | null>(null);
@@ -153,7 +153,7 @@ function Thumb({ icon, label, active, onPress }: { icon: string; label: string; 
 }
 
 
-/** §125. 👍/👎 վճարման համար (սպառողը՝ գրանցողին, ֆիրման՝ սպառողին). voted՝ արդեն դրածը */
+/** §125. 👍/👎 վճարման համար (գնորդը՝ գրանցողին, ֆիրման՝ գնորդին). voted՝ արդեն դրածը */
 export function PayThumbs({ paymentId, voted, onDone }: { paymentId: string; voted?: boolean | null; onDone: () => void }) {
   const [bad, setBad] = useState(false);
   const [reason, setReason] = useState('');

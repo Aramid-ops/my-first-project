@@ -207,7 +207,7 @@ export function monthCount(dates: (string | undefined)[]): NonNullable<ReturnTyp
   return { amount: 0, count: ts.filter((t) => t >= from).length, prev: 0, prevCount: ts.filter((t) => t >= pFrom && t <= Math.min(pTo, from - 1)).length };
 }
 
-/** ամսվա սկզբից (մինչև հիմա) եղած տարրերի տարբեր արժեքների թիվը (օր.՝ մատակարար, սպառող) */
+/** ամսվա սկզբից (մինչև հիմա) եղած տարրերի տարբեր արժեքների թիվը (օր.՝ մատակարար, գնորդ) */
 export function monthDistinct<T>(rows: T[], at: (r: T) => string | undefined, key: (r: T) => string) {
   const d = new Date();
   const from = new Date(d.getFullYear(), d.getMonth(), 1).getTime();

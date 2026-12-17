@@ -203,7 +203,7 @@ export default function DriverStops() {
         ]} />
       ) : (
         <RoleStart who="driver" steps={[
-          { label: '📍 Թույլատրեք տեղորոշումը', sub: 'որ սպառողը տեսնի, որ մոտենում եք', done: geoOk, soft: true,
+          { label: '📍 Թույլատրեք տեղորոշումը', sub: 'որ գնորդը տեսնի, որ մոտենում եք', done: geoOk, soft: true,
             onPress: () => { Location.requestForegroundPermissionsAsync().then((r) => setGeoOk(r.granted)).catch(() => {}); } },
           { label: '🚚 Սեղմեք «Մեկնեցի»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && (o.status === 'on_the_way' || o.status === 'delivered')), onPress: () => say(ready.length ? 'Սեղմեք ներքևի «🚚 Մեկնեցի» կոճակը' : 'Պատվերները բարձվելուց և ստուգվելուց հետո ներքևում կհայտնվի «🚚 Մեկնեցի» կոճակը') },
           { label: '✓ Սեղմեք «Իջեցված է»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered'), onPress: () => say('Տեղ հասնելիս կանգառի քարտում սեղմեք «✓ Իջեցված է»') },
@@ -279,7 +279,7 @@ export default function DriverStops() {
               {shop.phone ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Զանգել սպառողին"
+                  accessibilityLabel="Զանգել գնորդին"
                   onPress={() => Linking.openURL(`tel:${shop.phone}`)}
                   style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.darkSoft, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ fontSize: 16 }}>📞</Text>

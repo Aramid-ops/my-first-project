@@ -1,4 +1,4 @@
-// SPEC §164. Սպառողի գլխավոր էջ. «⭐ Վստահելի գործընկերներ»՝ վստահության ցուցակի առաջին 10 մատակարարը (ավտոմատ, ոչ գովազդ)։
+// SPEC §164. Գնորդի գլխավոր էջ. «⭐ Վստահելի գործընկերներ»՝ վստահության ցուցակի առաջին 10 մատակարարը (ավտոմատ, ոչ գովազդ)։
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';

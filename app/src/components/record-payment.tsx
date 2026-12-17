@@ -1,4 +1,4 @@
-// SPEC §173. ➕ Ֆիրման ինքն է գրանցում ստացված վճարումը (միանգամից հաստատված, սպառողին՝ ծանուցում)
+// SPEC §173. ➕ Ֆիրման ինքն է գրանցում ստացված վճարումը (միանգամից հաստատված, գնորդին՝ ծանուցում)
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -58,7 +58,7 @@ export function RecordPayment({ shops, fixed }: { shops: ShopOpt[]; fixed?: bool
         </View>
       ) : (
         <>
-          <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Սպառող" placeholder="🔎 Ո՞ր սպառողից" value={q} onChangeText={setQ} style={input} />
+          <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Գնորդ" placeholder="🔎 Ո՞ր գնորդից" value={q} onChangeText={setQ} style={input} />
           {list.map((x) => (
             <Pressable key={x.id} accessibilityRole="button" onPress={() => { setPick(x); setAmount(x.debt > 0 ? String(Math.round(x.debt)) : ''); }}
               style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, flexDirection: 'row', justifyContent: 'space-between' }}>

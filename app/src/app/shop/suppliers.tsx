@@ -1,6 +1,6 @@
 // Բոլոր մատակարարները՝ քառակուսիներով, ըստ ոլորտի. սեղմելով՝ ֆիրմայի էջը (տվյալներ, տեսականի, «Միանալ»)
 // §111. 📲 ծրագրում չեղող մատակարարները (external_suppliers)՝ նույն ցուցակում, «+»-ով ավելացնել
-// Բիզնես ունեցողի համար (SPEC §49). վերևում «Ում համար» (սպառող / պահեստ) և «📦 Մեր պահեստը»՝ առաջին քարտը
+// Բիզնես ունեցողի համար (SPEC §49). վերևում «Ում համար» (գնորդ / պահեստ) և «📦 Մեր պահեստը»՝ առաջին քարտը
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -161,7 +161,7 @@ export default function AllSuppliers() {
         ))}
         {list.map((f) => {
           const st = statusOf(f.id);
-          // §145. 🤝 սպառողի անհատական զեղչը
+          // §145. 🤝 գնորդի անհատական զեղչը
           const disc = st === 'active' ? links.find((l) => l.shopId === curId && l.firmId === f.id)?.discountPct ?? 0 : 0;
           return (
             <Pressable

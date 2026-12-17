@@ -1,4 +1,4 @@
-// §102, §118. [Պատվերներ | 📋 Իմ ապրանքները]՝ սպառող և ամեն պահեստ
+// §102, §118. [Պատվերներ | 📋 Իմ ապրանքները]՝ գնորդ և ամեն պահեստ
 import { Pressable, Text, View } from 'react-native';
 
 import { colors, radius } from '@/lib/theme';
