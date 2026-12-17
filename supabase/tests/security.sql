@@ -3087,4 +3087,24 @@ do $$ declare c uuid := (select id from conversations limit 1); o int := (select
   assert (select count(*) from orders) = o, 'պատվերները՝ անձեռնմխելի';
 end $$;
 set role authenticated;
+-- §182. «Վճարել եմ»՝ կրկնակի սեղմումը չի գրանցվում (2 րոպե), ֆիրմայի գրանցածին չի խանգարում
+reset role;
+alter table payments disable trigger payments_guard;   -- պարտքի ստուգումը այստեղ չի պետք
+do $$ declare sh uuid := '30000000-0000-0000-0000-000000000001'; fi uuid := '10000000-0000-0000-0000-000000000001'; begin
+  insert into payments (shop_id, firm_id, amount, method, marked_paid_by_shop_at) values (sh, fi, 3, 'transfer', now());
+  begin insert into payments (shop_id, firm_id, amount, method, marked_paid_by_shop_at) values (sh, fi, 3, 'transfer', now());
+    assert false, 'կրկնակին՝ մերժված'; exception when raise_exception then null; end;
+  insert into payments (shop_id, firm_id, amount, method, marked_paid_by_shop_at) values (sh, fi, 4, 'transfer', now());
+  assert (select count(*) from payments where shop_id = sh and firm_id = fi and amount in (3, 4) and confirmed_at is null) = 2, 'այլ գումարը՝ թույլատրված';
+  delete from payments where shop_id = sh and firm_id = fi and amount in (3, 4) and confirmed_at is null;
+end $$;
+alter table payments enable trigger payments_guard;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
+do $$ declare a uuid; b uuid; begin
+  a := firm_record_payment('30000000-0000-0000-0000-000000000001', 555, 'cash_manager', null);
+  b := firm_record_payment('30000000-0000-0000-0000-000000000001', 555, 'cash_manager', null);
+  assert a <> b, 'ֆիրմայի գրանցածը՝ առանց սահմանափակման';
+  perform undo_action('payment', a, 'Թեստ'); perform undo_action('payment', b, 'Թեստ');
+end $$;
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
