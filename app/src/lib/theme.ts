@@ -39,10 +39,6 @@ const light = {
   danger: '#D9534F', // կարմիր՝ խնդիր, «Չի գնում»
   // Իկոններ (SPEC §75)
   iconTruck: '#4F1C27',
-  iconBlue: '#2563EB',
-  iconOrange: '#E8590C',
-  iconGold: '#B7791F',
-  iconPurple: '#7C3AED',
 };
 export type Palette = typeof light;
 
@@ -81,10 +77,6 @@ const dark: Palette = {
   purple: '#8B5CF6',
   danger: '#D9534F',
   iconTruck: '#FFFFFF',
-  iconBlue: '#60A5FA',
-  iconOrange: '#FB923C',
-  iconGold: '#FACC15',
-  iconPurple: '#C084FC',
 };
 
 export const colors: Palette = { ...light };
