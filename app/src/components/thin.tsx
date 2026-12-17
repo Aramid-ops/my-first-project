@@ -44,3 +44,14 @@ export function StatRow({ caption, items }: { caption?: string; items: { label: 
     </View>
   );
 }
+
+/** `Title`-ի բարակ տարբերակը (էջի գլխին, «‹»-ի կողքին). սկզբի էմոջին՝ հանվում է */
+export function ThinTitle({ children, sub }: { children: ReactNode; sub?: string }) {
+  const text = typeof children === 'string' ? children.replace(/^[^\p{L}«]+/u, '') : children;
+  return (
+    <View style={{ gap: 2, marginBottom: 12, flexShrink: 1 }}>
+      {sub ? <Text style={styles.sub}>{sub}</Text> : null}
+      <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }}>{text}</Text>
+    </View>
+  );
+}

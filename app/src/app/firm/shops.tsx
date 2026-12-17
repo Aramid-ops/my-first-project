@@ -12,7 +12,8 @@ import { CategorySelect } from '@/components/category-select';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, Pill, Screen, ShopLogo, styles } from '@/lib/ui';
+import { head, thin, ThinTitle } from '@/components/thin';
 import { HelpBox } from '@/components/guide';
 
 type Row = { id: string; name: string; district: string | null; address: string | null; phone: string | null; contact_person: string | null; distance_km: number | null; is_client: boolean; logo_url?: string | null };
@@ -103,7 +104,7 @@ export default function AllShops() {
         </Pressable>
         {/* §150. փակ էջում՝ միայն բացատրությունը, քայլերը՝ բացվելուց հետո */}
         <HelpBox id="scout" brief />
-        <Card style={{ gap: 8, alignItems: 'center', paddingVertical: 24 }}>
+        <Card style={{ ...thin(), gap: 8, alignItems: 'center', paddingVertical: 24 }}>
           <Text style={{ fontSize: 40 }}>🔒</Text>
           <Text style={[styles.strong, { fontSize: 18, textAlign: 'center' }]}>Հետախույզը՝ թիմով ընկերությունների համար</Text>
           <Text style={[styles.muted, { textAlign: 'center' }]}>Հրավիրեք ընկերության տնօրենին, և Հետախույզը կբացվի ձեր բոլոր մենեջերների մոտ։</Text>
@@ -120,7 +121,7 @@ export default function AllShops() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={rows ? `${rows.length} գնորդ (գնորդ, ռեստորան, սրճարան…)` : undefined}>🕵️ Հետախույզ օգնական</Title>
+        <ThinTitle sub={rows ? `${rows.length} գնորդ (գնորդ, ռեստորան, սրճարան…)` : undefined}>🕵️ Հետախույզ օգնական</ThinTitle>
       </View>
       <TextInput placeholderTextColor={colors.textMuted}
         importantForAutofill="no"
@@ -148,7 +149,7 @@ export default function AllShops() {
         </View>
       ) : null}
       {demand && demand.length === 0 ? (
-        <Card style={{ gap: 8, marginBottom: 8, borderColor: '#D99A1E', borderWidth: 1 }}>
+        <Card style={{ ...thin(), gap: 8, marginBottom: 8, borderColor: '#D99A1E', borderWidth: 1 }}>
           <Text style={styles.body}>⚠️ «{product.trim()}» ապրանքը դուք չեք վաճառում, դրա համար չենք կարող ցույց տալ, թե ով է այն գնում։ Ավելացրեք այն «Իմ ապրանքներ»-ում, և Հետախույզը կաշխատի։</Text>
           <Button label="+ Ավելացնել ապրանք" onPress={() => router.push('/firm/products')} />
         </Card>
@@ -205,11 +206,11 @@ export default function AllShops() {
           </Text>
         ) : null}
         {list.map((r) => (
-          <View key={r.id} style={[styles.card, { gap: 4 }]}>
+          <View key={r.id} style={[thin(), { gap: 4 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <ShopLogo name={r.name} uri={r.logo_url ?? shops.find((x) => x.id === r.id)?.logoUrl} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.strong}>{mine(r) ? '⭐ ' : ''}{r.name}</Text>
+                <Text style={head()}>{mine(r) ? '⭐ ' : ''}{r.name}</Text>
                 <BadgeLine kind="shop" id={r.id} />
               </View>
               {r.is_client ? <Pill text="Ձեր հաճախորդն է" /> : null}

@@ -9,7 +9,8 @@ import { firmHasAdmin } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, confirm, Field, Pill, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, confirm, Field, Pill, Screen, styles } from '@/lib/ui';
+import { head, thin, ThinTitle } from '@/components/thin';
 
 type Kind = 'user' | 'shop';
 type Nom = { id: string; kind: Kind; name: string; note: string | null; price: number; status: 'pending' | 'approved' | 'rejected'; decide_note: string | null; refunded: boolean; created_at: string };
@@ -77,13 +78,13 @@ export default function Nominate() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={firm.name}>⭐ Առաջադրել լավագույնին</Title>
+        <ThinTitle sub={firm.name}>⭐ Առաջադրել լավագույնին</ThinTitle>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         <HelpBox id="nominate" />
         {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
 
-        <Card style={{ gap: 4 }}>
+        <Card style={{ ...thin(), gap: 4 }}>
           <Text style={styles.muted}>Առաջադրման գինը՝ <Text style={styles.strong}>{data ? pts(price) : '…'}</Text></Text>
           <Text style={styles.muted}>📣 Գովազդային միավորներ՝ <Text style={styles.strong}>{data ? pts(data.balance) : '…'}</Text></Text>
           {data && !enough ? (
@@ -91,7 +92,7 @@ export default function Nominate() {
           ) : null}
         </Card>
 
-        <Card style={{ gap: 10 }}>
+        <Card style={{ ...thin(), gap: 10 }}>
           <Chips value={kind} onChange={(v) => { setKind(v); setPick(null); }}
             options={[{ value: 'user', label: '👤 Աշխատող' }, { value: 'shop', label: '🏪 Գնորդ' }]} />
           {list.length ? list.map((x) => {
@@ -102,7 +103,7 @@ export default function Nominate() {
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, borderWidth: on ? 2 : 1,
                   borderColor: on ? colors.primary : colors.border, opacity: busyName ? 0.5 : 1 }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.strong}>{x.name}</Text>
+                  <Text style={head()}>{x.name}</Text>
                   <Text style={styles.muted}>{busyName ? '⏳ արդեն առաջադրված է' : x.sub}</Text>
                 </View>
                 <Text style={{ fontSize: 18 }}>{on ? '⭐' : '☆'}</Text>
@@ -118,8 +119,8 @@ export default function Nominate() {
         </Card>
 
         {data?.noms.length ? (
-          <Card style={{ gap: 8 }}>
-            <Text style={styles.strong}>Իմ առաջադրումները</Text>
+          <Card style={{ ...thin(), gap: 8 }}>
+            <Text style={head()}>Իմ առաջադրումները</Text>
             {data.noms.map((n) => (
               <View key={n.id} style={{ gap: 2, paddingVertical: 6, borderTopWidth: 1, borderColor: colors.border }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>

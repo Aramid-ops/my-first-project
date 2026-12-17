@@ -14,7 +14,8 @@ import { matches } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, confirm, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Chips, confirm, CopyRow, Field, Logo, Screen, styles } from '@/lib/ui';
+import { head, thin, ThinTitle } from '@/components/thin';
 import { HelpBox } from '@/components/guide';
 
 type Move = { id: string; delta: number; reason: 'activation' | 'topup' | 'ad' | 'star' | 'admin'; days: number | null; created_at: string };
@@ -150,20 +151,20 @@ export default function Ads() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={firm.name}>📣 Գովազդ</Title>
+        <ThinTitle sub={firm.name}>📣 Գովազդ</ThinTitle>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         <HelpBox id="ads" />
         {msg ? <Text style={{ color: ok(msg) ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
 
-        <Card style={{ gap: 6 }}>
+        <Card style={{ ...thin(), gap: 6 }}>
           <Text style={styles.muted}>📣 Գովազդային միավորներ</Text>
           <Text style={[styles.strong, { fontSize: 28 }]}>{balance == null ? '…' : pts(balance)}</Text>
           <Text style={styles.muted}>1 ֏ = 1 միավոր։ Միավորները ծախսվում են միայն գովազդի վրա։</Text>
         </Card>
 
-        <Card style={{ gap: 10 }}>
-          <Text style={styles.strong}>+ Նոր գովազդ</Text>
+        <Card style={{ ...thin(), gap: 10 }}>
+          <Text style={head()}>+ Նոր գովազդ</Text>
           <Chips<Kind> value={kind} onChange={reset(setKind)} options={[
             { value: 'show', label: '👁 Ցուցադրում', hint: `${ads.view_price} / դիտում` },
             { value: 'push', label: '🔔 Ծանուցում', hint: `${ads.push_price} / գնորդ` },
@@ -218,7 +219,7 @@ export default function Ads() {
                 <Button kind="outline" label={busy ? '…' : '🔎 Քանի՞ գնորդ կստանա'} disabled={busy || !targetOk} onPress={checkPush} />
               ) : (
                 <>
-                  <Text style={styles.strong}>Կստանա {pushCount} գնորդ · {pts(pushCount * ads.push_price)}</Text>
+                  <Text style={head()}>Կստանա {pushCount} գնորդ · {pts(pushCount * ads.push_price)}</Text>
                   {preview > 0 ? <Field label={`Առավելագույնը քանի գնորդ (մինչև ${preview})`} value={maxShops} onChangeText={(v) => setMaxShops(digits(v))} keyboardType="number-pad" placeholder={String(preview)} /> : null}
                   <Text style={[styles.muted, { fontSize: 13 }]}>Գնորդը շաբաթը ստանում է ամենաշատը 2 գովազդ, ձեզանից՝ 1։</Text>
                   <Button label={busy ? '…' : `🔔 Ուղարկել · ${pts(pushCount * ads.push_price)}`}
@@ -234,7 +235,7 @@ export default function Ads() {
         {camps.map((c) => (
           <Card key={c.id} style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{c.kind === 'show' ? '👁' : '🔔'} {titleOf(c)}</Text>
+              <Text style={[head(), { flex: 1 }]} numberOfLines={1}>{c.kind === 'show' ? '👁' : '🔔'} {titleOf(c)}</Text>
               <Text style={{ color: c.status === 'active' ? colors.primaryText : c.status === 'blocked' ? colors.warnText : colors.textMuted, fontWeight: '700' }}>
                 {c.status === 'active' ? '● Ակտիվ' : c.status === 'blocked' ? '⛔ Արգելափակված' : '✓ Ավարտված'}
               </Text>
@@ -251,8 +252,8 @@ export default function Ads() {
           </Card>
         ))}
 
-        <Card style={{ gap: 10 }}>
-          <Text style={styles.strong}>🏦 Լիցքավորել</Text>
+        <Card style={{ ...thin(), gap: 10 }}>
+          <Text style={head()}>🏦 Լիցքավորել</Text>
           {pending ? (
             <Text style={{ color: colors.primaryText, fontWeight: '600' }}>⏳ {formatAmd(pending.amount)}՝ ստուգում ենք փոխանցումը (1–2 օր)։</Text>
           ) : (
@@ -281,8 +282,8 @@ export default function Ads() {
         </Card>
 
         {moves.length ? (
-          <Card style={{ gap: 8 }}>
-            <Text style={styles.strong}>Պատմություն</Text>
+          <Card style={{ ...thin(), gap: 8 }}>
+            <Text style={head()}>Պատմություն</Text>
             {moves.map((m) => (
               <View key={m.id} style={{ flexDirection: 'row', gap: 8 }}>
                 <Text style={[styles.body, { flex: 1 }]}>

@@ -8,6 +8,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Button, Field, styles } from '@/lib/ui';
+import { head, thin } from '@/components/thin';
 
 type Mode = 'leave' | 'close' | 'delete';
 
@@ -117,8 +118,8 @@ export function RestoreAccount({ until }: { until: string }) {
   const { reload, signOut } = useStore();
   const [err, setErr] = useState<string | null>(null);
   return (
-    <View style={[styles.card, { gap: 12 }]}>
-      <Text style={styles.strong}>🗑 Ձեր հաշիվը ջնջված է</Text>
+    <View style={[thin(), { gap: 12 }]}>
+      <Text style={head()}>🗑 Ձեր հաշիվը ջնջված է</Text>
       <Text style={styles.body}>Կարող եք վերականգնել մինչև {fmt(new Date(until))}։ Ֆիրմայի աշխատանքը չի վերադառնա, բայց ձեր դիրքը, միավորները և գնահատականները՝ այո։</Text>
       {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
       <Button label="↩️ Վերականգնել հաշիվը" onPress={async () => {

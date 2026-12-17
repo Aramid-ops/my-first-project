@@ -10,7 +10,8 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { permLabel, type Employee, type Perm } from '@/lib/types';
-import { Screen, styles, Title } from '@/lib/ui';
+import { Screen, styles } from '@/lib/ui';
+import { head, thin, ThinTitle } from '@/components/thin';
 import { HelpBox } from '@/components/guide';
 import { FirmClosed } from '@/components/firm-closed';
 
@@ -95,13 +96,13 @@ export default function Permissions() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Ում ինչ կարելի է">🔐 Թույլտվություններ</Title>
+        <ThinTitle sub="Ում ինչ կարելի է">🔐 Թույլտվություններ</ThinTitle>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="permissions" />
         <RowCard title="📥 Ով է ստանում ընդունված պատվերը" sub="լռելյայն՝ բոլոր ներքին աշխատողները" onPress={() => router.push('/firm/recipients')} />
-        <View style={[styles.card, { gap: 10 }]}>
-          <Text style={styles.strong}>👔 Մենեջերներ</Text>
+        <View style={[thin(), { gap: 10 }]}>
+          <Text style={head()}>👔 Մենեջերներ</Text>
           {row([chip('role:manager', `Բոլոր մենեջերները (${managers.length})`, true), ...managers.map((e) => chip(`emp:${e.id}`, name(e)))])}
           <Text style={[styles.strong, { marginTop: 4 }]}>🏢 Ներքին աշխատողներ</Text>
           {row([chip('role:staff', `Բոլոր ներքին աշխատողները (${staffAll.length})`, true)])}
@@ -119,7 +120,7 @@ export default function Permissions() {
         <Text style={[styles.strong, { fontSize: 16 }]}>Ինչ կարող է՝ {labelOf(target)}</Text>
         {target === 'wh' ? (
           firm ? <FirmClosed firm={firm} /> : null
-        ) : <View style={[styles.card, { gap: 4 }]}>
+        ) : <View style={[thin(), { gap: 4 }]}>
           {perms.filter((p) => !isAdminTarget || p === 'payments_confirm').map((p) => {
             const o = own(target, p);
             const inh = inherited(target, p);

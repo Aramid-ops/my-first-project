@@ -10,7 +10,8 @@ import { formatTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
-import { Screen, styles, Title } from '@/lib/ui';
+import { Screen, styles } from '@/lib/ui';
+import { head, StatRow, thin, ThinTitle } from '@/components/thin';
 
 export default function DriverHistory() {
   const { session, employees, orders, shops } = useStore();
@@ -52,18 +53,14 @@ export default function DriverHistory() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={me.name}>Վերջին 7 օր</Title>
+        <ThinTitle sub={me.name}>Վերջին 7 օր</ThinTitle>
       </View>
 
-      <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
-        <View style={[styles.card, { flex: 1, gap: 2 }]}>
-          <Text style={styles.muted}>Կանգառներ</Text>
-          <Text style={{ fontSize: 24, fontWeight: '700', color: colors.text }}>{totalStops}</Text>
-        </View>
-        <View style={[styles.card, { flex: 1, gap: 2 }]}>
-          <Text style={styles.muted}>Մոտ կիլոմետր</Text>
-          <Text style={{ fontSize: 24, fontWeight: '700', color: colors.text }}>{Math.round(totalKm)}</Text>
-        </View>
+      <View style={{ marginBottom: 12 }}>
+        <StatRow items={[
+          { label: 'կանգառ', value: String(totalStops) },
+          { label: 'մոտ կմ', value: String(Math.round(totalKm)), color: colors.primaryText },
+        ]} />
       </View>
 
       <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
@@ -75,9 +72,9 @@ export default function DriverHistory() {
               key={d.day}
               accessibilityRole="button"
               onPress={() => setOpen(expanded ? null : d.day)}
-              style={[styles.card, { gap: 6, opacity: d.stops ? 1 : 0.55 }]}>
+              style={[thin(), { gap: 6, opacity: d.stops ? 1 : 0.55 }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={styles.strong}>{dayLabel(d.day)}</Text>
+                <Text style={head()}>{dayLabel(d.day)}</Text>
                 <Text style={styles.muted}>{d.stops ? `${d.stops} կանգառ` : 'Առաքում չի եղել'}</Text>
               </View>
               {d.stops ? (

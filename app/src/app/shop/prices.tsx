@@ -8,7 +8,8 @@ import { changeMark, offPct, saleUntilText, usePriceChanges, type PriceChange } 
 import { formatAmd, incQty } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
-import { Button, Screen, styles, Title } from '@/lib/ui';
+import { Button, Screen, styles } from '@/lib/ui';
+import { thin, ThinTitle } from '@/components/thin';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('hy-AM', { day: 'numeric', month: 'long' });
 
@@ -22,7 +23,7 @@ export default function Prices() {
     const p = products.find((x) => x.id === c.product_id);
     const qty = cart[c.product_id] ?? 0;
     return (
-      <View key={`${c.product_id}-${i}`} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+      <View key={`${c.product_id}-${i}`} style={[thin(), { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
         {c.image_url ? <ProductPhoto uri={c.image_url} width={56} height={56} radius={10} off={c.kind === 'sale' ? offPct(c.new_price, c.old_price) : undefined} /> : null}
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={styles.strong} numberOfLines={2}>{c.name}</Text>
@@ -46,7 +47,7 @@ export default function Prices() {
   const days = [...new Set((rows ?? []).map((r) => day(r.at)))];
   return (
     <Screen>
-      <Title sub="Ձեր գնած ապրանքները · վերջին 7 օր">💲 Գների փոփոխություններ</Title>
+      <ThinTitle sub="Ձեր գնած ապրանքները · վերջին 7 օր">💲 Գների փոփոխություններ</ThinTitle>
       <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
         {rows === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
         {rows?.length === 0 ? <Text style={styles.muted}>Վերջին 7 օրում ձեր գնած ապրանքների գները չեն փոխվել։</Text> : null}
