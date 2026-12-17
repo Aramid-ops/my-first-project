@@ -15,10 +15,9 @@ import { BEST_TABS, type Top, type TopRow, type TopTab } from '@/lib/stars';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Chips, say, Screen, styles, Title } from '@/lib/ui';
+import { Button, Chips, say, Screen, styles } from '@/lib/ui';
 
 const kindOf = (t: TopTab): ScoreKind => (t === 'shop' ? 'shop' : t === 'firm' ? 'firm' : 'user');
-const MEDAL = ['🥇', '🥈', '🥉'];
 
 const PERIODS = [{ value: 'month', label: 'Այս ամիս' }, { value: 'year', label: 'Այս տարի' }];
 
@@ -62,58 +61,86 @@ export default function TrustedPage() {
     router.push(`/chat/${cid as string}`);
   };
 
+  const rows = top?.rows ?? [];
+  const pod = rows.slice(0, 3);
+  const rest = rows.slice(3);
+  const more = (r: TopRow) => (open === r.id ? (
+    <View style={{ paddingBottom: 10, gap: 6 }}>
+      {r.work != null ? <Text style={styles.muted}>🛡 Աշխատանք՝ {r.work} / 100{r.stars ? ` · ⭐ ${r.stars}` : ''}</Text> : null}
+      <Button kind="dark" label="🤝 Առաջարկել համագործակցություն" disabled={busy} onPress={() => offer(r.id)} />
+    </View>
+  ) : null);
+
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title>{best ? '🏆 Թոփ' : '⭐ Վստահելի գործընկերներ'}</Title>
+        <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }}>{best ? 'Թոփ' : 'Վստահելի գործընկերներ'}</Text>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         <HelpBox id={best ? 'best' : 'top'} />
         {best ? <Chips value={period} onChange={setPeriod} options={PERIODS} /> : null}
         {tabs.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false}><Chips value={tab} onChange={setTab} options={tabs} /></ScrollView> : null}
-        {!top ? <Text style={styles.muted}>Բեռնվում է…</Text> : !top.rows.length ? (
+        {!top ? <Text style={styles.muted}>Բեռնվում է…</Text> : !rows.length ? (
           <Text style={styles.muted}>Դեռ ոչ ոք չկա։ Առաջինը եղեք։</Text>
         ) : (
-          <View style={[styles.card, { paddingVertical: 4, gap: 0 }]}>
-            {top.rows.map((r, i) => {
-              const press = go(r);
-              return (
-                <View key={r.id} style={{ borderTopWidth: i ? 1 : 0, borderColor: colors.border }}>
-                  <Pressable accessibilityRole={press ? 'button' : undefined} disabled={!press} onPress={press ?? undefined}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, marginHorizontal: -8, paddingHorizontal: 8,
-                      backgroundColor: r.me ? 'rgba(212,165,55,0.14)' : undefined, borderRadius: r.me ? radius.sm : 0 }}>
-                    <Text style={[styles.strong, { width: 30, fontSize: r.place <= 3 ? 20 : 15, color: colors.textMuted }]}>{MEDAL[r.place - 1] ?? r.place}</Text>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={[styles.body, { flexShrink: 1, fontWeight: r.me || r.place <= 3 ? '800' : '500' }]} numberOfLines={1}>{r.name}</Text>
-                        <StarMark kind={kind} id={r.id} n={r.stars} name={r.name} />
-                      </View>
-                      {r.sub ? <Text style={styles.muted} numberOfLines={1}>{r.sub}</Text> : null}
-                    </View>
-                    <Text style={[styles.strong, { color: r.place <= 3 ? GOLD : colors.text }]}>{r.points}</Text>
-                    {press ? <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text> : null}
+          <>
+            {/* §188. առաջին երեքը՝ պատվանդան (2 · 1 · 3), 1-ինը՝ ոսկե եզրով */}
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+              {[pod[1], pod[0], pod[2]].map((r, i) => {
+                if (!r) return <View key={i} style={{ flex: 1 }} />;
+                const press = go(r);
+                const first = r.place === 1;
+                return (
+                  <Pressable key={r.id} accessibilityRole={press ? 'button' : undefined} disabled={!press} onPress={press ?? undefined}
+                    style={{ flex: 1, alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 22, backgroundColor: colors.card,
+                      paddingVertical: first ? 20 : 14, paddingHorizontal: 6, borderColor: first ? GOLD : r.me ? GOLD : colors.border }}>
+                    <Text style={{ fontSize: first ? 40 : 30, fontWeight: '300', color: first ? GOLD : colors.text }}>{r.place}</Text>
+                    <Text style={{ fontSize: 13, color: colors.text, textAlign: 'center' }} numberOfLines={2}>{r.name}</Text>
+                    <StarMark kind={kind} id={r.id} n={r.stars} name={r.name} />
+                    <Text style={{ fontSize: 15, fontWeight: '300', color: colors.brandText }}>{r.points}</Text>
                   </Pressable>
-                  {open === r.id ? (
-                    <View style={{ paddingBottom: 10, gap: 6 }}>
-                      {r.work != null ? <Text style={styles.muted}>🛡 Աշխատանք՝ {r.work} / 100{r.stars ? ` · ⭐ ${r.stars}` : ''}</Text> : null}
-                      <Button kind="dark" label="🤝 Առաջարկել համագործակցություն" disabled={busy} onPress={() => offer(r.id)} />
+                );
+              })}
+            </View>
+            {pod.map((r) => <View key={r.id}>{more(r)}</View>)}
+            {rest.length ? (
+              <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 22, backgroundColor: colors.card, paddingHorizontal: 16, paddingVertical: 4 }}>
+                {rest.map((r, i) => {
+                  const press = go(r);
+                  return (
+                    <View key={r.id} style={{ borderTopWidth: i ? 1 : 0, borderColor: colors.border }}>
+                      <Pressable accessibilityRole={press ? 'button' : undefined} disabled={!press} onPress={press ?? undefined}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, marginHorizontal: -8, paddingHorizontal: 8,
+                          borderWidth: r.me ? 1 : 0, borderColor: GOLD, borderRadius: r.me ? radius.md : 0 }}>
+                        <Text style={{ width: 28, fontSize: 18, fontWeight: '300', color: colors.textMuted }}>{r.place}</Text>
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <Text style={{ flexShrink: 1, fontSize: 15, color: colors.text }} numberOfLines={1}>{r.name}</Text>
+                            <StarMark kind={kind} id={r.id} n={r.stars} name={r.name} />
+                          </View>
+                          {r.sub ? <Text style={[styles.muted, { fontSize: 12 }]} numberOfLines={1}>{r.sub}</Text> : null}
+                        </View>
+                        <Text style={{ fontSize: 16, fontWeight: '300', color: colors.text }}>{r.points}</Text>
+                        {press ? <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text> : null}
+                      </Pressable>
+                      {more(r)}
                     </View>
-                  ) : null}
-                </View>
-              );
-            })}
-          </View>
+                  );
+                })}
+              </View>
+            ) : null}
+          </>
         )}
       </ScrollView>
       {me ? (
-        <View style={{ marginBottom: 8, padding: 14, borderRadius: radius.lg, backgroundColor: colors.dark, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Text style={{ fontSize: 22 }}>{me.place && me.place <= 30 ? '⭐' : '🎯'}</Text>
+        <View style={{ marginBottom: 8, padding: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.brandText, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text style={{ fontSize: 30, fontWeight: '300', color: colors.brandText, minWidth: 36, textAlign: 'center' }}>{me.place ?? '—'}</Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }}>{me.place ? `Դուք՝ ${me.place}-րդ` : 'Դուք դեռ ցուցակում չեք'}</Text>
-            <Text style={{ color: colors.onDarkMuted, fontSize: 12 }}>
+            <Text style={{ color: colors.text, fontSize: 15 }}>{me.place ? 'Դուք' : 'Դուք դեռ ցուցակում չեք'}</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 12 }}>
               {best ? 'Միավոր' : 'Վստահություն'}՝ {me.points}{me.need > 0 ? ` · առաջին 30-ում՝ ևս ${me.need}` : ''}
             </Text>
           </View>
