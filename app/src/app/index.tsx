@@ -101,7 +101,7 @@ export default function SignIn() {
                   }}
                 />
                 <Pressable accessibilityRole="button" onPress={() => { setForgot(false); setSent(false); setError(null); }} hitSlop={8}>
-                  <Text style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '600', paddingVertical: 8 }}>‹ Վերադառնալ մուտքին</Text>
+                  <Text style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '400', paddingVertical: 8 }}>‹ Վերադառնալ մուտքին</Text>
                 </Pressable>
               </>
             ) : (
@@ -126,7 +126,7 @@ export default function SignIn() {
                 </Pressable>
               </>
             )}
-            <Link href="/signup" style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '600', paddingVertical: 8 }}>
+            <Link href="/signup" style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '400', paddingVertical: 8 }}>
               Չունեք հաշիվ. գրանցվել
             </Link>
           </Card>

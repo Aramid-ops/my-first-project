@@ -51,7 +51,7 @@ export default function Me() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brandText }}>Մատակարար</Text>
+        <Text style={{ fontSize: 15, fontWeight: '400', color: colors.brandText }}>Մատակարար</Text>
         <View style={{ flexDirection: 'row', gap: 16 }}>
           <WorkLink />
           <ChatButton />
@@ -90,7 +90,7 @@ export default function Me() {
         <Card style={thin()}>
           <ThemeSwitch />
         </Card>
-        <View style={{ marginTop: 12 }}><RowCard thin title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
+        <View style={{ marginTop: 12 }}><RowCard title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
         <DangerZone />
       </ScrollView>
     </Screen>

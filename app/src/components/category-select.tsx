@@ -47,13 +47,13 @@ export function CategorySelect({ value, onChange, multi, allLabel, counts, only,
       <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={show}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1.5,
           borderColor: colors.dark, backgroundColor: on && clearable ? colors.dark : colors.card }}>
-        <Text style={{ flex: 1, fontWeight: '700', color: on && clearable ? '#FFFFFF' : colors.text }} numberOfLines={1}>
-          📂 {on ? value.join(', ') : <Text style={{ color: colors.textMuted, fontWeight: '600' }}>{label}{allLabel ? ` · ${allLabel.toLowerCase()}` : ''}</Text>}
-          {!on && suggest ? <Text style={{ color: colors.primaryText, fontWeight: '600' }}> · առաջարկ՝ {suggest}</Text> : null}
+        <Text style={{ flex: 1, fontWeight: '400', color: on && clearable ? '#FFFFFF' : colors.text }} numberOfLines={1}>
+          📂 {on ? value.join(', ') : <Text style={{ color: colors.textMuted, fontWeight: '400' }}>{label}{allLabel ? ` · ${allLabel.toLowerCase()}` : ''}</Text>}
+          {!on && suggest ? <Text style={{ color: colors.primaryText, fontWeight: '400' }}> · առաջարկ՝ {suggest}</Text> : null}
         </Text>
         {on && clearable ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Հանել" onPress={() => onChange([])} hitSlop={10}>
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>✕</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '400' }}>✕</Text>
           </Pressable>
         ) : <Text style={{ color: colors.textMuted }}>▾</Text>}
       </Pressable>
@@ -70,7 +70,7 @@ export function CategorySelect({ value, onChange, multi, allLabel, counts, only,
             <TextInput value={q} onChangeText={setQ} placeholder="🔍 Գրեք կատեգորիայի առաջին տառերը կամ ընտրեք ներքևից" placeholderTextColor={colors.textMuted}
               accessibilityLabel="Փնտրել կատեգորիա" autoCorrect={false} importantForAutofill="no"
               style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text }} />
-            {!multi && suggest && !q.trim() ? <Text style={styles.muted}>Առաջարկ՝ <Text style={{ color: colors.primaryText, fontWeight: '700' }}>{suggest}</Text></Text> : null}
+            {!multi && suggest && !q.trim() ? <Text style={styles.muted}>Առաջարկ՝ <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{suggest}</Text></Text> : null}
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {allLabel && !q.trim() ? <Tile name={allLabel} on={!picked.length} onPress={() => (multi ? setDraft([]) : tap(''))} /> : null}
               {list.map((c) => (
@@ -81,7 +81,7 @@ export function CategorySelect({ value, onChange, multi, allLabel, counts, only,
             {multi ? (
               <Pressable accessibilityRole="button" onPress={() => { onChange(draft); setOpen(false); }}
                 style={{ minHeight: 46, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>Պատրաստ է{draft.length ? ` · ${draft.length}` : ''}</Text>
+                <Text style={{ color: '#FFFFFF', fontWeight: '400' }}>Պատրաստ է{draft.length ? ` · ${draft.length}` : ''}</Text>
               </Pressable>
             ) : null}
           </Pressable>

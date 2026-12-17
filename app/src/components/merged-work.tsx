@@ -24,7 +24,7 @@ export function MergedWork({ employeeId }: { employeeId: string }) {
   return (
     <View style={{ gap: 4 }}>
       <Pressable accessibilityRole="button" onPress={toggle} hitSlop={6}>
-        <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: '600' }}>📜 Աշխատանքը միանալուց առաջ {open ? '▴' : '▾'}</Text>
+        <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: '400' }}>📜 Աշխատանքը միանալուց առաջ {open ? '▴' : '▾'}</Text>
       </Pressable>
       {open && rows ? (
         rows.length === 0 ? <Text style={styles.muted}>Չկա</Text> : (

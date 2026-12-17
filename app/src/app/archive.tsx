@@ -8,8 +8,8 @@ import { CodeConfirm, type ArchiveKind } from '@/components/archive-kit';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
-import { Button, Screen, styles } from '@/lib/ui';
-import { head, thin, ThinTitle } from '@/components/thin';
+import { Button, Screen, styles, Title } from '@/lib/ui';
+import {  head, thin } from '@/components/thin';
 import { HelpBox } from '@/components/guide';
 
 type Row = { id: string; kind: ArchiveKind; label: string; firm_id: string | null; archived_at: string };
@@ -44,7 +44,7 @@ export default function Archive() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <ThinTitle sub="Թաքցված է, կարելի է վերականգնել">🗄 Արխիվ</ThinTitle>
+        <Title sub="Թաքցված է, կարելի է վերականգնել">🗄 Արխիվ</Title>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
         <HelpBox id="archive" />

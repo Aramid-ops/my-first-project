@@ -14,7 +14,7 @@ export function StartCard({ steps, action, onHide }: { steps: StartStep[]; actio
   return (
     <View style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 16, gap: 6, marginVertical: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>🚀 Սկսեք այստեղից</Text>
+        <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 19, fontWeight: '400' }}>🚀 Սկսեք այստեղից</Text>
         {onHide ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Թաքցնել" hitSlop={12} onPress={onHide}>
             <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>✕ Հետո</Text>
@@ -35,7 +35,7 @@ export function StartCard({ steps, action, onHide }: { steps: StartStep[]; actio
       ))}
       {next ? (
         <Pressable accessibilityRole="button" onPress={next.onPress} style={{ minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 6 }}>
-          <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{action}</Text>
+          <Text style={{ color: '#FFFFFF', fontWeight: '400' }}>{action}</Text>
         </Pressable>
       ) : null}
     </View>

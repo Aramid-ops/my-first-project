@@ -54,7 +54,7 @@ export default function ResetPassword() {
       <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
         <View style={{ gap: 2 }}>
           <Text style={{ color: colors.onDarkMuted, fontSize: 14 }}>Մատակարար</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '800' }}>🔑 Նոր գաղտնաբառ</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '400' }}>🔑 Նոր գաղտնաբառ</Text>
         </View>
         <Card style={{ gap: 12 }}>
           {state === 'checking' ? <Text style={styles.muted}>Ստուգվում է…</Text> : null}

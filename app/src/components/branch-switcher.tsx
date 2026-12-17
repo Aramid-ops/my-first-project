@@ -1,5 +1,6 @@
 // SPEC §62. Մենեջերի ճյուղեր՝ «⇄» կոճակ գլխավոր էջի վերնագրում։
 // Ամեն ճյուղը գնորդների համար առանձին մատակարար է. մենեջերը անցնում է ճյուղից ճյուղ առանց դուրս գալու։
+import { head } from '@/components/thin';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -108,11 +109,11 @@ export function BranchSwitcher() {
         onPress={show}
         hitSlop={8}
         style={{ height: 52, minWidth: 48, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
-        <Text style={{ fontSize: 18, color: colors.text, fontWeight: '800' }}>⇄</Text>
+        <Text style={{ fontSize: 18, color: colors.text, fontWeight: '400' }}>⇄</Text>
         <Text style={{ fontSize: 11, color: colors.textMuted }}>ճյուղ</Text>
         {others ? (
           <View style={{ position: 'absolute', top: -6, right: -6, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{others}</Text>
+            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '400' }}>{others}</Text>
           </View>
         ) : null}
       </Pressable>
@@ -144,7 +145,7 @@ export function BranchSwitcher() {
                   <Text style={styles.strong} numberOfLines={1}>{b.name}</Text>
                   <Text style={styles.muted} numberOfLines={1}>{b.archived ? '🗄 արխիվ · պատմություն' : b.role === 'admin' ? '👑 ղեկավար' : b.category ?? 'Ապրանքներ'}{b.current ? ' · ✓ հիմա այստեղ եք' : ''}</Text>
                 </View>
-                {b.new_orders ? <Text style={{ color: colors.primaryText, fontWeight: '800' }}>🧾 {b.new_orders}</Text> : null}
+                {b.new_orders ? <Text style={{ color: colors.primaryText, fontWeight: '400' }}>🧾 {b.new_orders}</Text> : null}
                 {!b.current ? <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text> : null}
               </Pressable>
             ))}
@@ -153,7 +154,7 @@ export function BranchSwitcher() {
             {mine.length > 0 && !adding && !joining ? <Button kind="outline" label="🤝 Միանալ ֆիրմայի" onPress={() => setJoining(true)} /> : null}
             {joining ? (
               <View style={[styles.card, { gap: 10 }]}>
-                <Text style={styles.strong}>🤝 Միանալ ֆիրմայի</Text>
+                <Text style={head()}>Միանալ ֆիրմայի</Text>
                 <Text style={styles.muted}>Գրեք ֆիրմայի տնօրենի տված մենեջերի 6-նիշ կոդը</Text>
                 <TextInput
                   accessibilityLabel="Մենեջերի կոդ"
@@ -172,7 +173,7 @@ export function BranchSwitcher() {
                 />
                 {joinWith ? (
                   <View style={{ backgroundColor: colors.warnBg, borderRadius: radius.md, padding: 10, gap: 4 }}>
-                    <Text style={[styles.body, { fontWeight: '700' }]}>⚠️ Ուշադրություն</Text>
+                    <Text style={[styles.body, { fontWeight: '400' }]}>⚠️ Ուշադրություն</Text>
                     <Text style={styles.body}>
                       Այս ճյուղի գծերը և գնորդները (պայմաններով) կանցնեն ֆիրմային՝ ձեր վրա, իսկ պատվերները կմնան ձեր անունով։
                       Ապրանքներն ու կատեգորիաները կարխիվացվեն. կաշխատեք ֆիրմայի պահեստով և գներով։
@@ -187,7 +188,7 @@ export function BranchSwitcher() {
             ) : null}
             {adding ? (
               <View style={[styles.card, { gap: 10 }]}>
-                <Text style={styles.strong}>Նոր ճյուղ</Text>
+                <Text style={head()}>Նոր ճյուղ</Text>
                 <Text style={styles.muted}>Գնորդները այն կտեսնեն որպես առանձին մատակարար՝ իր անունով, ապրանքներով և գներով։</Text>
                 <TextInput
                   accessibilityLabel="Ճյուղի անունը"

@@ -144,7 +144,7 @@ export default function AutoOrders() {
                       accessibilityState={{ checked: on }}
                       onPress={() => setDraft({ ...draft, days: on ? draft.days.filter((x) => x !== d) : [...draft.days, d].sort() })}
                       style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: on ? colors.primary : colors.borderStrong, backgroundColor: on ? colors.primary : colors.card }}>
-                      <Text style={{ color: on ? '#fff' : colors.text, fontWeight: '700' }}>{WD[d]}</Text>
+                      <Text style={{ color: on ? '#fff' : colors.text, fontWeight: '400' }}>{WD[d]}</Text>
                     </Pressable>
                   );
                 })}

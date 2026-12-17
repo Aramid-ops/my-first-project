@@ -18,6 +18,7 @@ import { colors } from '@/lib/theme';
 import type { EmployeeRole } from '@/lib/types';
 import { Button, Card, Chips, CopyRow, Field, Screen, styles, Title } from '@/lib/ui';
 import { HelpBox } from '@/components/guide';
+import { Focus, head } from '@/components/thin';
 
 // §127. «🚚 Առաքման բաժին»-ը խումբ է (առանձին ղեկավար չունի). բացվում են վարորդ / առաքիչ / բանվոր
 type Who = 'store' | 'accountant' | 'driver' | 'courier' | 'loader';
@@ -92,13 +93,15 @@ export default function Team() {
       </View>
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="team" />
+        {/* §195. գլխավորը՝ թիմի չափը (բորդո) */}
+        <Focus side="firm" label="Իմ թիմը" value={`${team.length + 1}`} sub={team.length ? 'մարդ՝ ձեզ հետ միասին' : 'դեռ միայն դուք եք'} />
         <Card style={{ gap: 8 }}>
-          <Text style={styles.strong}>Ինչ է տալիս թիմը</Text>
+          <Text style={head()}>Ինչ է տալիս թիմը</Text>
           {BENEFITS.map((b) => <Text key={b} style={styles.body}>{b}</Text>)}
         </Card>
 
         <Card style={{ gap: 10 }}>
-          <Text style={styles.strong}>Հրավիրել կոդով</Text>
+          <Text style={head()}>Հրավիրել կոդով</Text>
           <Chips
             options={[...WHO.filter((w) => !DELIVERY.includes(w.value)).map((w) => ({ value: w.value as string, label: w.label })), { value: 'delivery', label: '🚚 Առաքման բաժին' }]}
             value={DELIVERY.includes(inv.who) ? 'delivery' : inv.who}
@@ -122,7 +125,7 @@ export default function Team() {
           ) : null}
         </Card>
 
-        <Text style={[styles.strong, { fontSize: 15 }]}>Թիմը · {team.length}</Text>
+        <Text style={[head(), { marginLeft: 4 }]}>Թիմը · {team.length}</Text>
         <RowCard title="📥 Ով է ստանում ընդունված պատվերը" sub="լռելյայն՝ բոլոր ներքին աշխատողները" onPress={() => router.push('/firm/recipients')} />
         {team.length === 0 ? <Text style={styles.muted}>Դեռ մարդ չկա։ Հրավիրեք վերևից</Text> : null}
         {team.map((e) => (
@@ -139,14 +142,14 @@ export default function Team() {
         ))}
 
         <Card style={{ gap: 10 }}>
-          <Text style={styles.strong}>👑 Տնօրենի կոդ</Text>
-          <Text style={styles.body}>
+          <Text style={head()}>Տնօրենի կոդ</Text>
+          <Text style={styles.muted}>
             Հրավիրեք ֆիրմայի տնօրենին կամ ձեր անմիջական ղեկավարին։ Նա լրացնում է ֆիրմայի անունը, ՀՎՀՀ-ն, հասցեն և ֆիրմային պատկանող հեռախոսը։
             Մենք ստուգում ենք 24 ժամում → ֆիրման ստանում է «✓ Ստուգված» նշանը և որոնման մեջ հայտնվում է վերևում։
           </Text>
           <Text style={styles.muted}>Տնօրենից հետո գծերը, օրերը, ժամերը և ով որ գծում է՝ որոշում է տնօրենը։</Text>
           {claim?.status === 'pending' ? (
-            <Text style={{ color: colors.primaryText, fontWeight: '700' }}>⏳ {claim.name ?? 'Տնօրենը'} ուղարկել է տվյալները. ստուգում ենք (մինչև 24 ժամ)</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>⏳ {claim.name ?? 'Տնօրենը'} ուղարկել է տվյալները. ստուգում ենք (մինչև 24 ժամ)</Text>
           ) : null}
           {claim?.status === 'rejected' ? <Text style={{ color: colors.warnText }}>Նախորդ հայտը չհաստատվեց. տվեք նոր կոդ</Text> : null}
           {dcode ? (

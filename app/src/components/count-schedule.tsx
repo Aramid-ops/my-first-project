@@ -1,4 +1,5 @@
 // SPEC §139. 📋 Գույքագրման ժամանակացույց (ղեկավարը). ձեռքով / ամեն ամսի N-ին / ամեն N օրը մեկ՝ սկզբի օրից։
+import { head } from '@/components/thin';
 import { useEffect, useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
@@ -50,7 +51,7 @@ export function CountSchedule({ edit }: { /** փոխել կարող է միայ�
 
   return (
     <Card style={{ gap: 10 }}>
-      <Text style={styles.strong}>🗓 Գույքագրման օրեր</Text>
+      <Text style={head()}>Գույքագրման օրեր</Text>
       <Text style={styles.muted}>Դուք եք որոշում, թե երբ է պահեստը հաշվում։ Նշված օրը գույքագրումն ինքն է բացվում, և պահեստը ստանում է ծանուցում։</Text>
       <Chips<Mode> value={mode} onChange={setMode} options={[
         { value: 'off', label: 'Ձեռքով' },

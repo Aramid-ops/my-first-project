@@ -9,8 +9,8 @@ import { formatAmd, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Screen, styles } from '@/lib/ui';
-import { head, thin, ThinTitle } from '@/components/thin';
+import { Button, Card, Screen, styles, Title } from '@/lib/ui';
+import {  thin, big } from '@/components/thin';
 import { HelpBox } from '@/components/guide';
 
 type Rep = {
@@ -77,7 +77,7 @@ export default function PlanPage() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/account'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <ThinTitle sub={`${month.slice(5, 7)}.${month.slice(0, 4)} · առաքված պատվերներով`}>🎯 Ամսվա պլան</ThinTitle>
+        <Title sub={`${month.slice(5, 7)}.${month.slice(0, 4)} · առաքված պատվերներով`}>🎯 Ամսվա պլան</Title>
       </View>
       <RefreshScroll onRefresh={() => setTick((x) => x + 1)} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="plan" />
@@ -92,7 +92,7 @@ export default function PlanPage() {
               return (
                 <View key={m.id} style={{ gap: 6, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={[head(), { flex: 1 }]} numberOfLines={1}>{m.name}</Text>
+                    <Text style={[big(), { flex: 1 }]} numberOfLines={1}>{m.name}</Text>
                     <TextInput accessibilityLabel={`Պլան՝ ${m.name}`} placeholder="֏" placeholderTextColor={colors.textMuted} keyboardType="number-pad"
                       value={plans[m.id] ?? ''} onChangeText={(v) => setPlans({ ...plans, [m.id]: v.replace(/\D/g, '') })}
                       onBlur={() => save(m.id, plans[m.id] ?? '')} style={[input, { width: 130, minHeight: 40, textAlign: 'right' }]} />

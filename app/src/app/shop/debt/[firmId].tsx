@@ -24,7 +24,7 @@ export default function ShopDebt() {
     <Screen>
       <PageHead title={name} sub="📒 Հաշվի պատմություն" onBack={() => (router.canGoBack() ? router.back() : router.replace('/shop/debts'))} />
       <View style={{ marginBottom: 10 }}>
-        <StatRow items={[
+        <StatRow side="shop" items={[
           { label: debt < 0 ? 'կանխավճար' : 'պարտք', value: formatAmd(Math.abs(debt)), color: debt > 0 ? colors.brandText : colors.primaryText },
           ...(d?.delivered ? [{ label: 'առաքված', value: formatAmd(d.delivered) }, { label: 'վճարված', value: formatAmd(d.paid), color: colors.primaryText }] : []),
         ]} />

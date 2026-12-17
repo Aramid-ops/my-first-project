@@ -103,12 +103,12 @@ export default function FirmShopCard() {
         </View>
         {shop.phone ? (
           <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${shop.phone}`)}>
-            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 {shop.phone}{shop.contactPerson ? ` · ${shop.contactPerson}` : ''}</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📞 {shop.phone}{shop.contactPerson ? ` · ${shop.contactPerson}` : ''}</Text>
           </Pressable>
         ) : null}
 
         {/* §188. «Վերջին 30 օր»՝ մեկ թվերի տող */}
-        <StatRow caption="ՎԵՐՋԻՆ 30 ՕՐ" items={[
+        <StatRow side="firm" caption="ՎԵՐՋԻՆ 30 ՕՐ" items={[
           { label: 'պատվիրել է', value: formatAmd(Number(ordered)) },
           { label: 'վճարել է', value: formatAmd(Number(paid)), color: colors.primaryText },
           { label: 'պարտք', value: formatAmd(Number(debt)), color: Number(debt) > 0 ? colors.brandText : colors.text },
@@ -116,7 +116,7 @@ export default function FirmShopCard() {
 
         <CreditBar shopId={id} firmId={me.firmId} />
         {dRow?.overdue ? (
-          <Text style={{ color: colors.warnText, fontWeight: '600' }}>⏰ Ժամկետանց՝ {formatAmd(dRow.overdue)} · {dRow.daysLate} օր ուշացում</Text>
+          <Text style={{ color: colors.warnText, fontWeight: '400' }}>⏰ Ժամկետանց՝ {formatAmd(dRow.overdue)} · {dRow.daysLate} օր ուշացում</Text>
         ) : null}
         <Card style={{ ...thin(), gap: 10 }}>
           <Text style={head()}>Պայմաններ</Text>
@@ -162,13 +162,13 @@ export default function FirmShopCard() {
           {/* §58. գիծ՝ «Գծում չէ» → «➕ Ավելացնել գծի մեջ» → միայն գծերի անունները → Պահպանել */}
           <View style={{ marginTop: 8, gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
             {curLine ? (
-              <Text style={{ color: colors.primaryText, fontWeight: '700' }}>
+              <Text style={{ color: colors.primaryText, fontWeight: '400' }}>
                 ✓ Գիծ՝ {curLine.name} · {curLine.deliveryDays.length ? curLine.deliveryDays.map((x) => dayShort[x]).join(', ') : 'ամեն օր'}
                 {curLine.orderCutoff ? ` · մինչև ${curLine.orderCutoff}` : ''}
                 {curLine.driverId ? ` · ${employees.find((e) => e.id === curLine.driverId)?.name ?? ''}` : ''}
               </Text>
             ) : (
-              <Text style={{ color: colors.warnText, fontWeight: '700' }}>Գծում չէ</Text>
+              <Text style={{ color: colors.warnText, fontWeight: '400' }}>Գծում չէ</Text>
             )}
             {canLine && !pickLine ? (
               <Button kind="outline" label={curLine ? '✏️ Փոխել գիծը' : '➕ Ավելացնել գծի մեջ'} onPress={() => { setPickLine(true); setLineSel(link.lineId ?? null); }} />
@@ -226,7 +226,7 @@ export default function FirmShopCard() {
         {money ? (
           <>
             {me.role === 'admin' || me.role === 'manager' || perms.includes('payments_confirm') ? <RecordPayment fixed shops={[{ id, name: shop.name, debt }]} /> : null}
-            <Text style={[head(), { marginTop: 6 }]}>📒 Հաշվի պատմություն</Text>
+            <Text style={[head(), { marginTop: 6 }]}>Հաշվի պատմություն</Text>
             <DebtStatement shopId={id} firmId={me.firmId} side="firm" name={shop.name} />
           </>
         ) : null}

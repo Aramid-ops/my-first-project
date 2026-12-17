@@ -22,7 +22,7 @@ export function PasswordChange() {
   if (!open)
     return (
       <View style={{ gap: 6 }}>
-        <RowCard thin title="🔑 Փոխել գաղտնաբառը" sub={email ? `✉️ ${email}` : undefined} onPress={() => { setOpen(true); setMsg(null); }} />
+        <RowCard title="🔑 Փոխել գաղտնաբառը" sub={email ? `✉️ ${email}` : undefined} onPress={() => { setOpen(true); setMsg(null); }} />
         {msg?.ok ? <Text style={{ color: colors.primaryText }}>{msg.text}</Text> : null}
       </View>
     );
@@ -45,7 +45,7 @@ export function PasswordChange() {
 
   return (
     <Card style={{ ...thin(), gap: 10 }}>
-      <Text style={head()}>🔑 Փոխել գաղտնաբառը</Text>
+      <Text style={head()}>Փոխել գաղտնաբառը</Text>
       <Field label="Հին գաղտնաբառ" value={f.old} onChangeText={set('old')} secure />
       <Field label="Նոր գաղտնաբառ (առնվազն 8 նիշ)" value={f.pw} onChangeText={set('pw')} secure autoComplete="new-password" />
       <Field label="Կրկնել նոր գաղտնաբառը" value={f.pw2} onChangeText={set('pw2')} secure autoComplete="new-password" />

@@ -27,7 +27,7 @@ export function PickupsCard() {
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             {p.phone ? (
               <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${p.phone}`)} hitSlop={8}>
-                <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 Զանգել</Text>
+                <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📞 Զանգել</Text>
               </Pressable>
             ) : null}
             <Button label="✓ Վերցրի" style={{ flex: 1 }}

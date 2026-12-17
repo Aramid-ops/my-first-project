@@ -73,13 +73,13 @@ export function Card(p: {
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
         {p.box ? (
           <View style={{ minWidth: 76, height: 76, paddingHorizontal: 8, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
-            <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>{p.box.b}</Text>
+            <Text style={{ color: '#fff', fontSize: 22, fontWeight: '400' }}>{p.box.b}</Text>
             <Text style={{ color: MUTED, fontSize: 11 }}>{p.box.s}</Text>
           </View>
         ) : null}
         <View style={{ flex: 1 }}>
-          <Text style={{ color: t.acc, fontWeight: '700', fontSize: 12 }}>{p.kind}</Text>
-          <Text style={{ color: '#fff', fontSize: 25, fontWeight: '800' }} numberOfLines={3}>{p.title}</Text>
+          <Text style={{ color: t.acc, fontWeight: '400', fontSize: 12 }}>{p.kind}</Text>
+          <Text style={{ color: '#fff', fontSize: 25, fontWeight: '400' }} numberOfLines={3}>{p.title}</Text>
         </View>
       </View>
       {p.meta ? <Text style={{ color: MUTED, fontSize: 13, textAlign: 'center' }}>{p.meta}</Text> : null}
@@ -89,7 +89,7 @@ export function Card(p: {
           {p.keys.map((k) => (
             <Pressable key={k.label} accessibilityRole="button" onPress={k.onPress}
               style={{ flex: 1, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, backgroundColor: k.main ? t.btn : '#262D36', borderBottomWidth: 4, borderBottomColor: 'rgba(0,0,0,0.35)' }}>
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }} numberOfLines={1}>{k.label}</Text>
+              <Text style={{ color: '#fff', fontWeight: '400', fontSize: 15 }} numberOfLines={1}>{k.label}</Text>
             </Pressable>
           ))}
         </View>
@@ -99,7 +99,7 @@ export function Card(p: {
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
         <Logo name={p.who.name} uri={p.who.logo ?? undefined} bg={c.bg} fg={c.fg} size={40} />
         <View style={{ flex: 1 }}>
-          <Text style={{ color: '#fff', fontWeight: '700' }} numberOfLines={1}>{p.who.name}</Text>
+          <Text style={{ color: '#fff', fontWeight: '400' }} numberOfLines={1}>{p.who.name}</Text>
           {p.who.sub ? <Text style={{ color: MUTED, fontSize: 12 }} numberOfLines={1}>{p.who.sub}</Text> : null}
         </View>
         {p.onCall ? (
@@ -213,7 +213,7 @@ export function WhoList({ deal }: { deal: Deal }) {
           <Text style={[styles.body, { flex: 1 }]}>{w.name}{w.district ? ` · ${w.district}` : ''}</Text>
           {w.phone ? (
             <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${w.phone}`)} hitSlop={8}>
-              <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 {w.phone}</Text>
+              <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📞 {w.phone}</Text>
             </Pressable>
           ) : null}
         </View>

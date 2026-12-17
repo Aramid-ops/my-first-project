@@ -186,7 +186,7 @@ export default function PlacePage() {
         {wh && issuedIO.map((o) => (
           <View key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={[styles.muted, { flex: 1 }]}>✓ Տրված՝ {shops.find((s) => s.id === o.shop_id)?.name} · {formatTime(o.issued_at!)}</Text>
-            <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '600' }}
+            <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '400' }}
               onPress={() => run(supabase.rpc('undo_internal_order', { p_id: o.id }), '↺ «Տվեցի»-ն չեղարկված է. պատվերը նորից սպասում է')}>↺ Չեղարկել</Text>
           </View>
         ))}
@@ -253,7 +253,7 @@ export default function PlacePage() {
 
             <PeriodPicker value={range} onChange={setRange} />
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Excel" onPress={csv} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><AppIcon emoji="⬇️" size={18} /><Text style={{ color: colors.primaryText, fontWeight: '700' }}>Excel</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Excel" onPress={csv} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><AppIcon emoji="⬇️" size={18} /><Text style={{ color: colors.primaryText, fontWeight: '400' }}>Excel</Text></Pressable>
             </View>
             {!shown.length ? <Text style={styles.muted}>Գրառում չկա։ Մատակարարներից ստացածը այստեղ կհայտնվի ինքնաբերաբար։</Text> : null}
             {Object.entries(byDay).map(([d, ms]) => (
@@ -271,12 +271,12 @@ export default function PlacePage() {
                       {m.price != null ? <Text style={styles.muted}>{formatAmd(Math.abs(m.qty * m.price))}</Text> : null}
                       {mine(m) ? (
                         <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
-                          {m.kind !== 'transfer_out' ? <Text accessibilityRole="button" style={{ color: colors.primaryText, fontWeight: '600' }} onPress={() => setEdit({ id: m.id, qty: String(Math.abs(m.qty)), note: m.note ?? '' })}>✎ Ուղղել</Text> : null}
-                          <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '600' }} onPress={() => run(supabase.rpc('undo_place_move', { p_id: m.id }), '↺ Չեղարկված է')}>↺</Text>
+                          {m.kind !== 'transfer_out' ? <Text accessibilityRole="button" style={{ color: colors.primaryText, fontWeight: '400' }} onPress={() => setEdit({ id: m.id, qty: String(Math.abs(m.qty)), note: m.note ?? '' })}>✎ Ուղղել</Text> : null}
+                          <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '400' }} onPress={() => run(supabase.rpc('undo_place_move', { p_id: m.id }), '↺ Չեղարկված է')}>↺</Text>
                         </View>
                       ) : null}
                       {m.kind === 'return_out' && fresh(m.created_at, 24 * 7) ? (
-                        <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '600', marginTop: 4 }} onPress={() => run(supabase.rpc('undo_place_move', { p_id: m.id }), '↺ Վերադարձը ետ կանչված է')}>↺ Ետ կանչել</Text>
+                        <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '400', marginTop: 4 }} onPress={() => run(supabase.rpc('undo_place_move', { p_id: m.id }), '↺ Վերադարձը ետ կանչված է')}>↺ Ետ կանչել</Text>
                       ) : null}
                     </View>
                   </View>

@@ -62,7 +62,7 @@ function Day({ label, value, onPress }: { label: string; value: string; onPress:
     <Pressable accessibilityRole="button" accessibilityLabel={`${label} · ${show(value)} · բացել օրացույցը`} onPress={onPress} hitSlop={6}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexGrow: 1 }}>
       <Text style={{ color: colors.textMuted, fontSize: 13 }}>{label}</Text>
-      <Text style={{ color: colors.primaryText, fontWeight: '700', fontVariant: ['tabular-nums'], textDecorationLine: 'underline' }}>{show(value)}</Text>
+      <Text style={{ color: colors.primaryText, fontWeight: '400', fontVariant: ['tabular-nums'], textDecorationLine: 'underline' }}>{show(value)}</Text>
     </Pressable>
   );
 }

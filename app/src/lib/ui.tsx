@@ -39,19 +39,13 @@ export function Screen({ children, bg }: { children: ReactNode; bg?: string }) {
   );
 }
 
+/** §195. Էջի վերնագիր՝ «նուրբ» (բարակ, առանց էմոջիի) բոլոր էջերում */
 export function Title({ children, sub }: { children: ReactNode; sub?: string }) {
-  const [ic, text] = typeof children === 'string' ? splitIcon(children) : [null, children];
+  const text = typeof children === 'string' ? children.replace(/^[^\p{L}«]+/u, '') : children;
   return (
     <View style={{ gap: 2, marginBottom: 12, flexShrink: 1 }}>
       {sub ? <Text style={styles.sub}>{sub}</Text> : null}
-      {ic ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <AppIcon emoji={ic} size={26} />
-          <Text style={[styles.title, { flexShrink: 1 }]}>{text}</Text>
-        </View>
-      ) : (
-        <Text style={styles.title}>{children}</Text>
-      )}
+      <Text style={[styles.title, { flexShrink: 1 }]}>{text}</Text>
     </View>
   );
 }
@@ -135,14 +129,14 @@ export function Pill({ text, tone = 'ok' }: { text: string; tone?: 'ok' | 'warn'
 const makeStyles = () => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12 },
-  title: { fontSize: 24, fontWeight: '700', color: colors.text },
+  title: { fontSize: 24, fontWeight: '300', color: colors.text },
   sub: { fontSize: 13, color: colors.textMuted },
   card: {
     backgroundColor: colors.card,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: radius.lg,
-    padding: 14,
+    borderRadius: 22,
+    padding: 16,
   },
   logo: { alignItems: 'center', justifyContent: 'center' },
   button: {
@@ -154,7 +148,7 @@ const makeStyles = () => StyleSheet.create({
   },
   muted: { fontSize: 13, color: colors.textMuted },
   body: { fontSize: 15, color: colors.text },
-  strong: { fontSize: 16, fontWeight: '600', color: colors.text },
+  strong: { fontSize: 16, color: colors.text },
 });
 
 /** Ընդհանուր ոճեր. վերակառուցվում են թեման կիրառելուց հետո (live binding) */

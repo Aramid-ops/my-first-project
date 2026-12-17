@@ -139,7 +139,7 @@ export default function Warehouses() {
             {!byWh(debts).length ? <Text style={styles.muted}>Մատակարարներ չկան</Text> : (
               <Card style={{ alignItems: 'center', gap: 2 }}>
                 <Text style={styles.muted}>Ընդհանուր պարտք</Text>
-                <Text style={{ fontSize: 24, fontWeight: '800', color: colors.brandText }}>{formatAmd(byWh(debts).reduce((a, x) => a + Math.max(0, x.debt), 0))}</Text>
+                <Text style={{ fontSize: 24, fontWeight: '400', color: colors.brandText }}>{formatAmd(byWh(debts).reduce((a, x) => a + Math.max(0, x.debt), 0))}</Text>
               </Card>
             )}
             {byWh(debts).map((x, i, arr) => {
@@ -151,11 +151,11 @@ export default function Warehouses() {
                   <Card style={{ gap: 4 }}>
                     <View style={{ flexDirection: 'row', gap: 8 }}>
                       <Text style={[styles.strong, { flex: 1 }]}>{x.firm}</Text>
-                      <Text style={{ fontWeight: '700', color: x.debt > 0 ? colors.brandText : colors.primaryText }}>{formatAmd(x.debt)}</Text>
+                      <Text style={{ fontWeight: '400', color: x.debt > 0 ? colors.brandText : colors.primaryText }}>{formatAmd(x.debt)}</Text>
                     </View>
                     <Text style={styles.muted}>Առաքված՝ {formatAmd(x.delivered)} · վճարված՝ {formatAmd(x.paid)}</Text>
                     {x.credit_limit != null ? (
-                      <Text style={{ fontSize: 13, color: tone, fontWeight: '600' }}>
+                      <Text style={{ fontSize: 13, color: tone, fontWeight: '400' }}>
                         {share > 1 ? '🔴' : share >= 0.8 ? '🟠' : '🟢'} Սահմանաչափ՝ {formatAmd(x.credit_limit)} · {x.credit_limit - x.used >= 0 ? `մնացել է՝ ${formatAmd(x.credit_limit - x.used)}` : `գերազանցված՝ ${formatAmd(x.used - x.credit_limit)}`}{x.block ? ' · 🔒 արգելում է' : ''}
                       </Text>
                     ) : null}

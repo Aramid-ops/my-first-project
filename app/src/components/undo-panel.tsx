@@ -1,5 +1,6 @@
 // SPEC §67, §103. ↺ Սխալի ուղղում 48 ժամում՝ հենց այն էջում, որտեղ արվել է (վճարում, վերադարձ, խնդիր)։
 // Ով կարող է՝ ղեկավարը նշում է «🔐 Թույլտվություններ»-ում («undo»)։ Ոչինչ չի ջնջվում. ուղղումը գրվում է մատյանում։
+import { head } from '@/components/thin';
 import { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
@@ -51,7 +52,7 @@ export function UndoPanel({ kinds, onDone }: { kinds: string[]; onDone?: () => v
 
   return (
     <Card style={{ gap: 8 }}>
-      <Text style={styles.strong}>↺ Ուղղել սխալը · վերջին 48 ժամ</Text>
+      <Text style={head()}>Ուղղել սխալը · վերջին 48 ժամ</Text>
       <Text style={styles.muted}>Սխալմամբ արվածը կարող եք չեղարկել 48 ժամում՝ պատճառով։ Հետո՝ ոչ։</Text>
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
       {shown.map((a) => {

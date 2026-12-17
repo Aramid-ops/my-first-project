@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 
+import { head } from '@/components/thin';
 import { colors, setThemeMode, themeIsDark, themeMode, type ThemeMode } from '@/lib/theme';
 import { setSoundsOn, soundsOn } from '@/lib/sounds';
 import { Chips, styles } from '@/lib/ui';
@@ -18,10 +19,10 @@ export function ThemeSwitch() {
   useEffect(() => { soundsOn().then(setSound); }, []);
   return (
     <View style={{ gap: 8 }}>
-      <Text style={styles.muted}>Թեմա</Text>
+      <Text style={head()}>Թեմա</Text>
       <Chips options={options} value={m} onChange={(v) => { setM(v); setThemeMode(v); }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
-        <Text style={styles.body}>🔊 Ձայներ</Text>
+        <Text style={styles.body}>Ձայներ</Text>
         <Switch accessibilityLabel="Ձայներ" value={sound} onValueChange={(v) => { setSound(v); setSoundsOn(v); }} />
       </View>
     </View>

@@ -48,7 +48,7 @@ export function AddressField({ value, onChangeText, onPick, picked }: {
           </Pressable>
         </View>
       ) : null}
-      {picked ? <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: '700' }}>✓ Տեղը նշված է քարտեզում</Text> : null}
+      {picked ? <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: '400' }}>✓ Տեղը նշված է քարտեզում</Text> : null}
     </View>
   );
 }

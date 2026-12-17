@@ -9,8 +9,8 @@ import { firmHasAdmin } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, confirm, Field, Pill, Screen, styles } from '@/lib/ui';
-import { head, thin, ThinTitle } from '@/components/thin';
+import { Button, Card, Chips, confirm, Field, Pill, Screen, styles, Title } from '@/lib/ui';
+import {  head, thin, big } from '@/components/thin';
 
 type Kind = 'user' | 'shop';
 type Nom = { id: string; kind: Kind; name: string; note: string | null; price: number; status: 'pending' | 'approved' | 'rejected'; decide_note: string | null; refunded: boolean; created_at: string };
@@ -78,7 +78,7 @@ export default function Nominate() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <ThinTitle sub={firm.name}>⭐ Առաջադրել լավագույնին</ThinTitle>
+        <Title sub={firm.name}>⭐ Առաջադրել լավագույնին</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         <HelpBox id="nominate" />
@@ -103,7 +103,7 @@ export default function Nominate() {
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, borderWidth: on ? 2 : 1,
                   borderColor: on ? colors.primary : colors.border, opacity: busyName ? 0.5 : 1 }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={head()}>{x.name}</Text>
+                  <Text style={big()}>{x.name}</Text>
                   <Text style={styles.muted}>{busyName ? '⏳ արդեն առաջադրված է' : x.sub}</Text>
                 </View>
                 <Text style={{ fontSize: 18 }}>{on ? '⭐' : '☆'}</Text>

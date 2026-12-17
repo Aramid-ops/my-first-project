@@ -39,7 +39,7 @@ export function WarehouseHint({ firmId, productCats }: { firmId: string; product
     }}
       style={{ padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.warmBg, marginBottom: 10, gap: 2 }}>
       <Text style={styles.body}>💡 Հիմա պատվիրում եք «{cur.name}»-ի համար։ Այս ապրանքները ավելի շուտ՝ «{best.name}» ({whCatsLabel(best.categories) || '📦 Ընդհանուր'})</Text>
-      <Text style={{ color: colors.primaryText, fontWeight: '700' }}>Փոխել՝ «{best.name}» →</Text>
+      <Text style={{ color: colors.primaryText, fontWeight: '400' }}>Փոխել՝ «{best.name}» →</Text>
     </Pressable>
   );
 }

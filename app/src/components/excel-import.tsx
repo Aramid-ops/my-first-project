@@ -84,7 +84,7 @@ export function ExcelImport({ name, cols, template, check, onImport, onRow, onDo
   const link = (emoji: string, label: string, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       <AppIcon emoji={emoji} size={18} />
-      <Text style={{ color: colors.primaryText, fontWeight: '700' }}>{label}</Text>
+      <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{label}</Text>
     </Pressable>
   );
 

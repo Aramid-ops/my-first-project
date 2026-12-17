@@ -125,7 +125,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
             )}
             {/* Գնորդները այս գծի վրա. նշել / հանել */}
             <Pressable accessibilityRole="button" onPress={() => setShopsOf(shopsOf === l.id ? null : l.id)} hitSlop={6}>
-              <Text style={{ color: colors.primaryText, fontWeight: '600' }}>
+              <Text style={{ color: colors.primaryText, fontWeight: '400' }}>
                 🏪 Գնորդներ ({links.filter((x) => x.lineId === l.id && x.status === 'active').length}) {shopsOf === l.id ? '▴' : '▾'}
               </Text>
             </Pressable>

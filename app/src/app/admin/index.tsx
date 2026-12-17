@@ -18,7 +18,7 @@ import { ActivationCard } from '@/components/activation-card';
 import { PaymentCard } from '@/components/payment-card';
 import { FirmDataSheet } from '@/components/firm-data';
 import { Button, Card, Chips, confirm, CopyRow, Field, say, Screen, styles, Title } from '@/lib/ui';
-import { cap, head, thin } from '@/components/thin';
+import { cap, head, thin, big } from '@/components/thin';
 import { inviteLink } from '@/lib/links';
 import { JoinRequests } from '@/components/join-requests';
 import { InviteHint, InviteSend } from '@/components/invite-send';
@@ -170,7 +170,7 @@ export default function Admin() {
                 <Text style={[head(), { marginTop: 6 }]}>Մենեջերներ</Text>
                 {managers.map((m) => (
                   <View key={m.id} style={[thin(), { flexDirection: 'row', justifyContent: 'space-between' }]}>
-                    <Text style={head()}>{m.name}</Text>
+                    <Text style={big()}>{m.name}</Text>
                     <Text style={styles.muted}>
                       սպասում՝ {fo.filter((o) => o.managerId === m.id && o.status === 'sent').length} · այսօր՝ {todayOrders.filter((o) => o.managerId === m.id).length}
                     </Text>
@@ -180,7 +180,7 @@ export default function Admin() {
                 {drivers.map((d) => (
                   <View key={d.driver_id} style={[thin(), { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
                     <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: d.checked_in ? colors.live : colors.borderStrong }} />
-                    <Text style={[head(), { flex: 1 }]}>{d.name}</Text>
+                    <Text style={[big(), { flex: 1 }]}>{d.name}</Text>
                     <Text style={styles.muted}>{d.checked_in ? 'գործի է' : 'դեռ ոչ'} · {d.open_orders} պատվեր</Text>
                   </View>
                 ))}
@@ -204,7 +204,7 @@ export default function Admin() {
             {[me, ...staff].map((e) => (
               <View key={e.id} style={[thin(), { gap: 6 }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Text style={[head(), { flex: 1 }]}>{e.name}{e.id === me.id ? ' (դուք)' : ''}</Text>
+                  <Text style={[big(), { flex: 1 }]}>{e.name}{e.id === me.id ? ' (դուք)' : ''}</Text>
                   <Text style={styles.muted}>{roleName(e.role, e.department)}</Text>
                 </View>
                 {badges[e.id] ? <RewardBadge star={badges[e.id]} /> : null}
@@ -223,7 +223,7 @@ export default function Admin() {
                       await reload();
                       router.replace('/');
                     })}>
-                    <Text style={{ color: colors.primaryText, fontWeight: '700' }}>👑 Փոխանցել ղեկավարությունը</Text>
+                    <Text style={{ color: colors.primaryText, fontWeight: '400' }}>👑 Փոխանցել ղեկավարությունը</Text>
                   </Pressable>
                 ) : null}
 
@@ -325,13 +325,13 @@ export default function Admin() {
                         onPress={() => router.push(`/firm/shop/${l.shopId}`)}
                         style={[thin(), { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }]}>
                         <View style={{ flex: 1 }}>
-                          <Text style={head()}>{shop?.name}</Text>
+                          <Text style={big()}>{shop?.name}</Text>
                           <Text style={styles.muted}>
                             {managers.find((m) => m.id === l.managerId)?.name ?? ''}
                             {l.discountPct ? ` · զեղչ ${l.discountPct}%` : ''}
                           </Text>
                         </View>
-                        {debt > 0 ? <Text style={{ color: colors.brandText, fontWeight: '700' }}>{formatAmd(debt)}</Text> : null}
+                        {debt > 0 ? <Text style={{ color: colors.brandText, fontWeight: '400' }}>{formatAmd(debt)}</Text> : null}
                         <Text style={{ color: colors.textMuted }}>›</Text>
                       </Pressable>
                     );

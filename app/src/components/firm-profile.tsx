@@ -1,5 +1,6 @@
 // Ֆիրմայի պրոֆիլ (ղեկավար). ինչ ենք մատակարարում (կատեգորիաներ), որտեղ ենք առաքում ([Երևան] / [Մարզեր]), գրասենյակի հասցե, կոնտակտ։
 // Կատեգորիաները և տարածքը համակարգը «հասկանում է». որոնում, «Մոտիկից», «Հետախույզ օգնական», «Փնտրում եմ մատակարար» ծանուցումներ
+import { head } from '@/components/thin';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
@@ -34,7 +35,7 @@ export function FirmProfile({ firm }: { firm: Firm }) {
 
   return (
     <>
-      <Text style={styles.strong}>Ինչ ենք մատակարարում</Text>
+      <Text style={head()}>Ինչ ենք մատակարարում</Text>
       {suggest.length ? (
         <Text style={{ color: colors.primaryText }} onPress={() => set({ categories: [...f.categories, ...suggest] })}>
           Ձեր ապրանքներից՝ {suggest.join(', ')} · ավելացնել →
@@ -59,7 +60,7 @@ export function FirmProfile({ firm }: { firm: Firm }) {
       {f.district && !editPlace ? (
         <Text style={styles.body}>
           📍 {f.district}{' '}
-          <Text style={{ color: colors.primaryText, fontWeight: '600' }} onPress={() => setEditPlace(true)}>
+          <Text style={{ color: colors.primaryText, fontWeight: '400' }} onPress={() => setEditPlace(true)}>
             · փոխել
           </Text>
         </Text>

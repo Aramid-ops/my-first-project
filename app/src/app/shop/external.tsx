@@ -124,7 +124,7 @@ export default function ExternalSuppliers() {
                     {e.phone} · {channelLabel[e.channel]}
                   </Text>
                 </View>
-                <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Պատվիրել</Text>
+                <Text style={{ color: colors.primaryText, fontWeight: '400' }}>Պատվիրել</Text>
               </Pressable>
               {openId === e.id ? (
                 <>
@@ -141,7 +141,7 @@ export default function ExternalSuppliers() {
                   <Text style={{ color: colors.warnText, fontSize: 13 }}>⚠️ Այս մատակարարի ապրանքները ծրագրում չեն գրանցվի. պարտք չի գոյանա, և նրանք դուրս կմնան ձեր հաշվետվությունից։ Որ ամեն ինչ հաշվվի, առաջարկեք նրան միանալ «Մատակարար»-ին (հղումը կգնա պատվերի հետ)։</Text>
                   <View style={{ flexDirection: 'row', gap: 20, justifyContent: 'center', paddingTop: 4 }}>
                     <Pressable accessibilityRole="button" onPress={() => { setForm({ ...e, category: e.category ?? '' }); setFormErr(null); }} hitSlop={8}>
-                      <Text style={{ color: colors.primaryText, fontWeight: '600' }}>✏️ Փոխել</Text>
+                      <Text style={{ color: colors.primaryText, fontWeight: '400' }}>✏️ Փոխել</Text>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
@@ -152,7 +152,7 @@ export default function ExternalSuppliers() {
                           router.back();
                         })
                       }>
-                      <Text style={{ color: colors.warnText, fontWeight: '600' }}>🗑 Ջնջել</Text>
+                      <Text style={{ color: colors.warnText, fontWeight: '400' }}>🗑 Ջնջել</Text>
                     </Pressable>
                   </View>
                 </>

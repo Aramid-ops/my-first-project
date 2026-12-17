@@ -184,7 +184,7 @@ export function AppNav() {
               style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', marginHorizontal: (CENTER_W - 56) / 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
                 <AppIcon emoji={it.icon} size={26} color="#FFFFFF" />
-                {it.count ? <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>{it.count}</Text> : null}
+                {it.count ? <Text style={{ fontSize: 15, fontWeight: '400', color: '#FFFFFF' }}>{it.count}</Text> : null}
               </View>
             </Pressable>
           ) : (
@@ -194,7 +194,7 @@ export function AppNav() {
               <Text style={{ fontSize: 11.5, color: it.key === active ? iconColor(it.icon) : colors.textMuted, fontWeight: it.key === active ? '800' : '500' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1}>{it.label}</Text>
               {it.badge ? (
                 <View style={{ position: 'absolute', top: 0, right: 12, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{it.badge}</Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '400' }}>{it.badge}</Text>
                 </View>
               ) : null}
             </Pressable>

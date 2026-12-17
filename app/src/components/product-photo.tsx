@@ -21,7 +21,7 @@ export function ProductPhoto({ uri, width, height, radius = 12, label, off }: { 
 function OffBadge({ pct, style }: { pct: number; style?: object }) {
   return (
     <View style={[{ alignSelf: 'flex-start', backgroundColor: colors.danger, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 }, style]}>
-      <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>−{pct}%</Text>
+      <Text style={{ color: '#fff', fontSize: 11, fontWeight: '400' }}>−{pct}%</Text>
     </View>
   );
 }
@@ -31,7 +31,7 @@ export function PriceTag({ price, base, suffix = '' }: { price: number; base?: n
   const off = base ? offPct(price, base) : 0;
   return (
     <View style={{ alignItems: 'flex-end' }}>
-      <Text style={{ fontSize: 16, fontWeight: '700', color: off ? colors.danger : colors.text }}>{formatAmd(price)}{suffix}</Text>
+      <Text style={{ fontSize: 16, fontWeight: '400', color: off ? colors.danger : colors.text }}>{formatAmd(price)}{suffix}</Text>
       {off ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Text style={{ fontSize: 12, color: colors.textMuted, textDecorationLine: 'line-through' }}>{formatAmd(base!)}</Text>

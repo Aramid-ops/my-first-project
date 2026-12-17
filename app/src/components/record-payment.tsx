@@ -46,7 +46,7 @@ export function RecordPayment({ shops, fixed }: { shops: ShopOpt[]; fixed?: bool
   return (
     <Card style={{ ...thin(), gap: 10 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={head()}>➕ Ստացված վճարում</Text>
+        <Text style={head()}>Ստացված վճարում</Text>
         <Pressable accessibilityRole="button" onPress={() => setOpen(false)} hitSlop={8}><Text style={{ color: colors.textMuted, fontSize: 18 }}>✕</Text></Pressable>
       </View>
       {pick ? (
@@ -55,7 +55,7 @@ export function RecordPayment({ shops, fixed }: { shops: ShopOpt[]; fixed?: bool
             <Text style={styles.strong}>{pick.name}</Text>
             <Text style={styles.muted}>{pick.debt > 0 ? `պարտք՝ ${formatAmd(pick.debt)}` : 'պարտք չունի'}</Text>
           </View>
-          {fixed ? null : <Pressable accessibilityRole="button" onPress={() => setPick(null)} hitSlop={8}><Text style={{ color: colors.primaryText, fontWeight: '700' }}>Փոխել</Text></Pressable>}
+          {fixed ? null : <Pressable accessibilityRole="button" onPress={() => setPick(null)} hitSlop={8}><Text style={{ color: colors.primaryText, fontWeight: '400' }}>Փոխել</Text></Pressable>}
         </View>
       ) : (
         <>

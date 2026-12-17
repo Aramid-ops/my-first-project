@@ -1,5 +1,6 @@
 // 🏢 Բաժիններ (Աշխատողներ ներդիր). ցանկ՝ ավելացնել, ✏️ անվանափոխել, 🗑 ջնջել; ամեն բաժնի տակ՝ իր մարդիկ,
 // սեղմելով աշխատողին՝ փոխել նրա բաժինը։ Մեծատառ/փոքրատառը չի բացում նոր բաժին («Պահեստ» = «պահեստ»)։
+import { head } from '@/components/thin';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -43,7 +44,7 @@ export function DepartmentsEditor({ firmId }: { firmId: string }) {
 
   return (
     <Card style={{ gap: 10 }}>
-      <Text style={styles.strong}>🏢 Բաժիններ</Text>
+      <Text style={head()}>Բաժիններ</Text>
       <Text style={styles.muted}>Ներքին աշխատողների բաժինները։ Թույլտվությունները կարելի է տալ ամբողջ բաժնին։</Text>
       {departments.map((d) => (
         <View key={d} style={{ gap: 6, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border }}>

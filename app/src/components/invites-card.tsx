@@ -57,15 +57,15 @@ export function InvitesCard() {
     <View style={{ gap: 8 }}>
       {list.map((i) => (
         <View key={i.id} style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 14, gap: 4 }}>
-          <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '800' }}>📨 ՀՐԱՎԵՐ ԱՇԽԱՏԱՆՔԻ</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>{i.from} · {i.what}</Text>
+          <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '400' }}>📨 ՀՐԱՎԵՐ ԱՇԽԱՏԱՆՔԻ</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '400' }}>{i.from} · {i.what}</Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
             <Button kind="outline" label="✕ Մերժել" onPress={() => answer(i, false)} style={{ flex: 1 }} />
             <Button label="✓ Ընդունել" onPress={() => answer(i, true)} style={{ flex: 1 }} />
           </View>
         </View>
       ))}
-      {msg ? <Text style={{ color: colors.danger, fontWeight: '600' }}>✕ {msg}</Text> : null}
+      {msg ? <Text style={{ color: colors.danger, fontWeight: '400' }}>✕ {msg}</Text> : null}
     </View>
   );
 }

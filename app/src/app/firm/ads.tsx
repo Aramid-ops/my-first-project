@@ -14,8 +14,8 @@ import { matches } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, confirm, CopyRow, Field, Logo, Screen, styles } from '@/lib/ui';
-import { head, thin, ThinTitle } from '@/components/thin';
+import { Button, Card, Chips, confirm, CopyRow, Field, Logo, Screen, styles, Title } from '@/lib/ui';
+import {  head, thin, big } from '@/components/thin';
 import { HelpBox } from '@/components/guide';
 
 type Move = { id: string; delta: number; reason: 'activation' | 'topup' | 'ad' | 'star' | 'admin'; days: number | null; created_at: string };
@@ -151,7 +151,7 @@ export default function Ads() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <ThinTitle sub={firm.name}>📣 Գովազդ</ThinTitle>
+        <Title sub={firm.name}>📣 Գովազդ</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         <HelpBox id="ads" />
@@ -164,7 +164,7 @@ export default function Ads() {
         </Card>
 
         <Card style={{ ...thin(), gap: 10 }}>
-          <Text style={head()}>+ Նոր գովազդ</Text>
+          <Text style={head()}>Նոր գովազդ</Text>
           <Chips<Kind> value={kind} onChange={reset(setKind)} options={[
             { value: 'show', label: '👁 Ցուցադրում', hint: `${ads.view_price} / դիտում` },
             { value: 'push', label: '🔔 Ծանուցում', hint: `${ads.push_price} / գնորդ` },
@@ -235,8 +235,8 @@ export default function Ads() {
         {camps.map((c) => (
           <Card key={c.id} style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Text style={[head(), { flex: 1 }]} numberOfLines={1}>{c.kind === 'show' ? '👁' : '🔔'} {titleOf(c)}</Text>
-              <Text style={{ color: c.status === 'active' ? colors.primaryText : c.status === 'blocked' ? colors.warnText : colors.textMuted, fontWeight: '700' }}>
+              <Text style={[big(), { flex: 1 }]} numberOfLines={1}>{c.kind === 'show' ? '👁' : '🔔'} {titleOf(c)}</Text>
+              <Text style={{ color: c.status === 'active' ? colors.primaryText : c.status === 'blocked' ? colors.warnText : colors.textMuted, fontWeight: '400' }}>
                 {c.status === 'active' ? '● Ակտիվ' : c.status === 'blocked' ? '⛔ Արգելափակված' : '✓ Ավարտված'}
               </Text>
             </View>
@@ -253,9 +253,9 @@ export default function Ads() {
         ))}
 
         <Card style={{ ...thin(), gap: 10 }}>
-          <Text style={head()}>🏦 Լիցքավորել</Text>
+          <Text style={head()}>Լիցքավորել</Text>
           {pending ? (
-            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>⏳ {formatAmd(pending.amount)}՝ ստուգում ենք փոխանցումը (1–2 օր)։</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>⏳ {formatAmd(pending.amount)}՝ ստուգում ենք փոխանցումը (1–2 օր)։</Text>
           ) : (
             <>
               {lastRejected ? <Text style={{ color: colors.warnText }}>Նախորդ փոխանցումը ({formatAmd(lastRejected.amount)}) չգտանք։ Ստուգեք կոդը և գումարը։</Text> : null}
@@ -291,7 +291,7 @@ export default function Ads() {
                   {m.days ? ` · ${m.days} օր` : ''}
                   <Text style={styles.muted}> · {fmtDate(m.created_at)}</Text>
                 </Text>
-                <Text style={{ fontWeight: '700', color: m.delta > 0 ? colors.primaryText : colors.text }}>{m.delta > 0 ? '+' : '−'}{pts(Math.abs(m.delta))}</Text>
+                <Text style={{ fontWeight: '400', color: m.delta > 0 ? colors.primaryText : colors.text }}>{m.delta > 0 ? '+' : '−'}{pts(Math.abs(m.delta))}</Text>
               </View>
             ))}
           </Card>

@@ -1,4 +1,5 @@
 // Ֆիրմայի ապրանքներ (📦 «Ապրանքներ» իրավունքով). ավելացնել, փոխել, նկար, «Չկա», Excel/CSV ներմուծում՝ նախադիտումով
+import { head } from '@/components/thin';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -210,7 +211,7 @@ export default function FirmProducts() {
       {preview ? (
         <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 40 }}>
           <Card style={{ gap: 6 }}>
-            <Text style={styles.strong}>Նախադիտում</Text>
+            <Text style={head()}>Նախադիտում</Text>
             <Text style={styles.body}>🆕 Նոր ապրանք՝ {preview.added.length}</Text>
             <Text style={styles.body}>🔄 Թարմացվող՝ {preview.updated.length}</Text>
             {preview.priceChanges.length ? <Text style={[styles.body, { color: colors.warnText }]}>💰 {preview.priceChanges.length} ապրանքի գինը կփոխվի</Text> : null}
@@ -220,17 +221,17 @@ export default function FirmProducts() {
           </Card>
           {preview.priceChanges.length ? (
             <Card style={{ gap: 4 }}>
-              <Text style={styles.strong}>Գների փոփոխություն</Text>
+              <Text style={head()}>Գների փոփոխություն</Text>
               {preview.priceChanges.map((c) => (
                 <Text key={c.name} style={styles.body}>
-                  {c.name}՝ {formatAmd(c.from)} → <Text style={{ fontWeight: '700', color: c.to > c.from ? colors.warnText : colors.primaryText }}>{formatAmd(c.to)}</Text>
+                  {c.name}՝ {formatAmd(c.from)} → <Text style={{ fontWeight: '400', color: c.to > c.from ? colors.warnText : colors.primaryText }}>{formatAmd(c.to)}</Text>
                 </Text>
               ))}
             </Card>
           ) : null}
           {preview.added.length ? (
             <Card style={{ gap: 4 }}>
-              <Text style={styles.strong}>Նոր ապրանքներ</Text>
+              <Text style={head()}>Նոր ապրանքներ</Text>
               {preview.added.map((r) => (
                 <Text key={r.line} style={styles.body}>{r.name} · {formatAmd(r.price)} / {r.unit}</Text>
               ))}
@@ -238,7 +239,7 @@ export default function FirmProducts() {
           ) : null}
           {preview.errors.length ? (
             <Card style={{ gap: 4 }}>
-              <Text style={styles.strong}>Սխալներ</Text>
+              <Text style={head()}>Սխալներ</Text>
               {preview.errors.map((e) => (
                 <Text key={e} style={[styles.body, { color: colors.warnText }]}>{e}</Text>
               ))}
@@ -293,7 +294,7 @@ export default function FirmProducts() {
             <Field label={`Քանի՞ ${draft.unit}-ով կարող է ավելացնել`} value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
             {num(draft.minQty) > 0 && num(draft.step) > 0 ? (
               <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 10, gap: 2 }}>
-                <Text style={[styles.body, { fontWeight: '700' }]}>
+                <Text style={[styles.body, { fontWeight: '400' }]}>
                   👉 Գնորդը կկարողանա պատվիրել՝ {[0, 1, 2].map((k) => `${+(num(draft.minQty) + k * num(draft.step)).toFixed(3)} ${draft.unit}`).join(', ')}…
                 </Text>
                 <Text style={[styles.muted, { fontSize: 12 }]}>Օրինակ. եթե ամենաքիչը 10 է, իսկ ավելանում է 5-ով, գնորդը կպատվիրի 10, 15, 20 {draft.unit}</Text>
@@ -322,7 +323,7 @@ export default function FirmProducts() {
             <Button kind="outline" label="📊 Ներմուծել Excel-ից" onPress={pickFile} style={{ flex: 1 }} />
           </View>
           <Pressable accessibilityRole="button" onPress={downloadTemplate} hitSlop={8} style={{ marginBottom: 10 }}>
-            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📥 Ներբեռնել նմուշը (Excel)</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📥 Ներբեռնել նմուշը (Excel)</Text>
           </Pressable>
           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no"
             accessibilityLabel="Որոնել ապրանք"

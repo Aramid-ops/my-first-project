@@ -7,8 +7,7 @@ import { bossTour, managerTour } from '@/lib/guide';
 import { firmHasAdmin } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
-import { Screen } from '@/lib/ui';
-import { ThinTitle } from '@/components/thin';
+import { Screen, Title } from '@/lib/ui';
 
 export default function GuidePage() {
   const { session, employees, firms } = useStore();
@@ -21,7 +20,7 @@ export default function GuidePage() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <ThinTitle sub="Ամեն էջում՝ «ⓘ Ինչպես է աշխատում»">🧭 Ուղեցույց</ThinTitle>
+        <Title sub="Ամեն էջում՝ «ⓘ Ինչպես է աշխատում»">🧭 Ուղեցույց</Title>
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
         <TourCard who={me.role} groups={groups} always />

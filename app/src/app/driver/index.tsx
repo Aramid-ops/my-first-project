@@ -271,7 +271,7 @@ export default function DriverStops() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <ShopLogo name={shop.name} uri={shop.logoUrl} size={44} />
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>{shop.name}</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '400' }}>{shop.name}</Text>
                 <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>
                   {placeLine(shop.district, shop.address, ' · ')}
                 </Text>
@@ -295,7 +295,7 @@ export default function DriverStops() {
                     key={it.productId}
                     style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: '#8F3D55' }}>
                     <Text style={{ color: '#FFFFFF', flex: 1, fontSize: 15 }}>{p?.name ?? 'Ապրանք'}</Text>
-                    <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 15 }}>{p ? formatQty(p, it.sentQty ?? it.qty) : it.sentQty ?? it.qty}</Text>
+                    <Text style={{ color: '#FFFFFF', fontWeight: '400', fontSize: 15 }}>{p ? formatQty(p, it.sentQty ?? it.qty) : it.sentQty ?? it.qty}</Text>
                   </View>
                 );
               })}
@@ -335,7 +335,7 @@ export default function DriverStops() {
                   {today.km != null ? ` · մոտ ${today.km} կմ` : ''}
                 </Text>
                 {vsUsual != null && Math.abs(vsUsual) >= 10 ? (
-                  <Text style={{ color: vsUsual > 0 ? colors.primary : colors.warnText, fontWeight: '600' }}>
+                  <Text style={{ color: vsUsual > 0 ? colors.primary : colors.warnText, fontWeight: '400' }}>
                     {vsUsual > 0 ? `Այսօր ավարտեցիք ${vsUsual} րոպե ավելի շուտ, քան սովորաբար 👏` : `Այսօր ավարտեցիք ${-vsUsual} րոպե ավելի ուշ, քան սովորաբար`}
                   </Text>
                 ) : null}

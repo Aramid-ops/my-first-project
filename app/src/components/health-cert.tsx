@@ -43,7 +43,7 @@ export function HealthRow({ productId, firmId, h, onChange }: { productId: strin
   return (
     <View>
       <Pressable accessibilityRole="button" disabled={!canUpload} onPress={upload} hitSlop={6}>
-        <Text style={{ fontSize: 13, color, fontWeight: '600' }}>{text}</Text>
+        <Text style={{ fontSize: 13, color, fontWeight: '400' }}>{text}</Text>
       </Pressable>
       {msg ? <Text style={[styles.muted, { color: colors.warnText }]}>{msg}</Text> : null}
     </View>

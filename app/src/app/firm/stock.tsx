@@ -1,5 +1,6 @@
 // 📦 Պահեստ. մնացորդ, պատվիրված (դեռ չառաքված), մուտք, դուրսգրում, գույքագրում, պատմություն։
 // Առաքված պատվերը ինքն է հանում պահեստից. 0 → «Չկա» ինքնաբերաբար։ Փոխել կարող է «📦 Պահեստ» իրավունքով, մյուսները՝ միայն դիտում։
+import { Focus, head } from '@/components/thin';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -131,7 +132,7 @@ export default function Stock() {
           onPress={() => router.push('/firm/count')}
           hitSlop={8}
           style={{ minHeight: 44, borderRadius: radius.md, borderWidth: 1, borderColor: countOpen ? colors.primary : colors.border, backgroundColor: colors.card, paddingHorizontal: 10, justifyContent: 'center' }}>
-          <Text style={{ color: colors.text, fontWeight: '700' }}>📋 Գույքագրում{countOpen ? ' •' : ''}</Text>
+          <Text style={{ color: colors.text, fontWeight: '400' }}>📋 Գույքագրում{countOpen ? ' •' : ''}</Text>
         </Pressable>
       </View>
       <TextInput
@@ -145,7 +146,11 @@ export default function Stock() {
       />
       <HelpBox id="stock" />
       {canEdit ? <ReturnsPanel onDone={() => { sync(); return load(); }} /> : null}
-      {lowCount ? <Text style={{ color: colors.warnText, marginBottom: 8 }}>🔴 {lowCount} ապրանք պակասում է (≤10%)</Text> : null}
+      {/* §195. գլխավորը՝ պահեստի վիճակը. պակասող կա՝ նարնջագույն, չկա՝ բորդո */}
+      <View style={{ marginBottom: 8 }}>
+        <Focus side={lowCount ? 'warn' : 'firm'} label="Պահեստ" value={lowCount ? `${lowCount} պակասում է` : `${mine.length} ապրանք`}
+          sub={lowCount ? `${mine.length} ապրանքից՝ մնացորդը ≤10%` : 'բոլորը բավարար են'} />
+      </View>
       <RefreshScroll onRefresh={load} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
         {canEdit && !shut('warehouse_new_product') ? <NewProduct onDone={() => { void load(); sync(); }} /> : null}
         {!Object.keys(bal).length ? (
@@ -193,7 +198,7 @@ export default function Stock() {
                     />
                   ) : (
                     <Pressable accessibilityRole="button" onPress={() => setPicking(true)} hitSlop={6}>
-                      <Text style={{ color: p.categoryAuto !== false ? colors.warnText : colors.primaryText, fontWeight: '600' }}>
+                      <Text style={{ color: p.categoryAuto !== false ? colors.warnText : colors.primaryText, fontWeight: '400' }}>
                         🏷 {p.categoryAuto !== false ? `Կատեգորիան ընտրված չէ${p.category && p.category !== 'Այլ' ? ` (առաջարկ՝ ${p.category})` : ''} · ընտրել →` : `${p.category} · փոխել`}
                       </Text>
                     </Pressable>
@@ -226,7 +231,7 @@ export default function Stock() {
                       </Text>
                       <Text style={styles.muted}>{formatDayTime(m.created_at)}</Text>
                       {canEdit && !shut('warehouse_undo') && (m.kind === 'in' || m.kind === 'writeoff') && !m.undone_at && Date.now() - new Date(m.created_at).getTime() < 48 * 3600000 ? (
-                        <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '600' }} onPress={() => void undo(m, p)}>↺</Text>
+                        <Text accessibilityRole="button" style={{ color: colors.warnText, fontWeight: '400' }} onPress={() => void undo(m, p)}>↺</Text>
                       ) : m.undone_at ? <Text style={styles.muted}>չեղարկված</Text> : null}
                     </View>
                   ))}
@@ -269,7 +274,7 @@ function NewProduct({ onDone }: { onDone: () => void }) {
   };
   return (
     <View style={[styles.card, { gap: 8 }]}>
-      <Text style={styles.strong}>➕ Նոր ապրանք</Text>
+      <Text style={head()}>Նոր ապրանք</Text>
       <Field label="Անվանում" value={f.name} onChangeText={(name) => setF({ ...f, name })} placeholder="օր.՝ Կաթ 3.2%, 1 լ" />
       <Chips options={UNITS.map((u) => ({ value: u, label: u }))} value={f.unit} onChange={(unit) => setF({ ...f, unit })} />
       <Field label={`Քանակ, ${f.unit}`} value={f.qty} onChangeText={(v) => setF({ ...f, qty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />

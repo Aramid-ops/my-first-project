@@ -1,6 +1,7 @@
 // SPEC §66, §139. 📋 Գույքագրում (+ 🗓 ժամանակացույց) և 📊 պահեստի շարժ։
 // Ղեկավարը (առանց ղեկավարի՝ մենեջերը) պահանջում է կամ պահեստը ինքն է սկսում (§120) → պահեստի աշխատողը լրացնում է իրական քանակը, երբ հարմար է
 // (հաշվով մնացորդը չի տեսնում) → «📤 Ուղարկել» կամ «🖨 Տպել» դատարկ ցուցակ։ Արդյունքը՝ տարբերությամբ, ղեկավարին և հաշվապահին։
+import { head } from '@/components/thin';
 import { Redirect, router } from 'expo-router';
 import { ExcelImport } from '@/components/excel-import';
 import { PeriodPicker, presetRange, type Range } from '@/components/period-picker';
@@ -245,7 +246,7 @@ export default function InventoryCount() {
                         <Text style={[styles.body, { flex: 1 }]} numberOfLines={2}>{p?.name ?? '—'}</Text>
                         <Text style={styles.muted}>հաշվով {q(i.expected)}</Text>
                         <Text style={styles.body}>կա {q(i.actual)}</Text>
-                        <Text style={{ width: 54, textAlign: 'right', fontWeight: '800', color: d ? colors.warnText : colors.primaryText }}>{d ? signed(d) : '✓'}</Text>
+                        <Text style={{ width: 54, textAlign: 'right', fontWeight: '400', color: d ? colors.warnText : colors.primaryText }}>{d ? signed(d) : '✓'}</Text>
                       </View>
                     );
                   })
@@ -256,7 +257,7 @@ export default function InventoryCount() {
 
         {moves ? (
           <Card style={{ gap: 8 }}>
-            <Text style={styles.strong}>📊 Պահեստի շարժ</Text>
+            <Text style={head()}>Պահեստի շարժ</Text>
             <PeriodPicker value={range} onChange={setRange} />
             {!moves.length ? <Text style={styles.muted}>Պահեստը դեռ չի հաշվառվում</Text> : null}
             {moves.map((m) => (
@@ -267,7 +268,7 @@ export default function InventoryCount() {
                   {Number(m.in_qty) ? ` · 📥 +${q(m.in_qty)}` : ''}
                   {Number(m.out_qty) ? ` · 🚚 −${q(m.out_qty)}` : ''}
                   {Number(m.writeoff_qty) ? ` · 🗑 −${q(m.writeoff_qty)}` : ''}
-                  {Number(m.adjust_qty) ? ` · 📝 ${signed(Number(m.adjust_qty))}` : ''} · <Text style={{ fontWeight: '800', color: colors.text }}>Վերջ {q(m.end_qty)} {products.find((x) => x.id === m.product_id)?.unit ?? ''}</Text>
+                  {Number(m.adjust_qty) ? ` · 📝 ${signed(Number(m.adjust_qty))}` : ''} · <Text style={{ fontWeight: '400', color: colors.text }}>Վերջ {q(m.end_qty)} {products.find((x) => x.id === m.product_id)?.unit ?? ''}</Text>
                 </Text>
               </View>
             ))}

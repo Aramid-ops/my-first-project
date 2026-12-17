@@ -86,7 +86,7 @@ export function AdCard({ ad, place, shape = 'row', width, label = true, big }: {
           { borderColor: GOLD, borderWidth: 1.5, backgroundColor: colors.card }]}>
         {tile ? <View style={{ height: 96 }}><Pic ad={ad} w="100%" h={96} /></View> : <Pic ad={ad} w={pic} h={pic} />}
         <View style={{ flex: tile ? undefined : 1, gap: 1 }}>
-          {label ? <Text style={{ fontSize: 10, fontWeight: '800', color: GOLD }}>📣 ԳՈՎԱԶԴ</Text> : null}
+          {label ? <Text style={{ fontSize: 10, fontWeight: '400', color: GOLD }}>📣 ԳՈՎԱԶԴ</Text> : null}
           <Text style={styles.strong} numberOfLines={1}>{ad.title}</Text>
           <Text style={styles.muted} numberOfLines={1}>{sub(ad)}</Text>
         </View>
@@ -150,10 +150,10 @@ export function AdSlide({ ad, current }: { ad: Ad; current: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Գովազդ. ${ad.title}`} onPress={() => open(ad)}
       style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 14 }}>
-      <Text style={{ fontSize: 13, fontWeight: '800', color: GOLD, textAlign: 'center' }}>✨ 📣 ԳՈՎԱԶԴ</Text>
+      <Text style={{ fontSize: 13, fontWeight: '400', color: GOLD, textAlign: 'center' }}>✨ 📣 ԳՈՎԱԶԴ</Text>
       {ad.image_url ? <View style={{ width: '100%', aspectRatio: 1, maxHeight: 360 }}><ProductPhoto uri={ad.image_url} width="100%" height="100%" radius={radius.lg} label={ad.title} off={ad.off_pct ?? undefined} /></View>
         : <View style={{ alignItems: 'center' }}><Logo name={ad.firm_name} uri={ad.firm_logo ?? undefined} bg={colors.primarySoft} fg={colors.primaryText} size={120} /></View>}
-      <Text style={{ fontSize: 24, fontWeight: '800', color: '#FFFFFF', textAlign: 'center' }}>{ad.title}</Text>
+      <Text style={{ fontSize: 24, fontWeight: '400', color: '#FFFFFF', textAlign: 'center' }}>{ad.title}</Text>
       <Text style={{ fontSize: 15, color: '#AEB6BF', textAlign: 'center' }}>{sub(ad)}</Text>
     </Pressable>
   );
