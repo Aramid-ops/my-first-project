@@ -13,15 +13,17 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Issue } from '@/lib/types';
 import { styles } from '@/lib/ui';
+import { thin } from '@/components/thin';
 
 /** Պարզ տող-քարտ (սեղմելի) */
-export function RowCard({ title, sub, left, right, onPress }: { title: string; sub?: string; left?: ReactNode; right?: ReactNode; onPress?: () => void }) {
+/** `thin`՝ «նուրբ» ոճ (§190, «Ես» էջեր) */
+export function RowCard({ title, sub, left, right, onPress, thin: t }: { title: string; sub?: string; left?: ReactNode; right?: ReactNode; onPress?: () => void; thin?: boolean }) {
   const [ic, text] = left ? [null, title] : splitIcon(title);
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={sub ? `${title}, ${sub}` : title} disabled={!onPress} onPress={onPress} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={sub ? `${title}, ${sub}` : title} disabled={!onPress} onPress={onPress} style={[t ? thin() : styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
       {left ?? (ic ? <AppIcon emoji={ic} size={24} /> : null)}
       <View style={{ flex: 1 }}>
-        <Text style={styles.strong}>{text}</Text>
+        <Text style={t ? { fontSize: 16, color: colors.text } : styles.strong}>{text}</Text>
         {sub ? <Text style={styles.muted}>{sub}</Text> : null}
       </View>
       {right ?? (onPress ? <Text style={{ color: colors.textMuted }}>›</Text> : null)}

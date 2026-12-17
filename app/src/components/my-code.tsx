@@ -8,6 +8,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Card, styles } from '@/lib/ui';
+import { head, thin } from '@/components/thin';
 
 export function useMyCode() {
   const [code, setCode] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export function MyCodeCard({ code, label, hint, big }: { code: string | null | u
     <View style={{ gap: 6 }}>
       {label ? <Text style={styles.strong}>{label}</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text selectable style={{ flex: 1, fontSize: big ? 30 : 22, fontWeight: '800', letterSpacing: 2, color: colors.text, textAlign: big ? 'center' : 'left',
+        <Text selectable style={{ flex: 1, fontSize: big ? 32 : 26, fontWeight: '300', letterSpacing: 3, color: colors.text, textAlign: big ? 'center' : 'left',
           paddingVertical: big ? 12 : 0, borderRadius: radius.lg, borderWidth: big ? 1 : 0, borderStyle: 'dashed', borderColor: colors.borderStrong }}>{code}</Text>
         {!big ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Կիսվել կոդով ${code}`} onPress={send} hitSlop={8}>
@@ -63,8 +64,8 @@ export function MyCodes() {
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const firm = me ? firms.find((f) => f.id === me.firmId) : undefined;
   return (
-    <Card style={{ gap: 14 }}>
-      <Text style={[styles.strong, { fontSize: 17 }]}>Իմ կոդերը</Text>
+    <Card style={{ ...thin(), gap: 14 }}>
+      <Text style={head()}>Իմ կոդերը</Text>
       {places.map((p) => (
         <MyCodeCard key={p.id} code={p.code} label={`${p.isWarehouse ? '📦 Պահեստ' : '🏪 Գնորդ'} · ${p.name}`} />
       ))}
