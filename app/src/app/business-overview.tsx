@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { shopStatusLabel, type OrderStatus } from '@/lib/types';
 import { Card, Screen, styles } from '@/lib/ui';
-import { cap, head, PageHead, StatRow, thin } from '@/components/thin';
+import { cap, PageHead, StatRow, thin, big } from '@/components/thin';
 
 type Row = { order_id: string; created_at: string; place_id: string; place: string; warehouse: boolean; firm: string; who: string | null; status: OrderStatus; amount: number; items: number };
 
@@ -59,7 +59,7 @@ export default function BusinessOverview() {
         {rows && !rows.length ? <Text style={styles.muted}>Այս ժամանակահատվածում պատվեր չկա։</Text> : null}
 
         {places.length ? (
-          <StatRow items={[
+          <StatRow side="shop" items={[
             { label: 'գումար', value: formatAmd(total), color: colors.brandText },
             { label: 'պատվեր', value: String(rows?.length ?? 0) },
             { label: 'բաց', value: String(places.reduce((a, p) => a + p.open, 0)), color: colors.primaryText },
@@ -83,7 +83,7 @@ export default function BusinessOverview() {
         {shown.map((r) => (
           <Card key={r.order_id} style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Text style={[head(), { flex: 1 }]} numberOfLines={1}>{r.firm}</Text>
+              <Text style={[big(), { flex: 1 }]} numberOfLines={1}>{r.firm}</Text>
               <Text style={{ fontSize: 17, fontWeight: '300', color: colors.text }}>{formatAmd(r.amount)}</Text>
             </View>
             <Text style={styles.muted}>

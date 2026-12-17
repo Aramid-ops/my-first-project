@@ -55,7 +55,7 @@ export function LowStockRow({ item }: { item: LowItem }) {
       <View style={{ flex: 1 }}>
         <Text style={styles.strong}>{lowText(item)}</Text>
       </View>
-      <Text style={{ color: colors.primaryText, fontWeight: '800' }}>Լրացնել ›</Text>
+      <Text style={{ color: colors.primaryText, fontWeight: '400' }}>Լրացնել ›</Text>
     </Pressable>
   );
 }

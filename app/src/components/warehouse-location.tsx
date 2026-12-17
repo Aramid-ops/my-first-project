@@ -1,5 +1,6 @@
 // 📍 Պահեստ (որտեղից են գնում ապրանքները). վարորդի կիլոմետրերը և երթուղին հաշվվում են այստեղից։
 // Նշել՝ «Ես հիմա պահեստում եմ» (GPS) կամ հասցեով որոնելով; ստուգել՝ «Բացել քարտեզում»։
+import { head } from '@/components/thin';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
@@ -29,17 +30,17 @@ export function WarehouseLocation({ firm }: { firm: Firm }) {
 
   return (
     <View style={{ gap: 8, backgroundColor: set ? colors.primarySoft : colors.warmBg, borderRadius: radius.md, padding: 12 }}>
-      <Text style={styles.strong}>📍 Պահեստ (որտեղից են գնում ապրանքները)</Text>
+      <Text style={head()}>Պահեստ (որտեղից են գնում ապրանքները)</Text>
       <Text style={styles.muted}>Վարորդի կիլոմետրերը և երթուղին հաշվվում են այստեղից։</Text>
       {set ? (
         <View style={{ gap: 2 }}>
           <Text style={styles.body}>✓ {firm.baseAddress ?? 'Տեղը նշված է'}</Text>
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL(mapLink({ lat: firm.baseLat!, lng: firm.baseLng! }))} hitSlop={6}>
-            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>🗺 Բացել քարտեզում՝ ստուգելու համար →</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>🗺 Բացել քարտեզում՝ ստուգելու համար →</Text>
           </Pressable>
         </View>
       ) : (
-        <Text style={{ color: colors.warnText, fontWeight: '600' }}>Պահեստի տեղը նշված չէ. վարորդի կիլոմետրերը և երթուղին չեն հաշվվի</Text>
+        <Text style={{ color: colors.warnText, fontWeight: '400' }}>Պահեստի տեղը նշված չէ. վարորդի կիլոմետրերը և երթուղին չեն հաշվվի</Text>
       )}
       <Button
         kind="outline"
@@ -81,7 +82,7 @@ export function WarehouseLocation({ firm }: { firm: Firm }) {
           <Text style={{ color: colors.primaryText, fontSize: 13 }}>Ընտրել որպես պահեստ</Text>
         </Pressable>
       ))}
-      {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primary : colors.warnText, fontWeight: '600' }}>{msg}</Text> : null}
+      {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primary : colors.warnText, fontWeight: '400' }}>{msg}</Text> : null}
     </View>
   );
 }

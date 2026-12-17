@@ -66,7 +66,7 @@ export function HelpBox({ id, closed, brief, noSteps }: { id: GuideId; /** մի�
   return (
     <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: 12, gap: 6, marginBottom: 8 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: shown }} onPress={() => setOpen(!shown)} style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ flex: 1, fontWeight: '800', color: colors.primaryText }}>ⓘ Ինչպես է աշխատում «{g.title}»</Text>
+        <Text style={{ flex: 1, fontWeight: '400', color: colors.primaryText }}>ⓘ Ինչպես է աշխատում «{g.title}»</Text>
         <Text style={{ color: colors.primaryText, fontSize: 16 }}>{shown ? '⌃' : '⌄'}</Text>
       </Pressable>
       {shown ? (
@@ -94,7 +94,7 @@ export function TourCard({ who, groups, always }: { who: string; groups: TourGro
   return (
     <View style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, padding: 16, gap: 4, marginVertical: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ flex: 1, fontSize: 18, fontWeight: '800', color: colors.text }}>🧭 Ծանոթացեք հնարավորություններին</Text>
+        <Text style={{ flex: 1, fontSize: 18, fontWeight: '400', color: colors.text }}>🧭 Ծանոթացեք հնարավորություններին</Text>
         {always ? null : (
           <Pressable accessibilityRole="button" accessibilityLabel="Փակել ուղեցույցը" hitSlop={12}
             onPress={() => { setHidden(true); AsyncStorage.setItem(hideKey, '1').catch(() => {}); }}>
@@ -108,7 +108,7 @@ export function TourCard({ who, groups, always }: { who: string; groups: TourGro
       <Text style={styles.muted}>{done} / {items.length} ծանոթացա{always ? '' : ' · «👤 Ես»-ում՝ միշտ'}</Text>
       {groups.map((g) => (
         <View key={g.title}>
-          <Text style={{ fontSize: 12, fontWeight: '800', color: colors.textMuted, marginTop: 10, marginBottom: 2 }}>{g.title.toUpperCase()}</Text>
+          <Text style={{ fontSize: 12, fontWeight: '400', color: colors.textMuted, marginTop: 10, marginBottom: 2 }}>{g.title.toUpperCase()}</Text>
           {g.items.map((x) => {
             const p = guidePage(x.id, boss);
             const ok = all.has(x.id);
@@ -120,7 +120,7 @@ export function TourCard({ who, groups, always }: { who: string; groups: TourGro
                   <Text style={{ fontSize: 15, fontWeight: ok ? '500' : '700', color: ok ? colors.textMuted : colors.text }}>{p.title}</Text>
                   {ok ? null : <Text style={{ fontSize: 12, color: colors.textMuted }}>{p.sub}</Text>}
                 </View>
-                <Text style={{ color: ok ? colors.primaryText : colors.textMuted, fontWeight: '800' }}>{ok ? '✓' : '›'}</Text>
+                <Text style={{ color: ok ? colors.primaryText : colors.textMuted, fontWeight: '400' }}>{ok ? '✓' : '›'}</Text>
               </Pressable>
             );
           })}

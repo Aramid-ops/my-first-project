@@ -8,8 +8,8 @@ import { changeMark, offPct, saleUntilText, usePriceChanges, type PriceChange } 
 import { formatAmd, incQty } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
-import { Button, Screen, styles } from '@/lib/ui';
-import { thin, ThinTitle } from '@/components/thin';
+import { Button, Screen, styles, Title } from '@/lib/ui';
+import {  thin } from '@/components/thin';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('hy-AM', { day: 'numeric', month: 'long' });
 
@@ -28,7 +28,7 @@ export default function Prices() {
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={styles.strong} numberOfLines={2}>{c.name}</Text>
           <Text style={styles.muted}>{c.firm_name}</Text>
-          <Text style={{ fontWeight: '700', color: mark === '▲' ? colors.warnText : mark === '▼' ? colors.primaryText : colors.danger }}>
+          <Text style={{ fontWeight: '400', color: mark === '▲' ? colors.warnText : mark === '▼' ? colors.primaryText : colors.danger }}>
             {mark} {formatAmd(c.old_price)} → {formatAmd(c.new_price)} / {c.unit}
             {c.kind === 'sale' && c.sale_until ? ` · ${saleUntilText(c.sale_until)}` : ''}
           </Text>
@@ -37,7 +37,7 @@ export default function Prices() {
           <Button kind={qty ? 'outline' : undefined} label={qty ? `🛒 ${qty}` : '+ զամբյուղ'} onPress={() => setQty(p.id, incQty(p, qty))} />
         ) : (
           <Pressable accessibilityRole="button" onPress={() => router.push(`/shop/firm/${c.firm_id}`)} hitSlop={8}>
-            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Դիտել →</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>Դիտել →</Text>
           </Pressable>
         )}
       </View>
@@ -47,7 +47,7 @@ export default function Prices() {
   const days = [...new Set((rows ?? []).map((r) => day(r.at)))];
   return (
     <Screen>
-      <ThinTitle sub="Ձեր գնած ապրանքները · վերջին 7 օր">💲 Գների փոփոխություններ</ThinTitle>
+      <Title sub="Ձեր գնած ապրանքները · վերջին 7 օր">💲 Գների փոփոխություններ</Title>
       <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
         {rows === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
         {rows?.length === 0 ? <Text style={styles.muted}>Վերջին 7 օրում ձեր գնած ապրանքների գները չեն փոխվել։</Text> : null}

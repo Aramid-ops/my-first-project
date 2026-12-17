@@ -65,7 +65,7 @@ export default function Lists() {
               <Text style={styles.strong}>{r.title}</Text>
               {r.sub ? <Text style={styles.muted} numberOfLines={2}>{r.sub}</Text> : null}
             </View>
-            {r.right ? <Text style={{ fontWeight: '800', color: r.warn ? colors.warnText : colors.text }}>{r.right}</Text> : null}
+            {r.right ? <Text style={{ fontWeight: '400', color: r.warn ? colors.warnText : colors.text }}>{r.right}</Text> : null}
             {r.go ? <Text style={{ color: colors.textMuted }}>›</Text> : null}
           </Pressable>
         ))}

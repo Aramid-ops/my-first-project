@@ -1,5 +1,6 @@
 // 📋 Գույքագրում (SPEC §39, §46). փաստացի → (ծախս՝ հաշվետար) → սպասվող և տարբերություն (+/−) քանակով և գումարով → «✓ Փակել»
 // Սպասվող = նախորդ փակված գույքագրում + մուտքեր − ելքեր/վերադարձ/թափոն − ծախս; առաջինը՝ սկզբնակետ
+import { head } from '@/components/thin';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -143,7 +144,7 @@ export default function StockCount() {
                 setLines(next);
                 return null;
               }} />
-            <Text style={styles.strong}>Նոր ապրանք</Text>
+            <Text style={head()}>Նոր ապրանք</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Նոր ապրանք" placeholder="Ապրանքի անունը" value={extra.name} onChangeText={(v) => setExtra({ ...extra, name: v })} style={[input, { flex: 1, width: undefined, textAlign: 'left' }]} />
               <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Քանակ" placeholder="Քանակ" keyboardType="decimal-pad" value={extra.qty} onChangeText={(v) => setExtra({ ...extra, qty: v })} style={input} />
@@ -156,14 +157,14 @@ export default function StockCount() {
                 {['հատ', 'կգ', 'լ', 'տուփ'].map((u) => (
                   <Pressable key={u} accessibilityRole="button" onPress={() => { setExtra({ ...extra, unit: u }); setUnitOpen(false); }}
                     style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.sm, borderWidth: 1, borderColor: u === extra.unit ? colors.dark : colors.borderStrong, backgroundColor: u === extra.unit ? colors.dark : colors.card }}>
-                    <Text style={{ color: u === extra.unit ? '#fff' : colors.text, fontWeight: '700' }}>{u}</Text>
+                    <Text style={{ color: u === extra.unit ? '#fff' : colors.text, fontWeight: '400' }}>{u}</Text>
                   </Pressable>
                 ))}
               </View>
             ) : null}
             {hits.map((l) => (
               <Pressable key={l.key} accessibilityRole="button" onPress={() => pickLine(l.key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.primarySoft }}>
-                <Text style={[styles.body, { flex: 1, fontWeight: '700' }]}>{l.name} <Text style={styles.muted}>{l.unit ?? ''}</Text></Text>
+                <Text style={[styles.body, { flex: 1, fontWeight: '400' }]}>{l.name} <Text style={styles.muted}>{l.unit ?? ''}</Text></Text>
                 <Text style={styles.muted}>ցուցակում կա ›</Text>
               </Pressable>
             ))}

@@ -17,8 +17,8 @@ import { supabase } from '@/lib/supabase';
 import { useStore } from '@/lib/store';
 import { whCatsLabel } from '@/lib/warehouse';
 import { colors, radius } from '@/lib/theme';
-import { Chips, Logo, Screen, styles } from '@/lib/ui';
-import { head, thin, ThinTitle } from '@/components/thin';
+import { Chips, Logo, Screen, styles, Title } from '@/lib/ui';
+import {  head, thin } from '@/components/thin';
 
 const YELLOW_BG = '#FFF1DC';
 const YELLOW_FG = '#9A5B00';
@@ -96,7 +96,7 @@ export default function AllSuppliers() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <ThinTitle sub={`${sorted.length} մատակարար`}>Մատակարարներ</ThinTitle>
+        <Title sub={`${sorted.length} մատակարար`}>Մատակարարներ</Title>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
       <TextInput
@@ -111,7 +111,7 @@ export default function AllSuppliers() {
       />
       <Pressable accessibilityRole="button" accessibilityLabel="Ավելացնել մատակարար, որը ծրագրում չկա" onPress={() => router.push({ pathname: '/shop/external', params: { new: '' } })}
         style={{ width: 48, minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#fff', fontSize: 26, fontWeight: '800' }}>+</Text>
+        <Text style={{ color: '#fff', fontSize: 26, fontWeight: '400' }}>+</Text>
       </Pressable>
       </View>
       {mine.length > 1 ? (
@@ -136,7 +136,7 @@ export default function AllSuppliers() {
               <Text style={head()}>Մեր պահեստը · {whs.length > 1 ? `${whs.length} պահեստ` : whs[0].name}</Text>
               <Text style={styles.muted}>Պատվեր և վերադարձ · ներքին, պարտք չի ստեղծում</Text>
             </View>
-            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primaryText }}>Պատվիրել →</Text>
+            <Text style={{ fontSize: 13, fontWeight: '400', color: colors.primaryText }}>Պատվիրել →</Text>
           </Pressable>
         ) : null}
         {list.length === 0 && extList.length === 0 ? (
@@ -145,7 +145,7 @@ export default function AllSuppliers() {
             {text ? (
               <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/shop/external', params: { new: text } })}
                 style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, borderRadius: radius.md, padding: 12, backgroundColor: colors.card }}>
-                <Text style={{ color: colors.primaryText, fontWeight: '800', textAlign: 'center' }}>+ Ավելացնել «{text}»-ին որպես 📲 մատակարար</Text>
+                <Text style={{ color: colors.primaryText, fontWeight: '400', textAlign: 'center' }}>+ Ավելացնել «{text}»-ին որպես 📲 մատակարար</Text>
               </Pressable>
             ) : null}
           </View>
@@ -155,9 +155,9 @@ export default function AllSuppliers() {
             style={({ pressed }) => [thin(), { width: '47%', flexGrow: 1, gap: 8, opacity: pressed ? 0.8 : 1 }]}>
             <Logo name={e.name} bg={YELLOW_BG} fg={YELLOW_FG} size={56} />
             <Text style={styles.strong} numberOfLines={2}>{e.name}</Text>
-            <Text style={{ alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: YELLOW_FG, backgroundColor: YELLOW_BG, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' }}>📲 հեռախոսով</Text>
+            <Text style={{ alignSelf: 'flex-start', fontSize: 11, fontWeight: '400', color: YELLOW_FG, backgroundColor: YELLOW_BG, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' }}>📲 հեռախոսով</Text>
             <Text style={styles.muted} numberOfLines={2}>{e.category || e.phone}</Text>
-            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primaryText }}>Պատվիրել →</Text>
+            <Text style={{ fontSize: 13, fontWeight: '400', color: colors.primaryText }}>Պատվիրել →</Text>
           </Pressable>
         ))}
         {list.map((f) => {
@@ -172,11 +172,11 @@ export default function AllSuppliers() {
               style={({ pressed }) => [thin(), { width: '47%', flexGrow: 1, gap: 8, opacity: pressed ? 0.8 : 1 }]}>
               <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={56} />
               <Text style={styles.strong} numberOfLines={2}>{f.name}</Text>
-              {disc ? <Text style={{ alignSelf: 'flex-start', fontSize: 12, fontWeight: '800', color: '#fff', backgroundColor: colors.danger, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>🏷 Ձեզ՝ −{disc}%</Text> : null}
-              {checked(f) ? <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primaryText }}>✓ Ստուգված</Text> : null}
+              {disc ? <Text style={{ alignSelf: 'flex-start', fontSize: 12, fontWeight: '400', color: '#fff', backgroundColor: colors.danger, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>🏷 Ձեզ՝ −{disc}%</Text> : null}
+              {checked(f) ? <Text style={{ fontSize: 12, fontWeight: '400', color: colors.primaryText }}>✓ Ստուգված</Text> : null}
               <BadgeLine kind="firm" id={f.id} />
               <Text style={styles.muted} numberOfLines={2}>{catsOf(f).join(', ') || ' '}</Text>
-              <Text style={{ fontSize: 13, fontWeight: '600', color: st === 'active' ? colors.primaryText : colors.infoText }}>
+              <Text style={{ fontSize: 13, fontWeight: '400', color: st === 'active' ? colors.primaryText : colors.infoText }}>
                 {st === 'active' ? 'Իմ մատակարարը →' : st === 'pending' ? 'Հայտը ուղարկված է' : 'Դիտել →'}
               </Text>
             </Pressable>

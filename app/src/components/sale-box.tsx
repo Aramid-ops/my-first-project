@@ -1,4 +1,5 @@
 // SPEC §145, §149. 🏷 Ապրանքի զեղչ բոլոր գնորդների համար. % կամ նոր գին + ժամկետ (կամ ♾)։ Դնել/մեծացնել՝ միշտ, հանել՝ միայն գների ժամերին
+import { head } from '@/components/thin';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -35,7 +36,7 @@ export function SaleBox({ p, onDone }: { p: Product; onDone: (msg: string) => vo
 
   return (
     <View style={{ gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Text style={styles.strong}>🏷 Զեղչ բոլոր գնորդների համար</Text>
+      <Text style={head()}>Զեղչ բոլոր գնորդների համար</Text>
       <Text style={[styles.muted, small]}>Գինը իջեցնել կարող եք ցանկացած ժամի, միանում է միանգամից։</Text>
       {cur ? (
         <Text style={[styles.body, { color: colors.danger }]}>

@@ -12,8 +12,8 @@ import { matches } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Pill, Screen, styles } from '@/lib/ui';
-import { head, thin, ThinTitle } from '@/components/thin';
+import { Button, Card, Pill, Screen, styles, Title } from '@/lib/ui';
+import {  head, thin, big } from '@/components/thin';
 
 type Prod = { product_id: string; name: string; sku: string | null; unit: string; firm_name: string; last_at: string };
 type Mine = { id: string; reason: string; photo_url: string | null; status: 'open' | 'closed'; admin_note: string | null; created_at: string; products: { name: string } | null };
@@ -82,7 +82,7 @@ export default function Complaints() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <ThinTitle sub={shopper ? 'Ապրանքի կամ ծրագրի մասին' : 'Ծրագրի մասին'}>🚩 Բողոքներ</ThinTitle>
+        <Title sub={shopper ? 'Ապրանքի կամ ծրագրի մասին' : 'Ծրագրի մասին'}>🚩 Բողոքներ</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {kind ? (
@@ -113,10 +113,10 @@ export default function Complaints() {
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={head()}>{pick.name}</Text>
+                  <Text style={big()}>{pick.name}</Text>
                   <Text style={styles.muted}>{pick.firm_name}{pick.sku ? ` · ${pick.sku}` : ''}</Text>
                 </View>
-                <Pressable accessibilityRole="button" onPress={() => setPick(null)} hitSlop={8}><Text style={{ color: colors.primaryText, fontWeight: '700' }}>Փոխել</Text></Pressable>
+                <Pressable accessibilityRole="button" onPress={() => setPick(null)} hitSlop={8}><Text style={{ color: colors.primaryText, fontWeight: '400' }}>Փոխել</Text></Pressable>
               </View>
               <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Պատճառ" placeholder="Ի՞նչ խնդիր կա որակի հետ" value={reason} onChangeText={setReason} multiline style={[input, { minHeight: 80, paddingTop: 10 }]} />
               {photoBtn(true)}

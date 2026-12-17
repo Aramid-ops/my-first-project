@@ -19,11 +19,11 @@ export function ActivationCard({ code, paidAt, onPaid }: { code?: string; paidAt
     <Card style={{ gap: 10 }}>
       <Text style={[styles.strong, { fontSize: 18 }]}>🏦 Ակտիվացրեք ֆիրման</Text>
       <Text style={styles.body}>
-        Որ համոզվենք, որ ֆիրման իսկապես ձերն է, <Text style={{ fontWeight: '700' }}>ֆիրմայի բանկային հաշվից</Text> փոխանցեք {formatAmd(ads.activation_fee)} մեր հաշվին՝ նպատակում նշելով կոդը։
+        Որ համոզվենք, որ ֆիրման իսկապես ձերն է, <Text style={{ fontWeight: '400' }}>ֆիրմայի բանկային հաշվից</Text> փոխանցեք {formatAmd(ads.activation_fee)} մեր հաշվին՝ նպատակում նշելով կոդը։
         Ստուգելուց հետո (1–2 աշխատանքային օր) բոլոր գործիքները կբացվեն։
       </Text>
       <Text style={styles.body}>
-        📣 Ամբողջ գումարը{ads.tax_pct ? ` (հարկը հանած՝ ${formatAmd(netOf(ads.activation_fee, ads.tax_pct))})` : ''} նստում է ձեր <Text style={{ fontWeight: '700' }}>գովազդի բալանսին</Text>. այն կարող եք ծախսել գովազդի վրա, որ ձեր ֆիրման երևա առաջինը։
+        📣 Ամբողջ գումարը{ads.tax_pct ? ` (հարկը հանած՝ ${formatAmd(netOf(ads.activation_fee, ads.tax_pct))})` : ''} նստում է ձեր <Text style={{ fontWeight: '400' }}>գովազդի բալանսին</Text>. այն կարող եք ծախսել գովազդի վրա, որ ձեր ֆիրման երևա առաջինը։
       </Text>
       <CopyRow label="Կոդ (նպատակ)" value={code ?? '—'} />
       {company.ready ? (
@@ -37,7 +37,7 @@ export function ActivationCard({ code, paidAt, onPaid }: { code?: string; paidAt
         <Text style={{ color: colors.warnText }}>Մեր բանկային հաշվի տվյալները շուտով կավելացվեն։</Text>
       )}
       {paidAt ? (
-        <Text style={{ color: colors.primaryText, fontWeight: '600' }}>⏳ Նշել եք, որ վճարել եք։ Ստուգում ենք (1–2 օր), կստանաք ծանուցում։</Text>
+        <Text style={{ color: colors.primaryText, fontWeight: '400' }}>⏳ Նշել եք, որ վճարել եք։ Ստուգում ենք (1–2 օր), կստանաք ծանուցում։</Text>
       ) : (
         <Button
           label="Վճարել եմ ✓"

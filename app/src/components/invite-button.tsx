@@ -35,7 +35,7 @@ export function InviteCodeCard({ value }: { value?: string } = {}) {
     return (
       <Card style={{ gap: 8 }}>
         <Button label={busy ? '…' : `🔑 Միանալ կոդով ${value}`} disabled={busy} onPress={() => join(value)} />
-        {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.danger, fontWeight: '600' }}>{msg.text}</Text> : null}
+        {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.danger, fontWeight: '400' }}>{msg.text}</Text> : null}
       </Card>
     );
   }
@@ -46,10 +46,10 @@ export function InviteCodeCard({ value }: { value?: string } = {}) {
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <TextInput accessibilityLabel="Հրավերի կոդ" value={code} onChangeText={(v) => { setCode(v.replace(/\D/g, '').slice(0, 6)); setMsg(null); }}
           keyboardType="number-pad" placeholder="000000" placeholderTextColor={colors.textMuted} maxLength={6}
-          style={{ flex: 1, minHeight: 52, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 24, fontWeight: '700', letterSpacing: 6, textAlign: 'center', color: colors.text, backgroundColor: colors.card }} />
+          style={{ flex: 1, minHeight: 52, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 24, fontWeight: '400', letterSpacing: 6, textAlign: 'center', color: colors.text, backgroundColor: colors.card }} />
         <Button label={busy ? '…' : 'Միանալ'} disabled={code.length !== 6 || busy} onPress={() => join()} />
       </View>
-      {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.danger, fontWeight: '600' }}>{msg.text}</Text> : null}
+      {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.danger, fontWeight: '400' }}>{msg.text}</Text> : null}
     </Card>
   );
 }

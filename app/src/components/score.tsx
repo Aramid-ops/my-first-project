@@ -19,7 +19,7 @@ function ShieldMark({ size = 16 }: { size?: number }) {
     <View
       accessibilityLabel="Ստուգված"
       style={{ width: size, height: size * 1.12, backgroundColor: GREEN, borderTopLeftRadius: size * 0.2, borderTopRightRadius: size * 0.2, borderBottomLeftRadius: size * 0.5, borderBottomRightRadius: size * 0.5, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#FFFFFF', fontSize: size * 0.62, fontWeight: '900', lineHeight: size * 0.8 }}>✓</Text>
+      <Text style={{ color: '#FFFFFF', fontSize: size * 0.62, fontWeight: '400', lineHeight: size * 0.8 }}>✓</Text>
     </View>
   );
 }
@@ -41,7 +41,7 @@ export function BadgeLine({ kind, id }: { kind: ScoreKind; id: string | undefine
   const p = pct(b);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-      {b.level >= 2 ? <Text accessibilityLabel={levelName(b.level)} style={{ fontSize: 13, color: b.level >= 3 ? '#B8860B' : colors.primaryText, fontWeight: '800' }}>{levelMark(b.level)}</Text> : null}
+      {b.level >= 2 ? <Text accessibilityLabel={levelName(b.level)} style={{ fontSize: 13, color: b.level >= 3 ? '#B8860B' : colors.primaryText, fontWeight: '400' }}>{levelMark(b.level)}</Text> : null}
       {p != null ? <Text style={[styles.muted, { fontSize: 13 }]}>👍 {p}%</Text> : null}
       {b.shield ? <ShieldMark size={14} /> : <Text style={[styles.muted, { fontSize: 12 }]}>չստուգված</Text>}
       {b.heart ? <HeartMark size={13} /> : null}

@@ -23,7 +23,7 @@ import { supabase } from '@/lib/supabase';
 import { WH_CATS, whCatsLabel } from '@/lib/warehouse';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, confirm, Field, Screen, styles } from '@/lib/ui';
-import { head, StatRow, thin } from '@/components/thin';
+import { head, StatRow, thin, big } from '@/components/thin';
 
 type Place = { id: string; name: string; code: string | null; address: string | null; warehouse: boolean; member: boolean; categories: string[]; open: boolean };
 type Staff = { id: string; role: 'accountant' | 'storekeeper' | 'worker'; place_id: string | null; name: string | null; user_id: string | null; code: string | null; expires: string | null; person_code: string | null; invited?: boolean; declined?: boolean };
@@ -106,7 +106,7 @@ export default function Business() {
 
         {incoming.map((r) => (
           <Card key={r.id} style={{ gap: 10, borderColor: colors.dark }}>
-            <Text style={head()}>🏢 «{r.business}»-ը ուզում է միացնել «{r.shop}»-ը իր բիզնեսին</Text>
+            <Text style={head()}>«{r.business}»-ը ուզում է միացնել «{r.shop}»-ը իր բիզնեսին</Text>
             <Text style={styles.muted}>Միանալուց հետո տնօրենը և հաշվետարը կտեսնեն կետի մուտքերը, թափոնը և գույքագրումները</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button kind="outline" label="✕ Մերժել" onPress={() => run(supabase.rpc('answer_business_request', { p_id: r.id, p_accept: false }))} style={{ flex: 1 }} />
@@ -117,7 +117,7 @@ export default function Business() {
 
         {list && !list.length && shopId ? (
           <Card style={{ ...thin(), gap: 10 }}>
-            <Text style={head()}>👑 Դարձեք տնօրեն</Text>
+            <Text style={head()}>Դարձեք տնօրեն</Text>
             <Text style={styles.body}>• բացեք մի քանի կետ (ճյուղ) և պահեստ{'\n'}• ամեն ճյուղին նշանակեք աշխատող կամ ամեն ինչ արեք ինքներդ{'\n'}• մեկ էջում տեսեք՝ ով, ինչ և որտեղից է պատվիրում{'\n'}• մուտքեր, թափոն, վերադարձ, գույքագրում, հաշվետար</Text>
             <Button kind="dark" label="👑 Դառնալ տնօրեն" onPress={() => run(supabase.rpc('business_enable', { p_shop: shopId }), 'Դուք տնօրեն եք ✓')} />
           </Card>
@@ -134,7 +134,7 @@ export default function Business() {
             <View key={b.id} style={{ gap: 12 }}>
               <Text style={{ fontSize: 20, fontWeight: '300', color: colors.text }}>{b.name} <Text style={styles.muted}>· {roleName[b.role]}</Text></Text>
               {/* §192. թվերի տող */}
-              <StatRow items={[
+              <StatRow side="shop" items={[
                 { label: 'կետ', value: String(shopCount) },
                 { label: 'պահեստ', value: String(whs.length) },
                 { label: 'աշխատող', value: String(b.staff.filter((x) => x.user_id).length), color: colors.primaryText },
@@ -163,7 +163,7 @@ export default function Business() {
               ) : null}
               {b.places.map((p) => (
                 <Card key={p.id} style={{ gap: 8, borderColor: p.id === shopId ? colors.primary : colors.border }}>
-                  <Text style={head()}>{p.warehouse ? '📦' : '🏪'} {p.name} <Text style={styles.muted}>· {p.code}</Text></Text>
+                  <Text style={big()}>{p.warehouse ? '📦' : '🏪'} {p.name} <Text style={styles.muted}>· {p.code}</Text></Text>
                   {p.address ? <Text style={styles.muted}>{p.address}</Text> : null}
                   {p.warehouse ? (
                     editCats?.id === p.id ? (
@@ -248,7 +248,7 @@ export default function Business() {
                     {role === 'storekeeper' ? <Text style={styles.muted}>Տեսնում է բոլոր պահեստների պատվերները. ամեն պահեստ ունի իր աշխատողը (պահեստի քարտում)</Text> : null}
                     {assigned.map((x) => (
                       <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Text style={[styles.body, { flex: 1 }]}><Text style={{ color: colors.primaryText, fontWeight: '700' }}>✓</Text> 👤 {x.name ?? x.person_code}{x.person_code ? <Text style={styles.muted}> · {x.person_code}</Text> : null}</Text>
+                        <Text style={[styles.body, { flex: 1 }]}><Text style={{ color: colors.primaryText, fontWeight: '400' }}>✓</Text> 👤 {x.name ?? x.person_code}{x.person_code ? <Text style={styles.muted}> · {x.person_code}</Text> : null}</Text>
                         {owner ? (
                           <ArchiveButton kind="staff" refId={x.id} title={`🗄 Հեռացնել՝ ${x.name ?? x.person_code ?? ''}`}>
                             <Text style={{ color: colors.warnText }}>🗄 Հեռացնել</Text>
@@ -279,7 +279,7 @@ export default function Business() {
               {/* §179. 👑 տնօրենությունը՝ իր աշխատողին, ինքը՝ արխիվ */}
               {owner && b.staff.some((x) => x.user_id) ? (
                 <Card style={{ ...thin(), gap: 8 }}>
-                  <Text style={head()}>👑 Փոխանցել տնօրենությունը</Text>
+                  <Text style={head()}>Փոխանցել տնօրենությունը</Text>
                   <Text style={styles.muted}>Ընտրվածը կդառնա տնօրեն, դուք՝ արխիվ (նա կորոշի՝ վերականգնել, թե ոչ)</Text>
                   {b.staff.filter((x) => x.user_id).map((x) => (
                     <Button key={x.id} kind="outline" label={`👑 ${x.name ?? x.person_code ?? ''} · ${inviteRole[x.role]}`}
@@ -314,7 +314,7 @@ function InviteStatus({ staff }: { staff: Staff[] }) {
   return (
     <>
       {staff.filter((x) => !x.user_id && x.invited).map((x) => (
-        <Text key={x.id} style={{ color: x.declined ? colors.danger : colors.warnText, fontWeight: '600' }}>
+        <Text key={x.id} style={{ color: x.declined ? colors.danger : colors.warnText, fontWeight: '400' }}>
           {x.declined ? '✕ Մերժեց' : '⏳ Սպասում է պատասխանի'}՝ {x.person_code}
         </Text>
       ))}
@@ -344,7 +344,7 @@ function Workers({ staff, onInvite, onShare, onPerson }: { staff: Staff[]; onInv
       <Text style={styles.muted}>👥 Աշխատողներ{assigned.length ? '' : '՝ ինքս եմ անում'}</Text>
       {assigned.map((x) => (
         <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={[styles.body, { flex: 1 }]}><Text style={{ color: colors.primaryText, fontWeight: '700' }}>✓</Text> 👤 {x.name ?? x.person_code}{x.person_code ? <Text style={styles.muted}> · {x.person_code}</Text> : null}</Text>
+          <Text style={[styles.body, { flex: 1 }]}><Text style={{ color: colors.primaryText, fontWeight: '400' }}>✓</Text> 👤 {x.name ?? x.person_code}{x.person_code ? <Text style={styles.muted}> · {x.person_code}</Text> : null}</Text>
           <ArchiveButton kind="staff" refId={x.id} title={`🗄 Հեռացնել՝ ${x.name ?? x.person_code ?? ''}`}>
             <Text style={{ color: colors.warnText }}>🗄 Հեռացնել</Text>
           </ArchiveButton>

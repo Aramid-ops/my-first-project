@@ -43,7 +43,7 @@ export default function Chats() {
         {team.length ? (
           <Pressable accessibilityRole="button" accessibilityState={{ selected: tab === 'team' }} onPress={() => setTab(tab === 'team' ? 'chats' : 'team')}
             style={{ paddingHorizontal: 12, minHeight: 40, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: tab === 'team' ? colors.dark : colors.card }}>
-            <Text style={{ fontWeight: '700', color: tab === 'team' ? '#FFFFFF' : colors.text }}>👥 Իմ թիմը · {team.length}</Text>
+            <Text style={{ fontWeight: '400', color: tab === 'team' ? '#FFFFFF' : colors.text }}>👥 Իմ թիմը · {team.length}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -108,7 +108,7 @@ function Meta({ c }: { c?: Conversation }) {
       <Text style={styles.muted}>{formatTime(c.lastAt)}</Text>
       {c.unread ? (
         <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>{c.unread}</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '400' }}>{c.unread}</Text>
         </View>
       ) : null}
     </View>

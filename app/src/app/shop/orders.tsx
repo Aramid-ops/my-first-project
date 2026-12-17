@@ -11,6 +11,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { shopStatusLabel } from '@/lib/types';
+import { Focus } from '@/components/thin';
 import { Logo, Pill, Screen, styles, Title } from '@/lib/ui';
 
 type ExtOrder = { id: string; supplier_name: string; channel: 'whatsapp' | 'viber' | 'sms'; text: string; created_at: string };
@@ -63,6 +64,8 @@ export default function ShopOrders() {
 
       <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {items ? <MyItems shopId={session.shopId} /> : null}
+        {/* §195. գլխավորը՝ բաց պատվերները (կանաչ) */}
+        {!items ? <Focus side="shop" label="Բաց պատվերներ" value={String(rows.filter((r) => r.app && !['delivered', 'returned'].includes(r.app.status)).length)} sub="սպասող կամ ճանապարհին" /> : null}
         {!items && rows.length === 0 ? <Text style={styles.muted}>Այսօր պատվեր չկա</Text> : null}
         {!items && rows.map((r) => {
           const day = dayTitle(r.at);
@@ -108,7 +111,7 @@ export default function ShopOrders() {
         })}
         {!items ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/shop/debts')} hitSlop={8} style={{ paddingVertical: 8 }}>
-            <Text style={[styles.muted, { fontWeight: '700' }]}>📒 Հին պատվերները ›</Text>
+            <Text style={[styles.muted, { fontWeight: '400' }]}>📒 Հին պատվերները ›</Text>
           </Pressable>
         ) : null}
       </RefreshScroll>

@@ -10,8 +10,8 @@ import { formatTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
-import { Screen, styles } from '@/lib/ui';
-import { head, StatRow, thin, ThinTitle } from '@/components/thin';
+import { Screen, styles, Title } from '@/lib/ui';
+import {  head, StatRow, thin } from '@/components/thin';
 
 export default function DriverHistory() {
   const { session, employees, orders, shops } = useStore();
@@ -53,11 +53,11 @@ export default function DriverHistory() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <ThinTitle sub={me.name}>Վերջին 7 օր</ThinTitle>
+        <Title sub={me.name}>Վերջին 7 օր</Title>
       </View>
 
       <View style={{ marginBottom: 12 }}>
-        <StatRow items={[
+        <StatRow side="firm" items={[
           { label: 'կանգառ', value: String(totalStops) },
           { label: 'մոտ կմ', value: String(Math.round(totalKm)), color: colors.primaryText },
         ]} />

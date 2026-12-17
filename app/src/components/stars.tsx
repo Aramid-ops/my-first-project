@@ -12,6 +12,7 @@ import { monthName, useStarSubject, type StarItem, type Top, type TopMe } from '
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { styles } from '@/lib/ui';
+import { head } from '@/components/thin';
 
 const INK = '#2B1D00';
 const fmt = (n: number) => n.toLocaleString('ru-RU').replace(/,/g, ' ');
@@ -38,7 +39,7 @@ const Place = ({ n }: { n?: number | null }) => (
 function StarChip({ n, size = 13, dim }: { n: number; size?: number; dim?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: dim ? colors.muteBg : GOLD, borderRadius: 999, paddingHorizontal: size * 0.6, paddingVertical: 2 }}>
-      <Text style={{ fontSize: size, fontWeight: '800', color: dim ? colors.textMuted : INK }}>{n > 1 ? `⭐×${n}` : '⭐'}</Text>
+      <Text style={{ fontSize: size, fontWeight: '400', color: dim ? colors.textMuted : INK }}>{n > 1 ? `⭐×${n}` : '⭐'}</Text>
     </View>
   );
 }
@@ -109,7 +110,7 @@ export function StarButton() {
         style={{ height: 52, minWidth: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8,
           backgroundColor: items.length ? 'rgba(212,165,55,0.16)' : colors.card, borderWidth: 1.5, borderColor: items.length ? GOLD : colors.border }}>
         <Text style={{ fontSize: 20, opacity: items.length ? 1 : 0.35 }}>⭐</Text>
-        {items.length ? <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text, lineHeight: 14 }}>{items.length > 1 ? `×${items.length}` : ''}</Text> : null}
+        {items.length ? <Text style={{ fontSize: 12, fontWeight: '400', color: colors.text, lineHeight: 14 }}>{items.length > 1 ? `×${items.length}` : ''}</Text> : null}
       </Pressable>
       {open ? <StarPanel kind={who.kind} id={who.id} tab={who.tab} items={items} onClose={() => setOpen(false)} /> : null}
     </>
@@ -163,7 +164,7 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
 
             {mine.badge ? (
               <View style={{ borderWidth: 1, borderColor: GOLD, borderRadius: 999, paddingVertical: 8, alignItems: 'center' }}>
-                <Text style={{ color: GOLD, fontSize: 14 }}>{(mine.stars ?? 1) > 1 ? `⭐×${mine.stars}` : '⭐'} {mine.badge}</Text>
+                <Text style={{ color: GOLD, fontSize: 14 }}>{(mine.stars ?? 1) > 1 ? `⭐×${mine.stars}` : '⭐'} {mine.badge?.replace(/^[^\p{L}«]+/u, '')}</Text>
               </View>
             ) : null}
 
@@ -239,10 +240,10 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
 
             {card?.items.length ? (
               <View style={[box, { gap: 8 }]}>
-                <Text style={{ fontSize: 15, color: colors.text }}>{card.verified ? '✓ Դուք «Ստուգված» եք' : '🔒 «Ստուգված» դառնալու համար'}</Text>
+                <Text style={head()}>{card.verified ? 'Դուք «Ստուգված» եք' : '«Ստուգված» դառնալու համար'}</Text>
                 {card.items.map((i) => (
                   <Text key={i.item} style={{ fontSize: 14, fontWeight: '300', color: i.done ? colors.primaryText : colors.textMuted }}>
-                    {i.done ? '✓' : '○'} {shieldItemLabel[i.item] ?? i.item}
+                    {i.done ? '✓' : '○'} {(shieldItemLabel[i.item] ?? i.item).replace(/^[^\p{L}«]+/u, '')}
                   </Text>
                 ))}
               </View>

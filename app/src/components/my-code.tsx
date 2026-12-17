@@ -40,7 +40,7 @@ export function MyCodeCard({ code, label, hint, big }: { code: string | null | u
           paddingVertical: big ? 12 : 0, borderRadius: radius.lg, borderWidth: big ? 1 : 0, borderStyle: 'dashed', borderColor: colors.borderStrong }}>{code}</Text>
         {!big ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Կիսվել կոդով ${code}`} onPress={send} hitSlop={8}>
-            {done ? <Text style={{ color: colors.primaryText, fontWeight: '700' }}>✓</Text> : <AppIcon emoji="📤" size={22} />}
+            {done ? <Text style={{ color: colors.primaryText, fontWeight: '400' }}>✓</Text> : <AppIcon emoji="📤" size={22} />}
           </Pressable>
         ) : null}
       </View>
@@ -69,8 +69,8 @@ export function MyCodes() {
       {places.map((p) => (
         <MyCodeCard key={p.id} code={p.code} label={`${p.isWarehouse ? '📦 Պահեստ' : '🏪 Գնորդ'} · ${p.name}`} />
       ))}
-      {firm ? <MyCodeCard code={firm.code} label={`🏭 Ֆիրմա · ${firm.name}`} /> : null}
-      <MyCodeCard code={personal} label="👤 Անձնական" />
+      {firm ? <MyCodeCard code={firm.code} label={`Ֆիրմա · ${firm.name}`} /> : null}
+      <MyCodeCard code={personal} label="Անձնական" />
       <Text style={styles.muted}>{firm ? 'Ֆիրմայի կոդը տվեք գնորդին, որ ձեզ գտնի։ ' : places.length ? 'Տեղի կոդը տվեք մատակարարին, որ ձեզ գտնի։ ' : ''}Անձնականը՝ ղեկավարին, որ հրավիրի աշխատանքի։</Text>
     </Card>
   );

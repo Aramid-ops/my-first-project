@@ -46,10 +46,10 @@ export function PlaceStrip() {
       <Pressable accessibilityRole="button" accessibilityLabel={`${k.word}՝ ${cur?.name ?? ''}. ⇄ փոխել տեղը`} onPress={() => setOpen(true)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: k.color, paddingHorizontal: 16, paddingVertical: 9 }}>
         <Text style={{ fontSize: 16 }}>{k.icon}</Text>
-        <Text style={{ flex: 1, color: '#fff', fontWeight: '800', fontSize: 15 }} numberOfLines={1}>
-          {cur?.name ?? '…'} <Text style={{ fontWeight: '600', fontSize: 12 }}>· {k.word}</Text>
+        <Text style={{ flex: 1, color: '#fff', fontWeight: '400', fontSize: 15 }} numberOfLines={1}>
+          {cur?.name ?? '…'} <Text style={{ fontWeight: '400', fontSize: 12 }}>· {k.word}</Text>
         </Text>
-        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13, backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, overflow: 'hidden' }}>⇄ փոխել</Text>
+        <Text style={{ color: '#fff', fontWeight: '400', fontSize: 13, backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, overflow: 'hidden' }}>⇄ փոխել</Text>
       </Pressable>
       <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable accessibilityLabel="Փակել" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', paddingTop: 70, paddingHorizontal: 12 }}>
@@ -62,8 +62,8 @@ export function PlaceStrip() {
                 <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => go(id)}
                   style={{ padding: 12, borderRadius: radius.md, backgroundColor: on ? colors.primarySoft : 'transparent', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: pk.color }} />
-                  <Text style={{ flex: 1, color: colors.text, fontWeight: '700', fontSize: 15 }}>{pk.icon} {p?.name ?? '…'} · {pk.word}</Text>
-                  {on ? <Text style={{ color: colors.primaryText, fontWeight: '800' }}>✓</Text> : null}
+                  <Text style={{ flex: 1, color: colors.text, fontWeight: '400', fontSize: 15 }}>{pk.icon} {p?.name ?? '…'} · {pk.word}</Text>
+                  {on ? <Text style={{ color: colors.primaryText, fontWeight: '400' }}>✓</Text> : null}
                 </Pressable>
               );
             })}
@@ -74,8 +74,8 @@ export function PlaceStrip() {
         <Modal transparent visible animationType="fade" onRequestClose={() => setToast(null)}>
           <Pressable accessibilityLabel="Փակել" onPress={() => setToast(null)} style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
             <View style={{ backgroundColor: '#17201C', borderRadius: 18, padding: 20, alignItems: 'center', gap: 4 }}>
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 18, textAlign: 'center' }}>{toast.split('\n')[0]}</Text>
-              <Text style={{ color: '#fff', opacity: 0.75, fontWeight: '600' }}>{toast.split('\n')[1]}</Text>
+              <Text style={{ color: '#fff', fontWeight: '400', fontSize: 18, textAlign: 'center' }}>{toast.split('\n')[0]}</Text>
+              <Text style={{ color: '#fff', opacity: 0.75, fontWeight: '400' }}>{toast.split('\n')[1]}</Text>
             </View>
           </Pressable>
         </Modal>

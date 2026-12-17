@@ -73,7 +73,7 @@ export default function SupplierCatalog() {
 
       {/* §191. պարտք · զեղչ · վճարման ժամկետ՝ մեկ թվերի տող */}
       <View style={{ marginBottom: 10 }}>
-        <StatRow items={[
+        <StatRow side="shop" items={[
           ...(moneyHidden ? [] : [{ label: 'պարտք', value: formatAmd(Math.max(0, debt)), color: debt > 0 ? colors.brandText : colors.text }]),
           { label: 'զեղչ', value: `${link.discountPct ?? 0}%`, color: link.discountPct ? colors.primaryText : colors.text },
           { label: 'վճ. ժամկետ', value: link.paymentDays != null ? `${link.paymentDays} օր` : '—' },
@@ -100,7 +100,7 @@ export default function SupplierCatalog() {
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.primarySoft, marginBottom: 10 }}>
         <Text style={{ fontSize: 20 }}>🎤</Text>
         <View style={{ flex: 1 }}>
-          <Text style={styles.strong}>Գրել կամ թելադրել պատվերը</Text>
+          <Text style={head()}>Գրել կամ թելադրել պատվերը</Text>
           <Text style={styles.muted}>Ասեք ձայնով, ստուգեք տեքստը և ուղարկեք մենեջերին</Text>
         </View>
         <Text style={{ fontSize: 18, color: colors.textMuted }}>›</Text>
@@ -128,7 +128,7 @@ export default function SupplierCatalog() {
               {p.imageUrl ? <ProductPhoto uri={p.imageUrl} width="100%" height={140} radius={radius.md} label={p.name} off={offPct(priceOf(p), p.price)} /> : null}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={{ flex: 1, fontSize: 16, fontWeight: '500', color: colors.text }}>{p.name}</Text>
-                {p.sku ? <Text style={{ fontSize: 12, fontWeight: '700', color: colors.brandText }}>{p.sku}</Text> : null}
+                {p.sku ? <Text style={{ fontSize: 12, fontWeight: '400', color: colors.brandText }}>{p.sku}</Text> : null}
                 <Pressable accessibilityRole="button" accessibilityLabel={`Թաքցնել՝ ${p.name}`} hitSlop={8} onPress={() => hides.set(p.id, true)}>
                   <Text style={{ fontSize: 15 }}>🙈</Text>
                 </Pressable>
@@ -143,7 +143,7 @@ export default function SupplierCatalog() {
                   <PriceTag price={priceOf(p)} base={p.price} suffix={` / ${p.unit}`} />
                   {(() => {
                     const c = changes?.find((x) => x.product_id === p.id);
-                    return c ? <Text style={{ fontWeight: '800', color: changeMark(c) === '▲' ? colors.warnText : colors.primaryText }}>{changeMark(c)}</Text> : null;
+                    return c ? <Text style={{ fontWeight: '400', color: changeMark(c) === '▲' ? colors.warnText : colors.primaryText }}>{changeMark(c)}</Text> : null;
                   })()}
                 </View>
                 {p.inStock ? (
@@ -151,7 +151,7 @@ export default function SupplierCatalog() {
                     <Pressable accessibilityRole="button" accessibilityLabel="Պակասեցնել" onPress={() => setQty(p.id, decQty(p, qty))} style={stepBtn()}>
                       <Text style={{ fontSize: 20, color: colors.text }}>−</Text>
                     </Pressable>
-                    <Text style={{ minWidth: 64, textAlign: 'center', fontWeight: '600', color: colors.text }}>
+                    <Text style={{ minWidth: 64, textAlign: 'center', fontWeight: '400', color: colors.text }}>
                       {qty} {p.unit}
                     </Text>
                     <Pressable
@@ -173,7 +173,7 @@ export default function SupplierCatalog() {
         {hidden.length > 0 ? (
           <View style={[thin(), { gap: 8 }]}>
             <Pressable accessibilityRole="button" onPress={() => setShowHidden(!showHidden)} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={head()}>🙈 Թաքցված · {hidden.length}</Text>
+              <Text style={head()}>Թաքցված · {hidden.length}</Text>
               <Text style={styles.muted}>{showHidden ? '⌃' : '⌄'}</Text>
             </Pressable>
             {showHidden
@@ -181,7 +181,7 @@ export default function SupplierCatalog() {
                   <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <Text style={[styles.body, { flex: 1 }]} numberOfLines={2}>{p.name}</Text>
                     <Pressable accessibilityRole="button" hitSlop={6} onPress={() => hides.set(p.id, false)}>
-                      <Text style={{ color: colors.primaryText, fontWeight: '700' }}>Ցույց տալ</Text>
+                      <Text style={{ color: colors.primaryText, fontWeight: '400' }}>Ցույց տալ</Text>
                     </Pressable>
                   </View>
                 ))
@@ -193,7 +193,7 @@ export default function SupplierCatalog() {
           <Pressable accessibilityRole="button" onPress={() => router.push(`/shop/auto?firm=${firm.id}`)} style={[thin(), { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
             <Text style={{ fontSize: 22 }}>🔁</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.strong}>Ավտոմատ պատվեր</Text>
+              <Text style={head()}>Ավտոմատ պատվեր</Text>
               <Text style={styles.muted}>նույն ապրանքները ինքն է գնում ձեր ընտրած օրերին</Text>
             </View>
             <Text style={{ fontSize: 20, color: colors.textMuted }}>›</Text>
@@ -203,7 +203,7 @@ export default function SupplierCatalog() {
         {session?.kind === 'shop' ? (
           <View style={{ alignItems: 'center', paddingVertical: 16 }}>
             <ArchiveButton kind="link" refId={firm.id} shopId={session.shopId} title={`👋 Հեռանալ՝ ${firm.name}`}>
-              <Text style={{ color: colors.warnText, fontWeight: '600' }}>👋 Հեռանալ այս մատակարարից</Text>
+              <Text style={{ color: colors.warnText, fontWeight: '400' }}>👋 Հեռանալ այս մատակարարից</Text>
             </ArchiveButton>
           </View>
         ) : null}

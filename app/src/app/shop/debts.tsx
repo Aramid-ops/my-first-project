@@ -10,7 +10,7 @@ import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { paymentMethodLabel, type PaymentMethod } from '@/lib/types';
 import { Button, Chips, Field, Logo, Screen, styles, Title } from '@/lib/ui';
-import { head, PageHead, StatRow, thin } from '@/components/thin';
+import { PageHead, StatRow, thin, big } from '@/components/thin';
 
 type Draft = { firmId: string; amount: string; method: PaymentMethod; receipt?: string; note: string };
 
@@ -38,7 +38,7 @@ export default function ShopDebts() {
     <Screen>
       <PageHead title="Հաշիվներ" onBack={() => router.back()} />
       <View style={{ marginBottom: 12 }}>
-        <StatRow items={[
+        <StatRow side="shop" items={[
           { label: total < 0 ? 'կանխավճար' : 'պարտք', value: formatAmd(Math.abs(total)), color: total > 0 ? colors.brandText : colors.primaryText },
           { label: 'մատակարար', value: String(rows.length) },
           { label: 'ժամկետանց', value: formatAmd(overdue), color: overdue > 0 ? colors.warnText : colors.text },
@@ -55,15 +55,15 @@ export default function ShopDebts() {
               <Pressable accessibilityRole="button" accessibilityLabel={`${firm.name}՝ քաղվածք`} onPress={() => router.push(`/shop/debt/${firm.id}`)} style={{ gap: 6 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <Logo name={firm.name} uri={firm.logoUrl} bg={firm.color.bg} fg={firm.color.fg} size={40} />
-                  <Text style={[head(), { flex: 1 }]} numberOfLines={1}>{firm.name}</Text>
+                  <Text style={[big(), { flex: 1 }]} numberOfLines={1}>{firm.name}</Text>
                   <Text style={{ fontSize: 20, fontWeight: '300', color: (d?.debt ?? 0) > 0 ? colors.brandText : colors.primaryText }}>{(d?.debt ?? 0) < 0 ? `կանխավճար ${formatAmd(-(d?.debt ?? 0))}` : formatAmd(d?.debt ?? 0)}</Text>
                 </View>
                 {d?.delivered ? <Text style={styles.muted}>Առաքված՝ {formatAmd(d.delivered)} · վճարված՝ {formatAmd(d.paid)}</Text> : null}
                 {days != null ? <Text style={styles.muted}>Վճարման ժամկետ՝ առաքումից {days} օր</Text> : null}
                 <CreditBar shopId={shopId} firmId={firm.id} />
-                <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📄 Քաղվածք ›</Text>
+                <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📄 Քաղվածք ›</Text>
               </Pressable>
-              {d?.overdue ? <Text style={{ color: colors.warnText, fontWeight: '600' }}>⏰ Ժամկետանց՝ {formatAmd(d.overdue)} · {d.daysLate} օր ուշացում</Text> : null}
+              {d?.overdue ? <Text style={{ color: colors.warnText, fontWeight: '400' }}>⏰ Ժամկետանց՝ {formatAmd(d.overdue)} · {d.daysLate} օր ուշացում</Text> : null}
               {d?.pending ? <Text style={styles.muted}>⏳ Սպասում է մատակարարի հաստատման՝ {formatAmd(d.pending)}</Text> : null}
 
               {editing && draft ? (
@@ -107,7 +107,7 @@ export default function ShopDebts() {
               ) : null}
               {msg?.firmId === firm.id ? (
                 <View style={{ padding: 12, borderRadius: 12, backgroundColor: msg.text.startsWith('✓') ? colors.primarySoft : colors.warmBg }}>
-                  <Text style={{ color: msg.text.startsWith('✓') ? colors.primaryText : colors.warnText, fontWeight: '700' }}>{msg.text}</Text>
+                  <Text style={{ color: msg.text.startsWith('✓') ? colors.primaryText : colors.warnText, fontWeight: '400' }}>{msg.text}</Text>
                 </View>
               ) : null}
             </View>

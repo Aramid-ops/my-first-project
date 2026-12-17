@@ -1,5 +1,6 @@
 // Որոնում բոլոր մատակարարների մոտ. հայերեն / ռուսերեն / լատինատառ կամ արտիկուլ (օր.՝ AT0012)
 // Դասավորել՝ համապատասխան / էժանից / թանկից / մոտիկից / շատ վաճառվող; «❤ Առողջ սնունդ»՝ որակի թղթով ապրանքները (§106)
+import { head } from '@/components/thin';
 import { Redirect, router } from 'expo-router';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -112,7 +113,7 @@ export default function Search() {
       <View style={{ marginBottom: 10, gap: 8 }}>
         <Pressable accessibilityRole="button" accessibilityState={{ selected: heart }} onPress={() => setHeart(!heart)}
           style={{ alignSelf: 'flex-start', paddingHorizontal: 14, minHeight: 36, justifyContent: 'center', borderRadius: 999, borderWidth: 1.5, borderColor: heart ? colors.brandText : colors.borderStrong, backgroundColor: heart ? colors.brandText : colors.card }}>
-          <Text style={{ fontWeight: '700', color: heart ? '#FFFFFF' : colors.text }}>❤️ Առողջ սնունդ</Text>
+          <Text style={{ fontWeight: '400', color: heart ? '#FFFFFF' : colors.text }}>❤️ Առողջ սնունդ</Text>
         </Pressable>
         {!heart ? <Chips options={sorts} value={sort} onChange={setSort} /> : null}
       </View>
@@ -125,7 +126,7 @@ export default function Search() {
             <Pressable key={h.product_id} accessibilityRole="button" onPress={() => open(h.firm_id, h.product_id)} style={[styles.card, { gap: 4 }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={[styles.strong, { flex: 1 }]}>{h.name} <HeartMark size={13} /></Text>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{formatAmd(Number(h.price))}</Text>
+                <Text style={{ fontSize: 16, fontWeight: '400', color: colors.text }}>{formatAmd(Number(h.price))}</Text>
               </View>
               <Text style={styles.muted}>{h.unit}{h.sku ? ` · ${h.sku}` : ''} · {h.firm_name}</Text>
             </Pressable>
@@ -185,7 +186,7 @@ export default function Search() {
               {market && h.in_stock && h.unit === hits[0].unit && Number(h.price) < market.avg ? <Pill text={`Միջինից ${Math.round((1 - Number(h.price) / market.avg) * 100)}% էժան`} /> : null}
               {linkFor(h.firm_id)?.status !== 'active' && h.manager_phone ? (
                 <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${h.manager_phone}`)} hitSlop={8}>
-                  <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 Զանգել</Text>
+                  <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📞 Զանգել</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -196,7 +197,7 @@ export default function Search() {
                   accessibilityRole="button"
                   onPress={async () => setJoinMsg(await requestJoin(h.firm_id))}
                   style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, backgroundColor: colors.primary }}>
-                  <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Ուղարկել հայտ</Text>
+                  <Text style={{ color: '#FFFFFF', fontWeight: '400' }}>Ուղարկել հայտ</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -209,7 +210,7 @@ export default function Search() {
         {q.trim() && !loading && hits.length === 0 && firmHits.length === 0 ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
         {q.trim() && !loading ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/market')} style={[styles.card, { marginTop: 4 }]}>
-            <Text style={styles.strong}>📣 Չգտա՞ք հարմարը</Text>
+            <Text style={head()}>Չգտա՞ք հարմարը</Text>
             <Text style={styles.muted}>Գրեք Live շուկայում, և մատակարարները կուղարկեն առաջարկ →</Text>
           </Pressable>
         ) : null}

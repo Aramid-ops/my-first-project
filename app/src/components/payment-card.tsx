@@ -63,13 +63,13 @@ export function PaymentCard({ payment: p, me }: { payment: Payment; me: Employee
               setReceipt(data?.signedUrl ?? null);
             }}
             hitSlop={8}>
-            <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📎 Տեսնել չեկը</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📎 Տեսնել չեկը</Text>
           </Pressable>
         )
       ) : null}
       {mayConfirm && ask === 'yes' ? (
         <View style={{ gap: 8 }}>
-          <Text style={styles.body}>Ստացե՞լ եք <Text style={{ fontWeight: '800' }}>{formatAmd(p.amount)}</Text> {shopName}-ից</Text>
+          <Text style={styles.body}>Ստացե՞լ եք <Text style={{ fontWeight: '400' }}>{formatAmd(p.amount)}</Text> {shopName}-ից</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button kind="outline" label="Ոչ" onPress={() => setAsk(null)} style={{ flex: 1 }} />
             <Button label="✅ Այո, ստացել եմ" onPress={async () => { setAsk(null); setErr(await confirmPayment(p.id)); }} style={{ flex: 1 }} />

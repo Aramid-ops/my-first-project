@@ -27,6 +27,7 @@ import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Order } from '@/lib/types';
 import { Button, Card, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import { Focus as FocusCard, head } from '@/components/thin';
 import { InviteSend } from '@/components/invite-send';
 import { shopInviteText } from '@/lib/links';
 import { HelpBox, RoleStart, TourCard } from '@/components/guide';
@@ -142,7 +143,7 @@ export default function Inbox() {
   // «↩ Հետ պահեստ»՝ պատճառը պարտադիր
   const backPanel = back && reviews.some((o) => o.id === back.id) ? (
     <View style={{ borderRadius: radius.xl, padding: 14, gap: 8, backgroundColor: colors.focusBlue }}>
-      <Text style={{ color: colors.focusBlueLabel, fontSize: 12, fontWeight: '800' }}>↩ ՀԵՏ ՊԱՀԵՍՏ · № {reviews.find((o) => o.id === back.id)?.orderNo}</Text>
+      <Text style={{ color: colors.focusBlueLabel, fontSize: 12, fontWeight: '400' }}>↩ ՀԵՏ ՊԱՀԵՍՏ · № {reviews.find((o) => o.id === back.id)?.orderNo}</Text>
       <TextInput accessibilityLabel="Պատճառը" value={back.note} onChangeText={(note) => setBack({ ...back, note })} placeholder="Պատճառը (օր.՝ ստուգիր, 6 հատ կա)" placeholderTextColor={colors.textMuted} autoFocus
         style={{ minHeight: 44, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: '#FFFFFF', color: '#17201C', fontSize: 15 }} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -453,11 +454,14 @@ export default function Inbox() {
         {tab === 'shops' ? <HelpBox id="shops" /> : null}
         {tab === 'shops' ? (
           <>
+            {/* §195. գլխավորը՝ գնորդների ընդհանուր պարտքը (բորդո) */}
+            <FocusCard side="firm" label={`Իմ գնորդները · ${myLinks.length}`} value={s.moneyHidden ? `${myLinks.length} գնորդ` : formatAmd(myDebt)}
+              sub={s.moneyHidden ? undefined : 'ընդհանուր պարտք'} onPress={s.moneyHidden ? undefined : () => router.push(`/lists?kind=debts&scope=${seesAll ? 'firm' : 'mine'}`)} />
             {requests.map((l) => <JoinRequest key={l.shopId} shopId={l.shopId} />)}
             {/* §154. 📲 հրավեր՝ WhatsApp / Viber / SMS, հղումով գրանցվածը՝ միանգամից հայտ ձեզ */}
             {firm ? (
               <Card style={{ gap: 8 }}>
-                <Text style={styles.strong}>📲 Հրավիրել գնորդին</Text>
+                <Text style={head()}>Հրավիրել գնորդին</Text>
                 <Text style={[styles.muted, { fontSize: 13 }]}>Ուղարկեք հղումը։ Գրանցվելուն պես նա կհայտնվի այստեղ՝ որպես միանալու հայտ։</Text>
                 <InviteSend code="" phone="" firm={firm.name} text={shopInviteText(firm.name, firm.id, me.id)} />
               </Card>
@@ -472,7 +476,7 @@ export default function Inbox() {
                   <ShopLogo name={shop?.name ?? ''} uri={shop?.logoUrl} size={56} />
                   <Text style={[styles.strong, { textAlign: 'center' }]} numberOfLines={2}>{shop?.name}</Text>
                   <Text style={[styles.muted, { fontSize: 12, textAlign: 'center' }]} numberOfLines={1}>{shop?.district ?? ''}</Text>
-                  {debt > 0 ? <Text style={{ color: colors.brandText, fontSize: 12, fontWeight: '700' }}>Պարտք՝ {formatAmd(debt)}</Text> : null}
+                  {debt > 0 ? <Text style={{ color: colors.brandText, fontSize: 12, fontWeight: '400' }}>Պարտք՝ {formatAmd(debt)}</Text> : null}
                 </Pressable>
               ))}
             </View>
@@ -483,7 +487,7 @@ export default function Inbox() {
         {tab === 'line' ? <HelpBox id="areas" /> : null}
         {tab === 'line' ? (
           <View style={[styles.card, { gap: 8 }]}>
-            <Text style={styles.strong}>Իմ թաղամասերը</Text>
+            <Text style={head()}>Իմ թաղամասերը</Text>
             <Text style={styles.muted}>Այս թաղամասերի գնորդների հայտերը կգան ձեզ, և գնորդները որոնման մեջ ձեզ կտեսնեն որպես իրենց մենեջեր</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {districts.map((d) => {

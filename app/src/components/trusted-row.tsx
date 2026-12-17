@@ -33,7 +33,7 @@ export function TrustedFirms() {
             <Text style={[styles.strong, { fontSize: 13, textAlign: 'center' }]} numberOfLines={2}>{r.name}</Text>
             <View style={{ flexDirection: 'row', gap: 4 }}>
               <Text style={[styles.muted, { fontSize: 12 }]}>№{r.place}</Text>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: GOLD }}>⭐ {r.points}</Text>
+              <Text style={{ fontSize: 12, fontWeight: '400', color: GOLD }}>⭐ {r.points}</Text>
             </View>
           </Pressable>
         ))}

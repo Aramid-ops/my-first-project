@@ -22,7 +22,7 @@ export function CodeConfirm({ open, title, lines, action, onClose, onConfirm }: 
       <Pressable accessibilityLabel="Փակել" onPress={close} style={{ flex: 1, backgroundColor: 'rgba(23,32,28,0.45)', justifyContent: 'center', padding: 20 }}>
         <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderRadius: 20, padding: 20, gap: 10, maxWidth: 440, width: '100%', alignSelf: 'center' }}>
           <Text style={[styles.strong, { fontSize: 18 }]}>{title}</Text>
-          <Text style={{ color: colors.warnText, fontWeight: '700' }}>⚠️ Ուշադրություն</Text>
+          <Text style={{ color: colors.warnText, fontWeight: '400' }}>⚠️ Ուշադրություն</Text>
           {lines.map((l) => <Text key={l} style={styles.body}>• {l}</Text>)}
           <Field label="Հաստատելու համար գրեք ձեր կոդը (P-…)" value={code} onChangeText={(v) => setCode(v.toUpperCase())} />
           {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
@@ -59,7 +59,7 @@ export function ArchiveButton({ kind, refId, shopId, title, children }: { kind: 
   return (
     <>
       <Pressable accessibilityRole="button" onPress={() => setOpen(true)} hitSlop={8}>
-        {children ?? <Text style={{ color: colors.warnText, fontWeight: '600' }}>🗄 Արխիվացնել</Text>}
+        {children ?? <Text style={{ color: colors.warnText, fontWeight: '400' }}>🗄 Արխիվացնել</Text>}
       </Pressable>
       <CodeConfirm open={open} title={title} lines={warnFor[kind]} action="🗄 Արխիվացնել" onClose={() => setOpen(false)}
         onConfirm={async (code) => {

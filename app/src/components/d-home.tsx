@@ -23,7 +23,7 @@ export function DHeader({ sub, right }: { sub?: string; right?: ReactNode }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }} numberOfLines={1}>{hello}</Text>
+        <Text style={{ fontSize: 24, fontWeight: '400', color: colors.text }} numberOfLines={1}>{hello}</Text>
         {sub ? <Text style={styles.muted} numberOfLines={1}>{sub}</Text> : null}
       </View>
       <StarButton />
@@ -31,7 +31,7 @@ export function DHeader({ sub, right }: { sub?: string; right?: ReactNode }) {
       <ThemeToggle />
       <View style={{ minWidth: 48, height: 52, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
         <Text style={{ fontSize: 11, color: colors.textMuted }}>{wd[d.getDay()]}</Text>
-        <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text, lineHeight: 19 }}>{d.getDate()}</Text>
+        <Text style={{ fontSize: 17, fontWeight: '400', color: colors.text, lineHeight: 19 }}>{d.getDate()}</Text>
         <Text style={{ fontSize: 11, color: colors.textMuted }}>{mo[d.getMonth()]}</Text>
       </View>
     </View>
@@ -83,20 +83,20 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
             return (
               <View key={f.key} style={{ width: w, borderRadius: radius.xl, padding: 16, gap: 4, backgroundColor: green ? colors.primary : blue ? colors.focusBlue : colors.dark, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={{ color: green ? '#FFFFFF' : blue ? colors.focusBlueLabel : colors.gold, fontSize: 12, fontWeight: '800', letterSpacing: 0.4, flex: 1 }} numberOfLines={1}>{f.label}</Text>
+                  <Text style={{ color: green ? '#FFFFFF' : blue ? colors.focusBlueLabel : colors.gold, fontSize: 12, fontWeight: '400', letterSpacing: 0.4, flex: 1 }} numberOfLines={1}>{f.label}</Text>
                   {items.length > 1 ? (
                     <Pressable accessibilityRole="button" accessibilityLabel="Հաջորդը" onPress={() => go(cur + 1)} hitSlop={10}>
-                      <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{cur + 1} / {items.length} ▸</Text>
+                      <Text style={{ color: '#FFFFFF', fontWeight: '400' }}>{cur + 1} / {items.length} ▸</Text>
                     </Pressable>
                   ) : null}
                   {f.onClose ? (
                     <Pressable accessibilityRole="button" accessibilityLabel="Փակել" onPress={f.onClose} hitSlop={12} style={{ marginLeft: 12, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 14 }}>✕</Text>
+                      <Text style={{ color: '#FFFFFF', fontWeight: '400', fontSize: 14 }}>✕</Text>
                     </Pressable>
                   ) : null}
                 </View>
                 <Pressable accessibilityRole={f.onPress ? 'button' : undefined} disabled={!f.onPress} onPress={f.onPress}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800' }} numberOfLines={1}>{f.title}{f.onPress ? ' ›' : ''}</Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '400' }} numberOfLines={1}>{f.title}{f.onPress ? ' ›' : ''}</Text>
                 </Pressable>
                 {f.sub ? <Text style={{ color: green ? 'rgba(255,255,255,0.85)' : colors.onDarkMuted, fontSize: 14 }}>{f.sub}</Text> : null}
                 {f.chips?.length ? (
@@ -108,17 +108,17 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
                     ))}
                   </View>
                 ) : null}
-                {f.sum ? <Text style={{ color: '#FFFFFF', fontWeight: '800', marginTop: 4 }}>{f.sum}</Text> : null}
+                {f.sum ? <Text style={{ color: '#FFFFFF', fontWeight: '400', marginTop: 4 }}>{f.sum}</Text> : null}
                 {f.primary || f.secondary ? (
                   <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
                     {f.secondary ? (
                       <Pressable accessibilityRole="button" onPress={f.secondary.onPress} style={{ flex: 1, minHeight: 48, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{f.secondary.label}</Text>
+                        <Text style={{ color: '#FFFFFF', fontWeight: '400' }}>{f.secondary.label}</Text>
                       </Pressable>
                     ) : null}
                     {f.primary ? (
                       <Pressable accessibilityRole="button" onPress={f.primary.onPress} style={{ flex: 1, minHeight: 48, borderRadius: radius.md, backgroundColor: green ? '#FFFFFF' : colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ color: green ? '#1A8456' : '#FFFFFF', fontWeight: '800' }}>{f.primary.label}</Text>
+                        <Text style={{ color: green ? '#1A8456' : '#FFFFFF', fontWeight: '400' }}>{f.primary.label}</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -155,7 +155,7 @@ export function Tiles({ items }: { items: TileItem[] }) {
             </View>
             {t.badge ? (
               <View style={{ minWidth: 24, height: 24, borderRadius: 12, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>{t.badge}</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '400' }}>{t.badge}</Text>
               </View>
             ) : (
               <Text style={{ fontSize: 20, color: colors.textMuted }}>›</Text>

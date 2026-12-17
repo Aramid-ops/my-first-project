@@ -256,7 +256,7 @@ export default function SignUp() {
                 <Field label={kind === 'manager' ? 'Ո՞ր ֆիրմայում եք աշխատում' : 'Ֆիրմայի անուն'} value={f.firm_name} placeholder="Սկսեք գրել անունը"
                   onChangeText={(v) => { setF((x) => ({ ...x, firm_name: v, firm_id: '' })); setFirmQuery(v); }} />
                 {chosenFirm ? (
-                  <Text style={{ color: colors.primaryText, fontWeight: '600' }}>
+                  <Text style={{ color: colors.primaryText, fontWeight: '400' }}>
                     ✓ {chosenFirm.name}{kind === 'manager' && chosenFirm.status !== 'unclaimed' ? ' · ղեկավարը կստանա ձեր հայտը և կհաստատի' : ''}
                   </Text>
                 ) : firmQuery.trim() && firmOptions.length ? (
@@ -300,7 +300,7 @@ export default function SignUp() {
             setBusy(false);
             setMsg(error ? { ok: false, text: authError(error) } : { ok: true, text: `✓ Նամակը կրկին ուղարկվեց՝ ${sentTo}` });
           }}>
-            <Text style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '600', paddingVertical: 8 }}>📩 Նամակը չե՞կավ. ուղարկել կրկին</Text>
+            <Text style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '400', paddingVertical: 8 }}>📩 Նամակը չե՞կավ. ուղարկել կրկին</Text>
           </Pressable>
         ) : null}
         {problem && (f.email || f.name) ? <Text style={[styles.muted, { textAlign: 'center' }]}>{problem}</Text> : null}

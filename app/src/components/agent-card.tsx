@@ -43,7 +43,7 @@ export function AgentCard({ shopId }: { shopId: string }) {
   if (!st) return null;
 
   const box = [styles.card, { gap: 8, borderColor: colors.primary, borderWidth: 1 }];
-  const head = <Text style={[styles.body, { fontWeight: '800' }]}>🤖 ԱԲ խելացի օգնական</Text>;
+  const head = <Text style={[styles.body, { fontWeight: '400' }]}>🤖 ԱԲ խելացի օգնական</Text>;
 
   if (!st.unlocked) {
     const left = Math.max(0, st.need_orders - st.orders);
@@ -132,17 +132,17 @@ export function AgentCard({ shopId }: { shopId: string }) {
           <Text style={styles.muted}>Վաղվա զամբյուղը՝ ձեր սովորությամբ։ Ստուգեք և ավելացրեք։</Text>
           {byFirm.map((f) => (
             <View key={f.id} style={{ gap: 6, borderRadius: radius.md, padding: 8, backgroundColor: colors.greenSoft }}>
-              <Text style={[styles.body, { fontWeight: '700' }]}>{f.name}</Text>
+              <Text style={[styles.body, { fontWeight: '400' }]}>{f.name}</Text>
               {items.filter((x) => x.firm_id === f.id && x.sure).map(row)}
             </View>
           ))}
           {maybe.length ? (
             <View style={{ gap: 6 }}>
-              <Text style={[styles.muted, { fontWeight: '700' }]}>🤔 Գուցե նաև…</Text>
+              <Text style={[styles.muted, { fontWeight: '400' }]}>🤔 Գուցե նաև…</Text>
               {maybe.map(row)}
             </View>
           ) : null}
-          {!moneyHidden ? <Text style={[styles.body, { fontWeight: '700' }]}>Ընդամենը՝ {formatAmd(total)}</Text> : null}
+          {!moneyHidden ? <Text style={[styles.body, { fontWeight: '400' }]}>Ընդամենը՝ {formatAmd(total)}</Text> : null}
           <Button label="✓ Ավելացնել զամբյուղ" disabled={!rows.length} onPress={() => void add()} />
         </>
       )}

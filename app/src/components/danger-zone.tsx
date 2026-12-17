@@ -88,7 +88,7 @@ export function DangerZone() {
       {employee && !solo ? <Button kind="outline" label="🚪 Դուրս գալ ֆիրմայից" onPress={() => setMode('leave')} /> : null}
       {canClose ? <Button kind="outline" label="🗄 Փակել ֆիրման" onPress={() => setMode('close')} /> : null}
       <Pressable accessibilityRole="button" onPress={() => setMode('delete')} hitSlop={8}>
-        <Text style={{ color: colors.danger, textAlign: 'center', fontWeight: '600', paddingVertical: 8 }}>🗑 Ջնջել հաշիվը</Text>
+        <Text style={{ color: colors.danger, textAlign: 'center', fontWeight: '400', paddingVertical: 8 }}>🗑 Ջնջել հաշիվը</Text>
       </Pressable>
       <Modal visible={!!mode} transparent animationType="fade" onRequestClose={() => setMode(null)}>
         <Pressable accessibilityLabel="Փակել" onPress={() => setMode(null)} style={{ flex: 1, backgroundColor: 'rgba(23,32,28,0.45)', justifyContent: 'center', padding: 20 }}>
@@ -96,7 +96,7 @@ export function DangerZone() {
             {w ? (
               <>
                 <Text style={[styles.strong, { fontSize: 18 }]}>{w.title}</Text>
-                <Text style={{ color: colors.warnText, fontWeight: '700' }}>⚠️ Ուշադրություն</Text>
+                <Text style={{ color: colors.warnText, fontWeight: '400' }}>⚠️ Ուշադրություն</Text>
                 {w.lines.map((l) => <Text key={l} style={styles.body}>• {l}</Text>)}
                 <Field label="Հաստատելու համար գրեք ձեր կոդը (P-…)" value={code} onChangeText={(v) => setCode(v.toUpperCase())} />
                 {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
@@ -119,7 +119,7 @@ export function RestoreAccount({ until }: { until: string }) {
   const [err, setErr] = useState<string | null>(null);
   return (
     <View style={[thin(), { gap: 12 }]}>
-      <Text style={head()}>🗑 Ձեր հաշիվը ջնջված է</Text>
+      <Text style={head()}>Ձեր հաշիվը ջնջված է</Text>
       <Text style={styles.body}>Կարող եք վերականգնել մինչև {fmt(new Date(until))}։ Ֆիրմայի աշխատանքը չի վերադառնա, բայց ձեր դիրքը, միավորները և գնահատականները՝ այո։</Text>
       {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
       <Button label="↩️ Վերականգնել հաշիվը" onPress={async () => {

@@ -154,7 +154,7 @@ export default function Reports() {
                 {isNo && found && !found.length ? <Text style={styles.muted}>Այդ №-ով պատվեր չկա</Text> : null}
                 {isNo ? (found ?? []).map((o) => (
                   <Pressable key={o.id} accessibilityRole="button" onPress={() => openOrder(o.id)} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={[styles.body, { flex: 1, fontWeight: '700' }]} numberOfLines={1}>🧾 № {o.no} · {o.name}</Text>
+                    <Text style={[styles.body, { flex: 1, fontWeight: '400' }]} numberOfLines={1}>🧾 № {o.no} · {o.name}</Text>
                     <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text>
                   </Pressable>
                 )) : null}
@@ -162,7 +162,7 @@ export default function Reports() {
                   const hits = rep.groups.filter((g) => g.money).flatMap((g) => g.rows).filter((x) => x.id && x.name.toLowerCase().includes(needle));
                   return hits.length ? hits.map((x) => (
                     <Pressable key={x.id} accessibilityRole="button" onPress={() => openRow(x.id!)} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Text style={[styles.body, { flex: 1, fontWeight: '700' }]} numberOfLines={1}>{rep.scope === 'shop' ? '🚚' : '🏪'} {x.name} · պարտք {formatAmd(n(x.debt))}</Text>
+                      <Text style={[styles.body, { flex: 1, fontWeight: '400' }]} numberOfLines={1}>{rep.scope === 'shop' ? '🚚' : '🏪'} {x.name} · պարտք {formatAmd(n(x.debt))}</Text>
                       <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text>
                     </Pressable>
                   )) : <Text style={styles.muted}>Չգտնվեց</Text>;
@@ -197,7 +197,7 @@ export default function Reports() {
 
         {getsAuto && freq ? (
           <Card style={{ ...thin(), gap: 8 }}>
-            <Text style={head()}>🔔 Ինքնաշխատ հաշվետվություն հեռախոսին</Text>
+            <Text style={head()}>Ինքնաշխատ հաշվետվություն հեռախոսին</Text>
             <Text style={styles.muted}>Ձեր ընտրած ժամին հեռախոսին կգա կարճ ծանուցում՝ ձեր օրվա (շաբաթվա, ամսվա) պատվերների, առաքվածի, վճարվածի և պարտքի ամփոփումով։ Սեղմելով՝ կբացվի ամբողջական հաշվետվությունը։ Աշխատում է միայն հավելվածում (ոչ կայքում)։</Text>
             <Chips options={[{ value: 'day', label: 'Ամեն օր' }, { value: 'week', label: 'Ամեն շաբաթ' }, { value: 'month', label: 'Ամեն ամիս' }, { value: 'off', label: 'Չուղարկել' }]}
               value={freq.freq} onChange={(v) => saveFreq({ ...freq, freq: v as Freq })} />

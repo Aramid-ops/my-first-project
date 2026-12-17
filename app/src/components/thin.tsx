@@ -9,7 +9,10 @@ import { styles } from '@/lib/ui';
 
 export const thin = () => ({ borderWidth: 1, borderColor: colors.border, borderRadius: 22, backgroundColor: colors.card, padding: 16 } as const);
 export const cap = () => ({ fontSize: 12, color: colors.textMuted, letterSpacing: 0.4 } as const);
-export const head = () => ({ fontSize: 17, color: colors.text } as const);
+/** §195. քարտի վերնագիր՝ փոքր մոխրագույն մեծատառ (ԻՄ ԿՈԴԵՐԸ, ԹԻՄԸ · 3) */
+/** անուն քարտում (ֆիրմա, գնորդ, աշխատող)՝ 17, սովորական */
+export const big = () => ({ fontSize: 17, color: colors.text } as const);
+export const head = () => ({ fontSize: 12, color: colors.textMuted, letterSpacing: 0.6, textTransform: 'uppercase' } as const);
 
 /** ‹ + վերնագիր (բարակ) + ենթագիր + աջ կողմի կոճակ */
 export function PageHead({ title, sub, right, onBack }: { title: string; sub?: string; right?: ReactNode; onBack?: () => void }) {
@@ -29,9 +32,10 @@ export function PageHead({ title, sub, right, onBack }: { title: string; sub?: s
 }
 
 /** Թվերի տող՝ բարակ բաժանարարներով (վերևում՝ մեծատառ ենթավերնագիր) */
-export function StatRow({ caption, items }: { caption?: string; items: { label: string; value: string; color?: string }[] }) {
+export function StatRow({ caption, items, side }: { caption?: string; items: { label: string; value: string; color?: string }[]; side?: 'firm' | 'shop' }) {
+  const edge = side === 'firm' ? colors.brandText : side === 'shop' ? colors.primaryText : colors.border; // §195. գլխավոր տող՝ գունավոր եզր
   return (
-    <View style={[thin(), { paddingHorizontal: 4, paddingVertical: 12, gap: 8 }]}>
+    <View style={[thin(), { borderColor: edge, paddingHorizontal: 4, paddingVertical: 12, gap: 8 }]}>
       {caption ? <Text style={[cap(), { textAlign: 'center' }]}>{caption}</Text> : null}
       <View style={{ flexDirection: 'row' }}>
         {items.map((x, i) => (
@@ -45,13 +49,16 @@ export function StatRow({ caption, items }: { caption?: string; items: { label: 
   );
 }
 
-/** `Title`-ի բարակ տարբերակը (էջի գլխին, «‹»-ի կողքին). սկզբի էմոջին՝ հանվում է */
-export function ThinTitle({ children, sub }: { children: ReactNode; sub?: string }) {
-  const text = typeof children === 'string' ? children.replace(/^[^\p{L}«]+/u, '') : children;
+/** §195. Էջի գլխավոր բանը՝ նուրբ գունավոր եզրով և մեծ բարակ թվով.
+ * `firm`՝ բորդո (մատակարարի կողմ), `shop`՝ կանաչ (գնորդի կողմ), `warn`՝ նարնջագույն (պարտք/խնդիր) */
+export function Focus({ label, value, sub, side, onPress }: { label: string; value: string; sub?: string; side: 'firm' | 'shop' | 'warn'; onPress?: () => void }) {
+  const c = side === 'firm' ? colors.brandText : side === 'shop' ? colors.primaryText : colors.accent;
   return (
-    <View style={{ gap: 2, marginBottom: 12, flexShrink: 1 }}>
-      {sub ? <Text style={styles.sub}>{sub}</Text> : null}
-      <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }}>{text}</Text>
-    </View>
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${label}՝ ${value}`} disabled={!onPress} onPress={onPress}
+      style={[thin(), { borderColor: c, gap: 2 }]}>
+      <Text style={cap()}>{label.toUpperCase()}</Text>
+      <Text style={{ fontSize: 34, fontWeight: '300', color: c }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      {sub ? <Text style={styles.muted}>{sub}</Text> : null}
+    </Pressable>
   );
 }

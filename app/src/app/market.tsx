@@ -139,7 +139,7 @@ export default function LiveMarket() {
             <View style={{ gap: 6 }}>
               {offers.slice(0, 3).map((o) => (
                 <Text key={o.id} style={{ color: '#fff' }} numberOfLines={1}>
-                  🏷 <Text style={{ fontWeight: '700' }}>{firms.find((f) => f.id === o.firm_id)?.name ?? 'Մատակարար'}</Text> · {o.text}
+                  🏷 <Text style={{ fontWeight: '400' }}>{firms.find((f) => f.id === o.firm_id)?.name ?? 'Մատակարար'}</Text> · {o.text}
                   {o.price ? ` · ${formatAmd(Number(o.price))}` : ''}
                 </Text>
               ))}
@@ -214,7 +214,7 @@ export default function LiveMarket() {
             return (
               <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => changeTab(k)}
                 style={{ flex: 1, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? tone[k].btn : 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: on ? tone[k].btn : 'rgba(255,255,255,0.12)' }}>
-                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }} numberOfLines={1}>
+                <Text style={{ color: '#fff', fontWeight: '400', fontSize: 14 }} numberOfLines={1}>
                   {k === 'wants' ? '🛒 Պահանջարկ' : '🏷 Առաջարկ'} · {n}
                 </Text>
               </Pressable>
@@ -228,7 +228,7 @@ export default function LiveMarket() {
             style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 14, paddingHorizontal: 14, fontSize: 15, color: '#fff', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }} />
           <Pressable accessibilityRole="button" onPress={() => setSheet({ kind: 'post' })}
             style={{ height: 44, paddingHorizontal: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: tone[postKind].btn }}>
-            <Text style={{ color: '#fff', fontWeight: '800' }}>{isShop ? '➕ Ուզում եմ' : '➕ Առաջարկել'}</Text>
+            <Text style={{ color: '#fff', fontWeight: '400' }}>{isShop ? '➕ Ուզում եմ' : '➕ Առաջարկել'}</Text>
           </Pressable>
         </View>
         {toast ? <Text style={{ color: '#fff', backgroundColor: 'rgba(255,255,255,0.12)', marginHorizontal: 14, marginTop: 8, padding: 10, borderRadius: 12 }}>{toast}</Text> : null}
@@ -240,7 +240,7 @@ export default function LiveMarket() {
           {reqs !== null && !items.length ? (
             <View style={{ alignItems: 'center', marginTop: 60, gap: 8, paddingHorizontal: 30 }}>
               <Text style={{ fontSize: 56 }}>{tab === 'wants' ? '🛒' : '🏷'}</Text>
-              <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700', textAlign: 'center' }}>{q ? 'Ոչինչ չգտնվեց' : 'Դեռ ոչինչ չկա'}</Text>
+              <Text style={{ color: '#fff', fontSize: 17, fontWeight: '400', textAlign: 'center' }}>{q ? 'Ոչինչ չգտնվեց' : 'Դեռ ոչինչ չկա'}</Text>
               {tab === postKind ? <Text style={{ color: MUTED, textAlign: 'center' }}>Սեղմեք «{isShop ? '➕ Ուզում եմ' : '➕ Առաջարկել'}»՝ առաջինը լինելու համար</Text> : null}
             </View>
           ) : null}
@@ -271,7 +271,7 @@ export default function LiveMarket() {
           ) : null}
           {items.length ? (
             <View pointerEvents="none" style={{ position: 'absolute', top: 10, right: 16, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{Math.min(index + 1, feed.length)} / {feed.length}</Text>
+              <Text style={{ color: '#fff', fontWeight: '400', fontSize: 12 }}>{Math.min(index + 1, feed.length)} / {feed.length}</Text>
             </View>
           ) : null}
           {hint && items.length > 1 && index === 0 ? (

@@ -1,4 +1,5 @@
 // Վարորդի նույնականացում. 3 լուսանկար → ստուգում (մենք)։ Փաստաթղթերը տեսնում են միայն վարորդը և ստուգողները։
+import { head } from '@/components/thin';
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
@@ -51,7 +52,7 @@ export default function Verify() {
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         <Card style={{ gap: 8 }}>
-          <Text style={styles.strong}>Ո՞ր փաստաթուղթն ունեք</Text>
+          <Text style={head()}>Ո՞ր փաստաթուղթն ունեք</Text>
           <Chips options={[{ value: 'id_card', label: 'Նույնականացման քարտ (ID)' }, { value: 'passport', label: 'Անձնագիր' }]} value={doc} onChange={setDoc} />
         </Card>
         {allSlots.map((s) => (

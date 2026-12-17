@@ -81,7 +81,7 @@ export default function FirmProfile() {
         {hit ? (
           <>
             <Card style={{ ...thin(), gap: 8, borderColor: colors.primary }}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primaryText }}>🔍 Դուք փնտրում էիք</Text>
+              <Text style={{ fontSize: 12, fontWeight: '400', color: colors.primaryText }}>🔍 Դուք փնտրում էիք</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 {hit.image_url ? <ProductPhoto uri={hit.image_url} width={76} height={76} label={hit.name} off={offPct(Number(hit.price), Number(hit.old_price))} /> : null}
                 <View style={{ flex: 1, gap: 2 }}>
@@ -107,7 +107,7 @@ export default function FirmProfile() {
           {f.phone ? (
             <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${f.phone}`)} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={styles.muted}>Հեռախոս</Text>
-              <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 {f.phone}</Text>
+              <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📞 {f.phone}</Text>
             </Pressable>
           ) : null}
           {rows.every(([, v]) => !v) && !f.phone ? <Text style={styles.muted}>Մատակարարը դեռ չի լրացրել իր տվյալները</Text> : null}

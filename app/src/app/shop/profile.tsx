@@ -150,9 +150,9 @@ export default function ShopProfile() {
         <Card style={thin()}>
           <ThemeSwitch />
         </Card>
-        <View style={{ marginTop: 12 }}><RowCard thin title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
-        <View style={{ marginTop: 12 }}><RowCard thin title="💲 Գների փոփոխություններ" sub="ձեր գնած ապրանքների գները և զեղչերը" onPress={() => router.push('/shop/prices')} /></View>
-        <View style={{ marginTop: 12 }}><RowCard thin title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
+        <View style={{ marginTop: 12 }}><RowCard title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
+        <View style={{ marginTop: 12 }}><RowCard title="💲 Գների փոփոխություններ" sub="ձեր գնած ապրանքների գները և զեղչերը" onPress={() => router.push('/shop/prices')} /></View>
+        <View style={{ marginTop: 12 }}><RowCard title="🗄 Արխիվ" sub="թաքցվածը՝ վերականգնել կամ ջնջել" onPress={() => router.push('/archive')} /></View>
         <DangerZone />
         <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
       </ScrollView>

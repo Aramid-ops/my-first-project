@@ -32,7 +32,7 @@ export function DateCalendar({ value, min, max = '9999-12-31', onPick, onClose }
               <Text style={{ fontSize: 22, color: colors.text }}>‹</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Ընտրել ամիսը և տարին" onPress={() => setQuick(!quick)} hitSlop={8}>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: colors.primaryText }}>{MONTHS[view.m]} {view.y} {quick ? '▴' : '▾'}</Text>
+              <Text style={{ fontSize: 16, fontWeight: '400', color: colors.primaryText }}>{MONTHS[view.m]} {view.y} {quick ? '▴' : '▾'}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Հաջորդ ամիս" onPress={() => go(1)} hitSlop={10} style={{ padding: 6 }}>
               <Text style={{ fontSize: 22, color: colors.text }}>›</Text>

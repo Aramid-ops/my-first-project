@@ -88,7 +88,7 @@ export default function Cart() {
           <View style={{ gap: 8, paddingBottom: 20 }}>
             {listName === null ? (
               <Pressable accessibilityRole="button" onPress={() => setListName('')} style={{ paddingVertical: 6 }}>
-                <Text style={{ color: colors.primaryText, textAlign: 'center', fontWeight: '600' }}>Պահել որպես ցուցակ</Text>
+                <Text style={{ color: colors.primaryText, textAlign: 'center', fontWeight: '400' }}>Պահել որպես ցուցակ</Text>
               </Pressable>
             ) : (
               <View style={{ flexDirection: 'row', gap: 8 }}>

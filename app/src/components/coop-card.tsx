@@ -39,7 +39,7 @@ export function CoopCard({ conversationId, onChange }: { conversationId: string;
   if (last?.status === 'pending' && !last.mine) {
     return (
       <View style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 14, gap: 6 }}>
-        <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '800' }}>🤝 ԱՌԱՋԱՐԿՈՒՄ Է ՀԱՄԱԳՈՐԾԱԿՑԵԼ</Text>
+        <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '400' }}>🤝 ԱՌԱՋԱՐԿՈՒՄ Է ՀԱՄԱԳՈՐԾԱԿՑԵԼ</Text>
         <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>Ընդունելուց հետո անունները կբացվեն, և մատակարարը կստանա միանալու հայտ։</Text>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
           <Button kind="outline" label="✕ Մերժել" disabled={busy} onPress={() => run(supabase.rpc('coop_answer', { p_id: last.id, p_accept: false }))} style={{ flex: 1 }} />

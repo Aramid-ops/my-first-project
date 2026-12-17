@@ -26,7 +26,7 @@ export function StartPlace() {
   };
   return (
     <Card style={{ ...thin(), gap: 10 }}>
-      <Text style={head()}>➕ Բացել իմ ֆիրման / գնորդի հաշիվը</Text>
+      <Text style={head()}>Բացել իմ ֆիրման / գնորդի հաշիվը</Text>
       <Chips<Kind> options={[{ value: 'firm', label: '🏭 Մատակարար (մենեջեր)' }, { value: 'shop', label: '🛒 Գնորդ' }]} value={kind} onChange={setKind} />
       <Field label={kind === 'firm' ? 'Ֆիրմայի անունը' : 'Անունը (գնորդ, ռեստորան…)'} value={name} onChangeText={setName} />
       {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
@@ -47,7 +47,7 @@ export function ShopHistory() {
   if (!rows.length) return null;
   return (
     <Card style={{ ...thin(), gap: 8 }}>
-      <Text style={head()}>🏪 Իմ գնորդները ({rows.length})</Text>
+      <Text style={head()}>Իմ գնորդները ({rows.length})</Text>
       <Text style={styles.muted}>Ձեր աշխատած գնորդները մնում են ձեզ մոտ, նաև ֆիրմայից դուրս գալուց հետո</Text>
       {rows.map((r) => (
         <View key={`${r.shop_id}-${r.since}`} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>

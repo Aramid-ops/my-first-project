@@ -125,10 +125,10 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
       <View style={{ flex: 1 }}>
         <Text style={styles.strong} numberOfLines={2}>{r.name}</Text>
         <Text style={[styles.muted, { fontSize: 12 }]}>{r.sub}</Text>
-        {r.hint ? <Text style={{ color: r.st.state === 'late' ? colors.danger : colors.warnText, fontSize: 12, fontWeight: '700' }}>{r.hint}</Text> : null}
+        {r.hint ? <Text style={{ color: r.st.state === 'late' ? colors.danger : colors.warnText, fontSize: 12, fontWeight: '400' }}>{r.hint}</Text> : null}
         {r.live ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Հանել Live շուկայից" onPress={r.live} hitSlop={8}>
-            <Text style={{ color: colors.primaryText, fontSize: 12, fontWeight: '700' }}>📣 Live շուկայում · ✕ Հանել</Text>
+            <Text style={{ color: colors.primaryText, fontSize: 12, fontWeight: '400' }}>📣 Live շուկայում · ✕ Հանել</Text>
           </Pressable>
         ) : null}
       </View>
@@ -168,13 +168,13 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
         </View>
       )}
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
-      {late.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>🔴 {what.toUpperCase()} ՕՐՆ Է · {late.length}</Text> : null}
+      {late.length ? <Text style={[styles.muted, { fontWeight: '400' }]}>🔴 {what.toUpperCase()} ՕՐՆ Է · {late.length}</Text> : null}
       {late.map(item)}
-      {soon.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>⏰ ՎԱՂԸ · {soon.length}</Text> : null}
+      {soon.length ? <Text style={[styles.muted, { fontWeight: '400' }]}>⏰ ՎԱՂԸ · {soon.length}</Text> : null}
       {soon.map(item)}
-      {ok.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>✓ {firm ? 'ՄՈՒՏՔ ԵՂԵԼ Է' : 'ՊԱՏՎԻՐՈՒՄ ԵՄ'} · {ok.length}</Text> : null}
+      {ok.length ? <Text style={[styles.muted, { fontWeight: '400' }]}>✓ {firm ? 'ՄՈՒՏՔ ԵՂԵԼ Է' : 'ՊԱՏՎԻՐՈՒՄ ԵՄ'} · {ok.length}</Text> : null}
       {ok.map(item)}
-      {looking.length ? <Text style={[styles.muted, { fontWeight: '800' }]}>📝 ՓՆՏՐՈՒՄ ԵՄ · {looking.length}</Text> : null}
+      {looking.length ? <Text style={[styles.muted, { fontWeight: '400' }]}>📝 ՓՆՏՐՈՒՄ ԵՄ · {looking.length}</Text> : null}
       {looking.map(item)}
       {!rows.length ? <Text style={styles.muted}>{firm ? 'Մուտք եղած ապրանքները կհայտնվեն այստեղ։' : 'Պատվիրած ապրանքները կհայտնվեն այստեղ՝ գնով։'} Կարող եք ավելացնել նաև նրանք, որ օգտագործում եք։</Text> : null}
     </View>

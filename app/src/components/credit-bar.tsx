@@ -21,7 +21,7 @@ export function CreditBar({ shopId, firmId, adding = 0 }: { shopId: string; firm
     <View style={{ gap: 4 }}>
       <Text style={[styles.muted, { fontSize: 13 }]}>
         Սահմանաչափ՝ {formatAmd(c.limit)} · {adding ? 'այս պատվերով՝ ' : 'օգտագործված՝ '}{formatAmd(Math.max(0, used))} ·{' '}
-        <Text style={{ color: tone, fontWeight: '700' }}>{left >= 0 ? `մնացել է՝ ${formatAmd(left)}` : `🔴 գերազանցված է՝ ${formatAmd(-left)}`}</Text>
+        <Text style={{ color: tone, fontWeight: '400' }}>{left >= 0 ? `մնացել է՝ ${formatAmd(left)}` : `🔴 գերազանցված է՝ ${formatAmd(-left)}`}</Text>
       </Text>
       <View style={{ height: 6, borderRadius: radius.sm, backgroundColor: colors.border, overflow: 'hidden' }}>
         <View style={{ width: `${Math.min(100, Math.max(0, share * 100))}%`, height: 6, backgroundColor: tone }} />

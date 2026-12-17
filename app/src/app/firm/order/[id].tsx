@@ -1,5 +1,6 @@
 // §103. Ֆիրմայի կողմում պատվերի դիտում (միայն կարդալ). ապրանք, քանակ, գին, ընդամենը, ով/երբ։
 // Բացվում է Հաշվետվությունից, Մատյանից և ծանուցումից. տվյալները՝ սերվերից, որ հին պատվերներն էլ բացվեն
+import { head } from '@/components/thin';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -73,7 +74,7 @@ export default function FirmOrder() {
               ) : null}
             </Card>
             <Card style={{ gap: 4 }}>
-              <Text style={styles.strong}>Ով և երբ</Text>
+              <Text style={head()}>Ով և երբ</Text>
               {[...o.order_events].sort((a, b) => a.at.localeCompare(b.at)).map((e) => (
                 <Text key={e.id} style={styles.muted}>{formatDayTime(e.at)} · {e.actor_name}՝ {e.text}</Text>
               ))}

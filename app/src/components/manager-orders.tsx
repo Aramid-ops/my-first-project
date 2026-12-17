@@ -73,7 +73,7 @@ export function OrderCard({ order: o, action, withInvoice, focus }: { order: Ord
       )}
       {canEdit && !editing ? (
         <Pressable accessibilityRole="button" onPress={() => setEditing(true)} hitSlop={8}>
-          <Text style={{ color: colors.primaryText, fontWeight: '600' }}>✏️ Փոխել քանակ / գին / փոխարինել</Text>
+          <Text style={{ color: colors.primaryText, fontWeight: '400' }}>✏️ Փոխել քանակ / գին / փոխարինել</Text>
         </Pressable>
       ) : null}
       {orderIssues.map((i) => (
@@ -81,7 +81,7 @@ export function OrderCard({ order: o, action, withInvoice, focus }: { order: Ord
       ))}
       {flow && o.status !== 'sent' ? <Text style={styles.muted}>{flow}</Text> : null}
       <Pressable accessibilityRole="button" onPress={() => void printOrders([o], store)} hitSlop={8}>
-        <Text style={{ color: colors.primaryText, fontWeight: '600' }}>🖨 Տպել</Text>
+        <Text style={{ color: colors.primaryText, fontWeight: '400' }}>🖨 Տպել</Text>
       </Pressable>
       {o.packNote ? <Text style={{ color: colors.infoText, fontSize: 13 }}>↩ Մենեջերից․ 💬 {o.packNote}</Text> : null}
       {canPack ? (

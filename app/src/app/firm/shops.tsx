@@ -12,8 +12,8 @@ import { CategorySelect } from '@/components/category-select';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Chips, Pill, Screen, ShopLogo, styles } from '@/lib/ui';
-import { head, thin, ThinTitle } from '@/components/thin';
+import { Button, Card, Chips, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
+import {  thin, big } from '@/components/thin';
 import { HelpBox } from '@/components/guide';
 
 type Row = { id: string; name: string; district: string | null; address: string | null; phone: string | null; contact_person: string | null; distance_km: number | null; is_client: boolean; logo_url?: string | null };
@@ -121,7 +121,7 @@ export default function AllShops() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <ThinTitle sub={rows ? `${rows.length} գնորդ (գնորդ, ռեստորան, սրճարան…)` : undefined}>🕵️ Հետախույզ օգնական</ThinTitle>
+        <Title sub={rows ? `${rows.length} գնորդ (գնորդ, ռեստորան, սրճարան…)` : undefined}>🕵️ Հետախույզ օգնական</Title>
       </View>
       <TextInput placeholderTextColor={colors.textMuted}
         importantForAutofill="no"
@@ -143,7 +143,7 @@ export default function AllShops() {
           {hints.map((h) => (
             <Pressable key={h.id} accessibilityRole="button" onPress={() => setProduct(h.name)}
               style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.md, backgroundColor: colors.primarySoft }}>
-              <Text style={{ color: colors.primaryText, fontWeight: '600' }}>{h.name}</Text>
+              <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{h.name}</Text>
             </Pressable>
           ))}
         </View>
@@ -210,7 +210,7 @@ export default function AllShops() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <ShopLogo name={r.name} uri={r.logo_url ?? shops.find((x) => x.id === r.id)?.logoUrl} />
               <View style={{ flex: 1 }}>
-                <Text style={head()}>{mine(r) ? '⭐ ' : ''}{r.name}</Text>
+                <Text style={big()}>{mine(r) ? '⭐ ' : ''}{r.name}</Text>
                 <BadgeLine kind="shop" id={r.id} />
               </View>
               {r.is_client ? <Pill text="Ձեր հաճախորդն է" /> : null}
@@ -220,7 +220,7 @@ export default function AllShops() {
               {r.distance_km != null ? ` · 📍 ${r.distance_km} կմ` : ''}
             </Text>
             {r.price_status && statusLabel[r.price_status] ? (
-              <Text style={{ color: statusLabel[r.price_status].color, fontWeight: '600' }}>{statusLabel[r.price_status].text}</Text>
+              <Text style={{ color: statusLabel[r.price_status].color, fontWeight: '400' }}>{statusLabel[r.price_status].text}</Text>
             ) : null}
             {r.qty_band ? (
               <Text style={styles.body}>
@@ -230,7 +230,7 @@ export default function AllShops() {
             {r.contact_person ? <Text style={styles.body}>{r.contact_person}</Text> : null}
             {r.phone ? (
               <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${r.phone}`)} hitSlop={8}>
-                <Text style={{ color: colors.primaryText, fontWeight: '600' }}>📞 {r.phone}</Text>
+                <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📞 {r.phone}</Text>
               </Pressable>
             ) : null}
             {!r.is_client && perms.includes('shops_new') ? (

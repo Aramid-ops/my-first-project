@@ -15,15 +15,14 @@ import { issueLabel, type Issue } from '@/lib/types';
 import { styles } from '@/lib/ui';
 import { thin } from '@/components/thin';
 
-/** Պարզ տող-քարտ (սեղմելի) */
-/** `thin`՝ «նուրբ» ոճ (§190, «Ես» էջեր) */
-export function RowCard({ title, sub, left, right, onPress, thin: t }: { title: string; sub?: string; left?: ReactNode; right?: ReactNode; onPress?: () => void; thin?: boolean }) {
+/** Պարզ տող-քարտ (սեղմելի)՝ «նուրբ» ոճ (§195) */
+export function RowCard({ title, sub, left, right, onPress }: { title: string; sub?: string; left?: ReactNode; right?: ReactNode; onPress?: () => void }) {
   const [ic, text] = left ? [null, title] : splitIcon(title);
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={sub ? `${title}, ${sub}` : title} disabled={!onPress} onPress={onPress} style={[t ? thin() : styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={sub ? `${title}, ${sub}` : title} disabled={!onPress} onPress={onPress} style={[thin(), { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
       {left ?? (ic ? <AppIcon emoji={ic} size={24} /> : null)}
       <View style={{ flex: 1 }}>
-        <Text style={t ? { fontSize: 16, color: colors.text } : styles.strong}>{text}</Text>
+        <Text style={{ fontSize: 16, color: colors.text }}>{text}</Text>
         {sub ? <Text style={styles.muted}>{sub}</Text> : null}
       </View>
       {right ?? (onPress ? <Text style={{ color: colors.textMuted }}>›</Text> : null)}
@@ -141,7 +140,7 @@ function SmallBtn({ label, onPress, primary }: { label: string; onPress: () => v
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
       style={{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.sm, borderWidth: 1, borderColor: primary ? colors.primary : colors.borderStrong, backgroundColor: primary ? colors.primary : colors.card }}>
-      <Text style={{ color: primary ? '#FFFFFF' : colors.text, fontWeight: '600', fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: primary ? '#FFFFFF' : colors.text, fontWeight: '400', fontSize: 13 }}>{label}</Text>
     </Pressable>
   );
 }

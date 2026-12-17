@@ -77,7 +77,7 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
               const { error } = await supabase.rpc('payment_recall', { p_id: p.id });
               if (!error) { await load(); reload(); }
             }}>
-              <Text style={{ color: colors.warnText, fontWeight: '700' }}>✕ Հետ կանչել</Text>
+              <Text style={{ color: colors.warnText, fontWeight: '400' }}>✕ Հետ կանչել</Text>
             </Pressable>
           ) : null}
         </View>
@@ -104,7 +104,7 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
       ))}
       {rows.length ? (
         <Pressable accessibilityRole="button" onPress={() => exportCsv(`${name}-քաղվածք`, [['Ամսաթիվ', 'Գրառում', 'Գումար', 'Մնացորդ'], ...rows.slice().reverse().map((l) => [day(l.date), l.text.replace(/^\S+ /, ''), Math.round(l.amount), Math.round(l.bal)])])} hitSlop={8}>
-          <Text style={{ color: colors.primaryText, fontWeight: '700', textAlign: 'center', paddingVertical: 8 }}>⬇️ Excel</Text>
+          <Text style={{ color: colors.primaryText, fontWeight: '400', textAlign: 'center', paddingVertical: 8 }}>⬇️ Excel</Text>
         </Pressable>
       ) : null}
     </View>
