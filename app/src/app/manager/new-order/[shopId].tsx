@@ -1,4 +1,4 @@
-// Մենեջերը պատվեր է ստեղծում սպառողի անունից (երբ սպառողը զանգում է)
+// Մենեջերը պատվեր է ստեղծում գնորդի անունից (երբ գնորդը զանգում է)
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -30,11 +30,11 @@ export default function NewOrderForShop() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Նոր պատվեր սպառողի անունից">{shop.name}</Title>
+        <Title sub="Նոր պատվեր գնորդի անունից">{shop.name}</Title>
       </View>
       {textOrder ? (
         <View style={[styles.card, { marginBottom: 10, gap: 4, borderColor: colors.primary }]}>
-          <Text style={styles.muted}>📝 Սպառողի տեքստը</Text>
+          <Text style={styles.muted}>📝 Գնորդի տեքստը</Text>
           <Text style={[styles.body, { fontSize: 16 }]}>{textOrder.text}</Text>
         </View>
       ) : null}

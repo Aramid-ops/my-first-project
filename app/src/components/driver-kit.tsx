@@ -52,7 +52,7 @@ export function CrewButtons({ o, loader, meId, hasLoader, wrong, setWrong, onSte
   );
 }
 
-/** Ներքևի գոտու «🧭 Ճանապարհ» (?tab=route). բացում է ընթացիկ սպառողի ճանապարհը և մաքրում պարամետրը (SPEC §52) */
+/** Ներքևի գոտու «🧭 Ճանապարհ» (?tab=route). բացում է ընթացիկ գնորդի ճանապարհը և մաքրում պարամետրը (SPEC §52) */
 export function RouteOpener({ shop }: { shop?: Shop }) {
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   useEffect(() => {

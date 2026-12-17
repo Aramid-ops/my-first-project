@@ -43,7 +43,7 @@ export function issueStatusText(i: Issue): string {
     case 'replace_next': return '🔄 Կբերեն հաջորդ պատվերով (0 ֏)';
     case 'replaced': return '🔄 Փոխարինված է';
     case 'resolved': return '✓ Լուծված է';
-    case 'cancelled': return '✕ Սպառողը չեղարկեց';
+    case 'cancelled': return '✕ Գնորդը չեղարկեց';
     default: return '⏳ Սպասում է մատակարարին';
   }
 }
@@ -120,7 +120,7 @@ export function IssueCard({ issue: i }: { issue: Issue }) {
       ) : null}
       {mode === 'reject' ? (
         <View style={{ gap: 6, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 10 }}>
-          <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Մերժման պատճառ" placeholder="Պատճառ (սպառողը կտեսնի)" value={reason} onChangeText={setReason}
+          <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Մերժման պատճառ" placeholder="Պատճառ (գնորդը կտեսնի)" value={reason} onChangeText={setReason}
             style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text }} />
           <SmallBtn primary label="✕ Մերժել" onPress={() => (reason.trim() ? act('reject', { p_reason: reason }) : setMsg('Գրեք պատճառը'))} />
         </View>

@@ -33,7 +33,7 @@ export interface Firm {
   taxId?: string;
   /** Ակտիվացված է բանկային փոխանցմամբ */
   verified?: boolean;
-  /** Ճյուղը միացել է այլ ֆիրմայի (§64). սպառողները այլևս չեն տեսնում */
+  /** Ճյուղը միացել է այլ ֆիրմայի (§64). գնորդները այլևս չեն տեսնում */
   archived?: boolean;
   /** Ինչ է մատակարարում (կատեգորիաներ) և որտեղ է առաքում (Ամբողջ Երևան / թաղամասեր / մարզեր) */
   categories?: string[];
@@ -55,7 +55,7 @@ export interface Employee {
   /** Մենեջերի համար՝ ում է լռելյայն փոխանցում պատվերները */
   defaultForwardToId?: string;
   phone?: string;
-  /** Մենեջերի թաղամասերը (սպառողները այնտեղից գալիս են նրան) */
+  /** Մենեջերի թաղամասերը (գնորդները այնտեղից գալիս են նրան) */
   districts?: string[];
   /** Հաստատում է «գումարը ստացվել է» (նշում է ղեկավարը) */
   canConfirmPayments?: boolean;
@@ -79,7 +79,7 @@ export interface Shop {
   lng?: number;
   /** §131. հասցեն ստուգված է առաքմամբ */
   addrCheckedAt?: string;
-  /** §131. վարորդը իջեցրեց այսքան մ հեռու (⚠️, մինչև սպառողը որոշի) */
+  /** §131. վարորդը իջեցրեց այսքան մ հեռու (⚠️, մինչև գնորդը որոշի) */
   addrOffM?: number;
   legalName?: string;
   email?: string;
@@ -88,7 +88,7 @@ export interface Shop {
   /** «🏢 Իմ բիզնեսը» (SPEC §46) */
   businessId?: string;
   isWarehouse?: boolean;
-  /** Երևա՞լ «Բոլոր սպառողները» ցուցակում (մատակարարներին) */
+  /** Երևա՞լ «Բոլոր գնորդները» ցուցակում (մատակարարներին) */
   listed?: boolean;
   /** §141. ⛔ ադմինը սահմանափակել է (պատվեր չի կարող տալ) */
   blockedUntil?: string;
@@ -97,13 +97,13 @@ export interface Shop {
   staleDays?: number;
 }
 
-/** Սպառողի կապը ֆիրմայի հետ. ճիշտ մեկ մենեջեր (§2, կանոն 2) */
+/** Գնորդի կապը ֆիրմայի հետ. ճիշտ մեկ մենեջեր (§2, կանոն 2) */
 export interface ShopFirmLink {
   shopId: string;
   firmId: string;
   managerId: string;
   status: 'pending' | 'active' | 'paused';
-  /** Գծի օրեր այս սպառողի համար; դատարկ = ամեն օր (եթե կա գիծ՝ վերցվում է գծից) */
+  /** Գծի օրեր այս գնորդի համար; դատարկ = ամեն օր (եթե կա գիծ՝ վերցվում է գծից) */
   deliveryDays: Weekday[];
   lineId?: string;
   discountPct?: number;
@@ -114,19 +114,19 @@ export interface ShopFirmLink {
   paymentDays?: number;
   /** Խնդիր նշելու ժամկետ՝ առաքումից (օր, լռելյայն 10) */
   returnDays?: number;
-  /** ⛔ Սև ցուցակ. սպառողը չի կարող պատվիրել (պատճառը՝ link_block_notes, տեսնում է միայն ֆիրման) */
+  /** ⛔ Սև ցուցակ. գնորդը չի կարող պատվիրել (պատճառը՝ link_block_notes, տեսնում է միայն ֆիրման) */
   blocked?: boolean;
-  /** Ով է սկսել կապը. սպառողը (հայտ) կամ ֆիրման («🤝 Առաջարկել համագործակցություն») */
+  /** Ով է սկսել կապը. գնորդը (հայտ) կամ ֆիրման («🤝 Առաջարկել համագործակցություն») */
   initiatedBy?: 'shop' | 'firm';
-  /** Սպառողը հեռացել է մատակարարից (🗄 արխիվ, SPEC §55) */
+  /** Գնորդը հեռացել է մատակարարից (🗄 արխիվ, SPEC §55) */
   archived?: boolean;
 }
 
 /** Թույլտվություններ (🔐), տե՛ս SPEC §29 */
 export type Perm = 'shops_new' | 'shop_terms' | 'blacklist' | 'lines' | 'products' | 'invite' | 'payments_view' | 'payments_confirm' | 'stock' | 'order_edit' | 'undo';
 export const permLabel: Record<Perm, string> = {
-  shops_new: '🤝 Նոր սպառողներ, հայտերի ընդունում',
-  shop_terms: '⚙️ Սպառողների պայմաններ (զեղչ, սահմանաչափ)',
+  shops_new: '🤝 Նոր գնորդներ, հայտերի ընդունում',
+  shop_terms: '⚙️ Գնորդների պայմաններ (զեղչ, սահմանաչափ)',
   blacklist: '⛔ Սև ցուցակ',
   lines: '🚚 Գծեր, առաքման օրեր, վերջնաժամ',
   products: '📦 Ապրանքներ և գներ',
@@ -206,7 +206,7 @@ export interface Debt {
   paid: number;
   pending: number;
   debt: number;
-  /** Ժամկետանց մասը (վճարման ժամկետով սպառողների համար) */
+  /** Ժամկետանց մասը (վճարման ժամկետով գնորդների համար) */
   overdue?: number;
   daysLate?: number;
 }
@@ -261,7 +261,7 @@ export interface Product {
   /** Կշռվող ապրանք. պատվիրվում է մոտավոր քանակ, իրականը գրվում է կշռելուց հետո */
   weighed?: boolean;
   inStock: boolean;
-  /** 🗄 արխիվում է / ջնջված (SPEC §55). սպառողներին չի երևում, պատմության համար մնում է */
+  /** 🗄 արխիվում է / ջնջված (SPEC §55). գնորդներին չի երևում, պատմության համար մնում է */
   archived?: boolean;
   /** §103. քանակով է (պահեստ). false՝ «Կա» առանց քանակի */
   trackStock?: boolean;
@@ -276,7 +276,7 @@ export interface Product {
 }
 
 export type OrderStatus =
-  | 'sent' // սպառողը ուղարկեց մենեջերին
+  | 'sent' // գնորդը ուղարկեց մենեջերին
   | 'accepted' // մենեջերը ընդունեց
   | 'preparing' // փոխանցվել է ներս (օֆիս, պահեստ...)
   | 'on_the_way' // վարորդը մեկնեց
@@ -316,7 +316,7 @@ export interface OrderEvent {
   lng?: number;
 }
 
-/** Տեքստային (թելադրված) պատվեր. սպառողը գրում է ազատ տեքստով, մենեջերը ստեղծում է իսկական պատվերը */
+/** Տեքստային (թելադրված) պատվեր. գնորդը գրում է ազատ տեքստով, մենեջերը ստեղծում է իսկական պատվերը */
 export interface TextOrder {
   id: string;
   shopId: string;
@@ -365,7 +365,7 @@ export interface Order {
   createdAt: string;
 }
 
-/** Սպառողի պարզ կարգավիճակները (§5 «Ինչ է տեսնում սպառողը») */
+/** Գնորդի պարզ կարգավիճակները (§5 «Ինչ է տեսնում գնորդը») */
 export const shopStatusLabel: Record<OrderStatus, string> = {
   sent: 'Ուղարկված',
   accepted: 'Մենեջերը ընդունեց',

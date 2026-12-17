@@ -1,5 +1,5 @@
 // Գծեր (առաքման ուղղություններ). օրեր, վարորդ, պատվերի վերջնաժամ, հիշեցում։
-// Օգտագործում են ղեկավարը (բոլոր գծերը) և մենեջերը (իր սպառողների գծերը / բոլորը, եթե ֆիրման ղեկավար չունի)։
+// Օգտագործում են ղեկավարը (բոլոր գծերը) և մենեջերը (իր գնորդների գծերը / բոլորը, եթե ֆիրման ղեկավար չունի)։
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -39,13 +39,13 @@ const validTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 export function LinesExplainer() {
   return (
     <Text style={styles.muted}>
-      Գիծը սպառողների խումբ է, որին առաքում եք նույն օրերին։ Սպառողը տեսնում է «Առաքում՝ երկուշաբթի · պատվիրեք մինչև կիրակի 17:00»։ Վերջնաժամից հետո պատվերը գնում է
-      հաջորդ առաքման օրվան։ Գծերը պարտադիր չեն. առանց գծի սպառողին առաքում են հաջորդ օրը։
+      Գիծը գնորդների խումբ է, որին առաքում եք նույն օրերին։ Գնորդը տեսնում է «Առաքում՝ երկուշաբթի · պատվիրեք մինչև կիրակի 17:00»։ Վերջնաժամից հետո պատվերը գնում է
+      հաջորդ առաքման օրվան։ Գծերը պարտադիր չեն. առանց գծի գնորդին առաքում են հաջորդ օրը։
     </Text>
   );
 }
 
-/** `shopIds`՝ որ սպառողները կարող է դնել գծի վրա (ղեկավար՝ բոլորը, մենեջեր՝ իրենը) */
+/** `shopIds`՝ որ գնորդները կարող է դնել գծի վրա (ղեկավար՝ բոլորը, մենեջեր՝ իրենը) */
 export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line[]; firmId: string; canCreate: boolean; shopIds: string[] }) {
   const { employees, links, shops, setLineDriver, setLineCutoff, setLineReminder, setLinkLine, reload, sync, patch: patchData } = useStore();
   const [times, setTimes] = useState<Record<string, string>>({});
@@ -109,7 +109,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                       accessibilityLabel="Ջնջել գիծը"
                       hitSlop={8}
                       onPress={() =>
-                        confirm(`Ջնջե՞լ «${l.name}» գիծը։ Նրա սպառողները կմնան առանց գծի։`, async () => {
+                        confirm(`Ջնջե՞լ «${l.name}» գիծը։ Նրա գնորդները կմնան առանց գծի։`, async () => {
                           patchData((s) => ({ lines: s.lines.filter((x) => x.id !== l.id) }));
                           const { error } = await supabase.from('lines').delete().eq('id', l.id);
                           setMsg(error?.message ?? null);
@@ -123,10 +123,10 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                 ) : null}
               </View>
             )}
-            {/* Սպառողները այս գծի վրա. նշել / հանել */}
+            {/* Գնորդները այս գծի վրա. նշել / հանել */}
             <Pressable accessibilityRole="button" onPress={() => setShopsOf(shopsOf === l.id ? null : l.id)} hitSlop={6}>
               <Text style={{ color: colors.primaryText, fontWeight: '600' }}>
-                🏪 Սպառողներ ({links.filter((x) => x.lineId === l.id && x.status === 'active').length}) {shopsOf === l.id ? '▴' : '▾'}
+                🏪 Գնորդներ ({links.filter((x) => x.lineId === l.id && x.status === 'active').length}) {shopsOf === l.id ? '▴' : '▾'}
               </Text>
             </Pressable>
             {shopsOf === l.id
@@ -149,7 +149,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                     );
                   })
               : null}
-            <Text style={styles.muted}>Առաքման օրեր{l.deliveryDays.length === 0 ? (l.orderCutoff ? ' (ոչ մեկը նշված չէ՝ ամեն օր)' : '. Օրեր և ժամ չկան՝ սպառողները պատվիրում են երբ ուզեն, առաքման օրը որոշում եք դուք') : ''}</Text>
+            <Text style={styles.muted}>Առաքման օրեր{l.deliveryDays.length === 0 ? (l.orderCutoff ? ' (ոչ մեկը նշված չէ՝ ամեն օր)' : '. Օրեր և ժամ չկան՝ գնորդները պատվիրում են երբ ուզեն, առաքման օրը որոշում եք դուք') : ''}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {days.map(({ d, label }) => {
                 const on = l.deliveryDays.includes(d);
@@ -207,14 +207,14 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
             ) : (
               <Text style={styles.muted}>
                 {l.orderCutoff
-                  ? `✓ Սպառողները պատվիրում են առաքումից նախորդ օրը՝ մինչև ${l.orderCutoff}`
-                  : 'Գրեք ժամը, օր.՝ 18 → 18:00, 1830 → 18:30։ Դատարկ՝ սպառողները կարող են պատվիրել ցանկացած ժամի'}
+                  ? `✓ Գնորդները պատվիրում են առաքումից նախորդ օրը՝ մինչև ${l.orderCutoff}`
+                  : 'Գրեք ժամը, օր.՝ 18 → 18:00, 1830 → 18:30։ Դատարկ՝ գնորդները կարող են պատվիրել ցանկացած ժամի'}
               </Text>
             )}
             <Text style={styles.muted}>Օրերը և վարորդը պահվում են ինքնաբերաբար՝ սեղմելիս։</Text>
             {l.orderCutoff ? (
               <>
-                <Text style={styles.muted}>Հիշեցում սպառողներին, որոնք դեռ չեն պատվիրել</Text>
+                <Text style={styles.muted}>Հիշեցում գնորդներին, որոնք դեռ չեն պատվիրել</Text>
                 <Chips options={reminders} value={l.reminderMinutes ? String(l.reminderMinutes) : 'off'} onChange={(v) => setLineReminder(l.id, v === 'off' ? null : Number(v))} />
               </>
             ) : null}

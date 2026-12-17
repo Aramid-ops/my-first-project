@@ -1,4 +1,4 @@
-// Սպառողի զամբյուղը և պահված ցուցակները։
+// Գնորդի զամբյուղը և պահված ցուցակները։
 import { nextDeliveryDate, toISODate } from '../rules';
 import type { ActionCtx, CartActions } from '../store-types';
 import { supabase } from '../supabase';
@@ -25,7 +25,7 @@ export function cartActions(c: ActionCtx): CartActions {
     repeatOrder: (order) => addItems(order.items),
     applyList: (list) => addItems(list.items),
     saveList: async (name) => {
-      if (c.session?.kind !== 'shop') return 'Մուտք գործեք որպես սպառող';
+      if (c.session?.kind !== 'shop') return 'Մուտք գործեք որպես գնորդ';
       const items = Object.entries(c.cart).map(([product_id, qty]) => ({ product_id, qty }));
       return run(c, supabase.from('saved_lists').insert({ shop_id: c.session.shopId, name, items }));
     },
@@ -34,7 +34,7 @@ export function cartActions(c: ActionCtx): CartActions {
     },
     sendCart: async () => {
       const s = c.session;
-      if (s?.kind !== 'shop') return 'Մուտք գործեք որպես սպառող';
+      if (s?.kind !== 'shop') return 'Մուտք գործեք որպես գնորդ';
       const byFirm = new Map<string, string[]>();
       for (const pid of Object.keys(c.cart)) {
         const p = c.products.find((x) => x.id === pid);

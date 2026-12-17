@@ -1,6 +1,6 @@
-// §102, §103, §117, §118. 📋 «Իմ ապրանքները»՝ սպառող և ամեն պահեստ (մատակարարի պահեստում՝ 📥 մուտքերից).
+// §102, §103, §117, §118. 📋 «Իմ ապրանքները»՝ գնորդ և ամեն պահեստ (մատակարարի պահեստում՝ 📥 մուտքերից).
 // 🤖 Ինքը (սովորական պարբերականությունը) կամ ֆիքսված օրեր; օր առաջ՝ ⏰ նարնջագույն, օրը եկավ / ուշանում է՝ 🔴 կարմիր.
-// ինքն ավելացրածը՝ «📝 ՓՆՏՐՈՒՄ ԵՄ», Live շուկայում՝ «📣 · ✕ Հանել» (միայն սպառող)
+// ինքն ավելացրածը՝ «📝 ՓՆՏՐՈՒՄ ԵՄ», Live շուկայում՝ «📣 · ✕ Հանել» (միայն գնորդ)
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -17,7 +17,7 @@ type Mine = { id: string; name: string; created_at: string };
 type Row = { key: string; name: string; sub: string; price?: string; st: Stale; hint?: string; live?: () => void; onPress?: () => void; onDelete?: () => void };
 const DAYS = [0, 1, 2, 7, 14, 20, 30];
 
-/** shopId՝ սպառող / սպառողի պահեստ (պատվերներից); firm՝ մատակարարի պահեստ (📥 մուտքերից) */
+/** shopId՝ գնորդ / գնորդի պահեստ (պատվերներից); firm՝ մատակարարի պահեստ (📥 մուտքերից) */
 export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string; canEdit: boolean; onPick: (productId: string) => void } }) {
   const { orders, products, firms, shops, patch } = useStore();
   const table = firm ? 'firm_items' : 'shop_items';
@@ -54,7 +54,7 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
     }
   };
 
-  // ամեն ապրանքի օրերը. սպառող՝ պատվերներից (վերադարձվածները՝ ոչ), պահեստ՝ մուտքերից
+  // ամեն ապրանքի օրերը. գնորդ՝ պատվերներից (վերադարձվածները՝ ոչ), պահեստ՝ մուտքերից
   const dates = new Map<string, string[]>();
   const last = new Map<string, { price: number; firmId: string }>();
   if (firm) {
@@ -108,7 +108,7 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
     if (!name) return;
     const { error } = await supabase.from(table).insert(firm ? { firm_id: firm.id, name } : { shop_id: shopId, name });
     if (error) return setMsg(error.code === '23505' ? 'Արդեն ցուցակում է' : error.message);
-    // սպառողն ինքն է որոշում՝ հայտնե՞լ մատակարարներին (Live շուկա), անունով թե առանց
+    // գնորդն ինքն է որոշում՝ հայտնե՞լ մատակարարներին (Live շուկա), անունով թե առանց
     const shared = share && !firm;
     if (shared) await supabase.from('supply_requests').insert({ shop_id: shopId, text: name, hidden: hide });
     setShare(true);

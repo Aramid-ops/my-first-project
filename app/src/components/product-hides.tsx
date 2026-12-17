@@ -1,5 +1,5 @@
-// §163. Ապրանքի փակում/թաքցում կոնկրետ սպառողի համար (աղյուսակ product_hides)
-// FirmHides՝ ֆիրման փակում է (սպառողը չի տեսնում, չի պատվիրում); useShopHides՝ սպառողն ինքն է թաքցնում իր ցանկից
+// §163. Ապրանքի փակում/թաքցում կոնկրետ գնորդի համար (աղյուսակ product_hides)
+// FirmHides՝ ֆիրման փակում է (գնորդը չի տեսնում, չի պատվիրում); useShopHides՝ գնորդն ինքն է թաքցնում իր ցանկից
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 
@@ -31,10 +31,10 @@ function useHides(shopId: string, byFirm: boolean) {
   return { ids, set };
 }
 
-/** Սպառողի թաքցրածները (միայն իր տեսքի համար) */
+/** Գնորդի թաքցրածները (միայն իր տեսքի համար) */
 export const useShopHides = (shopId: string) => useHides(shopId, false);
 
-/** Ֆիրմայի կողմից՝ «🚫 Փակ ապրանքներ» (սպառողի քարտում) */
+/** Ֆիրմայի կողմից՝ «🚫 Փակ ապրանքներ» (գնորդի քարտում) */
 export function FirmHides({ shopId, firmId }: { shopId: string; firmId: string }) {
   const { products } = useStore();
   const { ids, set } = useHides(shopId, true);
@@ -53,7 +53,7 @@ export function FirmHides({ shopId, firmId }: { shopId: string; firmId: string }
       </Pressable>
       {open ? (
         <>
-          <Text style={styles.muted}>Փակ ապրանքը այս սպառողը չի տեսնում և չի կարող պատվիրել։ Մյուսների մոտ այն մնում է։</Text>
+          <Text style={styles.muted}>Փակ ապրանքը այս գնորդը չի տեսնում և չի կարող պատվիրել։ Մյուսների մոտ այն մնում է։</Text>
           {mine.length > 8 ? <Field label="Փնտրել" value={q} onChangeText={setQ} autoComplete="off" /> : null}
           {list.map((p) => {
             const hidden = ids.has(p.id);

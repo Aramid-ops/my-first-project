@@ -1,5 +1,5 @@
-// Սպառողի «Վճարել եմ»-ը ֆիրմայի կողմից. եղանակ, չեկ, «Փոխանցել հաշվապահին», «Գումարը ստացվել է» (հարցով) կամ «✕ Չի ստացվել» (պատճառով, §103)
-// Ով է հաստատում. ում ղեկավարը տվել է «Վճարումների հաստատում», իսկ այդպիսին չլինելու (կամ ղեկավար չլինելու) դեպքում՝ սպառողի մենեջերը (§163)
+// Գնորդի «Վճարել եմ»-ը ֆիրմայի կողմից. եղանակ, չեկ, «Փոխանցել հաշվապահին», «Գումարը ստացվել է» (հարցով) կամ «✕ Չի ստացվել» (պատճառով, §103)
+// Ով է հաստատում. ում ղեկավարը տվել է «Վճարումների հաստատում», իսկ այդպիսին չլինելու (կամ ղեկավար չլինելու) դեպքում՝ գնորդի մենեջերը (§163)
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -11,7 +11,7 @@ import { colors, radius } from '@/lib/theme';
 import { paymentMethodLabel, type Employee, type Firm, type Payment, type Perm } from '@/lib/types';
 import { Button, Chips, styles } from '@/lib/ui';
 
-/** Կարո՞ղ է այս աշխատողը հաստատել այս վճարումը. սպառողի մենեջերի դեպքում՝ բազան է որոշում (can_confirm_payment) */
+/** Կարո՞ղ է այս աշխատողը հաստատել այս վճարումը. գնորդի մենեջերի դեպքում՝ բազան է որոշում (can_confirm_payment) */
 function useCanConfirm(me: Employee, perms: Perm[], employees: Employee[], firm: Firm | undefined, p: Payment, managerOfShop?: string) {
   const own = perms.includes('payments_confirm') || (!firmHasAdmin(employees, firm) && me.role === 'manager' && managerOfShop === me.id);
   const ask = !own && me.role === 'manager' && managerOfShop === me.id;

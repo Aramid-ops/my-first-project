@@ -152,7 +152,7 @@ export function PostForm({ isShop, folder, onSubmit }: {
       </View>
       <Chips options={units.map((u) => ({ value: u, label: u }))} value={unit} onChange={setUnit} />
       {!isShop ? (
-        <Chips options={[{ value: 'all', label: '🌍 Բոլոր սպառողներին' }, { value: 'clients', label: '🤝 Միայն իմ հաճախորդներին' }]} value={audience} onChange={setAudience} />
+        <Chips options={[{ value: 'all', label: '🌍 Բոլոր գնորդներին' }, { value: 'clients', label: '🤝 Միայն իմ հաճախորդներին' }]} value={audience} onChange={setAudience} />
       ) : null}
       <Pressable accessibilityRole="switch" accessibilityState={{ checked: hidden }} onPress={() => setHidden(!hidden)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: hidden ? colors.primary : colors.borderStrong, backgroundColor: hidden ? colors.primarySoft : colors.card }}>

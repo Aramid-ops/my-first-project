@@ -29,7 +29,7 @@ export default function SupplierCatalog() {
   const [filter, setFilter] = useState('');
   // §145. ▼▲🏷 վերջին 7 օրվա փոփոխությունները
   const changes = usePriceChanges(session?.kind === 'shop' ? session.shopId : undefined);
-  // §163. 🙈 սպառողի թաքցրածները (միայն իր տեսքի համար)
+  // §163. 🙈 գնորդի թաքցրածները (միայն իր տեսքի համար)
   const hides = useShopHides(session?.kind === 'shop' ? session.shopId : '');
   const [showHidden, setShowHidden] = useState(false);
   if (session?.kind !== 'shop') return <Redirect href="/" />;

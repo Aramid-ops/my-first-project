@@ -30,7 +30,7 @@ export const emptyData: Data = {
 };
 
 const cacheKey = (uid: string) => `snapshot:${uid}`;
-/** Ընտրված սպառողը (մի քանի սպառող ունեցողի համար) */
+/** Ընտրված գնորդը (մի քանի գնորդ ունեցողի համար) */
 export const PLACE_KEY = 'matakarar.place';
 
 async function fromCache(uid: string): Promise<Data | null> {
@@ -76,13 +76,13 @@ export async function loadData(uid: string): Promise<Data | null> {
   ]);
   // վերջին երեքի սխալը՝ ոչ կրիտիկական (դատարկ)
   if (res.slice(0, 17).some((r) => r.error)) return fromCache(uid);
-  // Մի քանի սպառող (տնօրեն)՝ ընտրվածը (SPEC §46). պահեստապետ/հաշվետար՝ առանց սպառողի
+  // Մի քանի գնորդ (տնօրեն)՝ ընտրվածը (SPEC §46). պահեստապետ/հաշվետար՝ առանց գնորդի
   const placePref = await AsyncStorage.getItem(PLACE_KEY).catch(() => null);
   const whIds = new Set(((res[2].data ?? []) as { id: string; is_warehouse?: boolean }[]).filter((x) => x.is_warehouse).map((x) => x.id));
-  // արխիվացված սպառողը/պահեստը՝ ոչ (SPEC §76)
+  // արխիվացված գնորդը/պահեստը՝ ոչ (SPEC §76)
   const archIds = new Set(((res[2].data ?? []) as { id: string; archived_at?: string | null }[]).filter((x) => x.archived_at).map((x) => x.id));
   const memberIds = ((res[14].data ?? []) as { shop_id: string }[]).map((r) => r.shop_id).filter((id) => !archIds.has(id));
-  // ընտրվածը (նաև պահեստը՝ մատակարարներից պատվիրելու համար), այլապես՝ առաջին սպառողը
+  // ընտրվածը (նաև պահեստը՝ մատակարարներից պատվիրելու համար), այլապես՝ առաջին գնորդը
   const shopId = memberIds.includes(placePref ?? '') ? placePref! : (memberIds.find((id) => !whIds.has(id)) ?? memberIds[0]);
   // ⚠️ res-ի համարները՝ ըստ վերևի ցանկի (14՝ shop_members). նոր հարցումը՝ միայն վերջում (§141-ից res[15] էր՝ սխալ, ուղղված §163)
   const [f, e, s, l, p, o, ln, iss, dbt, pay, cats, dp, me, free, , txt, bz, od, dl] = res;
@@ -114,7 +114,7 @@ export async function loadData(uid: string): Promise<Data | null> {
     firms: (f.data ?? []).map(mapFirm),
     employees: (e.data ?? []).map(mapEmployee),
     shops: (s.data ?? []).map(mapShop),
-    // Եթե սպառողը գծի վրա է, առաքման օրերը վերցվում են գծից
+    // Եթե գնորդը գծի վրա է, առաքման օրերը վերցվում են գծից
     links: (l.data ?? []).map(mapLink).map((x) => {
       const line = lines.find((y) => y.id === x.lineId);
       return line ? { ...x, deliveryDays: line.deliveryDays } : x;
@@ -145,7 +145,7 @@ export async function loadData(uid: string): Promise<Data | null> {
     data.departments = ((dp2.data ?? []) as { name: string }[]).map((d) => d.name);
   }
 
-  // Սպառողի համար՝ իր գները և պահված ցուցակները
+  // Գնորդի համար՝ իր գները և պահված ցուցակները
   if (session.kind === 'shop') {
     const firmIds = data.links.filter((x) => x.status === 'active').map((x) => x.firmId);
     const [pr, sl] = await Promise.all([
@@ -166,7 +166,7 @@ export async function loadData(uid: string): Promise<Data | null> {
   data.moneyHidden = mo.data === false;
   if (data.moneyHidden) { data.debts = []; data.payments = []; }
 
-  // Ընտրված սպառողի տվյալները միայն (ուրիշ սպառողներինը չխառնել)
+  // Ընտրված գնորդի տվյալները միայն (ուրիշ գնորդներինը չխառնել)
   if (session.kind === 'shop' && (res[14].data ?? []).length > 1) {
     const mine = <T extends { shopId: string }>(xs: T[]) => xs.filter((x) => x.shopId === shopId);
     data.orders = mine(data.orders);
@@ -184,7 +184,7 @@ export async function loadData(uid: string): Promise<Data | null> {
 
 /**
  * §162. Realtime-ի թեթև թարմացում. պատվերի փոփոխությունից հետո՝ միայն պատվերներին կապված տվյալները
- * (6 հարցում՝ ~20-ի փոխարեն)։ null՝ եթե սխալ է կամ եկավ անծանոթ սպառողի/ֆիրմայի պատվեր (→ ամբողջական բեռնում)։
+ * (6 հարցում՝ ~20-ի փոխարեն)։ null՝ եթե սխալ է կամ եկավ անծանոթ գնորդի/ֆիրմայի պատվեր (→ ամբողջական բեռնում)։
  */
 export async function loadOrderData(d: Data): Promise<Partial<Data> | null> {
   const s = d.session;
@@ -214,7 +214,7 @@ export async function loadOrderData(d: Data): Promise<Partial<Data> | null> {
   });
   if (d.moneyHidden) debts = [];
   let issues = (iss.data ?? []).map(mapIssue);
-  // սպառողին՝ միայն ընտրված կետինը (ինչպես loadData-ում)
+  // գնորդին՝ միայն ընտրված կետինը (ինչպես loadData-ում)
   if (s?.kind === 'shop') {
     orders = orders.filter((x) => x.shopId === s.shopId);
     textOrders = textOrders.filter((x) => x.shopId === s.shopId);

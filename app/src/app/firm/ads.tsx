@@ -1,6 +1,6 @@
 // SPEC §73, §140. 📣 Գովազդ. «Գովազդային միավոր» բալանս (1 ֏ = 1), լիցքավորում բանկով, ֆիրման ինքն է միացնում.
 // 👁 ցուցադրում (ֆիրմա / կատեգորիա / ապրանք)՝ ամեն դիտման համար view_price, մինչև գումարը վերջանա (կանգնեցնել չկա);
-// 🔔 ծանուցում՝ push_price ամեն ստացող սպառողի համար։ Կառավարում է ղեկավարը, առանց ղեկավարի՝ մենեջերը։
+// 🔔 ծանուցում՝ push_price ամեն ստացող գնորդի համար։ Կառավարում է ղեկավարը, առանց ղեկավարի՝ մենեջերը։
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -123,10 +123,10 @@ export default function Ads() {
     setPreview(Number((data as { shops: number }[])?.[0]?.shops ?? 0));
   };
   const sendPush = async () => {
-    if (!(await confirm(`Ուղարկե՞լ ${pushCount} սպառողի՝ ${pts(pushCount * ads.push_price)}։ Ուղարկելուց հետո հետ կանչել հնարավոր չէ։`))) return;
+    if (!(await confirm(`Ուղարկե՞լ ${pushCount} գնորդի՝ ${pts(pushCount * ads.push_price)}։ Ուղարկելուց հետո հետ կանչել հնարավոր չէ։`))) return;
     setBusy(true);
     const { data, error } = await supabase.rpc('send_push_ad', { p_target: target, p_category: category, p_product: productId, p_text: text.trim(), p_max: Number(maxShops) || null });
-    done(error, `✓ Ուղարկված է ${data ?? ''} սպառողի`);
+    done(error, `✓ Ուղարկված է ${data ?? ''} գնորդի`);
   };
   const topup = async () => {
     setBusy(true);
@@ -166,11 +166,11 @@ export default function Ads() {
           <Text style={styles.strong}>+ Նոր գովազդ</Text>
           <Chips<Kind> value={kind} onChange={reset(setKind)} options={[
             { value: 'show', label: '👁 Ցուցադրում', hint: `${ads.view_price} / դիտում` },
-            { value: 'push', label: '🔔 Ծանուցում', hint: `${ads.push_price} / սպառող` },
+            { value: 'push', label: '🔔 Ծանուցում', hint: `${ads.push_price} / գնորդ` },
           ]} />
           <Text style={styles.muted}>{kind === 'show'
             ? 'Երևում է Live շուկայում, «🔥 Առաջարկվող»-ում և որոնման մեջ։'
-            : 'Առաջարկը կգա ծանուցումով այս ապրանքը գնող սպառողներին։'}</Text>
+            : 'Առաջարկը կգա ծանուցումով այս ապրանքը գնող գնորդներին։'}</Text>
 
           <Text style={styles.muted}>Ի՞նչ եք գովազդում</Text>
           <Chips<Target> value={target} onChange={reset(setTarget)} options={[
@@ -215,12 +215,12 @@ export default function Ads() {
             <>
               <Field label={`Առաջարկ (${text.length}/150)`} value={text} onChangeText={(v) => setText(v.slice(0, 150))} placeholder="օր.՝ Այս շաբաթ պանիրը 10% զեղչով" />
               {preview == null ? (
-                <Button kind="outline" label={busy ? '…' : '🔎 Քանի՞ սպառող կստանա'} disabled={busy || !targetOk} onPress={checkPush} />
+                <Button kind="outline" label={busy ? '…' : '🔎 Քանի՞ գնորդ կստանա'} disabled={busy || !targetOk} onPress={checkPush} />
               ) : (
                 <>
-                  <Text style={styles.strong}>Կստանա {pushCount} սպառող · {pts(pushCount * ads.push_price)}</Text>
-                  {preview > 0 ? <Field label={`Առավելագույնը քանի սպառող (մինչև ${preview})`} value={maxShops} onChangeText={(v) => setMaxShops(digits(v))} keyboardType="number-pad" placeholder={String(preview)} /> : null}
-                  <Text style={[styles.muted, { fontSize: 13 }]}>Սպառողը շաբաթը ստանում է ամենաշատը 2 գովազդ, ձեզանից՝ 1։</Text>
+                  <Text style={styles.strong}>Կստանա {pushCount} գնորդ · {pts(pushCount * ads.push_price)}</Text>
+                  {preview > 0 ? <Field label={`Առավելագույնը քանի գնորդ (մինչև ${preview})`} value={maxShops} onChangeText={(v) => setMaxShops(digits(v))} keyboardType="number-pad" placeholder={String(preview)} /> : null}
+                  <Text style={[styles.muted, { fontSize: 13 }]}>Գնորդը շաբաթը ստանում է ամենաշատը 2 գովազդ, ձեզանից՝ 1։</Text>
                   <Button label={busy ? '…' : `🔔 Ուղարկել · ${pts(pushCount * ads.push_price)}`}
                     disabled={busy || !pushCount || text.trim().length < 5 || balance == null || balance < pushCount * ads.push_price} onPress={sendPush} />
                 </>
@@ -244,7 +244,7 @@ export default function Ads() {
             ) : (
               <>
                 <Text style={styles.body}>💬 {c.body}</Text>
-                <Text style={styles.body}>🔔 {c.sent} սպառող · {pts(c.spent)}</Text>
+                <Text style={styles.body}>🔔 {c.sent} գնորդ · {pts(c.spent)}</Text>
               </>
             )}
             <Text style={styles.muted}>{fmtDate(c.created_at)}</Text>

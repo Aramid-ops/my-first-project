@@ -1,11 +1,11 @@
-// Սպառողի գործողություններ՝ միանալ մատակարարին, տվյալներ, վճարում։
+// Գնորդի գործողություններ՝ միանալ մատակարարին, տվյալներ, վճարում։
 import type { ActionCtx, ShopActions } from '../store-types';
 import { supabase } from '../supabase';
 import { local, run } from './common';
 
 export function shopActions(c: ActionCtx): ShopActions {
   const shopId = c.session?.kind === 'shop' ? c.session.shopId : null;
-  const notShop = async () => 'Մուտք գործեք որպես սպառող';
+  const notShop = async () => 'Մուտք գործեք որպես գնորդ';
   return {
     answerPartnership: (firmId, accept) => run(c, supabase.rpc('answer_partnership', { p_firm: firmId, p_accept: accept })),
     requestJoin: (firmId) => run(c, supabase.rpc('request_join', { p_firm: firmId })),

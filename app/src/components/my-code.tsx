@@ -1,4 +1,4 @@
-// Իմ նույնականացման կոդը (P-…) և սպառողի/ֆիրմայի կոդը — SPEC §39
+// Իմ նույնականացման կոդը (P-…) և գնորդի/ֆիրմայի կոդը — SPEC §39
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
@@ -53,12 +53,12 @@ export function MyCodeCard({ code, label, hint, big }: { code: string | null | u
   );
 }
 
-/** 🪪 Իմ կոդերը՝ վայրի (սպառող/պահեստ/ֆիրմա) և անձնական, ամեն մեկը՝ ինչի համար է */
+/** 🪪 Իմ կոդերը՝ վայրի (գնորդ/պահեստ/ֆիրմա) և անձնական, ամեն մեկը՝ ինչի համար է */
 export function MyCodes() {
   const { session, shops, firms, employees, myPlaces } = useStore();
   const personal = useMyCode();
   const shop = session?.kind === 'shop' ? shops.find((x) => x.id === session.shopId) : undefined;
-  // §111. մի քանի տեղ ունեցողին՝ բոլոր տեղերի կոդերը միասին (սպառող, պահեստ)
+  // §111. մի քանի տեղ ունեցողին՝ բոլոր տեղերի կոդերը միասին (գնորդ, պահեստ)
   const places = shop ? [shop, ...myPlaces.filter((id) => id !== shop.id).map((id) => shops.find((x) => x.id === id)).filter((x) => !!x)] : [];
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const firm = me ? firms.find((f) => f.id === me.firmId) : undefined;
@@ -66,11 +66,11 @@ export function MyCodes() {
     <Card style={{ gap: 14 }}>
       <Text style={[styles.strong, { fontSize: 17 }]}>Իմ կոդերը</Text>
       {places.map((p) => (
-        <MyCodeCard key={p.id} code={p.code} label={`${p.isWarehouse ? '📦 Պահեստ' : '🏪 Սպառող'} · ${p.name}`} />
+        <MyCodeCard key={p.id} code={p.code} label={`${p.isWarehouse ? '📦 Պահեստ' : '🏪 Գնորդ'} · ${p.name}`} />
       ))}
       {firm ? <MyCodeCard code={firm.code} label={`🏭 Ֆիրմա · ${firm.name}`} /> : null}
       <MyCodeCard code={personal} label="👤 Անձնական" />
-      <Text style={styles.muted}>{firm ? 'Ֆիրմայի կոդը տվեք սպառողին, որ ձեզ գտնի։ ' : places.length ? 'Տեղի կոդը տվեք մատակարարին, որ ձեզ գտնի։ ' : ''}Անձնականը՝ ղեկավարին, որ հրավիրի աշխատանքի։</Text>
+      <Text style={styles.muted}>{firm ? 'Ֆիրմայի կոդը տվեք գնորդին, որ ձեզ գտնի։ ' : places.length ? 'Տեղի կոդը տվեք մատակարարին, որ ձեզ գտնի։ ' : ''}Անձնականը՝ ղեկավարին, որ հրավիրի աշխատանքի։</Text>
     </Card>
   );
 }

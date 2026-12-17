@@ -1,4 +1,4 @@
-// Իմ տվյալները. այն, ինչ մատակարարը տեսնում է միանալու հայտում և «Բոլոր սպառողները» ցուցակում
+// Իմ տվյալները. այն, ինչ մատակարարը տեսնում է միանալու հայտում և «Բոլոր գնորդները» ցուցակում
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -89,7 +89,7 @@ export default function ShopProfile() {
               }}
             />
           </View>
-          <Text style={styles.muted}>Սեղմեք, երբ գտնվում եք տեղում (սպառող, ռեստորան…)։</Text>
+          <Text style={styles.muted}>Սեղմեք, երբ գտնվում եք տեղում (գնորդ, ռեստորան…)։</Text>
           <Field label="Հեռախոս" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
           <Field label="Էլ. փոստ" value={f.email} onChangeText={set('email')} keyboardType="email-address" />
           <Field label="Կոնտակտային անձ" value={f.contact_person} onChangeText={set('contact_person')} autoComplete="name" />
@@ -97,7 +97,7 @@ export default function ShopProfile() {
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}>
             <Text style={styles.strong}>Երևալ մատակարարներին</Text>
-            <Text style={styles.muted}>Մատակարարները կտեսնեն ձեզ «Բոլոր սպառողները» ցուցակում և կարող են զանգել առաջարկով</Text>
+            <Text style={styles.muted}>Մատակարարները կտեսնեն ձեզ «Բոլոր գնորդները» ցուցակում և կարող են զանգել առաջարկով</Text>
           </View>
           <Switch
             value={shop.listed !== false}
