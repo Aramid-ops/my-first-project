@@ -49,7 +49,7 @@ export function BadgeLine({ kind, id }: { kind: ScoreKind; id: string | undefine
   );
 }
 
-/** §125. Իմ դիրքը (✓/✦/🥇), 🛡 վստահությունը, միավորները և «Ստուգված» ցանկը (👤 Ես էջերում) + 📜 Կանոնադրություն */
+/** §125, §187. «👤 Ես» էջերում՝ միայն մինչև «Ստուգված» դառնալը (ցանկը); հետո ամբողջը՝ ⭐ «Իմ դիրքը» պատուհանում */
 export function ScoreCardView({ kind, id }: { kind: ScoreKind; id?: string }) {
   const [uid, setUid] = useState<string | undefined>(id);
   useEffect(() => {
@@ -57,7 +57,7 @@ export function ScoreCardView({ kind, id }: { kind: ScoreKind; id?: string }) {
     supabase.auth.getSession().then(({ data }) => setUid(data.session?.user.id));   // «user»՝ առանց id-ի → ես ինքս
   }, [kind, id]);
   const c = useScoreCard(kind, id ?? uid);
-  if (!c) return null;
+  if (!c || c.verified) return null;
   const done = c.items.filter((i) => i.done).length;
   const p = pct(c);
   return (

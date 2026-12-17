@@ -12,7 +12,6 @@ import { DangerZone } from '@/components/danger-zone';
 import { MyCodes } from '@/components/my-code';
 import { PasswordChange } from '@/components/password-change';
 import { ThemeSwitch } from '@/components/theme-switch';
-import { RewardFrame } from '@/components/reward';
 import { ScoreCardView } from '@/components/score';
 import { pickAndUpload } from '@/lib/media';
 import { colors } from '@/lib/theme';
@@ -50,7 +49,7 @@ export default function ShopProfile() {
       </View>
       {/* §120. flex:1, որ էջը թերթվի և վերնագրի տակ չկտրվի */}
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
-        <RewardFrame><ScoreCardView key={`${shop.taxId}${shop.phone}${shop.lat}${shop.legalName}${shop.logoUrl}`} kind="shop" id={shop.id} /></RewardFrame>
+        <ScoreCardView key={`${shop.taxId}${shop.phone}${shop.lat}${shop.legalName}${shop.logoUrl}`} kind="shop" id={shop.id} />
         <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <ShopLogo name={shop.name} uri={shop.logoUrl} size={56} />

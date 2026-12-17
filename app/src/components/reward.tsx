@@ -1,6 +1,6 @@
 // SPEC §141. 🏆 Ադմինի պարգևը (push չկա). հավելվածը բացելիս՝ ամբողջ էկրանով անիմացիա (🏆, ոսկե փայլ, խոսքը, +միավոր),
 // «Շնորհակալություն» → reward_seen։ §142. նշանը (⭐) մնում է միշտ՝ «👤 Ես»-ում (ոսկե շրջանակ) և թիմի ցուցակում։
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, Text, Vibration, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 
@@ -16,7 +16,7 @@ type Mine = { new: NewReward[]; badge: string | null; stars?: number };
 export const GOLD = '#D4A537';
 
 /** Իմ պարգևները (նորերը + գործող նշանը) */
-function useMyRewards() {
+export function useMyRewards() {
   const { userId } = useStore();
   const [mine, setMine] = useState<Mine>({ new: [], badge: null });
   useEffect(() => {
@@ -51,19 +51,6 @@ export function RewardBadge({ star }: { star: TeamStar }) {
 }
 
 /** «👤 Ես». ոսկե շրջանակ + ժապավեն, երբ նշան կա */
-export function RewardFrame({ children }: { children: ReactNode }) {
-  const { mine } = useMyRewards();
-  if (!mine.badge) return <>{children}</>;
-  return (
-    <View style={{ borderWidth: 2.5, borderColor: GOLD, borderRadius: radius.xl, padding: 4, gap: 6 }}>
-      <View style={{ backgroundColor: GOLD, borderRadius: radius.lg, paddingVertical: 6, alignItems: 'center' }}>
-        <Text style={{ color: '#2B1D00', fontWeight: '800' }}>{(mine.stars ?? 1) > 1 ? `⭐×${mine.stars}` : '⭐'} {mine.badge}</Text>
-      </View>
-      {children}
-    </View>
-  );
-}
-
 /** Ամբողջ էկրանով անիմացիա՝ հերթով ամեն նոր պարգևի համար (արմատային էջում) */
 export function RewardOverlay() {
   const { mine, seen } = useMyRewards();
