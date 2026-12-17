@@ -4,16 +4,35 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { GOLD } from '@/components/reward';
 import { levelName, useScoreCard, type ScoreKind } from '@/lib/scores';
-import { monthName, useStarSubject, type StarItem, type Top } from '@/lib/stars';
+import { monthName, useStarSubject, type StarItem, type Top, type TopMe } from '@/lib/stars';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { styles } from '@/lib/ui';
 
 const INK = '#2B1D00';
 const fmt = (n: number) => n.toLocaleString('ru-RU').replace(/,/g, ' ');
+
+// §184. «Իմ դիրքը»՝ նուրբ գծեր (բորդո, կանաչ, ոսկե)
+const RING = 2 * Math.PI * 44;
+const MONTH_NOW = monthName(new Date().toISOString()).split(' ')[0].toLowerCase();
+const STEPS = ['Ստուգված հաշիվ', 'Առաջին գործը համակարգում', 'Վստահության ինդեքս ≥ 90'];
+const ICON = {
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z',
+  cup: 'M7 4h10v5a5 5 0 0 1-10 0Z M7 6H4c0 3 1.5 4.5 3.5 4.5M17 6h3c0 3-1.5 4.5-3.5 4.5M12 14v4M8.5 21h7',
+  spark: 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z',
+};
+const Line = ({ d, color, size = 24 }: { d: string; color: string; size?: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
+);
+const Place = ({ n }: { n?: number | null }) => (
+  <Text style={{ fontSize: 30, fontWeight: '300', color: colors.text }}>
+    {n ?? '—'}{n ? <Text style={{ fontSize: 14, color: colors.textMuted }}>{n === 1 ? '-ին' : '-րդ'}</Text> : null}
+  </Text>
+);
 
 /** Ոսկե «⭐×N» նշան */
 function StarChip({ n, size = 13, dim }: { n: number; size?: number; dim?: boolean }) {
@@ -103,6 +122,7 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
   const w = Math.min(380, width * 0.88);
   const card = useScoreCard(kind, id);
   const [top, setTop] = useState<Top | null>(null);
+  const [best, setBest] = useState<TopMe | null>(null);
   const [x] = useState(() => new Animated.Value(w));
   const close = () => Animated.timing(x, { toValue: w, duration: 180, useNativeDriver: true }).start(onClose);
   const [pan] = useState(() => PanResponder.create({
@@ -115,9 +135,14 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
     Animated.spring(x, { toValue: 0, damping: 20, stiffness: 180, useNativeDriver: true }).start();
     let live = true;
     supabase.rpc('top_list', { p_tab: tab }).then(({ data }) => { if (live && data) setTop(data as Top); });
+    if (tab !== 'staff') supabase.rpc('best_list', { p_tab: tab, p_period: 'month' }).then(({ data }) => { if (live && data) setBest((data as Top).me); });
     return () => { live = false; };
   }, [x, tab]);
   const me = top?.me;
+  const level = card?.level ?? 0;
+  const bordo = colors.brandText;
+  const cap = { fontSize: 12, color: colors.textMuted, letterSpacing: 0.4 } as const;
+  const box = { borderWidth: 1, borderColor: colors.border, borderRadius: 22, padding: 16, backgroundColor: colors.card } as const;
   return (
     <Modal transparent animationType="fade" visible onRequestClose={close}>
       <View style={{ flex: 1, flexDirection: 'row' }}>
@@ -128,38 +153,75 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
             shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, elevation: 12 }}>
           <ScrollView contentContainerStyle={{ gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={[styles.title, { fontSize: 22 }]}>⭐ Իմ դիրքը</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Փակել" onPress={close} hitSlop={10}><Text style={{ fontSize: 22, color: colors.textMuted }}>✕</Text></Pressable>
+              <Text style={{ fontSize: 22, color: colors.text }}>Իմ դիրքը</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Փակել" onPress={close} hitSlop={10}>
+                <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={colors.textMuted} strokeWidth={1.2}><Path d="M6 6l12 12M18 6L6 18" /></Svg>
+              </Pressable>
             </View>
 
-            <View style={{ borderRadius: radius.xl, padding: 16, gap: 4, backgroundColor: colors.dark }}>
-              <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>Դիրք</Text>
-              <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800' }}>{card ? levelName(card.level) : '—'}</Text>
-              {card ? <Text style={{ color: colors.onDarkMuted }}>Ընդհանուր՝ {fmt(card.points)} միավոր</Text> : null}
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-                <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 14, padding: 10 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '800' }}>{me ? fmt(me.points) : '…'}</Text>
-                  <Text style={{ color: colors.onDarkMuted, fontSize: 12 }}>վստահություն</Text>
-                </View>
-                <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 14, padding: 10 }}>
-                  <Text style={{ color: GOLD, fontSize: 20, fontWeight: '800' }}>{me?.place ? `${me.place}-րդ` : '—'}</Text>
-                  <Text style={{ color: colors.onDarkMuted, fontSize: 12 }}>⭐ Վստահելիներում</Text>
-                </View>
+            <View style={[box, { borderColor: bordo, flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
+              <View style={{ width: 96, height: 96, alignItems: 'center', justifyContent: 'center' }}>
+                <Svg width={96} height={96} style={{ position: 'absolute' }}>
+                  <Circle cx={48} cy={48} r={44} stroke={colors.border} strokeWidth={1.5} fill="none" />
+                  <Circle cx={48} cy={48} r={44} stroke={bordo} strokeWidth={1.5} fill="none" strokeLinecap="round"
+                    strokeDasharray={`${RING} ${RING}`} strokeDashoffset={RING * (1 - Math.min(level, 3) / 3)} transform="rotate(-90 48 48)" />
+                  <Circle cx={48} cy={48} r={37} stroke={colors.primaryText} strokeWidth={1} fill="none" strokeDasharray="2 4" />
+                </Svg>
+                <Line d={ICON.spark} color={GOLD} size={24} />
+                <Text style={{ fontSize: 12, color: colors.textMuted, marginTop: 2 }}>{Math.min(level, 3)}/3</Text>
               </View>
-              {me && me.need > 0 ? <Text style={{ color: colors.onDarkMuted, fontSize: 12, marginTop: 6 }}>Առաջին 30-ում՝ ևս {fmt(me.need)}</Text> : null}
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={cap}>ՄԱԿԱՐԴԱԿ</Text>
+                <Text style={{ fontSize: 24, color: colors.text }}>{card ? levelName(card.level).replace(/^\S+\s/, '') : '—'}</Text>
+                {card ? <Text style={{ fontSize: 15, fontWeight: '300', color: bordo }}>{fmt(card.points)} միավոր</Text> : null}
+                <Text style={{ fontSize: 12, color: colors.primaryText }}>{level >= 3 ? 'Դուք Ոսկե եք' : `Մինչև Ոսկե՝ ${3 - level} քայլ`}</Text>
+              </View>
             </View>
 
-            <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push('/top'); }}
-              style={{ backgroundColor: GOLD, borderRadius: 999, paddingVertical: 12, alignItems: 'center' }}>
-              <Text style={{ color: INK, fontWeight: '800', fontSize: 15 }}>⭐ Վստահելի գործընկերներ</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push('/top?best=1'); }}
-              style={{ borderWidth: 2, borderColor: GOLD, borderRadius: 999, paddingVertical: 10, alignItems: 'center' }}>
-              <Text style={{ color: GOLD, fontWeight: '800', fontSize: 15 }}>🏆 Թոփ՝ ամսվա և տարվա լավագույնները</Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push('/top'); }} style={[box, { flex: 1, borderColor: GOLD, gap: 8 }]}>
+                <Line d={ICON.star} color={GOLD} />
+                <Text style={cap} numberOfLines={1}>Վստահելի</Text>
+                <Place n={me?.place} />
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push('/top?best=1'); }} style={[box, { flex: 1, borderColor: bordo, gap: 8 }]}>
+                <Line d={ICON.cup} color={bordo} />
+                <Text style={cap} numberOfLines={1}>Թոփ · {MONTH_NOW}</Text>
+                <Place n={best?.place} />
+              </Pressable>
+            </View>
 
-            <View style={[styles.card, { gap: 4 }]}>
-              <Text style={[styles.strong, { marginBottom: 4 }]}>⭐ Իմ աստղերը ({items.length})</Text>
+            <View style={[box, { flexDirection: 'row', paddingHorizontal: 6, paddingVertical: 12 }]}>
+              {[
+                [me ? fmt(me.points) : '…', 'վստահություն', colors.primaryText],
+                [String(items.length), 'աստղ', GOLD],
+                [`${Math.min(level, 3)}/3`, 'Ոսկեի քայլ', bordo],
+              ].map(([v, l, c], i) => (
+                <View key={l} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderColor: colors.border }}>
+                  <Text style={{ fontSize: 22, fontWeight: '300', color: c }}>{v}</Text>
+                  <Text style={cap} numberOfLines={1}>{l}</Text>
+                </View>
+              ))}
+            </View>
+            {me && me.need > 0 ? <Text style={[cap, { textAlign: 'center', marginTop: -4 }]}>Վստահելի առաջին 30-ում՝ ևս {fmt(me.need)}</Text> : null}
+
+            <View style={[box, { gap: 11 }]}>
+              <Text style={{ fontSize: 15, color: colors.text }}>Ոսկե դառնալու համար</Text>
+              {STEPS.map((t, i) => {
+                const ok = level > i;
+                return (
+                  <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={ok ? colors.primaryText : colors.borderStrong} strokeWidth={1.4}>
+                      <Circle cx={12} cy={12} r={10} />{ok ? <Path d="M7.5 12.5l3 3 6-6.5" /> : null}
+                    </Svg>
+                    <Text style={{ flex: 1, fontSize: 14, fontWeight: '300', color: ok ? colors.text : colors.textMuted }}>{t}</Text>
+                  </View>
+                );
+              })}
+            </View>
+
+            <View style={[box, { gap: 4 }]}>
+              <Text style={{ fontSize: 15, color: colors.text, marginBottom: 4 }}>Աստղեր ({items.length})</Text>
               <StarRows items={items} />
             </View>
           </ScrollView>
