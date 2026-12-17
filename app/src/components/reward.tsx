@@ -7,7 +7,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepe
 import { playLevelUp } from '@/lib/sounds';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
-import { colors, radius } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 import { styles } from '@/lib/ui';
 
 type NewReward = { id: string; message: string; badge: string | null; points: number };

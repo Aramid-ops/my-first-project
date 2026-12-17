@@ -19,6 +19,9 @@ import { Button, Chips, say, Screen, styles } from '@/lib/ui';
 
 const kindOf = (t: TopTab): ScoreKind => (t === 'shop' ? 'shop' : t === 'firm' ? 'firm' : 'user');
 
+/** §189. պատվանդանի բարձրությունը՝ ըստ տեղի (1 > 2 > 3), անունից անկախ */
+const POD_H = [190, 168, 150];
+
 const PERIODS = [{ value: 'month', label: 'Այս ամիս' }, { value: 'year', label: 'Այս տարի' }];
 
 export default function TrustedPage() {
@@ -95,8 +98,8 @@ export default function TrustedPage() {
                 const first = r.place === 1;
                 return (
                   <Pressable key={r.id} accessibilityRole={press ? 'button' : undefined} disabled={!press} onPress={press ?? undefined}
-                    style={{ flex: 1, alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 22, backgroundColor: colors.card,
-                      paddingVertical: first ? 20 : 14, paddingHorizontal: 6, borderColor: first ? GOLD : r.me ? GOLD : colors.border }}>
+                    style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1, borderRadius: 22, backgroundColor: colors.card,
+                      height: POD_H[r.place - 1] ?? POD_H[2], paddingHorizontal: 6, borderColor: first || r.me ? GOLD : colors.border }}>
                     <Text style={{ fontSize: first ? 40 : 30, fontWeight: '300', color: first ? GOLD : colors.text }}>{r.place}</Text>
                     <Text style={{ fontSize: 13, color: colors.text, textAlign: 'center' }} numberOfLines={2}>{r.name}</Text>
                     <StarMark kind={kind} id={r.id} n={r.stars} name={r.name} />
@@ -105,7 +108,7 @@ export default function TrustedPage() {
                 );
               })}
             </View>
-            {pod.map((r) => <View key={r.id}>{more(r)}</View>)}
+            {pod.map((r) => (open === r.id ? <View key={r.id}>{more(r)}</View> : null))}
             {rest.length ? (
               <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 22, backgroundColor: colors.card, paddingHorizontal: 16, paddingVertical: 4 }}>
                 {rest.map((r, i) => {
