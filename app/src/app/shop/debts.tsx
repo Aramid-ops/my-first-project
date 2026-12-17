@@ -10,6 +10,7 @@ import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { paymentMethodLabel, type PaymentMethod } from '@/lib/types';
 import { Button, Chips, Field, Logo, Screen, styles, Title } from '@/lib/ui';
+import { head, PageHead, StatRow, thin } from '@/components/thin';
 
 type Draft = { firmId: string; amount: string; method: PaymentMethod; receipt?: string; note: string };
 
@@ -28,21 +29,20 @@ export default function ShopDebts() {
     .map((l) => ({ firm: firms.find((f) => f.id === l.firmId)!, days: l.paymentDays, d: debts.find((x) => x.firmId === l.firmId && x.shopId === shopId) }))
     .filter((r) => r.firm);
   const total = rows.reduce((s, r) => s + (r.d?.debt ?? 0), 0);
+  const overdue = rows.reduce((s, r) => s + (r.d?.overdue ?? 0), 0);
   // Կարելի է նշել միայն չհաստատված վճարումներից դուրս մնացած պարտքը
   const openDebt = (d?: (typeof rows)[number]['d']) => Math.max(0, Math.floor((d?.debt ?? 0) - (d?.pending ?? 0)));
   const set = (patch: Partial<Draft>) => setDraft((x) => (x ? { ...x, ...patch } : x));
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
-        </Pressable>
-        <Title>Հաշիվներ</Title>
-      </View>
-      <View style={[styles.card, { marginBottom: 12, alignItems: 'center', gap: 2 }]}>
-        <Text style={styles.muted}>{total < 0 ? 'Կանխավճար (վճարել եք ավելի)' : 'Ընդհանուր պարտք'}</Text>
-        <Text style={{ fontSize: 28, fontWeight: '800', color: total > 0 ? colors.brandText : colors.primaryText }}>{formatAmd(Math.abs(total))}</Text>
+      <PageHead title="Հաշիվներ" onBack={() => router.back()} />
+      <View style={{ marginBottom: 12 }}>
+        <StatRow items={[
+          { label: total < 0 ? 'կանխավճար' : 'պարտք', value: formatAmd(Math.abs(total)), color: total > 0 ? colors.brandText : colors.primaryText },
+          { label: 'մատակարար', value: String(rows.length) },
+          { label: 'ժամկետանց', value: formatAmd(overdue), color: overdue > 0 ? colors.warnText : colors.text },
+        ]} />
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
@@ -50,13 +50,13 @@ export default function ShopDebts() {
           const open = openDebt(d);
           const editing = draft?.firmId === firm.id;
           return (
-            <View key={firm.id} style={[styles.card, { gap: 8 }]}>
+            <View key={firm.id} style={[thin(), { gap: 8 }]}>
               {/* սեղմելիս՝ քաղվածք (SPEC §52, կետ 9) */}
               <Pressable accessibilityRole="button" accessibilityLabel={`${firm.name}՝ քաղվածք`} onPress={() => router.push(`/shop/debt/${firm.id}`)} style={{ gap: 6 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <Logo name={firm.name} uri={firm.logoUrl} bg={firm.color.bg} fg={firm.color.fg} size={40} />
-                  <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{firm.name}</Text>
-                  <Text style={{ fontSize: 17, fontWeight: '700', color: (d?.debt ?? 0) > 0 ? colors.brandText : colors.primaryText }}>{(d?.debt ?? 0) < 0 ? `կանխավճար ${formatAmd(-(d?.debt ?? 0))}` : formatAmd(d?.debt ?? 0)}</Text>
+                  <Text style={[head(), { flex: 1 }]} numberOfLines={1}>{firm.name}</Text>
+                  <Text style={{ fontSize: 20, fontWeight: '300', color: (d?.debt ?? 0) > 0 ? colors.brandText : colors.primaryText }}>{(d?.debt ?? 0) < 0 ? `կանխավճար ${formatAmd(-(d?.debt ?? 0))}` : formatAmd(d?.debt ?? 0)}</Text>
                 </View>
                 {d?.delivered ? <Text style={styles.muted}>Առաքված՝ {formatAmd(d.delivered)} · վճարված՝ {formatAmd(d.paid)}</Text> : null}
                 {days != null ? <Text style={styles.muted}>Վճարման ժամկետ՝ առաքումից {days} օր</Text> : null}
