@@ -17,7 +17,8 @@ import { supabase } from '@/lib/supabase';
 import { useStore } from '@/lib/store';
 import { whCatsLabel } from '@/lib/warehouse';
 import { colors, radius } from '@/lib/theme';
-import { Chips, Logo, Screen, styles, Title } from '@/lib/ui';
+import { Chips, Logo, Screen, styles } from '@/lib/ui';
+import { head, thin, ThinTitle } from '@/components/thin';
 
 const YELLOW_BG = '#FFF1DC';
 const YELLOW_FG = '#9A5B00';
@@ -95,7 +96,7 @@ export default function AllSuppliers() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={`${sorted.length} մատակարար`}>Մատակարարներ</Title>
+        <ThinTitle sub={`${sorted.length} մատակարար`}>Մատակարարներ</ThinTitle>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
       <TextInput
@@ -129,10 +130,10 @@ export default function AllSuppliers() {
         {!q.trim() ? <SupplierAds /> : null}
         {whs.length && !curIsWh && !q.trim() ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/shop/warehouse')}
-            style={({ pressed }) => [styles.card, { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}>
+            style={({ pressed }) => [thin(), { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}>
             <Text style={{ fontSize: 36 }}>📦</Text>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.strong}>Մեր պահեստը · {whs.length > 1 ? `${whs.length} պահեստ` : whs[0].name}</Text>
+              <Text style={head()}>Մեր պահեստը · {whs.length > 1 ? `${whs.length} պահեստ` : whs[0].name}</Text>
               <Text style={styles.muted}>Պատվեր և վերադարձ · ներքին, պարտք չի ստեղծում</Text>
             </View>
             <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primaryText }}>Պատվիրել →</Text>
@@ -151,7 +152,7 @@ export default function AllSuppliers() {
         ) : null}
         {extList.map((e) => (
           <Pressable key={e.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/shop/external', params: { open: e.id } })}
-            style={({ pressed }) => [styles.card, { width: '47%', flexGrow: 1, gap: 8, opacity: pressed ? 0.8 : 1 }]}>
+            style={({ pressed }) => [thin(), { width: '47%', flexGrow: 1, gap: 8, opacity: pressed ? 0.8 : 1 }]}>
             <Logo name={e.name} bg={YELLOW_BG} fg={YELLOW_FG} size={56} />
             <Text style={styles.strong} numberOfLines={2}>{e.name}</Text>
             <Text style={{ alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: YELLOW_FG, backgroundColor: YELLOW_BG, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' }}>📲 հեռախոսով</Text>
@@ -168,7 +169,7 @@ export default function AllSuppliers() {
               key={f.id}
               accessibilityRole="button"
               onPress={() => router.push(st === 'active' ? `/shop/supplier/${f.id}` : `/shop/firm/${f.id}`)}
-              style={({ pressed }) => [styles.card, { width: '47%', flexGrow: 1, gap: 8, opacity: pressed ? 0.8 : 1 }]}>
+              style={({ pressed }) => [thin(), { width: '47%', flexGrow: 1, gap: 8, opacity: pressed ? 0.8 : 1 }]}>
               <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={56} />
               <Text style={styles.strong} numberOfLines={2}>{f.name}</Text>
               {disc ? <Text style={{ alignSelf: 'flex-start', fontSize: 12, fontWeight: '800', color: '#fff', backgroundColor: colors.danger, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>🏷 Ձեզ՝ −{disc}%</Text> : null}

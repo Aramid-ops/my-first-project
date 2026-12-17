@@ -9,7 +9,8 @@ import { formatAmd, toISODate } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Screen, styles } from '@/lib/ui';
+import { head, thin, ThinTitle } from '@/components/thin';
 import { HelpBox } from '@/components/guide';
 
 type Rep = {
@@ -24,9 +25,9 @@ function Bar({ done, amount }: { done: number; amount: number }) {
   const pct = Math.round((done / Math.max(1, amount)) * 100);
   return (
     <View style={{ gap: 4 }}>
-      <Text style={styles.body}>{formatAmd(done)} / {formatAmd(amount)} · {pct}%</Text>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' }}>
-        <View style={{ height: 8, width: `${Math.min(100, pct)}%`, backgroundColor: colors.primary }} />
+      <Text style={styles.body}><Text style={{ fontSize: 18, fontWeight: '300' }}>{formatAmd(done)}</Text> / {formatAmd(amount)} · <Text style={{ color: colors.primaryText }}>{pct}%</Text></Text>
+      <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' }}>
+        <View style={{ height: 3, width: `${Math.min(100, pct)}%`, backgroundColor: colors.primaryText }} />
       </View>
     </View>
   );
@@ -76,14 +77,14 @@ export default function PlanPage() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/account'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={`${month.slice(5, 7)}.${month.slice(0, 4)} · առաքված պատվերներով`}>🎯 Ամսվա պլան</Title>
+        <ThinTitle sub={`${month.slice(5, 7)}.${month.slice(0, 4)} · առաքված պատվերներով`}>🎯 Ամսվա պլան</ThinTitle>
       </View>
       <RefreshScroll onRefresh={() => setTick((x) => x + 1)} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="plan" />
         {rep === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
 
         {isAdmin ? (
-          <Card style={{ gap: 10 }}>
+          <Card style={{ ...thin(), gap: 10 }}>
             {!managers.length ? <Text style={styles.muted}>Մենեջեր դեռ չկա</Text> : null}
             {managers.map((m) => {
               const amount = n(plans[m.id]);
@@ -91,7 +92,7 @@ export default function PlanPage() {
               return (
                 <View key={m.id} style={{ gap: 6, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{m.name}</Text>
+                    <Text style={[head(), { flex: 1 }]} numberOfLines={1}>{m.name}</Text>
                     <TextInput accessibilityLabel={`Պլան՝ ${m.name}`} placeholder="֏" placeholderTextColor={colors.textMuted} keyboardType="number-pad"
                       value={plans[m.id] ?? ''} onChangeText={(v) => setPlans({ ...plans, [m.id]: v.replace(/\D/g, '') })}
                       onBlur={() => save(m.id, plans[m.id] ?? '')} style={[input, { width: 130, minHeight: 40, textAlign: 'right' }]} />
@@ -103,7 +104,7 @@ export default function PlanPage() {
             <Text style={styles.muted}>Գրեք գումարը. պահպանվում է դաշտից դուրս գալիս</Text>
           </Card>
         ) : rep ? (
-          <Card style={{ gap: 8 }}>
+          <Card style={{ ...thin(), gap: 8 }}>
             {rep.plan ? <Bar done={n(rep.plan.done)} amount={n(rep.plan.amount)} /> : <Text style={styles.muted}>Պլան դեռ չկա{rep.can_plan ? '' : '. այն դնում է ղեկավարը'}</Text>}
             {rep.can_plan && rep.employee_id ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>

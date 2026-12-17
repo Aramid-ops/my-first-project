@@ -9,6 +9,7 @@ import { levelMark, levelName, pct, shieldItemLabel, useBadges, useScoreCard, ty
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, styles } from '@/lib/ui';
+import { head, thin } from '@/components/thin';
 
 const GREEN = '#228E5C';
 
@@ -61,10 +62,10 @@ export function ScoreCardView({ kind, id }: { kind: ScoreKind; id?: string }) {
   const done = c.items.filter((i) => i.done).length;
   const p = pct(c);
   return (
-    <Card style={{ gap: 10 }}>
+    <Card style={{ ...thin(), gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.strong, { fontSize: 18 }]}>{levelName(c.level)}</Text>
+          <Text style={{ fontSize: 20, fontWeight: '300', color: colors.text }}>{levelName(c.level)}</Text>
           <Text style={styles.muted}>
             {c.points} միավոր{p != null ? ` · 👍 ${p}% (${c.up + c.down})` : ''}
           </Text>
@@ -114,8 +115,8 @@ export function RateCard({ orderId, pending }: { orderId: string | undefined; pe
     if (!error) { setBad(null); setReason(''); load(); }
   };
   return (
-    <Card style={{ gap: 10 }}>
-      <Text style={styles.strong}>Գնահատեք</Text>
+    <Card style={{ ...thin(), gap: 10 }}>
+      <Text style={head()}>Գնահատեք</Text>
       {shown.map((t) => (
         <View key={t.kind + t.subject} style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

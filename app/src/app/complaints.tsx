@@ -12,7 +12,8 @@ import { matches } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import { Button, Card, Pill, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Pill, Screen, styles } from '@/lib/ui';
+import { head, thin, ThinTitle } from '@/components/thin';
 
 type Prod = { product_id: string; name: string; sku: string | null; unit: string; firm_name: string; last_at: string };
 type Mine = { id: string; reason: string; photo_url: string | null; status: 'open' | 'closed'; admin_note: string | null; created_at: string; products: { name: string } | null };
@@ -81,11 +82,11 @@ export default function Complaints() {
         <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={shopper ? 'Ապրանքի կամ ծրագրի մասին' : 'Ծրագրի մասին'}>🚩 Բողոքներ</Title>
+        <ThinTitle sub={shopper ? 'Ապրանքի կամ ծրագրի մասին' : 'Ծրագրի մասին'}>🚩 Բողոքներ</ThinTitle>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {kind ? (
-          <Card style={{ gap: 4, backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }}>
+          <Card style={{ ...thin(), gap: 4, backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }}>
             <Text style={styles.body}>{kind === 'product' ? '🔒 Ձեր անունը մատակարարը չի տեսնի. բողոքը գնում է միայն «Մատակարար»-ի ադմինին։' : 'Գրեք խնդիրը. կտեսնենք և կարճ ժամանակում լուծում կտանք։'}</Text>
           </Card>
         ) : null}
@@ -93,13 +94,13 @@ export default function Complaints() {
         {shopper ? KINDS.map((k) => (
           <Pressable key={k.key} accessibilityRole="button" onPress={() => { setMode(k.key); setMsg(null); setPhoto(undefined); }}
             style={{ padding: 14, borderRadius: radius.md, borderWidth: 2, borderColor: mode === k.key ? colors.primary : colors.border, backgroundColor: colors.card, gap: 4 }}>
-            <Text style={styles.strong}>{k.title}</Text>
+            <Text style={head()}>{k.title}</Text>
             <Text style={styles.muted}>{k.sub}</Text>
           </Pressable>
         )) : null}
 
         {kind === 'app' ? (
-          <Card style={{ gap: 10 }}>
+          <Card style={{ ...thin(), gap: 10 }}>
             <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Խնդիր" placeholder="Ի՞նչ չի աշխատում կամ ի՞նչ եք առաջարկում" value={reason} onChangeText={setReason} multiline style={[input, { minHeight: 100, paddingTop: 10 }]} />
             {photoBtn(false)}
             <Button kind="dark" label="Ուղարկել" disabled={!reason.trim()} onPress={send} />
@@ -107,12 +108,12 @@ export default function Complaints() {
           </Card>
         ) : null}
 
-        {kind === 'product' ? <Card style={{ gap: 10 }}>
+        {kind === 'product' ? <Card style={{ ...thin(), gap: 10 }}>
           {pick ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.strong}>{pick.name}</Text>
+                  <Text style={head()}>{pick.name}</Text>
                   <Text style={styles.muted}>{pick.firm_name}{pick.sku ? ` · ${pick.sku}` : ''}</Text>
                 </View>
                 <Pressable accessibilityRole="button" onPress={() => setPick(null)} hitSlop={8}><Text style={{ color: colors.primaryText, fontWeight: '700' }}>Փոխել</Text></Pressable>
@@ -123,7 +124,7 @@ export default function Complaints() {
             </>
           ) : (
             <>
-              <Text style={styles.strong}>Ընտրեք ապրանքը (ձեր ստացածներից)</Text>
+              <Text style={head()}>Ընտրեք ապրանքը (ձեր ստացածներից)</Text>
               <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Որոնում" placeholder="🔎 Ապրանք, մատակարար կամ արտիկուլ" value={q} onChangeText={setQ} style={input} />
               {prods === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
               {prods && !prods.length ? <Text style={styles.muted}>Դեռ առաքված ապրանք չունեք</Text> : null}
@@ -146,7 +147,7 @@ export default function Complaints() {
         {mine.map((c) => (
           <Card key={c.id} style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-              <Text style={[styles.strong, { flex: 1 }]} numberOfLines={1}>{c.products?.name ?? '📱 Ծրագրի մասին'}</Text>
+              <Text style={[head(), { flex: 1 }]} numberOfLines={1}>{c.products?.name ?? '📱 Ծրագրի մասին'}</Text>
               {c.status === 'open' ? <Pill tone="warn" text="⏳ Ստուգվում է" /> : <Pill text="✓ Փակված է" />}
             </View>
             <Text style={styles.body}>«{c.reason}»</Text>
