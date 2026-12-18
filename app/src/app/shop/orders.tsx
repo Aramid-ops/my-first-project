@@ -1,4 +1,5 @@
 // Գնորդի պատվերները՝ ըստ օրերի. հավելվածի մատակարարներին + WhatsApp / Viber / SMS-ով ուղարկվածները
+import { t } from '@/lib/i18n';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -20,8 +21,8 @@ const channelLabel = { whatsapp: 'WhatsApp', viber: 'Viber', sms: 'SMS' };
 function dayTitle(iso: string) {
   const day = toISODate(new Date(iso));
   const today = new Date();
-  if (day === toISODate(today)) return 'Այսօր';
-  if (day === toISODate(new Date(today.getTime() - 86400000))) return 'Երեկ';
+  if (day === toISODate(today)) return t('Այսօր');
+  if (day === toISODate(new Date(today.getTime() - 86400000))) return t('Երեկ');
   const [, m, d] = day.split('-');
   return `${d}.${m}`;
 }
@@ -55,18 +56,18 @@ export default function ShopOrders() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.replace('/shop')} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.replace('/shop')} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title>Պատվերներ</Title>
+        <Title>{t('Պատվերներ')}</Title>
       </View>
       <ItemsTabs items={items} onChange={(v) => router.setParams({ tab: v ? 'items' : '' })} />
 
       <RefreshScroll contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {items ? <MyItems shopId={session.shopId} /> : null}
         {/* §195. գլխավորը՝ բաց պատվերները (կանաչ) */}
-        {!items ? <Focus side="shop" label="Բաց պատվերներ" value={String(rows.filter((r) => r.app && !['delivered', 'returned'].includes(r.app.status)).length)} sub="սպասող կամ ճանապարհին" /> : null}
-        {!items && rows.length === 0 ? <Text style={styles.muted}>Այսօր պատվեր չկա</Text> : null}
+        {!items ? <Focus side="shop" label={t("Բաց պատվերներ")} value={String(rows.filter((r) => r.app && !['delivered', 'returned'].includes(r.app.status)).length)} sub={t("սպասող կամ ճանապարհին")} /> : null}
+        {!items && rows.length === 0 ? <Text style={styles.muted}>{t('Այսօր պատվեր չկա')}</Text> : null}
         {!items && rows.map((r) => {
           const day = dayTitle(r.at);
           const header = day !== lastDay ? <Text style={[styles.strong, { color: colors.textMuted, marginTop: 6 }]}>{day}</Text> : null;
@@ -83,7 +84,7 @@ export default function ShopOrders() {
                     <Text style={styles.muted}>{formatTime(e.created_at)}</Text>
                   </View>
                   <Text style={styles.body} numberOfLines={open ? undefined : 2}>{e.text}</Text>
-                  <Pill text={`Ուղարկված ${channelLabel[e.channel]}-ով`} tone="info" />
+                  <Pill text={t('Ուղարկված {ch}-ով', { ch: channelLabel[e.channel] })} tone="info" />
                 </Pressable>
               </View>
             );
@@ -98,9 +99,9 @@ export default function ShopOrders() {
                 <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={44} />
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={styles.strong}>{f.name} · № {o.orderNo}</Text>
-                  <Text style={styles.muted}>Մենեջեր՝ {employees.find((x) => x.id === o.managerId)?.name}</Text>
+                  <Text style={styles.muted}>{t('Մենեջեր՝ {name}', { name: employees.find((x) => x.id === o.managerId)?.name ?? '' })}</Text>
                   <Text style={styles.muted}>
-                    {o.items.length} ապրանք · առաքում՝ {deliveryText(o.shopId, o.firmId, o.deliveryDate)}
+                    {t('{n} ապրանք · առաքում՝ {d}', { n: o.items.length, d: deliveryText(o.shopId, o.firmId, o.deliveryDate) })}
                   </Text>
                   <Pill text={shopStatusLabel[o.status]} tone={tone} />
                 </View>
@@ -111,7 +112,7 @@ export default function ShopOrders() {
         })}
         {!items ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/shop/debts')} hitSlop={8} style={{ paddingVertical: 8 }}>
-            <Text style={[styles.muted, { fontWeight: '400' }]}>📒 Հին պատվերները ›</Text>
+            <Text style={[styles.muted, { fontWeight: '400' }]}>{t('📒 Հին պատվերները ›')}</Text>
           </Pressable>
         ) : null}
       </RefreshScroll>

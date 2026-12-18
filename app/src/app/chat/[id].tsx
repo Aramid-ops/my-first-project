@@ -1,4 +1,5 @@
 // Զրույց. տեքստ + լուսանկար, ակնթարթային, ✓✓ կարդացված
+import { t } from '@/lib/i18n';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -27,7 +28,7 @@ export default function ChatThread() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Text style={[styles.strong, { flex: 1, fontSize: 17 }]} numberOfLines={1}>{title}</Text>
@@ -40,7 +41,7 @@ export default function ChatThread() {
             const mine = m.sender === me;
             return (
               <View key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%', backgroundColor: mine ? colors.dark : colors.card, borderRadius: 16, padding: 10, borderWidth: mine ? 0 : 1, borderColor: colors.border, gap: 4 }}>
-                {m.photoUrl ? <Image source={{ uri: m.photoUrl }} style={{ width: 200, height: 150, borderRadius: 10 }} contentFit="cover" accessibilityLabel="Լուսանկար" /> : null}
+                {m.photoUrl ? <Image source={{ uri: m.photoUrl }} style={{ width: 200, height: 150, borderRadius: 10 }} contentFit="cover" accessibilityLabel={t("Լուսանկար")} /> : null}
                 {m.body ? <Text style={{ color: mine ? '#FFFFFF' : colors.text, fontSize: 15 }}>{m.body}</Text> : null}
                 <Text style={{ color: mine ? colors.onDarkMuted : colors.textMuted, fontSize: 11, alignSelf: 'flex-end' }}>
                   {formatTime(m.createdAt)}
@@ -54,7 +55,7 @@ export default function ChatThread() {
           {folder ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Կցել լուսանկար"
+              accessibilityLabel={t("Կցել լուսանկար")}
               onPress={async () => {
                 const r = await pickAndUpload(folder);
                 if (r.url) send('', r.url);
@@ -64,8 +65,8 @@ export default function ChatThread() {
             </Pressable>
           ) : null}
           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no"
-            accessibilityLabel="Հաղորդագրություն"
-            placeholder="Գրեք կամ սեղմեք 🎤…"
+            accessibilityLabel={t("Հաղորդագրություն")}
+            placeholder={t("Գրեք կամ սեղմեք 🎤…")}
             value={text}
             onChangeText={setText}
             multiline
@@ -74,13 +75,13 @@ export default function ChatThread() {
           <MicButton value={text} onText={setText} />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Ուղարկել"
+            accessibilityLabel={t("Ուղարկել")}
             disabled={!text.trim()}
             onPress={async () => {
-              const t = text.trim();
+              const msg = text.trim();
               stopDictation(); // §156. ուշացած տեքստը նորից չլցվի
               setText('');
-              await send(t);
+              await send(msg);
             }}
             style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: text.trim() ? colors.primary : colors.borderStrong }}>
             <Text style={{ color: '#FFFFFF', fontSize: 18 }}>➤</Text>

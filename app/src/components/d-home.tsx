@@ -1,6 +1,7 @@
 // «Դ» գլխավոր էջի ընդհանուր մասեր (SPEC §37, docs/design/*.png).
 // Վերնագիր (անուն/դեր, ☀️/🌙, ամսաթիվ) → կլոր դիագրամ + թվեր → բորդո «հաջորդ գործ» քարտ (սահեցվող, շրջանաձև)
 // → մեծ սալիկներ 2×N → «Այսօր» → լողացող ընտրացանկ՝ մեջտեղում գլխավոր գործողությամբ։
+import { currentLang, t } from '@/lib/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
 
@@ -13,13 +14,14 @@ import { supabase } from '@/lib/supabase';
 
 const wd = ['կիր', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ'];
 const mo = ['հուն', 'փետ', 'մար', 'ապր', 'մայ', 'հուն', 'հուլ', 'օգս', 'սեպ', 'հոկ', 'նոյ', 'դեկ'];
+const MO_RU = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
 /** 1. Վերնագիր */
 /** Վերնագիր՝ միայն ողջույն (SPEC §52, կետ 10). `sub`՝ միայն եթե մի քանի տեղ կա (որը բաց է) */
 export function DHeader({ sub, right }: { sub?: string; right?: ReactNode }) {
   const d = new Date();
   const h = d.getHours();
-  const hello = h < 12 ? 'Բարի լույս' : h < 18 ? 'Բարև' : 'Բարի երեկո';
+  const hello = h < 12 ? t('Բարի լույս') : h < 18 ? t('Բարև') : t('Բարի երեկո');
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
       <View style={{ flex: 1 }}>
@@ -30,9 +32,9 @@ export function DHeader({ sub, right }: { sub?: string; right?: ReactNode }) {
       {right}
       <ThemeToggle />
       <View style={{ minWidth: 48, height: 52, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-        <Text style={{ fontSize: 11, color: colors.textMuted }}>{wd[d.getDay()]}</Text>
+        <Text style={{ fontSize: 11, color: colors.textMuted }}>{t(wd[d.getDay()])}</Text>
         <Text style={{ fontSize: 17, fontWeight: '400', color: colors.text, lineHeight: 19 }}>{d.getDate()}</Text>
-        <Text style={{ fontSize: 11, color: colors.textMuted }}>{mo[d.getMonth()]}</Text>
+        <Text style={{ fontSize: 11, color: colors.textMuted }}>{currentLang() === 'ru' ? MO_RU[d.getMonth()] : mo[d.getMonth()]}</Text>
       </View>
     </View>
   );
@@ -85,12 +87,12 @@ export function FocusCards({ items, empty }: { items: Focus[]; empty?: string })
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={{ color: green ? '#FFFFFF' : blue ? colors.focusBlueLabel : colors.gold, fontSize: 12, fontWeight: '400', letterSpacing: 0.4, flex: 1 }} numberOfLines={1}>{f.label}</Text>
                   {items.length > 1 ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel="Հաջորդը" onPress={() => go(cur + 1)} hitSlop={10}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("Հաջորդը")} onPress={() => go(cur + 1)} hitSlop={10}>
                       <Text style={{ color: '#FFFFFF', fontWeight: '400' }}>{cur + 1} / {items.length} ▸</Text>
                     </Pressable>
                   ) : null}
                   {f.onClose ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel="Փակել" onPress={f.onClose} hitSlop={12} style={{ marginLeft: 12, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("Փակել")} onPress={f.onClose} hitSlop={12} style={{ marginLeft: 12, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={{ color: '#FFFFFF', fontWeight: '400', fontSize: 14 }}>✕</Text>
                     </Pressable>
                   ) : null}

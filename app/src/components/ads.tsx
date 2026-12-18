@@ -1,5 +1,6 @@
 // SPEC §140, §143. 📣 Գովազդի քարտեր. ads_for-ը ընտրում է (փնտրածը → հետաքրքրությունները → տեսակը, հավասարների մեջ՝ պատահական),
 // դիտումը (ad_seen)՝ միայն երբ քարտն իսկապես երևաց էկրանին, սեղմելիս՝ «click» և ֆիրմայի էջ։
+import { t } from '@/lib/i18n';
 import { router } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Dimensions, Pressable, ScrollView, Text, View } from 'react-native';
@@ -22,10 +23,10 @@ export function useAds(place: AdPlace, limit: number, q?: string) {
   const [ads, setAds] = useState<Ad[]>([]);
   useEffect(() => {
     let live = true;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       supabase.rpc('ads_for', { p_place: place, p_q: q?.trim() || null, p_limit: limit }).then(({ data }) => { if (live) setAds((data ?? []) as Ad[]); });
     }, q ? 300 : 0);
-    return () => { live = false; clearTimeout(t); };
+    return () => { live = false; clearTimeout(timer); };
   }, [place, limit, q]);
   return ads;
 }
@@ -38,7 +39,7 @@ function useSeenWhenVisible(id: string, place: AdPlace) {
   const ref = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
     let done = false;
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       ref.current?.measureInWindow((x, y, w, h) => {
         if (done || !w || !h) return;
         const { width: W, height: H } = Dimensions.get('window');
@@ -46,12 +47,12 @@ function useSeenWhenVisible(id: string, place: AdPlace) {
         const cy = y + h / 2;
         if (cx > 0 && cx < W && cy > 0 && cy < H) {
           done = true;
-          clearInterval(t);
+          clearInterval(timer);
           adSeen(id, place);
         }
       });
     }, 700);
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, [id, place]);
   return ref;
 }
@@ -64,7 +65,7 @@ function useOpen() {
   };
 }
 
-const sub = (ad: Ad) => (ad.target === 'firm' ? 'Մատակարար' : ad.target === 'category' ? `${ad.firm_name} · կատեգորիա` : ad.firm_name);
+const sub = (ad: Ad) => (ad.target === 'firm' ? t('Մատակարար') : ad.target === 'category' ? `${ad.firm_name} · ${t('կատեգորիա')}` : ad.firm_name);
 
 function Pic({ ad, w, h }: { ad: Ad; w: number | '100%'; h: number }) {
   return ad.image_url ? <ProductPhoto uri={ad.image_url} width={w} height={h} radius={radius.md} label={ad.title} off={ad.off_pct ?? undefined} />
@@ -82,12 +83,12 @@ export function AdCard({ ad, place, shape = 'row', width, label = true, big }: {
   const pic = big ? 76 : 48;
   return (
     <View ref={ref} collapsable={false} style={tile ? (width ? { width } : { flex: 1 }) : undefined}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label ? 'Գովազդ. ' : ''}${ad.title}`} onPress={() => open(ad)}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label ? t('Գովազդ. ') : ''}${ad.title}`} onPress={() => open(ad)}
         style={[styles.card, tile ? { gap: 8, padding: 12 } : { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: big ? 12 : 8 },
           { borderColor: GOLD, borderWidth: 1.5, backgroundColor: colors.card }]}>
         {tile ? <View style={{ height: 96 }}><Pic ad={ad} w="100%" h={96} /></View> : <Pic ad={ad} w={pic} h={pic} />}
         <View style={{ flex: tile ? undefined : 1, gap: 1 }}>
-          {label ? <Text style={{ fontSize: 10, fontWeight: '400', color: GOLD }}>📣 ԳՈՎԱԶԴ</Text> : null}
+          {label ? <Text style={{ fontSize: 10, fontWeight: '400', color: GOLD }}>{t('📣 ԳՈՎԱԶԴ')}</Text> : null}
           <Text style={styles.strong} numberOfLines={1}>{ad.title}</Text>
           <Text style={styles.muted} numberOfLines={1}>{sub(ad)}</Text>
         </View>
@@ -107,12 +108,12 @@ function AdRow({ ads, place, title }: { ads: Ad[]; place: 'home'; title: string 
   useEffect(() => {
     if (n < 3) return;
     let i = 0;
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       if (Date.now() < pause.current) return;
       i = (i + 1) % n;
       ref.current?.scrollTo({ x: i * (TILE + GAP), animated: true });
     }, 4000);
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, [n]);
   if (!n) return null;
   return (
@@ -134,7 +135,7 @@ function AdRow({ ads, place, title }: { ads: Ad[]; place: 'home'; title: string 
 /** Գնորդի գլխավոր էջ. «🔥 Առաջարկվող»՝ գովազդները, առանց «ԳՈՎԱԶԴ» պիտակի (⭐ Վստահելին՝ ավտոմատ, §164) */
 export function ShopHomeAds() {
   const home = useAds('home', 10);
-  return <AdRow ads={home} place="home" title="Առաջարկվող" />;
+  return <AdRow ads={home} place="home" title={t("Առաջարկվող")} />;
 }
 
 /** «🏭 Մատակարարներ» էջի վերևում՝ 1–2 ֆիրմա, որոնց հետ գնորդը դեռ չի աշխատում */
@@ -149,9 +150,9 @@ export function AdSlide({ ad, current }: { ad: Ad; current: boolean }) {
   const open = useOpen();
   useEffect(() => { if (current) adSeen(ad.id, 'live'); }, [ad.id, current]);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Գովազդ. ${ad.title}`} onPress={() => open(ad)}
+    <Pressable accessibilityRole="button" accessibilityLabel={t('Գովազդ. {name}', { name: ad.title })} onPress={() => open(ad)}
       style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 14 }}>
-      <Text style={{ fontSize: 13, fontWeight: '400', color: GOLD, textAlign: 'center' }}>✨ 📣 ԳՈՎԱԶԴ</Text>
+      <Text style={{ fontSize: 13, fontWeight: '400', color: GOLD, textAlign: 'center' }}>{t('✨ 📣 ԳՈՎԱԶԴ')}</Text>
       {ad.image_url ? <View style={{ width: '100%', aspectRatio: 1, maxHeight: 360 }}><ProductPhoto uri={ad.image_url} width="100%" height="100%" radius={radius.lg} label={ad.title} off={ad.off_pct ?? undefined} /></View>
         : <View style={{ alignItems: 'center' }}><Logo name={ad.firm_name} uri={ad.firm_logo ?? undefined} bg={colors.primarySoft} fg={colors.primaryText} size={120} /></View>}
       <Text style={{ fontSize: 24, fontWeight: '400', color: '#FFFFFF', textAlign: 'center' }}>{ad.title}</Text>

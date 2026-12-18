@@ -1,4 +1,5 @@
 import { Redirect, router } from 'expo-router';
+import { t } from '@/lib/i18n';
 import { ShopBlocked } from '@/components/shop-blocked';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -36,10 +37,10 @@ export default function Cart() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title>Զամբյուղ</Title>
+        <Title>{t('Զամբյուղ')}</Title>
       </View>
       <ShopBlocked shop={shops.find((s) => s.id === session.shopId)} />
       <View style={{ marginBottom: 10 }}>
@@ -58,8 +59,8 @@ export default function Cart() {
 
       {groups.length === 0 ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-          <Text style={styles.muted}>Զամբյուղը դատարկ է</Text>
-          <Button kind="outline" label="Մատակարարներ" onPress={() => router.replace('/shop/suppliers')} />
+          <Text style={styles.muted}>{t('Զամբյուղը դատարկ է')}</Text>
+          <Button kind="outline" label={t("Մատակարարներ")} onPress={() => router.replace('/shop/suppliers')} />
         </View>
       ) : (
         <>
@@ -70,9 +71,9 @@ export default function Cart() {
                   <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={38} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.strong}>{f.name}</Text>
-                    <Text style={styles.muted}>Մենեջեր՝ {manager?.name}</Text>
+                    <Text style={styles.muted}>{t('Մենեջեր՝ {name}', { name: manager?.name ?? '' })}</Text>
                   </View>
-                  <Pill text={`Առաքում՝ ${deliveryText(link!.shopId, link!.firmId)}`} />
+                  <Pill text={t('Առաքում՝ {d}', { d: deliveryText(link!.shopId, link!.firmId) })} />
                 </View>
                 {!moneyHidden ? <CreditBar shopId={session.shopId} firmId={f.id} adding={items.reduce((a, x) => a + priceOf(x.p) * x.qty, 0)} /> : null}
                 {items.map(({ p, qty }) => (
@@ -88,28 +89,28 @@ export default function Cart() {
           <View style={{ gap: 8, paddingBottom: 20 }}>
             {listName === null ? (
               <Pressable accessibilityRole="button" onPress={() => setListName('')} style={{ paddingVertical: 6 }}>
-                <Text style={{ color: colors.primaryText, textAlign: 'center', fontWeight: '400' }}>Պահել որպես ցուցակ</Text>
+                <Text style={{ color: colors.primaryText, textAlign: 'center', fontWeight: '400' }}>{t('Պահել որպես ցուցակ')}</Text>
               </Pressable>
             ) : (
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no"
-                  accessibilityLabel="Ցուցակի անուն"
-                  placeholder="Օր.՝ Շաբաթական"
+                  accessibilityLabel={t("Ցուցակի անուն")}
+                  placeholder={t("Օր.՝ Շաբաթական")}
                   value={listName}
                   onChangeText={setListName}
                   style={{ flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text }}
                 />
-                <Button kind="outline" label="Պահել" disabled={!listName?.trim()} onPress={async () => { setError(await saveList(listName!.trim())); setListName(null); }} />
+                <Button kind="outline" label={t("Պահել")} disabled={!listName?.trim()} onPress={async () => { setError(await saveList(listName!.trim())); setListName(null); }} />
               </View>
             )}
             {error ? <Text style={{ color: colors.warnText, textAlign: 'center' }}>{error}</Text> : null}
             <Text style={[styles.muted, { textAlign: 'center' }]}>
-              Մոտավոր գումար՝ {formatAmd(total)} · ամեն մատակարար կստանա միայն իր մասը
+              {t('Մոտավոր գումար՝ {sum} · ամեն մատակարար կստանա միայն իր մասը', { sum: formatAmd(total) })}
             </Text>
             {card?.level === 0 ? (
-              <Button kind="dark" label="🔒 Նախ դարձեք ստուգված →" onPress={() => router.push('/shop/profile')} />
+              <Button kind="dark" label={t("🔒 Նախ դարձեք ստուգված →")} onPress={() => router.push('/shop/profile')} />
             ) : <Button
-              label={`Ուղարկել ${groups.length} մատակարարին`}
+              label={t('Ուղարկել {n} մատակարարին', { n: groups.length })}
               disabled={busy}
               onPress={async () => {
                 setBusy(true);

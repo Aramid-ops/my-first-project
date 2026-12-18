@@ -1,5 +1,6 @@
 // SPEC §194. «Իմ տվյալները»՝ փոքր քարտ «Ես» էջի վերևում. սեղմելիս՝ պատուհան, տվյալները՝ միայն կարդալու,
 // «✏️ Փոխել»-ից հետո՝ ձևը (պատահական փոփոխությունից պաշտպանված)։ `login`՝ էլ. փոստ + 🔑 գաղտնաբառ՝ նույն պատուհանում։
+import { t } from '@/lib/i18n';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,7 +38,7 @@ export function DataSheet({ title, name, line, avatar, rows, edit, incomplete, l
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={cap()}>{title.toUpperCase()}</Text>
           <Text style={{ fontSize: 18, color: colors.text }} numberOfLines={1}>{name}</Text>
-          {incomplete ? <Text style={{ fontSize: 12, color: colors.warnText }}>Լրացրեք տվյալները ›</Text>
+          {incomplete ? <Text style={{ fontSize: 12, color: colors.warnText }}>{t('Լրացրեք տվյալները ›')}</Text>
             : line ? <Text style={[styles.muted, { fontSize: 12 }]} numberOfLines={1}>{line}</Text> : null}
         </View>
         <Text style={{ color: colors.textMuted, fontSize: 20 }}>›</Text>
@@ -47,7 +48,7 @@ export function DataSheet({ title, name, line, avatar, rows, edit, incomplete, l
         <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 12, paddingHorizontal: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
             <Text style={{ flex: 1, fontSize: 24, fontWeight: '300', color: colors.text }}>{title}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Փակել" hitSlop={12} onPress={() => setOpen(false)}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("Փակել")} hitSlop={12} onPress={() => setOpen(false)}>
               <Text style={{ fontSize: 22, color: colors.textMuted }}>✕</Text>
             </Pressable>
           </View>
@@ -63,12 +64,12 @@ export function DataSheet({ title, name, line, avatar, rows, edit, incomplete, l
                     </View>
                   ))}
                 </View>
-                {edit ? <Button kind="outline" label="✏️ Փոխել" onPress={() => setEditing(true)} /> : null}
+                {edit ? <Button kind="outline" label={t("✏️ Փոխել")} onPress={() => setEditing(true)} /> : null}
               </>
             )}
             {login && !editing ? (
               <>
-                <Text style={[cap(), { marginTop: 8, marginLeft: 4 }]}>ՄՈՒՏՔ ԵՎ ԳԱՂՏՆԱԲԱՌ</Text>
+                <Text style={[cap(), { marginTop: 8, marginLeft: 4 }]}>{t('ՄՈՒՏՔ ԵՎ ԳԱՂՏՆԱԲԱՌ')}</Text>
                 <PasswordChange />
               </>
             ) : null}

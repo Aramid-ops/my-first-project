@@ -1,4 +1,5 @@
 // Գնորդի գլխավոր էջը (§108). որոնում → օղակ (ընթացքում/ճանապարհին/առաքված, պարտք) → քարտեր → Մատակարարներ, Live շուկա → 📣 Առաջարկվող (գովազդ)
+import { t } from '@/lib/i18n';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { ShopBlocked } from '@/components/shop-blocked';
 import { useCallback, useState } from 'react';
@@ -86,11 +87,11 @@ export default function ShopHome() {
       const f = firms.find((y) => y.id === x.last.firmId);
       const canOrder = !!p && !p.archived && myLinks.some((l) => l.firmId === x.last.firmId);
       out.push({
-        over: st.since - st.usual, key: k, label: `⏰ ՀԻՇԵՑՈՒՄ · ${st.since} ՕՐ Է ՉԵՔ ՊԱՏՎԻՐԵԼ`, title: p?.name ?? '',
-        sub: `Վերջին անգամ՝ ${x.qty} ${p?.unit ?? ''}${f ? ` · ${f.name}` : ''}`,
+        over: st.since - st.usual, key: k, label: t('⏰ ՀԻՇԵՑՈՒՄ · {n} ՕՐ Է ՉԵՔ ՊԱՏՎԻՐԵԼ', { n: st.since }), title: p?.name ?? '',
+        sub: `${t('Վերջին անգամ՝ {n} {unit}', { n: x.qty, unit: p?.unit ?? '' })}${f ? ` · ${f.name}` : ''}`,
         onPress: canOrder ? () => router.push(`/shop/supplier/${x.last.firmId}`) : undefined,
         onClose: () => shut.dismiss(k),
-        primary: canOrder ? { label: '🔁 Կրկնել', onPress: () => { setQty(pid, (cart[pid] ?? 0) + x.qty); router.push('/shop/cart'); } } : undefined,
+        primary: canOrder ? { label: t('🔁 Կրկնել'), onPress: () => { setQty(pid, (cart[pid] ?? 0) + x.qty); router.push('/shop/cart'); } } : undefined,
       });
     }
     // ինքն ավելացրածը (առանց մատակարարի)՝ ավելացնելու օրից; արդեն մատակարարից պատվիրվողը՝ բաց թողնել (ինչպես «Իմ ապրանքները»)
@@ -101,7 +102,7 @@ export default function ShopHome() {
       const usual = fixed || 20;
       const k = `si-${it.id}`;
       if (since < usual || shut.has(k)) continue;
-      out.push({ over: since - usual, key: k, label: `⏰ ՀԻՇԵՑՈՒՄ · ${since} ՕՐ Է ՉԵՔ ՊԱՏՎԻՐԵԼ`, title: it.name, sub: 'Ձեր ցուցակից («📋 Իմ ապրանքները»)', onClose: () => shut.dismiss(k) });
+      out.push({ over: since - usual, key: k, label: t('⏰ ՀԻՇԵՑՈՒՄ · {n} ՕՐ Է ՉԵՔ ՊԱՏՎԻՐԵԼ', { n: since }), title: it.name, sub: t('Ձեր ցուցակից («📋 Իմ ապրանքները»)'), onClose: () => shut.dismiss(k) });
     }
     return out.sort((a, b) => b.over - a.over);
   })();
@@ -110,11 +111,11 @@ export default function ShopHome() {
     ...offers.filter((l) => !shut.has(`o-${l.firmId}`)).map((l) => {
       const f = firms.find((x) => x.id === l.firmId);
       return {
-        key: `o-${l.firmId}`, label: '🤝 ՈՒԶՈՒՄ Է ԼԻՆԵԼ ՁԵՐ ՄԱՏԱԿԱՐԱՐԸ', title: f?.name ?? '', sub: [f?.categories?.length ? f.categories.join(', ') : f?.category, 'սեղմեք անվան վրա՝ դիտելու'].filter(Boolean).join(' · '),
+        key: `o-${l.firmId}`, label: t('🤝 ՈՒԶՈՒՄ Է ԼԻՆԵԼ ՁԵՐ ՄԱՏԱԿԱՐԱՐԸ'), title: f?.name ?? '', sub: [f?.categories?.length ? f.categories.map((c) => t(c)).join(', ') : f?.category && t(f.category), t('սեղմեք անվան վրա՝ դիտելու')].filter(Boolean).join(' · '),
         onPress: () => router.push(`/shop/firm/${l.firmId}`),
         onClose: () => shut.dismiss(`o-${l.firmId}`),
-        secondary: { label: '✕ Մերժել', onPress: () => answerPartnership(l.firmId, false) },
-        primary: { label: '✓ Ընդունել', onPress: () => answerPartnership(l.firmId, true) },
+        secondary: { label: t('✕ Մերժել'), onPress: () => answerPartnership(l.firmId, false) },
+        primary: { label: t('✓ Ընդունել'), onPress: () => answerPartnership(l.firmId, true) },
       };
     }),
     // §123. «Պատվիրելու ժամն է»՝ միայն մենեջերի հիշեցման ժամին (վերջնաժամից N րոպե առաջ, գծի կարգավորում);
@@ -131,13 +132,13 @@ export default function ShopHome() {
       .map(({ l, f, cut }) => {
         const last = orders.filter((o) => o.shopId === shop.id && o.firmId === l.firmId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
         return {
-          key: l.firmId, label: 'ՊԱՏՎԻՐԵԼՈՒ ԺԱՄՆ Է', title: f?.name ?? '',
-          sub: cut ? `Պատվիրեք մինչև ${cut} → կբերեն ${deliveryText(l.shopId, l.firmId).toLowerCase()}` : undefined,
+          key: l.firmId, label: t('ՊԱՏՎԻՐԵԼՈՒ ԺԱՄՆ Է'), title: f?.name ?? '',
+          sub: cut ? t('Պատվիրեք մինչև {c} → կբերեն {d}', { c: cut, d: deliveryText(l.shopId, l.firmId).toLowerCase() }) : undefined,
           chips: last ? itemLine(last) : undefined,
-          sum: last ? `Վերջին պատվեր՝ ${formatAmd(total(last))}` : undefined,
+          sum: last ? t('Վերջին պատվեր՝ {sum}', { sum: formatAmd(total(last)) }) : undefined,
           onClose: () => shut.dismiss(`dl-${l.firmId}-${today}`),
-          secondary: { label: '✏️ Փոխել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
-          primary: last ? { label: '🔁 Կրկնել', onPress: () => { repeatOrder(last); router.push('/shop/cart'); } } : { label: '🛒 Պատվիրել', onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
+          secondary: { label: t('✏️ Փոխել'), onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
+          primary: last ? { label: t('🔁 Կրկնել'), onPress: () => { repeatOrder(last); router.push('/shop/cart'); } } : { label: t('🛒 Պատվիրել'), onPress: () => router.push(`/shop/supplier/${l.firmId}`) },
         } as Focus;
       }),
     // §123. ⏰ Հիշեցում «📋 Իմ ապրանքները»-ից (գնորդի նշած օրերով կամ 🤖). միանգամից մեկը՝ ամենաուշացածը; «✕»՝ մինչև հաջորդ պատվերը
@@ -153,43 +154,43 @@ export default function ShopHome() {
         <InvitesCard />
         <Pressable
           accessibilityRole="search"
-          accessibilityLabel="Որոնում"
+          accessibilityLabel={t("Որոնում")}
           onPress={() => router.push('/shop/search')}
           style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, borderRadius: radius.lg }]}>
           <Text style={{ fontSize: 16 }}>🔍</Text>
-          <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)</Text>
+          <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>{t('Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)')}</Text>
         </Pressable>
 
         {/* §131. նոր գնորդ՝ առաջին քայլերը (հասցեն գրանցվելիս է գրված. նորից չենք հարցնում) */}
-        <RoleStart who="shop" action="🏭 Գտնել մատակարար" steps={[
-          ...(shop.lat == null ? [{ label: '📍 Նշեք ձեր տեղը', sub: 'երբ տեղում լինեք · կարող եք բաց թողնել', done: false, soft: true, onPress: () => router.push('/shop/profile') }] : []),
-          { label: '🏭 Գտեք մատակարար և միացեք', done: myLinks.length > 0, onPress: () => router.push('/shop/suppliers') },
-          { label: '🛒 Ուղարկեք առաջին պատվերը', done: mine.length > 0, onPress: () => router.push(myLinks[0] ? `/shop/supplier/${myLinks[0].firmId}` : '/shop/suppliers') },
-          { label: '📥 Ստացեք պատվերը («✓ Ստացա»)', done: mine.some((o) => o.status === 'delivered'), onPress: () => router.push('/shop/orders') },
+        <RoleStart who="shop" action={t("🏭 Գտնել մատակարար")} steps={[
+          ...(shop.lat == null ? [{ label: t('📍 Նշեք ձեր տեղը'), sub: t('երբ տեղում լինեք · կարող եք բաց թողնել'), done: false, soft: true, onPress: () => router.push('/shop/profile') }] : []),
+          { label: t('🏭 Գտեք մատակարար և միացեք'), done: myLinks.length > 0, onPress: () => router.push('/shop/suppliers') },
+          { label: t('🛒 Ուղարկեք առաջին պատվերը'), done: mine.length > 0, onPress: () => router.push(myLinks[0] ? `/shop/supplier/${myLinks[0].firmId}` : '/shop/suppliers') },
+          { label: t('📥 Ստացեք պատվերը («✓ Ստացա»)'), done: mine.some((o) => o.status === 'delivered'), onPress: () => router.push('/shop/orders') },
         ]} />
         {/* §131. վարորդը իջեցրեց հեռու՝ հասցեն ստուգել */}
         {shop.addrOffM ? (
           <View style={[styles.card, { backgroundColor: colors.warnBg, borderColor: colors.warnBg, gap: 8 }]}>
-            <Text style={[styles.strong, { color: colors.warnText }]}>⚠️ Հասցեն տարբերվում է</Text>
-            <Text style={styles.body}>Վարորդը պատվերը իջեցրեց {shop.addrOffM >= 1000 ? `${(shop.addrOffM / 1000).toFixed(1).replace('.', ',')} կմ` : `${shop.addrOffM} մ`} հեռու։ Ստուգեք հասցեն</Text>
+            <Text style={[styles.strong, { color: colors.warnText }]}>{t('⚠️ Հասցեն տարբերվում է')}</Text>
+            <Text style={styles.body}>{t('Վարորդը պատվերը իջեցրեց {d} հեռու։ Ստուգեք հասցեն', { d: shop.addrOffM >= 1000 ? `${(shop.addrOffM / 1000).toFixed(1).replace('.', ',')} ${t('կմ')}` : `${shop.addrOffM} ${t('մ')}` })}</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button kind="outline" label="📍 Ճիշտ է՝ վարորդի տեղը" style={{ flex: 1 }} onPress={async () => { await supabase.rpc('shop_addr_use_driver', { p_shop: shop.id }); sync(); }} />
-              <Button kind="outline" label="✏️ Փոխել հասցեն" style={{ flex: 1 }} onPress={() => router.push('/shop/profile')} />
+              <Button kind="outline" label={t("📍 Ճիշտ է՝ վարորդի տեղը")} style={{ flex: 1 }} onPress={async () => { await supabase.rpc('shop_addr_use_driver', { p_shop: shop.id }); sync(); }} />
+              <Button kind="outline" label={t("✏️ Փոխել հասցեն")} style={{ flex: 1 }} onPress={() => router.push('/shop/profile')} />
             </View>
           </View>
         ) : null}
-        <MonthRing tone="shop" title="Գնումներ" stats={month} moneyHidden={moneyHidden} goldLabel="Ոսկե գնորդ"
+        <MonthRing tone="shop" title={t("Գնումներ")} stats={month} moneyHidden={moneyHidden} goldLabel={t("Ոսկե գնորդ")}
           today={[
-            { color: '#2E9E5B', value: mine.filter((o) => o.status === 'delivered' && o.deliveryDate === today).length, label: 'առաքված', onPress: () => router.push('/shop/orders') },
-            { color: '#2F6FD6', value: mine.filter((o) => o.status === 'on_the_way').length, label: 'ճանապարհին', onPress: () => router.push('/shop/orders') },
-            { color: '#E08A1E', value: mine.filter((o) => o.status === 'sent' || o.status === 'accepted' || o.status === 'preparing').length, label: 'սպասում են', onPress: () => router.push('/shop/orders') },
+            { color: '#2E9E5B', value: mine.filter((o) => o.status === 'delivered' && o.deliveryDate === today).length, label: t('առաքված'), onPress: () => router.push('/shop/orders') },
+            { color: '#2F6FD6', value: mine.filter((o) => o.status === 'on_the_way').length, label: t('ճանապարհին'), onPress: () => router.push('/shop/orders') },
+            { color: '#E08A1E', value: mine.filter((o) => o.status === 'sent' || o.status === 'accepted' || o.status === 'preparing').length, label: t('սպասում են'), onPress: () => router.push('/shop/orders') },
           ]}
-          avg={!moneyHidden && month?.count ? `միջին պատվեր՝ ${formatAmd(Math.round(month.amount / month.count))}` : undefined}
+          avg={!moneyHidden && month?.count ? t('միջին պատվեր՝ {sum}', { sum: formatAmd(Math.round(month.amount / month.count)) }) : undefined}
           subject={{ kind: 'shop', id: shop.id, fix: () => router.push('/shop/profile') }}
           chips={[
-            { value: month?.count ?? 0, label: 'պատվեր', onPress: () => router.push('/shop/orders') },
-            { value: monthDistinct(orders.filter((o) => o.shopId === shop.id), (o) => o.createdAt, (o) => o.firmId), label: 'մատակարար', onPress: () => router.push('/shop/suppliers') },
-            ...(moneyHidden ? [] : [{ value: formatAmd(Math.max(0, debt)), label: 'պարտք', warn: debt > 0, onPress: () => router.push('/shop/debts') }]),
+            { value: month?.count ?? 0, label: t('պատվեր'), onPress: () => router.push('/shop/orders') },
+            { value: monthDistinct(orders.filter((o) => o.shopId === shop.id), (o) => o.createdAt, (o) => o.firmId), label: t('մատակարար'), onPress: () => router.push('/shop/suppliers') },
+            ...(moneyHidden ? [] : [{ value: formatAmd(Math.max(0, debt)), label: t('պարտք'), warn: debt > 0, onPress: () => router.push('/shop/debts') }]),
           ]}
           onPress={() => router.push({ pathname: '/reports', params: { from: `${today.slice(0, 8)}01`, to: today } })}
         />
@@ -199,8 +200,8 @@ export default function ShopHome() {
         <VoteCard shopId={shop.id} />
 
         <Tiles items={[
-          { icon: '🏭', title: 'Մատակարարներ', sub: pending.length ? `${myLinks.length} իմ · ${pending.length} հայտ սպասում է` : myLinks.length ? `${myLinks.length} իմ մատակարար` : 'Գտեք և միացեք →', onPress: () => router.push('/shop/suppliers') },
-          { icon: '🟢', title: 'Live շուկա', sub: liveNew ? `${liveNew} նոր առաջարկ` : 'թարմ առաջարկներ', onPress: () => router.push('/market') },
+          { icon: '🏭', title: t('Մատակարարներ'), sub: pending.length ? t('{n} իմ · {p} հայտ սպասում է', { n: myLinks.length, p: pending.length }) : myLinks.length ? t('{n} իմ մատակարար', { n: myLinks.length }) : t('Գտեք և միացեք →'), onPress: () => router.push('/shop/suppliers') },
+          { icon: '🟢', title: t('Live շուկա'), sub: liveNew ? t('{n} նոր առաջարկ', { n: liveNew }) : t('թարմ առաջարկներ'), onPress: () => router.push('/market') },
           // մնացածը (Հաշիվներ, Դրսի, Մուտքեր, Իմ բիզնեսը)՝ ներքևի սահող գոտում (SPEC §52)
         ]} />
         {/* §164. ⭐ վստահության ցուցակի առաջին 10-ը (ավտոմատ), 🔥 գովազդները */}

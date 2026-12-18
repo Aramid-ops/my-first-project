@@ -1,5 +1,6 @@
 // §163. Ապրանքի փակում/թաքցում կոնկրետ գնորդի համար (աղյուսակ product_hides)
 // FirmHides՝ ֆիրման փակում է (գնորդը չի տեսնում, չի պատվիրում); useShopHides՝ գնորդն ինքն է թաքցնում իր ցանկից
+import { t } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 
@@ -48,20 +49,20 @@ export function FirmHides({ shopId, firmId }: { shopId: string; firmId: string }
   return (
     <Card style={{ gap: 8 }}>
       <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={styles.strong}>🚫 Փակ ապրանքներ · {ids.size}</Text>
+        <Text style={styles.strong}>{t('🚫 Փակ ապրանքներ')} · {ids.size}</Text>
         <Text style={styles.muted}>{open ? '⌃' : '⌄'}</Text>
       </Pressable>
       {open ? (
         <>
-          <Text style={styles.muted}>Փակ ապրանքը այս գնորդը չի տեսնում և չի կարող պատվիրել։ Մյուսների մոտ այն մնում է։</Text>
-          {mine.length > 8 ? <Field label="Փնտրել" value={q} onChangeText={setQ} autoComplete="off" /> : null}
+          <Text style={styles.muted}>{t('Փակ ապրանքը այս գնորդը չի տեսնում և չի կարող պատվիրել։ Մյուսների մոտ այն մնում է։')}</Text>
+          {mine.length > 8 ? <Field label={t("Փնտրել")} value={q} onChangeText={setQ} autoComplete="off" /> : null}
           {list.map((p) => {
             const hidden = ids.has(p.id);
             return (
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Text style={[styles.body, { flex: 1, opacity: hidden ? 0.6 : 1 }]} numberOfLines={2}>{p.name}</Text>
-                <Text style={{ fontSize: 12, color: hidden ? colors.warnText : colors.textMuted }}>{hidden ? 'Փակ' : 'Բաց'}</Text>
-                <Switch value={!hidden} onValueChange={async (v) => setErr(await set(p.id, !v))} accessibilityLabel={`${p.name}՝ ${hidden ? 'Փակ' : 'Բաց'}`} />
+                <Text style={{ fontSize: 12, color: hidden ? colors.warnText : colors.textMuted }}>{hidden ? t('Փակ') : t('Բաց')}</Text>
+                <Switch value={!hidden} onValueChange={async (v) => setErr(await set(p.id, !v))} accessibilityLabel={`${p.name}՝ ${hidden ? t('Փակ') : t('Բաց')}`} />
               </View>
             );
           })}

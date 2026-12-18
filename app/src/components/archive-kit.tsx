@@ -1,4 +1,5 @@
 // 🗄 Արխիվ (SPEC §55, մաս 2). արխիվացնելու կոճակ՝ զգուշացմամբ և սեփական կոդով (P-…)
+import { t } from '@/lib/i18n';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
@@ -19,15 +20,15 @@ export function CodeConfirm({ open, title, lines, action, onClose, onConfirm }: 
   const close = () => { setCode(''); setErr(null); onClose(); };
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-      <Pressable accessibilityLabel="Փակել" onPress={close} style={{ flex: 1, backgroundColor: 'rgba(23,32,28,0.45)', justifyContent: 'center', padding: 20 }}>
+      <Pressable accessibilityLabel={t("Փակել")} onPress={close} style={{ flex: 1, backgroundColor: 'rgba(23,32,28,0.45)', justifyContent: 'center', padding: 20 }}>
         <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderRadius: 20, padding: 20, gap: 10, maxWidth: 440, width: '100%', alignSelf: 'center' }}>
           <Text style={[styles.strong, { fontSize: 18 }]}>{title}</Text>
-          <Text style={{ color: colors.warnText, fontWeight: '400' }}>⚠️ Ուշադրություն</Text>
+          <Text style={{ color: colors.warnText, fontWeight: '400' }}>{t('⚠️ Ուշադրություն')}</Text>
           {lines.map((l) => <Text key={l} style={styles.body}>• {l}</Text>)}
-          <Field label="Հաստատելու համար գրեք ձեր կոդը (P-…)" value={code} onChangeText={(v) => setCode(v.toUpperCase())} />
+          <Field label={t("Հաստատելու համար գրեք ձեր կոդը (P-…)")} value={code} onChangeText={(v) => setCode(v.toUpperCase())} />
           {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button kind="outline" label="Չեղարկել" onPress={close} style={{ flex: 1 }} />
+            <Button kind="outline" label={t("Չեղարկել")} onPress={close} style={{ flex: 1 }} />
             <Button kind="dark" label={busy ? '…' : action} disabled={busy || code.trim().length < 3} style={{ flex: 1 }}
               onPress={async () => {
                 setBusy(true);
@@ -59,9 +60,9 @@ export function ArchiveButton({ kind, refId, shopId, title, children }: { kind: 
   return (
     <>
       <Pressable accessibilityRole="button" onPress={() => setOpen(true)} hitSlop={8}>
-        {children ?? <Text style={{ color: colors.warnText, fontWeight: '400' }}>🗄 Արխիվացնել</Text>}
+        {children ?? <Text style={{ color: colors.warnText, fontWeight: '400' }}>{t('🗄 Արխիվացնել')}</Text>}
       </Pressable>
-      <CodeConfirm open={open} title={title} lines={warnFor[kind]} action="🗄 Արխիվացնել" onClose={() => setOpen(false)}
+      <CodeConfirm open={open} title={title} lines={warnFor[kind].map((x) => t(x))} action={t("🗄 Արխիվացնել")} onClose={() => setOpen(false)}
         onConfirm={async (code) => {
           const { error } = await supabase.rpc('archive_item', { p_kind: kind, p_ref: refId, p_code: code, p_shop: shopId ?? null });
           if (error) return error.message;

@@ -1,4 +1,5 @@
 // Իմ նույնականացման կոդը (P-…) և գնորդի/ֆիրմայի կոդը — SPEC §39
+import { t } from '@/lib/i18n';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
@@ -23,7 +24,7 @@ export function MyCodeCard({ code, label, hint, big }: { code: string | null | u
   const [done, setDone] = useState(false);
   if (!code) return null;
   const send = async () => {
-    const text = `Իմ կոդը «Մատակարար»-ում՝ ${code}`;
+    const text = t('Իմ կոդը «Մատակարար»-ում՝ {code}', { code });
     try {
       await Share.share({ message: text });
     } catch {
@@ -39,7 +40,7 @@ export function MyCodeCard({ code, label, hint, big }: { code: string | null | u
         <Text selectable style={{ flex: 1, fontSize: big ? 32 : 26, fontWeight: '300', letterSpacing: 3, color: colors.text, textAlign: big ? 'center' : 'left',
           paddingVertical: big ? 12 : 0, borderRadius: radius.lg, borderWidth: big ? 1 : 0, borderStyle: 'dashed', borderColor: colors.borderStrong }}>{code}</Text>
         {!big ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Կիսվել կոդով ${code}`} onPress={send} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Կիսվել կոդով {code}', { code })} onPress={send} hitSlop={8}>
             {done ? <Text style={{ color: colors.primaryText, fontWeight: '400' }}>✓</Text> : <AppIcon emoji="📤" size={22} />}
           </Pressable>
         ) : null}
@@ -47,7 +48,7 @@ export function MyCodeCard({ code, label, hint, big }: { code: string | null | u
       {hint ? <Text style={styles.muted}>{hint}</Text> : null}
       {big ? (
         <Pressable accessibilityRole="button" onPress={send} style={{ minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={[styles.strong, { color: colors.text }]}>{done ? '✓ Պատճենվեց' : 'Ուղարկել կոդս'}</Text>
+          <Text style={[styles.strong, { color: colors.text }]}>{done ? t('✓ Պատճենվեց') : t('Ուղարկել կոդս')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -65,13 +66,13 @@ export function MyCodes() {
   const firm = me ? firms.find((f) => f.id === me.firmId) : undefined;
   return (
     <Card style={{ ...thin(), gap: 14 }}>
-      <Text style={head()}>Իմ կոդերը</Text>
+      <Text style={head()}>{t('Իմ կոդերը')}</Text>
       {places.map((p) => (
-        <MyCodeCard key={p.id} code={p.code} label={`${p.isWarehouse ? '📦 Պահեստ' : '🏪 Գնորդ'} · ${p.name}`} />
+        <MyCodeCard key={p.id} code={p.code} label={`${p.isWarehouse ? t('📦 Պահեստ') : t('🏪 Գնորդ')} · ${p.name}`} />
       ))}
-      {firm ? <MyCodeCard code={firm.code} label={`Ֆիրմա · ${firm.name}`} /> : null}
-      <MyCodeCard code={personal} label="Անձնական" />
-      <Text style={styles.muted}>{firm ? 'Ֆիրմայի կոդը տվեք գնորդին, որ ձեզ գտնի։ ' : places.length ? 'Տեղի կոդը տվեք մատակարարին, որ ձեզ գտնի։ ' : ''}Անձնականը՝ ղեկավարին, որ հրավիրի աշխատանքի։</Text>
+      {firm ? <MyCodeCard code={firm.code} label={`${t('Ֆիրմա')} · ${firm.name}`} /> : null}
+      <MyCodeCard code={personal} label={t("Անձնական")} />
+      <Text style={styles.muted}>{firm ? t('Ֆիրմայի կոդը տվեք գնորդին, որ ձեզ գտնի։ ') : places.length ? t('Տեղի կոդը տվեք մատակարարին, որ ձեզ գտնի։ ') : ''}{t('Անձնականը՝ ղեկավարին, որ հրավիրի աշխատանքի։')}</Text>
     </Card>
   );
 }

@@ -1,4 +1,5 @@
 // Հաշիվներ. պարտքը ամեն մատակարարին և «Վճարել եմ» (եղանակ, չեկի նկար). պարտքից հանվում է, երբ մատակարարը հաստատում է
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -22,7 +23,7 @@ export default function ShopDebts() {
   const [busy, setBusy] = useState(false);
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   // §83. պահեստի աշխատողը գումարները չի տեսնում
-  if (moneyHidden) return <Screen><Title>Հաշիվներ</Title><Text style={styles.muted}>🔒 Պահեստի պարտքերը տեսնում են գլխավոր պահեստապետը և տնօրենը</Text></Screen>;
+  if (moneyHidden) return <Screen><Title>{t('Հաշիվներ')}</Title><Text style={styles.muted}>{t('🔒 Պահեստի պարտքերը տեսնում են գլխավոր պահեստապետը և տնօրենը')}</Text></Screen>;
   const shopId = session.shopId;
   const rows = links
     .filter((l) => l.shopId === shopId && l.status === 'active')
@@ -36,12 +37,12 @@ export default function ShopDebts() {
 
   return (
     <Screen>
-      <PageHead title="Հաշիվներ" onBack={() => router.back()} />
+      <PageHead title={t("Հաշիվներ")} onBack={() => router.back()} />
       <View style={{ marginBottom: 12 }}>
         <StatRow side="shop" items={[
-          { label: total < 0 ? 'կանխավճար' : 'պարտք', value: formatAmd(Math.abs(total)), color: total > 0 ? colors.brandText : colors.primaryText },
-          { label: 'մատակարար', value: String(rows.length) },
-          { label: 'ժամկետանց', value: formatAmd(overdue), color: overdue > 0 ? colors.warnText : colors.text },
+          { label: total < 0 ? t('կանխավճար') : t('պարտք'), value: formatAmd(Math.abs(total)), color: total > 0 ? colors.brandText : colors.primaryText },
+          { label: t('մատակարար'), value: String(rows.length) },
+          { label: t('ժամկետանց'), value: formatAmd(overdue), color: overdue > 0 ? colors.warnText : colors.text },
         ]} />
       </View>
 
@@ -52,33 +53,33 @@ export default function ShopDebts() {
           return (
             <View key={firm.id} style={[thin(), { gap: 8 }]}>
               {/* սեղմելիս՝ քաղվածք (SPEC §52, կետ 9) */}
-              <Pressable accessibilityRole="button" accessibilityLabel={`${firm.name}՝ քաղվածք`} onPress={() => router.push(`/shop/debt/${firm.id}`)} style={{ gap: 6 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('{name}՝ քաղվածք', { name: firm.name })} onPress={() => router.push(`/shop/debt/${firm.id}`)} style={{ gap: 6 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <Logo name={firm.name} uri={firm.logoUrl} bg={firm.color.bg} fg={firm.color.fg} size={40} />
                   <Text style={[big(), { flex: 1 }]} numberOfLines={1}>{firm.name}</Text>
-                  <Text style={{ fontSize: 20, fontWeight: '300', color: (d?.debt ?? 0) > 0 ? colors.brandText : colors.primaryText }}>{(d?.debt ?? 0) < 0 ? `կանխավճար ${formatAmd(-(d?.debt ?? 0))}` : formatAmd(d?.debt ?? 0)}</Text>
+                  <Text style={{ fontSize: 20, fontWeight: '300', color: (d?.debt ?? 0) > 0 ? colors.brandText : colors.primaryText }}>{(d?.debt ?? 0) < 0 ? t('կանխավճար {sum}', { sum: formatAmd(-(d?.debt ?? 0)) }) : formatAmd(d?.debt ?? 0)}</Text>
                 </View>
-                {d?.delivered ? <Text style={styles.muted}>Առաքված՝ {formatAmd(d.delivered)} · վճարված՝ {formatAmd(d.paid)}</Text> : null}
-                {days != null ? <Text style={styles.muted}>Վճարման ժամկետ՝ առաքումից {days} օր</Text> : null}
+                {d?.delivered ? <Text style={styles.muted}>{t('Առաքված՝ {a} · վճարված՝ {b}', { a: formatAmd(d.delivered), b: formatAmd(d.paid) })}</Text> : null}
+                {days != null ? <Text style={styles.muted}>{t('Վճարման ժամկետ՝ առաքումից {n} օր', { n: days })}</Text> : null}
                 <CreditBar shopId={shopId} firmId={firm.id} />
-                <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📄 Քաղվածք ›</Text>
+                <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{t('📄 Քաղվածք ›')}</Text>
               </Pressable>
-              {d?.overdue ? <Text style={{ color: colors.warnText, fontWeight: '400' }}>⏰ Ժամկետանց՝ {formatAmd(d.overdue)} · {d.daysLate} օր ուշացում</Text> : null}
-              {d?.pending ? <Text style={styles.muted}>⏳ Սպասում է մատակարարի հաստատման՝ {formatAmd(d.pending)}</Text> : null}
+              {d?.overdue ? <Text style={{ color: colors.warnText, fontWeight: '400' }}>{t('⏰ Ժամկետանց՝ {sum} · {n} օր ուշացում', { sum: formatAmd(d.overdue), n: d.daysLate ?? 0 })}</Text> : null}
+              {d?.pending ? <Text style={styles.muted}>{t('⏳ Սպասում է մատակարարի հաստատման՝ {sum}', { sum: formatAmd(d.pending) })}</Text> : null}
 
               {editing && draft ? (
                 <View style={{ gap: 10 }}>
-                  <Field label={`Գումար (առավելագույնը՝ ${formatAmd(open)})`} value={draft.amount} onChangeText={(v) => set({ amount: v.replace(/\D/g, '') })} keyboardType="number-pad" />
-                  <Text style={styles.muted}>Ինչպես եք վճարել</Text>
+                  <Field label={t('Գումար (առավելագույնը՝ {sum})', { sum: formatAmd(open) })} value={draft.amount} onChangeText={(v) => set({ amount: v.replace(/\D/g, '') })} keyboardType="number-pad" />
+                  <Text style={styles.muted}>{t('Ինչպես եք վճարել')}</Text>
                   <Chips
                     options={(Object.keys(paymentMethodLabel) as PaymentMethod[]).filter((m) => m !== 'admin').map((m) => ({ value: m, label: paymentMethodLabel[m] }))}
                     value={draft.method}
                     onChange={(m) => set({ method: m })}
                   />
-                  <Field label="Նշում (օր.՝ ում եք տվել)" value={draft.note} onChangeText={(v) => set({ note: v })} autoComplete="off" />
+                  <Field label={t("Նշում (օր.՝ ում եք տվել)")} value={draft.note} onChangeText={(v) => set({ note: v })} autoComplete="off" />
                   <Button
                     kind="outline"
-                    label={draft.receipt ? '📎 Չեկը կցված է ✓' : '📎 Կցել չեկ / սքրինշոթ'}
+                    label={draft.receipt ? t('📎 Չեկը կցված է ✓') : t('📎 Կցել չեկ / սքրինշոթ')}
                     onPress={async () => {
                       const r = await pickPrivateDoc(shopId, 'receipt', 'library', 'receipts');
                       if (r.path) set({ receipt: r.path });
@@ -86,15 +87,15 @@ export default function ShopDebts() {
                     }}
                   />
                   <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Button kind="outline" label="Չեղարկել" onPress={() => setDraft(null)} style={{ flex: 1 }} />
+                    <Button kind="outline" label={t("Չեղարկել")} onPress={() => setDraft(null)} style={{ flex: 1 }} />
                     <Button
-                      label={busy ? 'Ուղարկվում է…' : 'Ուղարկել'}
+                      label={busy ? t('Ուղարկվում է…') : t('Ուղարկել')}
                       disabled={busy || !Number(draft.amount) || Number(draft.amount) > open}
                       onPress={async () => {
                         setBusy(true);
                         const err = await markPaid(firm.id, Number(draft.amount), draft.note.trim(), draft.method, draft.receipt);
                         setBusy(false);
-                        setMsg({ firmId: firm.id, text: err ?? `✓ Ուղարկված է ${formatAmd(Number(draft.amount))}։ ${firm.name}-ը կհաստատի, երբ գումարը ստանա։` });
+                        setMsg({ firmId: firm.id, text: err ?? t('✓ Ուղարկված է {sum}։ {name}-ը կհաստատի, երբ գումարը ստանա։', { sum: formatAmd(Number(draft.amount)), name: firm.name }) });
                         if (!err) setDraft(null);
                       }}
                       style={{ flex: 1 }}
@@ -102,7 +103,7 @@ export default function ShopDebts() {
                   </View>
                 </View>
               ) : open > 0 ? (
-                <Button kind="outline" label={d?.pending || msg?.firmId === firm.id ? '➕ Եվս մեկ վճարում' : 'Վճարել եմ'}
+                <Button kind="outline" label={d?.pending || msg?.firmId === firm.id ? t('➕ Եվս մեկ վճարում') : t('Վճարել եմ')}
                   onPress={() => { setMsg(null); setDraft({ firmId: firm.id, amount: String(open), method: 'transfer', note: '' }); }} />
               ) : null}
               {msg?.firmId === firm.id ? (
@@ -113,7 +114,7 @@ export default function ShopDebts() {
             </View>
           );
         })}
-        <Text style={[styles.muted, { textAlign: 'center' }]}>Վճարումը պարտքից հանվում է, երբ մատակարարը հաստատում է, որ գումարը ստացել է</Text>
+        <Text style={[styles.muted, { textAlign: 'center' }]}>{t('Վճարումը պարտքից հանվում է, երբ մատակարարը հաստատում է, որ գումարը ստացել է')}</Text>
       </ScrollView>
     </Screen>
   );

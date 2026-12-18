@@ -1,6 +1,7 @@
 // SPEC §121, §125. Գլխավոր քարտը բոլոր դերերում՝ ըստ դիրքի.
 // 0 🔒 չստուգված՝ կարմիր քարտ + ցանկ · 1 ✓՝ պարզ քարտ կլոր օղակով · 2 ✦՝ ամբողջական քարտ · 3 🥇՝ ոսկե եզրով։
 // Չիպերը՝ կոճակներ (իրենց ցանկը), նարնջագույն եզր՝ պարտք/սպասող։ Դիրքը բարձրանալիս՝ թռչող/պտտվող անիմացիա, օրը մեկ՝ «✨ +N»։
+import { t } from '@/lib/i18n';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
@@ -36,7 +37,7 @@ export type HeroChip = { value: string | number; label: string; onPress?: () => 
 export type TodayRow = { color: string; value: number; label: string; onPress?: () => void };
 
 const months = ['հունվար', 'փետրվար', 'մարտ', 'ապրիլ', 'մայիս', 'հունիս', 'հուլիս', 'օգոստոս', 'սեպտեմբեր', 'հոկտեմբեր', 'նոյեմբեր', 'դեկտեմբեր'];
-const short = (n: number) => (n >= 1e6 ? `${(Math.round(n / 1e5) / 10).toString().replace('.', ',')} մլն ֏` : n >= 1e4 ? `${Math.round(n / 1e3)} հզ ֏` : `${Math.round(n)} ֏`);
+const short = (n: number) => (n >= 1e6 ? `${(Math.round(n / 1e5) / 10).toString().replace('.', ',')} ${t('մլն')} ֏` : n >= 1e4 ? `${Math.round(n / 1e3)} ${t('հզ')} ֏` : `${Math.round(n)} ֏`);
 /** Երևանի օրը (UTC+4, առանց ամառային ժամի) */
 const yerevanDay = (d = new Date()) => new Date(d.getTime() + 4 * 3600e3).toISOString().slice(0, 10);
 
@@ -51,7 +52,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   avg?: string;
 }) {
   const card = useScoreCard(subject.kind, subject.id);
-  const t = TONES[tone];
+  const tn = TONES[tone];
   // 👑 տնօրենը՝ ստուգվելուց հետո միանգամից սև քարտ (առանց 1/2 դիրքերի)
   const ceo = tone === 'ceoFirm' || tone === 'ceoShop';
   const level = card?.level == null ? 2 : ceo && card.level > 0 ? Math.max(2, card.level) : card.level;
@@ -59,15 +60,15 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   const val = moneyHidden ? stats?.count ?? 0 : stats?.amount ?? 0;
   const prev = moneyHidden ? stats?.prevCount ?? 0 : stats?.prev ?? 0;
   const pctv = prev > 0 ? Math.round(((val - prev) / prev) * 100) : null;
-  const fmt = (n: number) => (moneyHidden ? `${Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')}${countLabel === 'կմ' ? ' կմ' : ''}` : short(n));
-  const pill = pctv == null ? 'նախորդ ամսվա տվյալ չկա' : `${pctv > 0 ? '↑' : pctv < 0 ? '↓' : '='} ${Math.abs(pctv)}% · նախորդ՝ ${fmt(prev)}`;
+  const fmt = (n: number) => (moneyHidden ? `${Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')}${countLabel === 'կմ' ? t(' կմ') : ''}` : short(n));
+  const pill = pctv == null ? t('նախորդ ամսվա տվյալ չկա') : `${pctv > 0 ? '↑' : pctv < 0 ? '↓' : '='} ${Math.abs(pctv)}% · ${t('նախորդ՝ {x}', { x: fmt(prev) })}`;
   // §126. փայլ միայն 2+ դիրքում (1-ը՝ թեթև, հարթ). գրադիենտը՝ RN-ի backgroundImage (առանց նոր գրադարանի)
   const glossy = level >= 2;
-  const chipBg = t.light ? 'linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.35))' : 'linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.1))';
-  const cardBg = `linear-gradient(210deg, ${t.hi} 0%, ${t.bg} ${ceo ? 45 : 50}%, ${t.lo} 100%)`;   // լույսը՝ վերևի աջում
-  const sheen = `radial-gradient(ellipse at 92% 0%, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.03) 40%, transparent 60%), radial-gradient(circle at 50% 120%, rgba(0,0,0,${t.light ? 0.16 : 0.28}) 0%, transparent 60%)`;
-  const head = `${ceo ? '👑 ' : ''}${title} · ${months[new Date().getMonth()]}`;
-  const hl = t.accent ?? t.fg;
+  const chipBg = tn.light ? 'linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.35))' : 'linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.1))';
+  const cardBg = `linear-gradient(210deg, ${tn.hi} 0%, ${tn.bg} ${ceo ? 45 : 50}%, ${tn.lo} 100%)`;   // լույսը՝ վերևի աջում
+  const sheen = `radial-gradient(ellipse at 92% 0%, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.03) 40%, transparent 60%), radial-gradient(circle at 50% 120%, rgba(0,0,0,${tn.light ? 0.16 : 0.28}) 0%, transparent 60%)`;
+  const head = `${ceo ? '👑 ' : ''}${title} · ${t(months[new Date().getMonth()])}`;
+  const hl = tn.accent ?? tn.fg;
 
   // §125, §164. դիրքը բարձրացավ → 🎉 թռչող/պտտվող քարտ (կարճ՝ ~1.5 վ, չի խանգարում)
   const key = subject.id ? `lvl:${subject.kind}:${subject.id}` : '';
@@ -88,7 +89,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
         setTimeout(() => box.current?.measureInWindow((x, y, w, h) => { if (w) setBig({ x, y, w, h }); }), 400);
         return;
       }
-      setCele(cur === 1 ? '🎉 Դուք ստուգված եք' : cur === 2 ? '✦ Նոր քարտ · դիրք 2' : `🥇 ${goldLabel ?? 'Ոսկե'}`);
+      setCele(cur === 1 ? t('🎉 Դուք ստուգված եք') : cur === 2 ? t('✦ Նոր քարտ · դիրք 2') : `🥇 ${goldLabel ?? t('Ոսկե')}`);
       prog.value = 0;
       prog.value = withTiming(1, { duration: 800, easing: Easing.out(Easing.back(1.6)) });
       timer.current = setTimeout(() => setCele(null), 1800);
@@ -104,11 +105,11 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   if (card && level === 0) {
     const left = card.items.filter((i) => !i.done);
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel="Դուք դեռ ստուգված չեք. լրացնել" onPress={subject.fix}
+      <Pressable accessibilityRole="button" accessibilityLabel={t("Դուք դեռ ստուգված չեք. լրացնել")} onPress={subject.fix}
         style={{ backgroundColor: RED, borderRadius: 28, padding: 18, gap: 8, marginVertical: 8, overflow: 'hidden' }}>
         <MaterialCommunityIcons name="shield-lock-outline" size={130} color="#fff" style={{ position: 'absolute', right: -14, bottom: -14, opacity: 0.14 }} />
-        <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800' }}>🔒 Դուք դեռ ստուգված չեք</Text>
-        <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 14 }}>Կարող եք միայն դիտել։ Լրացրեք կետերը՝ պատվիրելու և առաջարկելու համար։</Text>
+        <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800' }}>{t('🔒 Դուք դեռ ստուգված չեք')}</Text>
+        <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 14 }}>{t('Կարող եք միայն դիտել։ Լրացրեք կետերը՝ պատվիրելու և առաջարկելու համար։')}</Text>
         <View style={{ gap: 4, marginTop: 4 }}>
           {card.items.map((i) => (
             <Text key={i.item} style={{ color: '#fff', fontSize: 14, opacity: i.done ? 0.7 : 1 }}>{i.done ? '✓' : '○'} {shieldItemLabel[i.item] ?? i.item}</Text>
@@ -116,7 +117,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
         </View>
         {subject.fix ? (
           <View style={{ alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 16, marginTop: 6 }}>
-            <Text style={{ color: RED, fontWeight: '800' }}>Լրացնել {left.length ? `(${left.length})` : ''} →</Text>
+            <Text style={{ color: RED, fontWeight: '800' }}>{t('Լրացնել')} {left.length ? `(${left.length})` : ''} →</Text>
           </View>
         ) : null}
       </Pressable>
@@ -135,16 +136,16 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
           <View style={{ width: R, height: R }}>
             {Array.from({ length: N }, (_, i) => (
               <View key={i} style={{ position: 'absolute', left: R / 2 - 1.5, top: 0, width: 3, height: R, alignItems: 'center', transform: [{ rotate: `${(i * 360) / N}deg` }] }}>
-                <View style={{ width: 3, height: 11, borderRadius: 1.5, backgroundColor: lit ? t.bg : colors.border }} />
+                <View style={{ width: 3, height: 11, borderRadius: 1.5, backgroundColor: lit ? tn.bg : colors.border }} />
               </View>
             ))}
             <View style={{ position: 'absolute', top: 18, left: 18, right: 18, bottom: 18, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ fontSize: 20, fontWeight: '300', color: colors.text }} numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
-              <Text style={{ fontSize: 12, color: colors.textMuted }}>այս ամիս ✓</Text>
+              <Text style={{ fontSize: 12, color: colors.textMuted }}>{t('այս ամիս ✓')}</Text>
             </View>
           </View>
           <View style={{ flex: 1, height: R, backgroundColor: colors.card, borderRadius: 18, borderCurve: 'continuous', borderWidth: 1, borderColor: colors.border, paddingVertical: 10, paddingHorizontal: 14, justifyContent: 'center', gap: 3 }}>
-            <Text style={{ fontSize: 12, fontWeight: '400', color: colors.textMuted, letterSpacing: 0.5 }}>ԱՅՍՕՐ</Text>
+            <Text style={{ fontSize: 12, fontWeight: '400', color: colors.textMuted, letterSpacing: 0.5 }}>{t('ԱՅՍՕՐ')}</Text>
             {today.map((r) => (
               <Pressable key={r.label} accessibilityRole={r.onPress ? 'button' : undefined} disabled={!r.onPress} onPress={r.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: r.color }} />
@@ -165,13 +166,13 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
     <View style={{ flexDirection: 'row', gap: 7, marginTop: 10 }}>
       {chips.map((c) => (
         <Pressable key={c.label} accessibilityRole={c.onPress ? 'button' : undefined} accessibilityLabel={`${c.value} ${c.label}`} disabled={!c.onPress} onPress={c.onPress}
-          style={({ pressed }) => ({ flex: 1, backgroundColor: t.light ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.18)', backgroundImage: chipBg,
-            borderWidth: c.warn ? 2 : 1, borderColor: c.warn ? ORANGE : t.light ? 'rgba(59,42,8,0.15)' : 'rgba(255,255,255,0.35)', borderRadius: 13, borderCurve: 'continuous',
+          style={({ pressed }) => ({ flex: 1, backgroundColor: tn.light ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.18)', backgroundImage: chipBg,
+            borderWidth: c.warn ? 2 : 1, borderColor: c.warn ? ORANGE : tn.light ? 'rgba(59,42,8,0.15)' : 'rgba(255,255,255,0.35)', borderRadius: 13, borderCurve: 'continuous',
             paddingTop: 8, paddingBottom: 6, paddingHorizontal: 4, alignItems: 'center', opacity: pressed ? 0.75 : 1,
             boxShadow: c.warn ? '0 0 12px rgba(242,140,40,0.45), inset 0 1.5px 0 rgba(255,255,255,0.45)' : 'inset 0 1.5px 0 rgba(255,255,255,0.6), inset 0 -2px 0 rgba(0,0,0,0.18), 0 6px 10px -4px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.25)' })}>
-          {c.onPress ? <Text style={{ position: 'absolute', right: 6, top: 2, fontSize: 12, color: t.fg, opacity: 0.75 }}>›</Text> : null}
-          <Text style={{ fontSize: 15, fontWeight: '300', color: t.fg }} numberOfLines={1} adjustsFontSizeToFit>{c.value}</Text>
-          <Text style={{ fontSize: 11, color: t.fg, opacity: 0.9, textAlign: 'center' }} numberOfLines={1}>{c.label}</Text>
+          {c.onPress ? <Text style={{ position: 'absolute', right: 6, top: 2, fontSize: 12, color: tn.fg, opacity: 0.75 }}>›</Text> : null}
+          <Text style={{ fontSize: 15, fontWeight: '300', color: tn.fg }} numberOfLines={1} adjustsFontSizeToFit>{c.value}</Text>
+          <Text style={{ fontSize: 11, color: tn.fg, opacity: 0.9, textAlign: 'center' }} numberOfLines={1}>{c.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -179,8 +180,8 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
 
   const face = (
         <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${title}. ${stats ? fmt(val) : ''}. ${pill}`} disabled={!onPress} onPress={onPress}
-          style={{ backgroundColor: t.bg, backgroundImage: glossy ? cardBg : undefined, borderRadius: 30, borderCurve: 'continuous', padding: 18, paddingBottom: 14, minHeight: ceo ? 236 : undefined, overflow: 'hidden', gap: 6,
-            borderWidth: gold ? 3 : t.edge ? 1.5 : 1, borderColor: gold ? GOLD : t.edge ?? 'rgba(255,255,255,0.28)',
+          style={{ backgroundColor: tn.bg, backgroundImage: glossy ? cardBg : undefined, borderRadius: 30, borderCurve: 'continuous', padding: 18, paddingBottom: 14, minHeight: ceo ? 236 : undefined, overflow: 'hidden', gap: 6,
+            borderWidth: gold ? 3 : tn.edge ? 1.5 : 1, borderColor: gold ? GOLD : tn.edge ?? 'rgba(255,255,255,0.28)',
             boxShadow: glossy ? `inset 0 2px 0 rgba(255,255,255,${ceo ? 0.35 : 0.55}), inset 0 -4px 0 rgba(0,0,0,${ceo ? 0.4 : 0.25}), inset 0 -24px 34px -14px rgba(0,0,0,${ceo ? 0.5 : 0.4})` : undefined }}>
           {/* §126. պատկեր՝ SVG. 👑 տնօրեններ՝ Հայաստանի քարտեզ */}
           {glossy ? <HeroArt kind={ceo ? 'map' : (tone as Exclude<HeroTone, 'ceoFirm' | 'ceoShop'>)} /> : null}
@@ -188,21 +189,21 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
           {glossy ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: sheen }} /> : null}
           {gold ? (
             <View style={{ alignSelf: 'center', backgroundColor: GOLD, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 }}>
-              <Text style={{ color: '#3B2A08', fontSize: 12, fontWeight: '800' }}>🥇 {goldLabel ?? 'Ոսկե'}</Text>
+              <Text style={{ color: '#3B2A08', fontSize: 12, fontWeight: '800' }}>🥇 {goldLabel ?? t('Ոսկե')}</Text>
             </View>
           ) : null}
-          <Text style={{ textAlign: 'center', fontSize: 12, color: hl, opacity: 0.95, fontWeight: '400', textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: t.light ? 0 : 3, textShadowOffset: { width: 0, height: 1 } }}>{head}{level === 1 ? '  ✓' : ''}</Text>
+          <Text style={{ textAlign: 'center', fontSize: 12, color: hl, opacity: 0.95, fontWeight: '400', textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: tn.light ? 0 : 3, textShadowOffset: { width: 0, height: 1 } }}>{head}{level === 1 ? '  ✓' : ''}</Text>
           {level === 1 ? (
             // 1 ✓. պարզ քարտ՝ կլոր օղակ
-            <View style={{ alignSelf: 'center', width: 150, height: 150, borderRadius: 75, borderWidth: 10, borderColor: t.light ? 'rgba(59,42,8,0.25)' : 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center', marginVertical: 4 }}>
-              <Text style={{ fontSize: 24, fontWeight: '300', color: t.fg, paddingHorizontal: 10 }} numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
+            <View style={{ alignSelf: 'center', width: 150, height: 150, borderRadius: 75, borderWidth: 10, borderColor: tn.light ? 'rgba(59,42,8,0.25)' : 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center', marginVertical: 4 }}>
+              <Text style={{ fontSize: 24, fontWeight: '300', color: tn.fg, paddingHorizontal: 10 }} numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
             </View>
           ) : (
-            <Text style={{ textAlign: 'center', fontSize: ceo ? 36 : 32, fontWeight: '300', color: hl, letterSpacing: -0.5, textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: t.light ? 0 : 8, textShadowOffset: { width: 0, height: 2 } }}
+            <Text style={{ textAlign: 'center', fontSize: ceo ? 36 : 32, fontWeight: '300', color: hl, letterSpacing: -0.5, textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: tn.light ? 0 : 8, textShadowOffset: { width: 0, height: 2 } }}
               numberOfLines={1} adjustsFontSizeToFit>{stats ? fmt(val) : '…'}</Text>
           )}
-          <View style={{ alignSelf: 'center', backgroundColor: t.light ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: t.light ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.28)', borderRadius: 999, paddingVertical: 4, paddingHorizontal: 12 }}>
-            <Text style={{ fontSize: 13, fontWeight: '400', color: t.fg }}>{pill}</Text>
+          <View style={{ alignSelf: 'center', backgroundColor: tn.light ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: tn.light ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.28)', borderRadius: 999, paddingVertical: 4, paddingHorizontal: 12 }}>
+            <Text style={{ fontSize: 13, fontWeight: '400', color: tn.fg }}>{pill}</Text>
           </View>
           {ceo ? <View style={{ flex: 1 }} /> : null}
           {chipRow}
@@ -219,7 +220,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
         </View>
       ) : null}
       {subject.id ? <DailyRecap kind={subject.kind} id={subject.id} /> : null}
-      {big ? <LevelUpOverlay slot={big} label="✦ 2-րդ դիրք · Ձեր քարտը թարմացավ" onDone={() => setBig(null)}>{face}</LevelUpOverlay> : null}
+      {big ? <LevelUpOverlay slot={big} label={t("✦ 2-րդ դիրք · Ձեր քարտը թարմացավ")} onDone={() => setBig(null)}>{face}</LevelUpOverlay> : null}
     </View>
   );
 }
@@ -259,12 +260,12 @@ function DailyRecap({ kind, id }: { kind: ScoreKind; id: string }) {
   if (!r) return null;
   return (
     <Modal transparent animationType="fade" visible onRequestClose={() => setR(null)}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Փակել" onPress={() => setR(null)}
+      <Pressable accessibilityRole="button" accessibilityLabel={t("Փակել")} onPress={() => setR(null)}
         style={{ flex: 1, backgroundColor: 'rgba(20,8,12,0.88)', alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 }}>
         {Array.from({ length: 10 }, (_, i) => <Star key={i} i={i} />)}
-        <Text style={{ fontSize: 22, color: '#fff', fontWeight: '700' }}>✨ Երեկվա արդյունքը</Text>
+        <Text style={{ fontSize: 22, color: '#fff', fontWeight: '700' }}>{t('✨ Երեկվա արդյունքը')}</Text>
         <Text style={{ fontSize: 72, color: GOLD, fontWeight: '900' }}>+{n}</Text>
-        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 15 }}>միավոր · ընդամենը՝ {r.points}</Text>
+        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 15 }}>{t('միավոր · ընդամենը՝ {n}', { n: r.points })}</Text>
         <View style={{ gap: 4, marginTop: 8 }}>
           {r.items.slice(0, 5).map((x) => (
             <Text key={x.reason} style={{ color: '#fff', fontSize: 15, textAlign: 'center' }}>

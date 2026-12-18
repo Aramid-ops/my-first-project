@@ -1,5 +1,6 @@
 // SPEC §142. 🗳 Գնորդի քվեարկություն (ամեն ամսի 25-ից մինչև վերջ, ամիսը մեկ անգամ). ընտրում է իր մատակարարին կամ նրա մենեջերին։
 // 10+ ձայն ստացողը (ադմինը փոխում է թիվը) ամսվա վերջում ստանում է ⭐ «Ամսվա լավագույն» + 🏆։
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -27,13 +28,13 @@ export function VoteCard({ shopId }: { shopId: string }) {
   if (d.voted) {
     return (
       <View style={{ borderRadius: radius.lg, padding: 12, borderWidth: 1, borderColor: GOLD, backgroundColor: 'rgba(212,165,55,0.10)' }}>
-        <Text style={styles.body}>🗳 Ձեր ձայնը այս ամիս՝ <Text style={styles.strong}>{d.voted.name}</Text>։ Շնորհակալություն։</Text>
+        <Text style={styles.body}>{t('🗳 Ձեր ձայնը այս ամիս՝')} <Text style={styles.strong}>{d.voted.name}</Text>{t('։ Շնորհակալություն։')}</Text>
       </View>
     );
   }
 
   const vote = async (kind: 'firm' | 'user', id: string, name: string) => {
-    if (!(await confirm(`Ձայն տա՞լ «${name}»-ին։ Ամիսը մեկ անգամ, փոխել հնարավոր չէ։`))) return;
+    if (!(await confirm(t('Ձայն տա՞լ «{name}»-ին։ Ամիսը մեկ անգամ, փոխել հնարավոր չէ։', { name })))) return;
     const { error } = await supabase.rpc('cast_vote', { p_shop: shopId, p_kind: kind, p_subject: id });
     if (error) return setErr(error.message);
     setV({ shop: shopId, votes: { ...d, voted: { kind, subject: id, name } } });
@@ -45,8 +46,8 @@ export function VoteCard({ shopId }: { shopId: string }) {
       <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Text style={{ fontSize: 26 }}>🗳</Text>
         <View style={{ flex: 1 }}>
-          <Text style={head()}>Ընտրեք ամսվա լավագույնին</Text>
-          <Text style={styles.muted}>Ձեր լավագույն մատակարարը կամ մենեջերը · մինչև {until}</Text>
+          <Text style={head()}>{t('Ընտրեք ամսվա լավագույնին')}</Text>
+          <Text style={styles.muted}>{t('Ձեր լավագույն մատակարարը կամ մենեջերը · մինչև {d}', { d: until })}</Text>
         </View>
         <Text style={{ fontSize: 18, color: colors.textMuted }}>{open ? '˄' : '˅'}</Text>
       </Pressable>
@@ -56,12 +57,12 @@ export function VoteCard({ shopId }: { shopId: string }) {
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Pressable accessibilityRole="button" onPress={() => vote('firm', f.id, f.name)}
               style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: GOLD }}>
-              <Text style={{ color: '#2B1D00', fontWeight: '400' }}>⭐ Մատակարարը</Text>
+              <Text style={{ color: '#2B1D00', fontWeight: '400' }}>{t('⭐ Մատակարարը')}</Text>
             </Pressable>
             {f.manager ? (
               <Pressable accessibilityRole="button" onPress={() => vote('user', f.manager!.id, f.manager!.name)}
                 style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1.5, borderColor: GOLD }}>
-                <Text style={[styles.body, { fontWeight: '400' }]}>⭐ Մենեջեր՝ {f.manager.name}</Text>
+                <Text style={[styles.body, { fontWeight: '400' }]}>{t('⭐ Մենեջեր՝ {name}', { name: f.manager.name })}</Text>
               </Pressable>
             ) : null}
           </View>

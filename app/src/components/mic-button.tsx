@@ -1,6 +1,7 @@
 // §155. 🎤 Թելադրել. ձայնը → տեքստ (հեռախոսի ներքին ճանաչում, hy-AM)։ Ձայնը չենք պահում։
 // Սեղմել → լսում է (🔴), խոսքը ավելանում է դաշտի տեքստին, կրկին սեղմել → կանգ։
 // Ճանաչում չկա (հին APK, iPhone-ի հայերեն և այլն)՝ կոճակը չի երևում։
+import { t } from '@/lib/i18n';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text } from 'react-native';
@@ -66,7 +67,7 @@ export function MicButton({ value, onText, size = 44 }: { value: string; onText:
     ExpoSpeechRecognitionModule.start({ lang: 'hy-AM', interimResults: true, continuous: false, addsPunctuation: true });
   };
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={on ? 'Կանգնեցնել թելադրումը' : 'Թելադրել'} accessibilityState={{ selected: on }} onPress={toggle} hitSlop={6}
+    <Pressable accessibilityRole="button" accessibilityLabel={on ? t('Կանգնեցնել թելադրումը') : t('Թելադրել')} accessibilityState={{ selected: on }} onPress={toggle} hitSlop={6}
       style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
         borderColor: on ? colors.danger : err ? colors.warnText : colors.borderStrong, backgroundColor: on ? colors.danger : colors.card }}>
       <Text style={{ fontSize: size * 0.42 }}>{on ? '⏹' : '🎤'}</Text>
