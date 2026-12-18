@@ -1,4 +1,5 @@
 // Մենեջերի «Գծեր, առաքման օրեր և վերջնաժամ». իր գնորդների գծերը, իսկ եթե ֆիրման ղեկավար չունի՝ բոլորը
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -20,10 +21,10 @@ export default function ManagerLines() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title>Գծեր և վերջնաժամ</Title>
+        <Title>{t('Գծեր և վերջնաժամ')}</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
         <HelpBox id="lines" />

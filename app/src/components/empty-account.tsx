@@ -1,4 +1,5 @@
 // SPEC §120. Դատարկ հաշիվ. «➕ Բացել իմ ֆիրման / գնորդի հաշիվը» և մենեջերի «🏪 Իմ գնորդները»՝ պատմությունը մնում է մարդու մոտ
+import { t } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -26,11 +27,11 @@ export function StartPlace() {
   };
   return (
     <Card style={{ ...thin(), gap: 10 }}>
-      <Text style={head()}>Բացել իմ ֆիրման / գնորդի հաշիվը</Text>
-      <Chips<Kind> options={[{ value: 'firm', label: '🏭 Մատակարար (մենեջեր)' }, { value: 'shop', label: '🛒 Գնորդ' }]} value={kind} onChange={setKind} />
-      <Field label={kind === 'firm' ? 'Ֆիրմայի անունը' : 'Անունը (գնորդ, ռեստորան…)'} value={name} onChangeText={setName} />
+      <Text style={head()}>{t('Բացել իմ ֆիրման / գնորդի հաշիվը')}</Text>
+      <Chips<Kind> options={[{ value: 'firm', label: t('🏭 Մատակարար (մենեջեր)') }, { value: 'shop', label: t('🛒 Գնորդ') }]} value={kind} onChange={setKind} />
+      <Field label={kind === 'firm' ? t('Ֆիրմայի անունը') : t('Անունը (գնորդ, ռեստորան…)')} value={name} onChangeText={setName} />
       {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
-      <Button label={busy ? '…' : 'Բացել'} disabled={busy || !name.trim()} onPress={start} />
+      <Button label={busy ? '…' : t('Բացել')} disabled={busy || !name.trim()} onPress={start} />
     </Card>
   );
 }
@@ -47,15 +48,15 @@ export function ShopHistory() {
   if (!rows.length) return null;
   return (
     <Card style={{ ...thin(), gap: 8 }}>
-      <Text style={head()}>Իմ գնորդները ({rows.length})</Text>
-      <Text style={styles.muted}>Ձեր աշխատած գնորդները մնում են ձեզ մոտ, նաև ֆիրմայից դուրս գալուց հետո</Text>
+      <Text style={head()}>{t('Իմ գնորդները ({a})', { a: rows.length })}</Text>
+      <Text style={styles.muted}>{t('Ձեր աշխատած գնորդները մնում են ձեզ մոտ, նաև ֆիրմայից դուրս գալուց հետո')}</Text>
       {rows.map((r) => (
         <View key={`${r.shop_id}-${r.since}`} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
           <View style={{ flex: 1 }}>
             <Text style={styles.body}>{r.name}{r.code ? ` · ${r.code}` : ''}</Text>
             <Text style={styles.muted}>{[r.district, r.firm_name].filter(Boolean).join(' · ')}</Text>
           </View>
-          <Text style={styles.muted}>{d(r.since)} – {r.until ? d(r.until) : 'հիմա'}</Text>
+          <Text style={styles.muted}>{d(r.since)} – {r.until ? d(r.until) : t('հիմա')}</Text>
         </View>
       ))}
     </Card>

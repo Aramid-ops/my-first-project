@@ -1,5 +1,6 @@
 // 🗄 Արխիվ (SPEC §55, մաս 2). ինչ է արխիվացված, վերականգնել, ջնջել
 // Ձեռքով ջնջել՝ 30 օրից հետո, ինքնաբերաբար (purge_archive)՝ 90 օր հետո (SPEC §180)
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -34,23 +35,23 @@ export default function Archive() {
     queueMicrotask(load);
   }, [load]);
   if (!session) return <Redirect href="/" />;
-  const delLines = ['Վերականգնել այլևս հնարավոր չի լինի'];
-  if (del && del.firm_id) delLines.push('Հին պատվերներում անունը կմնա (պատմություն)');
-  const delTitle = del ? `🗑 Ջնջել՝ ${del.label}` : '';
+  const delLines = [t('Վերականգնել այլևս հնարավոր չի լինի')];
+  if (del && del.firm_id) delLines.push(t('Հին պատվերներում անունը կմնա (պատմություն)'));
+  const delTitle = del ? t('🗑 Ջնջել՝ {a}', { a: del.label }) : '';
 
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Թաքցված է, կարելի է վերականգնել">🗄 Արխիվ</Title>
+        <Title sub={t("Թաքցված է, կարելի է վերականգնել")}>{t('🗄 Արխիվ')}</Title>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
         <HelpBox id="archive" />
         {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
-        {rows === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
-        {rows && !rows.length ? <Text style={styles.muted}>Արխիվը դատարկ է</Text> : null}
+        {rows === null ? <Text style={styles.muted}>{t('Բեռնվում է…')}</Text> : null}
+        {rows && !rows.length ? <Text style={styles.muted}>{t('Արխիվը դատարկ է')}</Text> : null}
         {(rows ?? []).map((r) => {
           const at = new Date(r.archived_at);
           const firm = !!r.firm_id;
@@ -59,30 +60,30 @@ export default function Archive() {
           const canDelete = firm ? isAdmin && now >= canDeleteAt.getTime() : true;
           return (
             <View key={r.id} style={[thin(), { gap: 8 }]}>
-              <Text style={styles.muted}>{kindName[r.kind]} · արխիվացված {fmt(at)}</Text>
+              <Text style={styles.muted}>{t(kindName[r.kind])} · {t('արխիվացված {d}', { d: fmt(at) })}</Text>
               <Text style={head()}>{r.label}</Text>
               <Text style={styles.muted}>
                 {firm
                   ? isAdmin
-                    ? canDelete ? 'Կարող եք ջնջել' : `Ջնջել՝ ${fmt(canDeleteAt)}-ից (30 օր հետո)`
-                    : 'Ֆիրմայի պատմություն է. ջնջել կարող է միայն ղեկավարը'
-                  : `Ինքնիրեն կջնջվի ${fmt(purgeAt)}`}
+                    ? canDelete ? t('Կարող եք ջնջել') : t('Ջնջել՝ {a}-ից (30 օր հետո)', { a: fmt(canDeleteAt) })
+                    : t('Ֆիրմայի պատմություն է. ջնջել կարող է միայն ղեկավարը')
+                  : t('Ինքնիրեն կջնջվի {a}', { a: fmt(purgeAt) })}
               </Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button kind="outline" label="↩️ Վերականգնել" style={{ flex: 1 }} onPress={async () => {
+                <Button kind="outline" label={t("↩️ Վերականգնել")} style={{ flex: 1 }} onPress={async () => {
                   setErr(null);
                   const { error } = await supabase.rpc('restore_item', { p_id: r.id });
                   if (error) return setErr(error.message);
                   sync();
                   load();
                 }} />
-                {canDelete ? <Button kind="dark" label="🗑 Ջնջել" style={{ flex: 1 }} onPress={() => setDel(r)} /> : null}
+                {canDelete ? <Button kind="dark" label={t("🗑 Ջնջել")} style={{ flex: 1 }} onPress={() => setDel(r)} /> : null}
               </View>
             </View>
           );
         })}
       </ScrollView>
-      <CodeConfirm open={!!del} title={delTitle} action="Ջնջել ընդմիշտ" onClose={() => setDel(null)}
+      <CodeConfirm open={!!del} title={delTitle} action={t("Ջնջել ընդմիշտ")} onClose={() => setDel(null)}
         lines={delLines}
         onConfirm={async (code) => {
           if (!del) return null;

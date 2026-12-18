@@ -1,4 +1,5 @@
 // Ֆիրմայի ապրանքներ (📦 «Ապրանքներ» իրավունքով). ավելացնել, փոխել, նկար, «Չկա», Excel/CSV ներմուծում՝ նախադիտումով
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -78,7 +79,7 @@ export default function FirmProducts() {
   const list = products.filter((p) => p.firmId === me.firmId && !p.archived && (matches(p.name, filter) || (p.sku ?? '').toLowerCase().startsWith(filter.trim().toLowerCase())));
   // Կատեգորիաներով խմբավորված (այբբենական, «Այլ»-ը՝ վերջում)
   const groups = Object.entries(
-    list.reduce<Record<string, Product[]>>((g, p) => ((g[p.category || 'Այլ'] ??= []).push(p), g), {}),
+    list.reduce<Record<string, Product[]>>((g, p) => ((g[p.category || t('Այլ')] ??= []).push(p), g), {}),
   ).sort(([a], [b]) => (a === 'Այլ' ? 1 : b === 'Այլ' ? -1 : a.localeCompare(b, 'hy')));
   // ստանդարտ + ֆիրմայի իր (նոր) կատեգորիաները
   const allCats = categories;
@@ -123,8 +124,8 @@ export default function FirmProducts() {
     setBusy(false);
     if (err || stockErr) return setMsg(err ?? stockErr);
     const amount = draft.track ? ` · ${+num(draft.stockQty).toFixed(3)} ${draft.unit}` : '';
-    const seen = draft.inStock && (!draft.categoryAuto || (draft.category ?? 'Այլ') !== 'Այլ') && (!draft.track || num(draft.stockQty) > 0);
-    setMsg(`✓ ${draft.name.trim()}${amount} · ${seen ? 'գնորդները տեսնում են' : 'պահված է, բայց գնորդները դեռ չեն տեսնում (ընտրեք կատեգորիան 🏷 / միացրեք «Կա»)'}`);
+    const seen = draft.inStock && (!draft.categoryAuto || (draft.category ?? t('Այլ')) !== 'Այլ') && (!draft.track || num(draft.stockQty) > 0);
+    setMsg(`✓ ${draft.name.trim()}${amount} · ${seen ? t('գնորդները տեսնում են') : t('պահված է, բայց գնորդները դեռ չեն տեսնում (ընտրեք կատեգորիան 🏷 / միացրեք «Կա»)')}`);
     setDraft(null);
   };
 
@@ -145,7 +146,7 @@ export default function FirmProducts() {
       if (!table) return;
       setPreview(buildPreview(table as unknown[][], products.filter((p) => p.firmId === me.firmId), categories));
     } catch {
-      setMsg('Ֆայլը չհաջողվեց կարդալ։ Պահեք .xlsx կամ .csv ձևաչափով (ներբեռնեք նմուշը)');
+      setMsg(t('Ֆայլը չհաջողվեց կարդալ։ Պահեք .xlsx կամ .csv ձևաչափով (ներբեռնեք նմուշը)'));
     }
   };
 
@@ -180,7 +181,7 @@ export default function FirmProducts() {
     setBusy(false);
     setPreview(null);
     reload();
-    setMsg(`✓ Ներմուծված է՝ ${ok}${errors.length ? ` · չներմուծված՝ ${errors.length}` : ''}`);
+    setMsg(`${t('✓ Ներմուծված է՝ {n}', { n: ok })}${errors.length ? t(' · չներմուծված՝ {n}', { n: errors.length }) : ''}`);
   };
 
   // Անջատել՝ միշտ; միացնել՝ եթե պահեստում կա, այլապես հարցնում ենք քանակը
@@ -202,26 +203,26 @@ export default function FirmProducts() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={`${list.length} ապրանք`}>Ապրանքներ</Title>
+        <Title sub={t('{a} ապրանք', { a: list.length })}>{t('Ապրանքներ')}</Title>
       </View>
 
       {preview ? (
         <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 40 }}>
           <Card style={{ gap: 6 }}>
-            <Text style={head()}>Նախադիտում</Text>
-            <Text style={styles.body}>🆕 Նոր ապրանք՝ {preview.added.length}</Text>
-            <Text style={styles.body}>🔄 Թարմացվող՝ {preview.updated.length}</Text>
-            {preview.priceChanges.length ? <Text style={[styles.body, { color: colors.warnText }]}>💰 {preview.priceChanges.length} ապրանքի գինը կփոխվի</Text> : null}
-            {preview.added.length ? <Text style={styles.muted}>Նոր ապրանքները միանգամից «Կա» են։ «Քանակ» սյունը լրացրածները՝ քանակով. {STOCK_HINT}</Text> : null}
-            {preview.newCategories.length ? <Text style={styles.body}>🏷 Ցանկում չկա՝ {preview.newCategories.join(', ')}. այդ ապրանքների կատեգորիան կընտրեք 🏷-ով</Text> : null}
-            {preview.errors.length ? <Text style={[styles.body, { color: colors.warnText }]}>⚠️ Սխալ տողեր՝ {preview.errors.length} (չեն ներմուծվի)</Text> : null}
+            <Text style={head()}>{t('Նախադիտում')}</Text>
+            <Text style={styles.body}>{t('🆕 Նոր ապրանք՝ {a}', { a: preview.added.length })}</Text>
+            <Text style={styles.body}>{t('🔄 Թարմացվող՝ {a}', { a: preview.updated.length })}</Text>
+            {preview.priceChanges.length ? <Text style={[styles.body, { color: colors.warnText }]}>{t('💰 {a} ապրանքի գինը կփոխվի', { a: preview.priceChanges.length })}</Text> : null}
+            {preview.added.length ? <Text style={styles.muted}>{t('Նոր ապրանքները միանգամից «Կա» են։ «Քանակ» սյունը լրացրածները՝ քանակով. {STOCK_HINT}', { STOCK_HINT })}</Text> : null}
+            {preview.newCategories.length ? <Text style={styles.body}>{t('🏷 Ցանկում չկա՝ {a}. այդ ապրանքների կատեգորիան կընտրեք 🏷-ով', { a: preview.newCategories.join(', ') })}</Text> : null}
+            {preview.errors.length ? <Text style={[styles.body, { color: colors.warnText }]}>{t('⚠️ Սխալ տողեր՝ {a} (չեն ներմուծվի)', { a: preview.errors.length })}</Text> : null}
           </Card>
           {preview.priceChanges.length ? (
             <Card style={{ gap: 4 }}>
-              <Text style={head()}>Գների փոփոխություն</Text>
+              <Text style={head()}>{t('Գների փոփոխություն')}</Text>
               {preview.priceChanges.map((c) => (
                 <Text key={c.name} style={styles.body}>
                   {c.name}՝ {formatAmd(c.from)} → <Text style={{ fontWeight: '400', color: c.to > c.from ? colors.warnText : colors.primaryText }}>{formatAmd(c.to)}</Text>
@@ -231,7 +232,7 @@ export default function FirmProducts() {
           ) : null}
           {preview.added.length ? (
             <Card style={{ gap: 4 }}>
-              <Text style={head()}>Նոր ապրանքներ</Text>
+              <Text style={head()}>{t('Նոր ապրանքներ')}</Text>
               {preview.added.map((r) => (
                 <Text key={r.line} style={styles.body}>{r.name} · {formatAmd(r.price)} / {r.unit}</Text>
               ))}
@@ -239,33 +240,33 @@ export default function FirmProducts() {
           ) : null}
           {preview.errors.length ? (
             <Card style={{ gap: 4 }}>
-              <Text style={head()}>Սխալներ</Text>
+              <Text style={head()}>{t('Սխալներ')}</Text>
               {preview.errors.map((e) => (
                 <Text key={e} style={[styles.body, { color: colors.warnText }]}>{e}</Text>
               ))}
             </Card>
           ) : null}
-          <Button label={busy ? 'Ներմուծվում է…' : `✓ Հաստատել (${preview.rows.length})`} disabled={busy || !preview.rows.length} onPress={runImport} />
-          <Button kind="outline" label="Չեղարկել" onPress={() => setPreview(null)} />
+          <Button label={busy ? t('Ներմուծվում է…') : t('✓ Հաստատել ({a})', { a: preview.rows.length })} disabled={busy || !preview.rows.length} onPress={runImport} />
+          <Button kind="outline" label={t("Չեղարկել")} onPress={() => setPreview(null)} />
         </ScrollView>
       ) : draft ? (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
           <Card style={{ gap: 12 }}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Ընտրել նկար"
+              accessibilityLabel={t("Ընտրել նկար")}
               onPress={async () => {
                 const r = await pickProductPhoto(me.firmId);
                 if (r.url) set({ imageUrl: r.url });
                 setMsg(r.error ?? r.warn ?? null);
               }}
               style={{ alignSelf: 'flex-start', width: 96, height: 96, borderRadius: radius.md, backgroundColor: colors.muteBg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {draft.imageUrl ? <ProductPhoto uri={draft.imageUrl} width={96} height={96} radius={radius.md} /> : <Text style={styles.muted}>+ Նկար</Text>}
+              {draft.imageUrl ? <ProductPhoto uri={draft.imageUrl} width={96} height={96} radius={radius.md} /> : <Text style={styles.muted}>{t('+ Նկար')}</Text>}
             </Pressable>
-            <Text style={styles.muted}>💡 Նկարեք սպիտակ կամ միագույն ֆոնի վրա</Text>
-            <Field label="Անվանում" value={draft.name} onChangeText={(v) => set({ name: v })} />
+            <Text style={styles.muted}>{t('💡 Նկարեք սպիտակ կամ միագույն ֆոնի վրա')}</Text>
+            <Field label={t('Անվանում')} value={draft.name} onChangeText={(v) => set({ name: v })} />
             <Text style={styles.muted}>
-              Կատեգորիա{draft.categoryAuto && draft.category && draft.category !== 'Այլ' ? ` · առաջարկ՝ ${draft.category} (ընտրեք, որ ապրանքը կարողանա երևալ)` : draft.categoryAuto ? ' · ընտրեք, որ ապրանքը կարողանա երևալ' : ''}
+              {t('Կատեգորիա')}{draft.categoryAuto && draft.category && draft.category !== 'Այլ' ? t(' · առաջարկ՝ {a} (ընտրեք, որ ապրանքը կարողանա երևալ)', { a: draft.category }) : draft.categoryAuto ? t(' · ընտրեք, որ ապրանքը կարողանա երևալ') : ''}
             </Text>
             <Chips
               options={allCats.map((c) => ({ value: c, label: c }))}
@@ -275,43 +276,43 @@ export default function FirmProducts() {
                 if (v !== '__new') set({ category: v, categoryAuto: false });
               }}
             />
-            <Text style={styles.muted}>Չգտա՞ք հարմարը՝ ընտրեք «Այլ», մենք կավելացնենք նոր կատեգորիա։</Text>
-            <Text style={styles.muted}>Միավոր</Text>
-            <Chips options={units.map((u) => ({ value: u, label: UNIT_FULL[u] ? `${u} (${UNIT_FULL[u]})` : u }))} value={draft.unit} onChange={(u) => set({ unit: u, weighed: u === 'կգ' || u === 'գ' ? true : draft.weighed })} />
-            <Field label={`Գին մեկ ${draft.unit}-ի համար, ֏`} value={draft.price} onChangeText={(v) => set({ price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
+            <Text style={styles.muted}>{t('Չգտա՞ք հարմարը՝ ընտրեք «Այլ», մենք կավելացնենք նոր կատեգորիա։')}</Text>
+            <Text style={styles.muted}>{t('Միավոր')}</Text>
+            <Chips options={units.map((u) => ({ value: u, label: UNIT_FULL[u] ? `${u} (${t(UNIT_FULL[u])})` : u }))} value={draft.unit} onChange={(u) => set({ unit: u, weighed: u === 'կգ' || u === 'գ' ? true : draft.weighed })} />
+            <Field label={t('Գին մեկ {a}-ի համար, ֏', { a: draft.unit })} value={draft.price} onChangeText={(v) => set({ price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
             {editing && !priceFree(editing) ? (
               <Text style={[styles.muted, { fontSize: 12, color: raiseLocked ? colors.warnText : colors.textMuted }]}>
-                {editing.nextPrice != null ? `⏳ Նոր գինը՝ ${formatAmd(editing.nextPrice)}, գնորդները կտեսնեն ${hours.apply}:00-ին։ ` : ''}
-                {`▼ Իջեցնել՝ ցանկացած ժամի, միանում է միանգամից։ ▲ Բարձրացնել՝ ${hours.open}:00–${hours.close}:00, գնորդները կտեսնեն ${hours.apply}:00-ին`}
-                {raiseLocked ? ' (հիմա՝ ոչ)։' : '։'}
+                {editing.nextPrice != null ? t('⏳ Նոր գինը՝ {a}, գնորդները կտեսնեն {b}:00-ին։ ', { a: formatAmd(editing.nextPrice), b: hours.apply }) : ''}
+                {t('▼ Իջեցնել՝ ցանկացած ժամի, միանում է միանգամից։ ▲ Բարձրացնել՝ {a}:00–{b}:00, գնորդները կտեսնեն {c}:00-ին', { a: hours.open, b: hours.close, c: hours.apply })}
+                {raiseLocked ? t(' (հիմա՝ ոչ)։') : '։'}
               </Text>
             ) : null}
             <StockChoice track={draft.track} qty={draft.stockQty} unit={draft.unit} onChange={(track, stockQty) => set({ track, stockQty })} />
             {/* §133. քանակի դաշտերը՝ պարզ բառերով և ընտրված միավորով */}
-            <Field label="Ինչպե՞ս է փաթեթավորված (պարտադիր չէ)" value={draft.packNote} onChangeText={(v) => set({ packNote: v })} placeholder="օր.՝ 1 տուփ = 12 շիշ × 1 լ" />
-            <Text style={[styles.muted, { marginTop: -6 }]}>Միայն տեղեկություն է գնորդի համար։ Կարող եք թողնել դատարկ</Text>
-            <Field label={`Ամենաքիչը քանի՞ ${draft.unit} կարող է պատվիրել գնորդը`} value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
-            <Field label={`Քանի՞ ${draft.unit}-ով կարող է ավելացնել`} value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
+            <Field label={t("Ինչպե՞ս է փաթեթավորված (պարտադիր չէ)")} value={draft.packNote} onChangeText={(v) => set({ packNote: v })} placeholder={t("օր.՝ 1 տուփ = 12 շիշ × 1 լ")} />
+            <Text style={[styles.muted, { marginTop: -6 }]}>{t('Միայն տեղեկություն է գնորդի համար։ Կարող եք թողնել դատարկ')}</Text>
+            <Field label={t('Ամենաքիչը քանի՞ {a} կարող է պատվիրել գնորդը', { a: draft.unit })} value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
+            <Field label={t('Քանի՞ {a}-ով կարող է ավելացնել', { a: draft.unit })} value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
             {num(draft.minQty) > 0 && num(draft.step) > 0 ? (
               <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 10, gap: 2 }}>
                 <Text style={[styles.body, { fontWeight: '400' }]}>
-                  👉 Գնորդը կկարողանա պատվիրել՝ {[0, 1, 2].map((k) => `${+(num(draft.minQty) + k * num(draft.step)).toFixed(3)} ${draft.unit}`).join(', ')}…
+                  {t('👉 Գնորդը կկարողանա պատվիրել՝')} {[0, 1, 2].map((k) => `${+(num(draft.minQty) + k * num(draft.step)).toFixed(3)} ${draft.unit}`).join(', ')}…
                 </Text>
-                <Text style={[styles.muted, { fontSize: 12 }]}>Օրինակ. եթե ամենաքիչը 10 է, իսկ ավելանում է 5-ով, գնորդը կպատվիրի 10, 15, 20 {draft.unit}</Text>
+                <Text style={[styles.muted, { fontSize: 12 }]}>{t('Օրինակ. եթե ամենաքիչը 10 է, իսկ ավելանում է 5-ով, գնորդը կպատվիրի 10, 15, 20 {a}', { a: draft.unit })}</Text>
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={styles.body}>Կշռվող (իրական քաշը՝ առաքելիս)</Text>
+              <Text style={styles.body}>{t('Կշռվող (իրական քաշը՝ առաքելիս)')}</Text>
               <Switch value={draft.weighed} onValueChange={(v) => set({ weighed: v })} />
             </View>
           </Card>
           {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
-          <Button label={busy ? 'Պահվում է…' : 'Պահել'} disabled={busy || !draft.name.trim() || !num(draft.price) || (draft.track && !draft.stockQty.trim())} onPress={save} />
+          <Button label={busy ? t('Պահվում է…') : t('Պահել')} disabled={busy || !draft.name.trim() || !num(draft.price) || (draft.track && !draft.stockQty.trim())} onPress={save} />
           {editing ? <SaleBox p={editing} onDone={(m) => { setMsg(m); sync(); }} /> : null}
-          <Button kind="outline" label="Չեղարկել" onPress={() => setDraft(null)} />
+          <Button kind="outline" label={t("Չեղարկել")} onPress={() => setDraft(null)} />
           {draft.id ? (
             <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-              <ArchiveButton kind="product" refId={draft.id} title={`🗄 Արխիվացնել՝ ${draft.name}`} />
+              <ArchiveButton kind="product" refId={draft.id} title={t('🗄 Արխիվացնել՝ {a}', { a: draft.name })} />
             </View>
           ) : null}
         </ScrollView>
@@ -319,22 +320,22 @@ export default function FirmProducts() {
         <>
           <HelpBox id="products" />
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
-            <Button label="+ Նոր ապրանք" onPress={() => { setMsg(null); setNewCat(null); setDraft({ ...empty }); }} style={{ flex: 1 }} />
-            <Button kind="outline" label="📊 Ներմուծել Excel-ից" onPress={pickFile} style={{ flex: 1 }} />
+            <Button label={t("+ Նոր ապրանք")} onPress={() => { setMsg(null); setNewCat(null); setDraft({ ...empty }); }} style={{ flex: 1 }} />
+            <Button kind="outline" label={t("📊 Ներմուծել Excel-ից")} onPress={pickFile} style={{ flex: 1 }} />
           </View>
           <Pressable accessibilityRole="button" onPress={downloadTemplate} hitSlop={8} style={{ marginBottom: 10 }}>
-            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📥 Ներբեռնել նմուշը (Excel)</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{t('📥 Ներբեռնել նմուշը (Excel)')}</Text>
           </Pressable>
           <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no"
-            accessibilityLabel="Որոնել ապրանք"
-            placeholder="Որոնել ապրանք կամ արտիկուլ"
+            accessibilityLabel={t("Որոնել ապրանք")}
+            placeholder={t("Որոնել ապրանք կամ արտիկուլ")}
             value={filter}
             onChangeText={setFilter}
             style={{ minHeight: 46, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, marginBottom: 10, color: colors.text }}
           />
           {msg ? <Text style={{ color: colors.primaryText, marginBottom: 8 }}>{msg}</Text> : null}
           <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
-            {!list.length ? <Text style={styles.muted}>Ապրանք չկա</Text> : null}
+            {!list.length ? <Text style={styles.muted}>{t('Ապրանք չկա')}</Text> : null}
             {groups.map(([cat, items]) => (
               <View key={cat} style={{ gap: 8 }}>
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>
@@ -352,21 +353,21 @@ export default function FirmProducts() {
                             {p.sku ? `${p.sku} · ` : ''}
                             {formatAmd(saleNow(p) ?? p.price)} / {p.unit} · min {p.minQty}
                             {saleNow(p) ? ` · 🏷 −${offPct(saleNow(p)!, p.price)}%` : ''}
-                            {p.nextPrice != null ? ` · ⏳ ${formatAmd(p.nextPrice)}՝ ${hours.apply}:00-ին` : ''}
+                            {p.nextPrice != null ? t(' · ⏳ {a}՝ {b}:00-ին', { a: formatAmd(p.nextPrice), b: hours.apply }) : ''}
                           </Text>
                         </View>
                       </Pressable>
-                      <Pressable accessibilityRole="button" accessibilityLabel={`Կատեգորիա՝ ${p.name}`} onPress={() => { setActivate(null); setCatFor(catFor?.id === p.id ? null : { id: p.id, thenOn: false }); }} hitSlop={6}
+                      <Pressable accessibilityRole="button" accessibilityLabel={t('Կատեգորիա՝ {a}', { a: p.name })} onPress={() => { setActivate(null); setCatFor(catFor?.id === p.id ? null : { id: p.id, thenOn: false }); }} hitSlop={6}
                         style={{ paddingHorizontal: 8, paddingVertical: 6, borderRadius: radius.sm, borderWidth: 1, borderColor: p.categoryAuto !== false ? colors.warnText : colors.border }}>
                         <Text style={{ fontSize: 13 }}>{p.categoryAuto !== false ? '🏷?' : '🏷'}</Text>
                       </Pressable>
-                      <Pressable accessibilityRole="button" accessibilityLabel={`Պահեստ՝ ${p.name}`} onPress={() => router.push(`/firm/stock?product=${p.id}`)} hitSlop={6}
+                      <Pressable accessibilityRole="button" accessibilityLabel={t('Պահեստ՝ {a}', { a: p.name })} onPress={() => router.push(`/firm/stock?product=${p.id}`)} hitSlop={6}
                         style={{ paddingHorizontal: 8, paddingVertical: 6, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border }}>
                         <Text style={{ fontSize: 13 }}>📦</Text>
                       </Pressable>
                       <View style={{ alignItems: 'center' }}>
-                        <Switch value={p.inStock} onValueChange={(v) => toggleStock(p, v)} accessibilityLabel={`${p.name}՝ ${p.inStock ? 'Կա' : 'Չկա'}`} />
-                        <Text style={{ fontSize: 11, color: p.inStock ? colors.primaryText : colors.textMuted }}>{p.inStock ? 'Կա' : 'Չկա'}</Text>
+                        <Switch value={p.inStock} onValueChange={(v) => toggleStock(p, v)} accessibilityLabel={`${p.name}՝ ${p.inStock ? t('Կա') : t('Չկա')}`} />
+                        <Text style={{ fontSize: 11, color: p.inStock ? colors.primaryText : colors.textMuted }}>{p.inStock ? t('Կա') : t('Չկա')}</Text>
                       </View>
                     </View>
                     <HealthRow productId={p.id} firmId={me.firmId} h={health.map[p.id]} onChange={health.reload} />
@@ -382,12 +383,12 @@ export default function FirmProducts() {
                     ) : null}
                     {activate?.id === p.id ? (
                       <View style={{ gap: 8, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 10 }}>
-                        <Text style={styles.body}>📦 Որ ապրանքը երևա գնորդներին, նշեք՝ քանի՞ {p.unit} կա պահեստում</Text>
+                        <Text style={styles.body}>{t('📦 Որ ապրանքը երևա գնորդներին, նշեք՝ քանի՞ {a} կա պահեստում', { a: p.unit })}</Text>
                         <View style={{ flexDirection: 'row', gap: 8 }}>
-                          <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Քանակ պահեստում" placeholder={`Քանակ, ${p.unit}`} value={activate.qty}
+                          <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel={t("Քանակ պահեստում")} placeholder={t('Քանակ, {a}', { a: p.unit })} value={activate.qty}
                             onChangeText={(v) => setActivate({ ...activate, qty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad"
                             style={{ flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text }} />
-                          <Button label="Միացնել" disabled={!(num(activate.qty) > 0)} onPress={async () => { const e = await setStock(p.id, num(activate.qty)); setMsg(e); if (!e) setActivate(null); }} />
+                          <Button label={t("Միացնել")} disabled={!(num(activate.qty) > 0)} onPress={async () => { const e = await setStock(p.id, num(activate.qty)); setMsg(e); if (!e) setActivate(null); }} />
                           <Button kind="outline" label="✕" onPress={() => setActivate(null)} />
                         </View>
                       </View>
@@ -407,15 +408,15 @@ export default function FirmProducts() {
 function StockChoice({ track, qty, unit, onChange }: { track: boolean; qty: string; unit: string; onChange: (track: boolean, qty: string) => void }) {
   return (
     <View style={{ gap: 8 }}>
-      <Text style={styles.muted}>Պահեստ</Text>
-      <Chips options={[{ value: 'free', label: '✅ Կա' }, { value: 'qty', label: '📦 Կա, քանակով' }]} value={track ? 'qty' : 'free'} onChange={(v) => onChange(v === 'qty', qty)} />
+      <Text style={styles.muted}>{t('Պահեստ')}</Text>
+      <Chips options={[{ value: 'free', label: t('✅ Կա') }, { value: 'qty', label: t('📦 Կա, քանակով') }]} value={track ? 'qty' : 'free'} onChange={(v) => onChange(v === 'qty', qty)} />
       <Text style={[styles.muted, { fontSize: 12 }]}>
         {track
-          ? 'Գնորդը կտեսնի՝ կա, թե չկա, և ձեր ունեցածից ավել չի կարող պատվիրել։ Վերջանալիս ապրանքը կթաքնվի։'
-          : 'Գնորդը միշտ կտեսնի ապրանքը, բայց չի իմանա քանակը և կարող է պատվիրել ձեր ունեցածից շատ։'}
+          ? t('Գնորդը կտեսնի՝ կա, թե չկա, և ձեր ունեցածից ավել չի կարող պատվիրել։ Վերջանալիս ապրանքը կթաքնվի։')
+          : t('Գնորդը միշտ կտեսնի ապրանքը, բայց չի իմանա քանակը և կարող է պատվիրել ձեր ունեցածից շատ։')}
       </Text>
       {track ? (
-        <Field label={`Քանի՞ ${unit} կա պահեստում`} value={qty} onChangeText={(v) => onChange(true, v.replace(/[^\d.,]/g, ''))} keyboardType="number-pad" placeholder="օր.՝ 120" />
+        <Field label={t('Քանի՞ {unit} կա պահեստում', { unit })} value={qty} onChangeText={(v) => onChange(true, v.replace(/[^\d.,]/g, ''))} keyboardType="number-pad" placeholder={t("օր.՝ 120")} />
       ) : null}
     </View>
   );

@@ -1,4 +1,5 @@
 // ↩️ Վարորդի «վերցնելու բան կա» (SPEC §47). «✓ Վերցրի» → գնորդի պարտքը նվազում է
+import { t } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
@@ -19,7 +20,7 @@ export function PickupsCard() {
   if (!list.length && !msg) return null;
   return (
     <View style={{ gap: 8, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.blue, padding: 12, backgroundColor: colors.card }}>
-      <Text style={styles.strong}>↩️ Վերցնել վերադարձ · {list.length}</Text>
+      <Text style={styles.strong}>{t('↩️ Վերցնել վերադարձ · {a}', { a: list.length })}</Text>
       {list.map((p) => (
         <View key={p.issue_id} style={{ gap: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border }}>
           <Text style={styles.body}>🏪 {p.shop}{p.address ? <Text style={styles.muted}> · {p.address}</Text> : null}</Text>
@@ -27,13 +28,13 @@ export function PickupsCard() {
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             {p.phone ? (
               <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${p.phone}`)} hitSlop={8}>
-                <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📞 Զանգել</Text>
+                <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{t('📞 Զանգել')}</Text>
               </Pressable>
             ) : null}
-            <Button label="✓ Վերցրի" style={{ flex: 1 }}
+            <Button label={t("✓ Վերցրի")} style={{ flex: 1 }}
               onPress={async () => {
                 const { data, error } = await supabase.rpc('pick_return', { p_issue: p.issue_id });
-                setMsg(error ? error.message : `✓ Վերցված է · գնորդի պարտքը նվազեց ${formatAmd(Number(data ?? 0))}`);
+                setMsg(error ? error.message : t('✓ Վերցված է · գնորդի պարտքը նվազեց {a}', { a: formatAmd(Number(data ?? 0)) }));
                 load();
               }} />
           </View>

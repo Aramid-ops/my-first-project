@@ -3,6 +3,7 @@
 // · քանի բաց պատվեր ունի, որ գնորդներն են (սեղմելով)
 // · ⭐ = գնորդի գծի վարորդը / լռելյայնը
 // · ներքևում՝ ֆիրմայի ներքին աշխատողները՝ ըստ բաժնի
+import { t } from '@/lib/i18n';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -14,7 +15,7 @@ import { Button, styles } from '@/lib/ui';
 
 type Load = { driver_id: string; name: string; checked_in: boolean; open_orders: number; shop_names: string[] };
 
-export function ForwardPicker({ order, label = 'Փոխանցել…' }: { order: Order; label?: string }) {
+export function ForwardPicker({ order, label = t('Փոխանցել…') }: { order: Order; label?: string }) {
   const { forwardCandidates, forward, shops } = useStore();
   const [open, setOpen] = useState(false);
   const [loads, setLoads] = useState<Load[] | null>(null);
@@ -47,28 +48,28 @@ export function ForwardPicker({ order, label = 'Փոխանցել…' }: { order:
     <>
       <Button kind="dark" label={label} onPress={show} />
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable accessibilityLabel="Փակել" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(23,32,28,0.35)' }} />
+        <Pressable accessibilityLabel={t("Փակել")} onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(23,32,28,0.35)' }} />
         <View style={{ maxHeight: '85%', backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View>
-              <Text style={styles.muted}>Փոխանցել պատվերը</Text>
+              <Text style={styles.muted}>{t('Փոխանցել պատվերը')}</Text>
               <Text style={[styles.strong, { fontSize: 18 }]}>{shopName}</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Փակել" onPress={() => setOpen(false)} hitSlop={12}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("Փակել")} onPress={() => setOpen(false)} hitSlop={12}>
               <Text style={{ fontSize: 22, color: colors.textMuted }}>✕</Text>
             </Pressable>
           </View>
 
           <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
-            <Text style={[styles.strong, { fontSize: 14, color: colors.textMuted }]}>Վարորդներ</Text>
-            {loads === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
+            <Text style={[styles.strong, { fontSize: 14, color: colors.textMuted }]}>{t('Վարորդներ')}</Text>
+            {loads === null ? <Text style={styles.muted}>{t('Բեռնվում է…')}</Text> : null}
             {drivers.map((d) => {
               const isOpen = expanded === d.driver_id;
               return (
                 <View key={d.driver_id} style={[styles.card, { gap: 8, borderColor: suggested.has(d.driver_id) ? colors.primary : colors.border }]}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${d.name}, ${d.checked_in ? 'գործի է' : 'դեռ գործի չէ'}, ${d.open_orders} պատվեր`}
+                    accessibilityLabel={t('{a}, {b}, {c} պատվեր', { a: d.name, b: d.checked_in ? t('գործի է') : t('դեռ գործի չէ'), c: d.open_orders })}
                     onPress={() => setExpanded(isOpen ? null : d.driver_id)}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: d.checked_in ? colors.live : colors.borderStrong }} />
@@ -78,22 +79,22 @@ export function ForwardPicker({ order, label = 'Փոխանցել…' }: { order:
                         {d.name}
                       </Text>
                       <Text style={styles.muted}>
-                        {d.checked_in ? 'Գործի է' : 'Դեռ գործի չէ'} · {d.open_orders} պատվեր
+                        {d.checked_in ? t('Գործի է') : t('Դեռ գործի չէ')} · {t('{n} պատվեր', { n: d.open_orders })}
                       </Text>
                     </View>
                     <Text style={{ color: colors.textMuted }}>{isOpen ? '▲' : '▼'}</Text>
                   </Pressable>
                   {isOpen ? (
                     <View style={{ gap: 2, paddingLeft: 22 }}>
-                      {d.shop_names.length ? d.shop_names.map((n) => <Text key={n} style={styles.muted}>• {n}</Text>) : <Text style={styles.muted}>Բաց պատվեր չունի</Text>}
+                      {d.shop_names.length ? d.shop_names.map((n) => <Text key={n} style={styles.muted}>• {n}</Text>) : <Text style={styles.muted}>{t('Բաց պատվեր չունի')}</Text>}
                     </View>
                   ) : null}
-                  <Button label={`Ուղարկել → ${d.name}`} disabled={busy} onPress={() => send(d.driver_id)} style={{ minHeight: 44 }} />
+                  <Button label={t('Ուղարկել → {a}', { a: d.name })} disabled={busy} onPress={() => send(d.driver_id)} style={{ minHeight: 44 }} />
                 </View>
               );
             })}
 
-            {staff.length ? <Text style={[styles.strong, { fontSize: 14, color: colors.textMuted, marginTop: 6 }]}>Աշխատողներ</Text> : null}
+            {staff.length ? <Text style={[styles.strong, { fontSize: 14, color: colors.textMuted, marginTop: 6 }]}>{t('Աշխատողներ')}</Text> : null}
             {staff.map(({ employee: e, suggested: s }) => (
               <Pressable
                 key={e.id}
@@ -106,7 +107,7 @@ export function ForwardPicker({ order, label = 'Փոխանցել…' }: { order:
                   {e.name}
                   {e.department ? <Text style={styles.muted}> · {e.department}</Text> : null}
                 </Text>
-                <Text style={styles.muted}>{e.department ?? 'աշխատող'}</Text>
+                <Text style={styles.muted}>{e.department ?? t('աշխատող')}</Text>
               </Pressable>
             ))}
           </ScrollView>

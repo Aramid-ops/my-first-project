@@ -1,5 +1,6 @@
 // SPEC §105. 🎯 Ամսվա պլան («👤 Ես»-ի ներքևից). ղեկավար՝ ամեն մենեջերի պլանը (գումար) և կատարվածը;
 // մենեջեր՝ իր պլանը և կատարվածը, ղեկավար չունեցող ֆիրմայում՝ ինքն է դնում։ Տվյալները՝ report_summary (ամսվա սկզբից այսօր)։
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -66,7 +67,7 @@ export default function PlanPage() {
   const byManager = rep?.groups.find((g) => g.title === 'Ըստ մենեջերների')?.rows ?? [];
   const save = async (employeeId: string, value: string) => {
     const { error } = await supabase.rpc('set_plan', { p_employee: employeeId, p_month: month, p_amount: Number(value.replace(/\D/g, '')) || 0 });
-    setMsg(error ? error.message : '✓ Պլանը պահպանված է');
+    setMsg(error ? error.message : t('✓ Պլանը պահպանված է'));
     setTick((x) => x + 1);
   };
   const input = { minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text } as const;
@@ -74,18 +75,18 @@ export default function PlanPage() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/account'))} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => (router.canGoBack() ? router.back() : router.replace('/account'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={`${month.slice(5, 7)}.${month.slice(0, 4)} · առաքված պատվերներով`}>🎯 Ամսվա պլան</Title>
+        <Title sub={t('{a}.{b} · առաքված պատվերներով', { a: month.slice(5, 7), b: month.slice(0, 4) })}>{t('🎯 Ամսվա պլան')}</Title>
       </View>
       <RefreshScroll onRefresh={() => setTick((x) => x + 1)} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="plan" />
-        {rep === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
+        {rep === null ? <Text style={styles.muted}>{t('Բեռնվում է…')}</Text> : null}
 
         {isAdmin ? (
           <Card style={{ ...thin(), gap: 10 }}>
-            {!managers.length ? <Text style={styles.muted}>Մենեջեր դեռ չկա</Text> : null}
+            {!managers.length ? <Text style={styles.muted}>{t('Մենեջեր դեռ չկա')}</Text> : null}
             {managers.map((m) => {
               const amount = n(plans[m.id]);
               const done = n(byManager.find((r) => r.id === m.id)?.delivered);
@@ -93,24 +94,24 @@ export default function PlanPage() {
                 <View key={m.id} style={{ gap: 6, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text style={[big(), { flex: 1 }]} numberOfLines={1}>{m.name}</Text>
-                    <TextInput accessibilityLabel={`Պլան՝ ${m.name}`} placeholder="֏" placeholderTextColor={colors.textMuted} keyboardType="number-pad"
+                    <TextInput accessibilityLabel={t('Պլան՝ {a}', { a: m.name })} placeholder="֏" placeholderTextColor={colors.textMuted} keyboardType="number-pad"
                       value={plans[m.id] ?? ''} onChangeText={(v) => setPlans({ ...plans, [m.id]: v.replace(/\D/g, '') })}
                       onBlur={() => save(m.id, plans[m.id] ?? '')} style={[input, { width: 130, minHeight: 40, textAlign: 'right' }]} />
                   </View>
-                  {amount ? <Bar done={done} amount={amount} /> : <Text style={styles.muted}>Պլան չկա · առաքված {formatAmd(done)}</Text>}
+                  {amount ? <Bar done={done} amount={amount} /> : <Text style={styles.muted}>{t('Պլան չկա · առաքված {a}', { a: formatAmd(done) })}</Text>}
                 </View>
               );
             })}
-            <Text style={styles.muted}>Գրեք գումարը. պահպանվում է դաշտից դուրս գալիս</Text>
+            <Text style={styles.muted}>{t('Գրեք գումարը. պահպանվում է դաշտից դուրս գալիս')}</Text>
           </Card>
         ) : rep ? (
           <Card style={{ ...thin(), gap: 8 }}>
-            {rep.plan ? <Bar done={n(rep.plan.done)} amount={n(rep.plan.amount)} /> : <Text style={styles.muted}>Պլան դեռ չկա{rep.can_plan ? '' : '. այն դնում է ղեկավարը'}</Text>}
+            {rep.plan ? <Bar done={n(rep.plan.done)} amount={n(rep.plan.amount)} /> : <Text style={styles.muted}>{t('Պլան դեռ չկա{a}', { a: rep.can_plan ? '' : t('. այն դնում է ղեկավարը') })}</Text>}
             {rep.can_plan && rep.employee_id ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <TextInput accessibilityLabel="Իմ պլանը" placeholder="Գումար ֏" placeholderTextColor={colors.textMuted} keyboardType="number-pad" value={mine}
+                <TextInput accessibilityLabel={t("Իմ պլանը")} placeholder={t("Գումար ֏")} placeholderTextColor={colors.textMuted} keyboardType="number-pad" value={mine}
                   onChangeText={(v) => setMine(v.replace(/\D/g, ''))} style={[input, { flex: 1 }]} />
-                <Button label="Պահպանել" onPress={() => save(rep.employee_id!, mine)} />
+                <Button label={t("Պահպանել")} onPress={() => save(rep.employee_id!, mine)} />
               </View>
             ) : null}
           </Card>

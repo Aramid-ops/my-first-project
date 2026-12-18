@@ -1,4 +1,5 @@
 // Բոլոր գնորդները (ռեստորաններ, սրճարաններ...)՝ մատակարարի համար. գտնել, զանգել, առաջարկել
+import { t } from '@/lib/i18n';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { BadgeLine } from '@/components/score';
 import { useBadges } from '@/lib/scores';
@@ -99,17 +100,17 @@ export default function AllShops() {
   if (locked) {
     return (
       <Screen>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         {/* §150. փակ էջում՝ միայն բացատրությունը, քայլերը՝ բացվելուց հետո */}
         <HelpBox id="scout" brief />
         <Card style={{ ...thin(), gap: 8, alignItems: 'center', paddingVertical: 24 }}>
           <Text style={{ fontSize: 40 }}>🔒</Text>
-          <Text style={[styles.strong, { fontSize: 18, textAlign: 'center' }]}>Հետախույզը՝ թիմով ընկերությունների համար</Text>
-          <Text style={[styles.muted, { textAlign: 'center' }]}>Հրավիրեք ընկերության տնօրենին, և Հետախույզը կբացվի ձեր բոլոր մենեջերների մոտ։</Text>
+          <Text style={[styles.strong, { fontSize: 18, textAlign: 'center' }]}>{t('Հետախույզը՝ թիմով ընկերությունների համար')}</Text>
+          <Text style={[styles.muted, { textAlign: 'center' }]}>{t('Հրավիրեք ընկերության տնօրենին, և Հետախույզը կբացվի ձեր բոլոր մենեջերների մոտ։')}</Text>
           {/* §134. տնօրենի կոդը՝ «Իմ թիմը»-ում */}
-          <Button label="👑 Հրավիրել տնօրենին" onPress={() => router.push('/manager/team')} />
+          <Button label={t("👑 Հրավիրել տնօրենին")} onPress={() => router.push('/manager/team')} />
         </Card>
       </Screen>
     );
@@ -118,24 +119,24 @@ export default function AllShops() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={rows ? `${rows.length} գնորդ (գնորդ, ռեստորան, սրճարան…)` : undefined}>🕵️ Հետախույզ օգնական</Title>
+        <Title sub={rows ? t('{a} գնորդ (գնորդ, ռեստորան, սրճարան…)', { a: rows.length }) : undefined}>{t('🕵️ Հետախույզ օգնական')}</Title>
       </View>
       <TextInput placeholderTextColor={colors.textMuted}
         importantForAutofill="no"
         value={product}
         onChangeText={setProduct}
-        placeholder="🔎 Ո՞վ է գնում ձեր ապրանքը… (օր.՝ ձեթ)"
+        placeholder={t("🔎 Ո՞վ է գնում ձեր ապրանքը… (օր.՝ ձեթ)")}
         autoFocus={fromHome === '1'}
-        accessibilityLabel="Ով է գնում ապրանքը"
+        accessibilityLabel={t("Ով է գնում ապրանքը")}
         autoCorrect={false}
         style={{ minHeight: 46, borderWidth: 1, borderColor: colors.dark, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, color: colors.text, marginBottom: 8 }}
       />
       {!product.trim() ? (
         <View style={{ marginBottom: 8 }}>
-          <CategorySelect value={[]} onChange={(v) => setProduct(v[0] ?? '')} only={ownCats} label="Կամ ընտրեք ձեր ապրանքների կատեգորիան" />
+          <CategorySelect value={[]} onChange={(v) => setProduct(v[0] ?? '')} only={ownCats} label={t("Կամ ընտրեք ձեր ապրանքների կատեգորիան")} />
         </View>
       ) : null}
       {hints.length ? (
@@ -150,13 +151,13 @@ export default function AllShops() {
       ) : null}
       {demand && demand.length === 0 ? (
         <Card style={{ ...thin(), gap: 8, marginBottom: 8, borderColor: '#D99A1E', borderWidth: 1 }}>
-          <Text style={styles.body}>⚠️ «{product.trim()}» ապրանքը դուք չեք վաճառում, դրա համար չենք կարող ցույց տալ, թե ով է այն գնում։ Ավելացրեք այն «Իմ ապրանքներ»-ում, և Հետախույզը կաշխատի։</Text>
-          <Button label="+ Ավելացնել ապրանք" onPress={() => router.push('/firm/products')} />
+          <Text style={styles.body}>{t('⚠️ «{a}» ապրանքը դուք չեք վաճառում, դրա համար չենք կարող ցույց տալ, թե ով է այն գնում։ Ավելացրեք այն «Իմ ապրանքներ»-ում, և Հետախույզը կաշխատի։', { a: product.trim() })}</Text>
+          <Button label={t("+ Ավելացնել ապրանք")} onPress={() => router.push('/firm/products')} />
         </Card>
       ) : null}
       {demand && demand.length ? (
         <Text style={[styles.muted, { marginBottom: 8 }]}>
-          {demand.filter((d) => d.qty_band).length} կետ գնում է «{product.trim()}», {demand.filter((d) => d.price_status === 'none').length}-ը՝ ոչ (վերջին 3 ամիս, հավելվածի պատվերներով)։ Ծավալը՝ մոտավոր, ամսական։
+          {t('{a} կետ գնում է «{p}», {b}-ը՝ ոչ (վերջին 3 ամիս, հավելվածի պատվերներով)։ Ծավալը՝ մոտավոր, ամսական', { a: demand.filter((d) => d.qty_band).length, p: product.trim(), b: demand.filter((d) => d.price_status === 'none').length })}։
         </Text>
       ) : null}
       {/* §152. ամեն ֆիլտր՝ մեկ սահող շարքում (ոչ 3 շարք) */}
@@ -164,13 +165,13 @@ export default function AllShops() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Chips<Filter>
           options={[
-            { value: 'all', label: 'Բոլորը' },
-            { value: 'near', label: '📍 Մոտիկից' },
+            { value: 'all', label: t('Բոլորը') },
+            { value: 'near', label: t('📍 Մոտիկից') },
             ...(demand ? ([
-              { value: 'many', label: '📦 Շատ է գնում' },
-              { value: 'pricier', label: '🟡 Թանկ' },
-              { value: 'cheaper', label: '🟢 Էժան' },
-              { value: 'none', label: '🔴 Չի գնում' },
+              { value: 'many', label: t('📦 Շատ է գնում') },
+              { value: 'pricier', label: t('🟡 Թանկ') },
+              { value: 'cheaper', label: t('🟢 Էժան') },
+              { value: 'none', label: t('🔴 Չի գնում') },
             ] as const) : []),
           ]}
           value={f}
@@ -181,8 +182,8 @@ export default function AllShops() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Chips
           options={[
-            { value: 'all', label: `Բոլորը · ${base.length}` },
-            ...(base.some(mine) ? [{ value: 'mine', label: `⭐ Իմ թաղամասերը · ${base.filter(mine).length}` }] : []),
+            { value: 'all', label: t('Բոլորը · {a}', { a: base.length }) },
+            ...(base.some(mine) ? [{ value: 'mine', label: t('⭐ Իմ թաղամասերը · {a}', { a: base.filter(mine).length }) }] : []),
             ...byDistrict.map(([d, n]) => ({ value: d, label: `${myDistricts.includes(d) ? '⭐ ' : ''}${d} · ${n}` })),
           ]}
           value={district}
@@ -193,16 +194,16 @@ export default function AllShops() {
       <RefreshScroll onRefresh={loadDirectory} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {/* §159. առանց 1–4 քայլերի; 💡 «հրավիրեք տնօրենին»՝ միայն մենեջերին */}
         <HelpBox id="scout" noSteps brief={me?.role === 'admin'} />
-        {rows && list.length === 0 && !(demand && !demand.length) ? <Text style={styles.muted}>Ոչինչ չգտնվեց</Text> : null}
+        {rows && list.length === 0 && !(demand && !demand.length) ? <Text style={styles.muted}>{t('Ոչինչ չգտնվեց')}</Text> : null}
         {/* §152. ամփոփումը՝ վերևում (ներքևում կտրվում էր) */}
         {list.length > 0 && perms.includes('shops_new') ? (
           <Text style={styles.muted}>
-            {offerable.length}-ին կարող եք առաջարկել{clients ? ` · ${clients}-ը ձեր հաճախորդն է` : ''}{waiting ? ` · ${waiting}-ին արդեն առաջարկել եք` : ''}
+            {t('{n}-ին կարող եք առաջարկել', { n: offerable.length })}{clients ? t(' · {clients}-ը ձեր հաճախորդն է', { clients }) : ''}{waiting ? t(' · {waiting}-ին արդեն առաջարկել եք', { waiting }) : ''}
           </Text>
         ) : null}
         {list.length > 0 && perms.includes('shops_new') && left != null ? (
           <Text style={[styles.strong, { color: dayDone ? colors.warnText : colors.primaryText }]}>
-            {dayDone ? `Այսօրվա ${DAY_OFFERS} առաջարկն ուղարկված է. շարունակեք վաղը` : `🤝 Այսօր դեռ կարող եք առաջարկել՝ ${left} / ${DAY_OFFERS}`}
+            {dayDone ? t('Այսօրվա {DAY_OFFERS} առաջարկն ուղարկված է. շարունակեք վաղը', { DAY_OFFERS }) : t('🤝 Այսօր դեռ կարող եք առաջարկել՝ {left} / {DAY_OFFERS}', { left, DAY_OFFERS })}
           </Text>
         ) : null}
         {list.map((r) => (
@@ -213,18 +214,18 @@ export default function AllShops() {
                 <Text style={big()}>{mine(r) ? '⭐ ' : ''}{r.name}</Text>
                 <BadgeLine kind="shop" id={r.id} />
               </View>
-              {r.is_client ? <Pill text="Ձեր հաճախորդն է" /> : null}
+              {r.is_client ? <Pill text={t("Ձեր հաճախորդն է")} /> : null}
             </View>
             <Text style={styles.muted}>
               {placeLine(r.district, r.address)}
-              {r.distance_km != null ? ` · 📍 ${r.distance_km} կմ` : ''}
+              {r.distance_km != null ? t(' · 📍 {a} կմ', { a: r.distance_km }) : ''}
             </Text>
             {r.price_status && statusLabel[r.price_status] ? (
-              <Text style={{ color: statusLabel[r.price_status].color, fontWeight: '400' }}>{statusLabel[r.price_status].text}</Text>
+              <Text style={{ color: statusLabel[r.price_status].color, fontWeight: '400' }}>{t(statusLabel[r.price_status].text)}</Text>
             ) : null}
             {r.qty_band ? (
               <Text style={styles.body}>
-                ≈ {r.qty_band} {r.unit}/ամիս · վերջինը՝ {r.last_band}
+                {t('≈ {a} {u}/ամիս · վերջինը՝ {b}', { a: r.qty_band, u: r.unit, b: r.last_band })}
               </Text>
             ) : null}
             {r.contact_person ? <Text style={styles.body}>{r.contact_person}</Text> : null}
@@ -235,13 +236,13 @@ export default function AllShops() {
             ) : null}
             {!r.is_client && perms.includes('shops_new') ? (
               links.some((l) => l.shopId === r.id) || sent[r.id] ? (
-                <Text style={styles.muted}>{sent[r.id] ?? 'Առաջարկը / հայտը սպասում է'}</Text>
+                <Text style={styles.muted}>{sent[r.id] ?? t('Առաջարկը / հայտը սպասում է')}</Text>
               ) : dayDone ? null : (
                 <Button
                   kind="outline"
-                  label="🤝 Առաջարկել համագործակցություն"
+                  label={t("🤝 Առաջարկել համագործակցություն")}
                   onPress={async () => {
-                    setSent({ ...sent, [r.id]: (await offerPartnership(r.id)) ?? '✓ Առաջարկը ուղարկված է' });
+                    setSent({ ...sent, [r.id]: (await offerPartnership(r.id)) ?? t('✓ Առաջարկը ուղարկված է') });
                     loadLeft();
                   }}
                 />

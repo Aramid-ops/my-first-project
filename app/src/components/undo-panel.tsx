@@ -1,5 +1,6 @@
 // SPEC §67, §103. ↺ Սխալի ուղղում 48 ժամում՝ հենց այն էջում, որտեղ արվել է (վճարում, վերադարձ, խնդիր)։
 // Ով կարող է՝ ղեկավարը նշում է «🔐 Թույլտվություններ»-ում («undo»)։ Ոչինչ չի ջնջվում. ուղղումը գրվում է մատյանում։
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
@@ -41,7 +42,7 @@ export function UndoPanel({ kinds, onDone }: { kinds: string[]; onDone?: () => v
     setBusy(true);
     const { error } = await supabase.rpc('undo_action', { p_kind: a.kind, p_id: a.ref_id, p_reason: why.trim() });
     setBusy(false);
-    setMsg(error ? error.message : '✓ Չեղարկված է և գրված մատյանում');
+    setMsg(error ? error.message : t('✓ Չեղարկված է և գրված մատյանում'));
     if (error) return;
     setOpen(null);
     setWhy('');
@@ -52,8 +53,8 @@ export function UndoPanel({ kinds, onDone }: { kinds: string[]; onDone?: () => v
 
   return (
     <Card style={{ gap: 8 }}>
-      <Text style={head()}>Ուղղել սխալը · վերջին 48 ժամ</Text>
-      <Text style={styles.muted}>Սխալմամբ արվածը կարող եք չեղարկել 48 ժամում՝ պատճառով։ Հետո՝ ոչ։</Text>
+      <Text style={head()}>{t('Ուղղել սխալը · վերջին 48 ժամ')}</Text>
+      <Text style={styles.muted}>{t('Սխալմամբ արվածը կարող եք չեղարկել 48 ժամում՝ պատճառով։ Հետո՝ ոչ։')}</Text>
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
       {shown.map((a) => {
         const key = `${a.kind}:${a.ref_id}`;
@@ -64,13 +65,13 @@ export function UndoPanel({ kinds, onDone }: { kinds: string[]; onDone?: () => v
                 <Text style={styles.body}>{a.what}</Text>
                 <Text style={styles.muted}>{formatDayTime(a.at)}{a.who ? ` · ${a.who}` : ''}</Text>
               </View>
-              {open !== key ? <Button kind="outline" label="↺ Չեղարկել" onPress={() => { setOpen(key); setWhy(''); setMsg(null); }} /> : null}
+              {open !== key ? <Button kind="outline" label={t("↺ Չեղարկել")} onPress={() => { setOpen(key); setWhy(''); setMsg(null); }} /> : null}
             </View>
             {open === key ? (
               <View style={{ gap: 6 }}>
                 <TextInput
-                  accessibilityLabel="Չեղարկման պատճառը"
-                  placeholder="Պատճառը (պարտադիր)"
+                  accessibilityLabel={t("Չեղարկման պատճառը")}
+                  placeholder={t("Պատճառը (պարտադիր)")}
                   placeholderTextColor={colors.textMuted}
                   value={why}
                   onChangeText={setWhy}
@@ -78,15 +79,15 @@ export function UndoPanel({ kinds, onDone }: { kinds: string[]; onDone?: () => v
                   style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }}
                 />
                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Button kind="outline" label="Ոչ" onPress={() => setOpen(null)} style={{ flex: 1 }} />
-                  <Button label={busy ? 'Չեղարկվում է…' : '↺ Այո, չեղարկել'} disabled={busy || why.trim().length < 3} onPress={() => undo(a)} style={{ flex: 1 }} />
+                  <Button kind="outline" label={t("Ոչ")} onPress={() => setOpen(null)} style={{ flex: 1 }} />
+                  <Button label={busy ? t('Չեղարկվում է…') : t('↺ Այո, չեղարկել')} disabled={busy || why.trim().length < 3} onPress={() => undo(a)} style={{ flex: 1 }} />
                 </View>
               </View>
             ) : null}
           </View>
         );
       })}
-      {list.length > 5 && !all ? <Button kind="outline" label={`Բոլորը (${list.length})`} onPress={() => setAll(true)} /> : null}
+      {list.length > 5 && !all ? <Button kind="outline" label={t('Բոլորը ({a})', { a: list.length })} onPress={() => setAll(true)} /> : null}
     </Card>
   );
 }

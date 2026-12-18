@@ -11,9 +11,9 @@ let lang: Lang = 'hy';
 export const currentLang = () => lang;
 
 /** Թարգմանում է հայերեն տեքստը ընթացիկ լեզվով. vars՝ `{n}` տեղադրումներ */
-export function t(hy: string, vars?: Record<string, string | number>): string {
+export function t(hy: string, vars?: Record<string, unknown>): string {
   let s = lang === 'ru' ? RU[hy] ?? hy : hy;
-  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v == null ? '' : String(v));
   return s;
 }
 
@@ -38,3 +38,6 @@ export async function setLang(l: Lang) {
   await AsyncStorage.setItem(KEY, l).catch(() => {});
   subs.forEach((f) => f());
 }
+
+/** Chips-ի ընտրանքներ՝ պիտակները թարգմանված (ցուցակները մնում են հայերեն մոդուլի մակարդակում) */
+export const tOpts = <T extends { label: string }>(opts: readonly T[]): T[] => opts.map((o) => ({ ...o, label: t(o.label) }));

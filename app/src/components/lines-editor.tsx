@@ -1,5 +1,6 @@
 // Գծեր (առաքման ուղղություններ). օրեր, վարորդ, պատվերի վերջնաժամ, հիշեցում։
 // Օգտագործում են ղեկավարը (բոլոր գծերը) և մենեջերը (իր գնորդների գծերը / բոլորը, եթե ֆիրման ղեկավար չունի)։
+import { t, tOpts } from '@/lib/i18n';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -39,8 +40,7 @@ const validTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 export function LinesExplainer() {
   return (
     <Text style={styles.muted}>
-      Գիծը գնորդների խումբ է, որին առաքում եք նույն օրերին։ Գնորդը տեսնում է «Առաքում՝ երկուշաբթի · պատվիրեք մինչև կիրակի 17:00»։ Վերջնաժամից հետո պատվերը գնում է
-      հաջորդ առաքման օրվան։ Գծերը պարտադիր չեն. առանց գծի գնորդին առաքում են հաջորդ օրը։
+      {t('Գիծը գնորդների խումբ է, որին առաքում եք նույն օրերին։ Գնորդը տեսնում է «Առաքում՝ երկուշաբթի · պատվիրեք մինչև կիրակի 17:00»։ Վերջնաժամից հետո պատվերը գնում է հաջորդ առաքման օրվան։ Գծերը պարտադիր չեն. առանց գծի գնորդին առաքում են հաջորդ օրը։')}
     </Text>
   );
 }
@@ -68,9 +68,9 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
       {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
       {canCreate ? (
         <Card style={{ gap: 8 }}>
-          <Field label="➕ Նոր գիծ (օր.՝ Ավան)" value={newName} onChangeText={setNewName} autoComplete="off" />
+          <Field label={t("➕ Նոր գիծ (օր.՝ Ավան)")} value={newName} onChangeText={setNewName} autoComplete="off" />
           <Button
-            label="+ Ավելացնել գիծ"
+            label={t("+ Ավելացնել գիծ")}
             disabled={!newName.trim()}
             onPress={async () => {
               const { data, error } = await supabase.from('lines').insert({ firm_id: firmId, name: newName.trim(), delivery_days: [] }).select('*, line_crew(employee_id)').single();
@@ -86,30 +86,30 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
         </Card>
       ) : null}
       {lines.map((l) => {
-        const t = times[l.id] ?? l.orderCutoff ?? '';
+        const tm = times[l.id] ?? l.orderCutoff ?? '';
         return (
           <Card key={l.id} style={{ gap: 8 }}>
             {renaming?.id === l.id ? (
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
                 <View style={{ flex: 1 }}>
-                  <Field label="Գծի անունը" value={renaming.name} onChangeText={(v) => setRenaming({ id: l.id, name: v })} autoComplete="off" />
+                  <Field label={t("Գծի անունը")} value={renaming.name} onChangeText={(v) => setRenaming({ id: l.id, name: v })} autoComplete="off" />
                 </View>
-                <Button label="Պահել" disabled={!renaming.name.trim()} onPress={async () => { await update(l.id, { name: renaming.name.trim() }); setRenaming(null); }} />
+                <Button label={t("Պահել")} disabled={!renaming.name.trim()} onPress={async () => { await update(l.id, { name: renaming.name.trim() }); setRenaming(null); }} />
               </View>
             ) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <Text style={[styles.strong, { flex: 1 }]}>{l.name}</Text>
                 {canCreate ? (
                   <>
-                    <Pressable accessibilityRole="button" accessibilityLabel="Փոխել անունը" onPress={() => setRenaming({ id: l.id, name: l.name })} hitSlop={8}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("Փոխել անունը")} onPress={() => setRenaming({ id: l.id, name: l.name })} hitSlop={8}>
                       <Text style={{ fontSize: 18 }}>✏️</Text>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Ջնջել գիծը"
+                      accessibilityLabel={t("Ջնջել գիծը")}
                       hitSlop={8}
                       onPress={() =>
-                        confirm(`Ջնջե՞լ «${l.name}» գիծը։ Նրա գնորդները կմնան առանց գծի։`, async () => {
+                        confirm(t('Ջնջե՞լ «{a}» գիծը։ Նրա գնորդները կմնան առանց գծի։', { a: l.name }), async () => {
                           patchData((s) => ({ lines: s.lines.filter((x) => x.id !== l.id) }));
                           const { error } = await supabase.from('lines').delete().eq('id', l.id);
                           setMsg(error?.message ?? null);
@@ -126,7 +126,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
             {/* Գնորդները այս գծի վրա. նշել / հանել */}
             <Pressable accessibilityRole="button" onPress={() => setShopsOf(shopsOf === l.id ? null : l.id)} hitSlop={6}>
               <Text style={{ color: colors.primaryText, fontWeight: '400' }}>
-                🏪 Գնորդներ ({links.filter((x) => x.lineId === l.id && x.status === 'active').length}) {shopsOf === l.id ? '▴' : '▾'}
+                🏪 {t('Գնորդներ')} ({links.filter((x) => x.lineId === l.id && x.status === 'active').length}) {shopsOf === l.id ? '▴' : '▾'}
               </Text>
             </Pressable>
             {shopsOf === l.id
@@ -149,7 +149,7 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                     );
                   })
               : null}
-            <Text style={styles.muted}>Առաքման օրեր{l.deliveryDays.length === 0 ? (l.orderCutoff ? ' (ոչ մեկը նշված չէ՝ ամեն օր)' : '. Օրեր և ժամ չկան՝ գնորդները պատվիրում են երբ ուզեն, առաքման օրը որոշում եք դուք') : ''}</Text>
+            <Text style={styles.muted}>{t('Առաքման օրեր{a}', { a: l.deliveryDays.length === 0 ? (l.orderCutoff ? t(' (ոչ մեկը նշված չէ՝ ամեն օր)') : t('. Օրեր և ժամ չկան՝ գնորդները պատվիրում են երբ ուզեն, առաքման օրը որոշում եք դուք')) : '' })}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {days.map(({ d, label }) => {
                 const on = l.deliveryDays.includes(d);
@@ -160,19 +160,19 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
                     accessibilityState={{ selected: on }}
                     onPress={() => update(l.id, { delivery_days: on ? l.deliveryDays.filter((x) => x !== d) : [...l.deliveryDays, d].sort() })}
                     style={{ minWidth: 44, minHeight: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: on ? colors.dark : colors.card, borderWidth: 1, borderColor: on ? colors.dark : colors.borderStrong }}>
-                    <Text style={{ color: on ? '#FFFFFF' : colors.text }}>{label}</Text>
+                    <Text style={{ color: on ? '#FFFFFF' : colors.text }}>{t(label)}</Text>
                   </Pressable>
                 );
               })}
             </View>
             {drivers.length ? (
               <>
-                <Text style={styles.muted}>Վարորդ</Text>
+                <Text style={styles.muted}>{t('Վարորդ')}</Text>
                 <Chips options={drivers.map((d) => ({ value: d.id, label: d.name }))} value={l.driverId ?? null} onChange={(v) => setLineDriver(l.id, v)} />
                 {drivers.some((d) => d.id !== l.driverId) ? (
                   <>
                     {/* SPEC §70. առաքման խումբ՝ ընդունված պատվերը ինքն է գնում բոլորին */}
-                    <Text style={styles.muted}>👥 Խումբ (առաքիչ, բանվոր…)</Text>
+                    <Text style={styles.muted}>{t('👥 Խումբ (առաքիչ, բանվոր…)')}</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                       {drivers.filter((d) => d.id !== l.driverId).map((d) => {
                         const on = l.crew.includes(d.id);
@@ -197,25 +197,25 @@ export function LinesEditor({ lines, firmId, canCreate, shopIds }: { lines: Line
             ) : null}
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
               <View style={{ flex: 1 }}>
-                <Field label="Պատվերի վերջնաժամ" value={t} onChangeText={(v) => setTimes({ ...times, [l.id]: toTime(v) })} keyboardType="number-pad" placeholder="օր.՝ 18:00" />
+                <Field label={t("Պատվերի վերջնաժամ")} value={tm} onChangeText={(v) => setTimes({ ...times, [l.id]: toTime(v) })} keyboardType="number-pad" placeholder={t("օր.՝ 18:00")} />
               </View>
               {/* «Պահել»՝ միայն երբ ժամը փոխվել է */}
-              {t !== (l.orderCutoff ?? '') ? <Button label="Պահել" disabled={t !== '' && !validTime(fullTime(t))} onPress={() => { const v = fullTime(t); setTimes({ ...times, [l.id]: v }); setLineCutoff(l.id, v || null); }} /> : null}
+              {tm !== (l.orderCutoff ?? '') ? <Button label={t("Պահել")} disabled={tm !== '' && !validTime(fullTime(tm))} onPress={() => { const v = fullTime(tm); setTimes({ ...times, [l.id]: v }); setLineCutoff(l.id, v || null); }} /> : null}
             </View>
-            {t !== '' && !validTime(fullTime(t)) ? (
-              <Text style={{ color: colors.warnText }}>Ժամը՝ 00:00-ից 23:59, օր.՝ 18 → 18:00, 1830 → 18:30</Text>
+            {tm !== '' && !validTime(fullTime(tm)) ? (
+              <Text style={{ color: colors.warnText }}>{t('Ժամը՝ 00:00-ից 23:59, օր.՝ 18 → 18:00, 1830 → 18:30')}</Text>
             ) : (
               <Text style={styles.muted}>
                 {l.orderCutoff
-                  ? `✓ Գնորդները պատվիրում են առաքումից նախորդ օրը՝ մինչև ${l.orderCutoff}`
-                  : 'Գրեք ժամը, օր.՝ 18 → 18:00, 1830 → 18:30։ Դատարկ՝ գնորդները կարող են պատվիրել ցանկացած ժամի'}
+                  ? t('✓ Գնորդները պատվիրում են առաքումից նախորդ օրը՝ մինչև {a}', { a: l.orderCutoff })
+                  : t('Գրեք ժամը, օր.՝ 18 → 18:00, 1830 → 18:30։ Դատարկ՝ գնորդները կարող են պատվիրել ցանկացած ժամի')}
               </Text>
             )}
-            <Text style={styles.muted}>Օրերը և վարորդը պահվում են ինքնաբերաբար՝ սեղմելիս։</Text>
+            <Text style={styles.muted}>{t('Օրերը և վարորդը պահվում են ինքնաբերաբար՝ սեղմելիս։')}</Text>
             {l.orderCutoff ? (
               <>
-                <Text style={styles.muted}>Հիշեցում գնորդներին, որոնք դեռ չեն պատվիրել</Text>
-                <Chips options={reminders} value={l.reminderMinutes ? String(l.reminderMinutes) : 'off'} onChange={(v) => setLineReminder(l.id, v === 'off' ? null : Number(v))} />
+                <Text style={styles.muted}>{t('Հիշեցում գնորդներին, որոնք դեռ չեն պատվիրել')}</Text>
+                <Chips options={tOpts(reminders)} value={l.reminderMinutes ? String(l.reminderMinutes) : 'off'} onChange={(v) => setLineReminder(l.id, v === 'off' ? null : Number(v))} />
               </>
             ) : null}
           </Card>

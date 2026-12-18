@@ -1,4 +1,5 @@
 // Վարորդի նույնականացման վիճակը (բանների տեսքով)
+import { t } from '@/lib/i18n';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
@@ -14,16 +15,16 @@ export function VerificationBanner() {
   return (
     <View style={{ backgroundColor: pending ? colors.infoBg : colors.warnBg, borderRadius: radius.md, padding: 14, gap: 8, marginBottom: 10 }}>
       <Text style={[styles.strong, { color: pending ? colors.infoText : colors.warnText }]}>
-        {pending ? '⏳ Նույնականացումը ստուգվում է' : rejected ? 'Նույնականացումը մերժվել է' : '🪪 Անցեք նույնականացում'}
+        {pending ? t('⏳ Նույնականացումը ստուգվում է') : rejected ? t('Նույնականացումը մերժվել է') : t('🪪 Անցեք նույնականացում')}
       </Text>
       <Text style={{ color: colors.text, fontSize: 14 }}>
         {pending
-          ? 'Սովորաբար՝ նույն օրը։ Արդյունքի մասին ծանուցում կստանաք։'
+          ? t('Սովորաբար՝ նույն օրը։ Արդյունքի մասին ծանուցում կստանաք։')
           : rejected
-            ? `${d.verificationNote ? `Պատճառ՝ ${d.verificationNote}. ` : ''}Խնդրում ենք նորից ուղարկել լուսանկարները։`
-            : 'Հավելվածի բոլոր ֆունկցիաներից օգտվելու համար (ֆիրմաները ձեզ կտեսնեն և կհրավիրեն) անհրաժեշտ է վարորդական իրավունք և անձնագիր կամ նույնականացման քարտ։'}
+            ? `${d.verificationNote ? t('Պատճառ՝ {x}. ', { x: d.verificationNote }) : ''}${t('Խնդրում ենք նորից ուղարկել լուսանկարները։')}`
+            : t('Հավելվածի բոլոր ֆունկցիաներից օգտվելու համար (ֆիրմաները ձեզ կտեսնեն և կհրավիրեն) անհրաժեշտ է վարորդական իրավունք և անձնագիր կամ նույնականացման քարտ։')}
       </Text>
-      {!pending ? <Button label="Անցնել նույնականացում" onPress={() => router.push('/verify')} /> : null}
+      {!pending ? <Button label={t("Անցնել նույնականացում")} onPress={() => router.push('/verify')} /> : null}
     </View>
   );
 }

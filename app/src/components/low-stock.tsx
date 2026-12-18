@@ -1,5 +1,6 @@
 // §103. Քանակով ապրանքները, որ պակասում են (≤10%) կամ վերջացել են՝ «⚠️ Խնդիրներ»-ում
 // Տեսնում են ղեկավարը, «📦 Պահեստ» թույլտվություն ունեցողը և ինքնուրույն մենեջերը (perms.stock)
+import { t } from '@/lib/i18n';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -43,8 +44,8 @@ export function refill(id: string, canProducts: boolean) {
 
 export function lowText({ p, left, state }: LowItem) {
   return state === 'out'
-    ? `⛔ ${p.name}-ն վերջացավ · գնորդները չեն տեսնում`
-    : `🔴 ${p.name}-ն պակասում է · մնացել է ${+left.toFixed(3)} ${p.unit}${p.stockBase ? ` (${+p.stockBase.toFixed(3)}-ից)` : ''}`;
+    ? t('⛔ {a}-ն վերջացավ · գնորդները չեն տեսնում', { a: p.name })
+    : `${t('🔴 {name}-ն պակասում է · մնացել է {n} {u}', { name: p.name, n: +left.toFixed(3), u: p.unit })}${p.stockBase ? t(' ({n}-ից)', { n: +p.stockBase.toFixed(3) }) : ''}`;
 }
 
 export function LowStockRow({ item }: { item: LowItem }) {
@@ -55,7 +56,7 @@ export function LowStockRow({ item }: { item: LowItem }) {
       <View style={{ flex: 1 }}>
         <Text style={styles.strong}>{lowText(item)}</Text>
       </View>
-      <Text style={{ color: colors.primaryText, fontWeight: '400' }}>Լրացնել ›</Text>
+      <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{t('Լրացնել ›')}</Text>
     </Pressable>
   );
 }

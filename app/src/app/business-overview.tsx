@@ -1,4 +1,5 @@
 // 📊 Տնօրենի ամփոփում (SPEC §76). բոլոր ճյուղերի պատվերները մեկ էջում՝ ով, ինչ, որտեղից. ֆիլտր՝ ըստ ճյուղի և ժամանակի
+import { t } from '@/lib/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -51,32 +52,32 @@ export default function BusinessOverview() {
 
   return (
     <Screen>
-      <PageHead title="Ամփոփում" sub="Բոլոր ճյուղերի պատվերները" onBack={() => (router.canGoBack() ? router.back() : router.replace('/business'))} />
+      <PageHead title={t("Ամփոփում")} sub={t("Բոլոր ճյուղերի պատվերները")} onBack={() => (router.canGoBack() ? router.back() : router.replace('/business'))} />
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <PeriodPicker value={range} onChange={setRange} />
         {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
-        {rows === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
-        {rows && !rows.length ? <Text style={styles.muted}>Այս ժամանակահատվածում պատվեր չկա։</Text> : null}
+        {rows === null ? <Text style={styles.muted}>{t('Բեռնվում է…')}</Text> : null}
+        {rows && !rows.length ? <Text style={styles.muted}>{t('Այս ժամանակահատվածում պատվեր չկա։')}</Text> : null}
 
         {places.length ? (
           <StatRow side="shop" items={[
-            { label: 'գումար', value: formatAmd(total), color: colors.brandText },
-            { label: 'պատվեր', value: String(rows?.length ?? 0) },
-            { label: 'բաց', value: String(places.reduce((a, p) => a + p.open, 0)), color: colors.primaryText },
+            { label: t('գումար'), value: formatAmd(total), color: colors.brandText },
+            { label: t('պատվեր'), value: String(rows?.length ?? 0) },
+            { label: t('բաց'), value: String(places.reduce((a, p) => a + p.open, 0)), color: colors.primaryText },
           ]} />
         ) : null}
         {places.length ? (
           <Card style={{ ...thin(), gap: 8 }}>
-            <Text style={cap()}>ԸՍՏ ՃՅՈՒՂԵՐԻ</Text>
+            <Text style={cap()}>{t('ԸՍՏ ՃՅՈՒՂԵՐԻ')}</Text>
             {places.map((p) => (
               <Pressable key={p.id} accessibilityRole="button" onPress={() => setPlace(place === p.id ? 'all' : p.id)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, opacity: place === 'all' || place === p.id ? 1 : 0.45 }}>
                 <Text style={[styles.body, { flex: 1 }]}>{p.warehouse ? '📦' : '🏪'} {p.name}</Text>
-                <Text style={styles.muted}>{p.count} պատվեր{p.open ? ` · ${p.open} բաց` : ''}</Text>
+                <Text style={styles.muted}>{t('{a} պատվեր{b}', { a: p.count, b: p.open ? t(' · {a} բաց', { a: p.open }) : '' })}</Text>
                 <Text style={{ minWidth: 90, textAlign: 'right', fontSize: 16, fontWeight: '300', color: colors.text }}>{formatAmd(p.sum)}</Text>
               </Pressable>
             ))}
-            {place !== 'all' ? <Text style={{ color: colors.primaryText }} onPress={() => setPlace('all')}>× Ցույց տալ բոլոր ճյուղերը</Text> : null}
+            {place !== 'all' ? <Text style={{ color: colors.primaryText }} onPress={() => setPlace('all')}>{t('× Ցույց տալ բոլոր ճյուղերը')}</Text> : null}
           </Card>
         ) : null}
 
@@ -87,7 +88,7 @@ export default function BusinessOverview() {
               <Text style={{ fontSize: 17, fontWeight: '300', color: colors.text }}>{formatAmd(r.amount)}</Text>
             </View>
             <Text style={styles.muted}>
-              {r.warehouse ? '📦' : '🏪'} {r.place} · 👤 {r.who ?? '—'} · {r.items} ապրանք
+              {r.warehouse ? '📦' : '🏪'} {r.place} · 👤 {r.who ?? '—'} · {t('{n} ապրանք', { n: r.items })}
             </Text>
             <Text style={{ fontSize: 12, color: OPEN.includes(r.status) ? colors.primaryText : colors.textMuted }}>
               {fmt(r.created_at)} · {shopStatusLabel[r.status] ?? r.status}

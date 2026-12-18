@@ -1,6 +1,7 @@
 // 📒 Մատյան (SPEC §56). ով ինչ արեց և երբ։ Ոչինչ չի ջնջվում. ղեկավարը կարող է չեղարկել վերջին 48 ժամի գործարքը (SPEC §67)։
 // Ամեն մեկը տեսնում է իրեն վերաբերողը. ղեկավար՝ ամբողջ ֆիրման, մենեջեր՝ իր գնորդները, վարորդ՝ իր առաքումները,
 // գնորդ՝ իրենը, բիզնեսի տնօրեն՝ բոլոր իր գնորդներն ու պահեստը (ֆիլտրումը՝ բազայում, activity_log)
+import { t, tOpts } from '@/lib/i18n';
 import { Redirect, router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -88,13 +89,13 @@ export default function Log() {
   };
   const download = () =>
     exportCsv('matyan.csv', [
-      ['Ամսաթիվ', 'Ժամ', 'Ով', 'Ինչ', 'Գնորդ', 'Մատակարար'],
+      [t('Ամսաթիվ'), t('Ժամ'), t('Ով'), t('Ինչ'), t('Գնորդ'), t('Մատակարար')],
       ...list.map((r) => { const d = new Date(r.at); return [dayKey(d), time(d), r.who, r.what, r.shop, r.firm]; }),
     ]);
 
   return (
     <Screen>
-      <PageHead title="Մատյան" sub={canUndo ? '🔒 Ոչինչ չի ջնջվում · ↺ չեղարկում՝ 48 ժամում' : '🔒 Միայն կարդալու'} right={
+      <PageHead title={t("Մատյան")} sub={canUndo ? t('🔒 Ոչինչ չի ջնջվում · ↺ չեղարկում՝ 48 ժամում') : t('🔒 Միայն կարդալու')} right={
         <Pressable accessibilityRole="button" accessibilityLabel="Excel" onPress={download} disabled={!list.length}
           style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, opacity: list.length ? 1 : 0.5 }}>
           <Text style={{ color: colors.text }}>⬇️ Excel</Text>
@@ -103,23 +104,23 @@ export default function Log() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
         <HelpBox id="log" />
         <PeriodPicker value={range} onChange={setRange} />
-        <Chips<Kind | 'all'> value={kind} onChange={setKind} options={isAdmin ? KINDS : KINDS.filter((k) => k.value !== 'staff')} />
-        <TextInput accessibilityLabel="Որոնել մատյանում" value={q} onChangeText={setQ} placeholder="🔎 Որոնել՝ գնորդ, անուն, պատվեր…" placeholderTextColor={colors.textMuted}
+        <Chips<Kind | 'all'> value={kind} onChange={setKind} options={tOpts(isAdmin ? KINDS : KINDS.filter((k) => k.value !== 'staff'))} />
+        <TextInput accessibilityLabel={t("Որոնել մատյանում")} value={q} onChangeText={setQ} placeholder={t("🔎 Որոնել՝ գնորդ, անուն, պատվեր…")} placeholderTextColor={colors.textMuted}
           style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 999, backgroundColor: colors.card, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 }} />
         {isAdmin && people.length + Number(shopActs) > 1 ? (
-          <Chips value={who} onChange={setWho} options={[{ value: 'all', label: '👤 Բոլորը' }, ...(shopActs ? [{ value: '🏪', label: '🏪 Գնորդները' }] : []), ...people.map((p) => ({ value: p, label: p }))]} />
+          <Chips value={who} onChange={setWho} options={[{ value: 'all', label: t('👤 Բոլորը') }, ...(shopActs ? [{ value: '🏪', label: t('🏪 Գնորդները') }] : []), ...people.map((p) => ({ value: p, label: p }))]} />
         ) : null}
         {isShop && firms.length > 1 ? (
-          <Chips value={firm} onChange={setFirm} options={[{ value: 'all', label: '🏭 Բոլոր մատակարարները' }, ...firms.map((f) => ({ value: f, label: f }))]} />
+          <Chips value={firm} onChange={setFirm} options={[{ value: 'all', label: t('🏭 Բոլոր մատակարարները') }, ...firms.map((f) => ({ value: f, label: f }))]} />
         ) : null}
 
         {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
-        {rows === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
-        {all.length >= 1000 ? <Text style={{ color: colors.warnText }}>Ցույց է տրված միայն վերջին 1000 գրառումը (Excel-ում էլ)</Text> : null}
-        {rows && !list.length ? <Text style={styles.muted}>Այս ժամանակահատվածում գրառում չկա</Text> : null}
+        {rows === null ? <Text style={styles.muted}>{t('Բեռնվում է…')}</Text> : null}
+        {all.length >= 1000 ? <Text style={{ color: colors.warnText }}>{t('Ցույց է տրված միայն վերջին 1000 գրառումը (Excel-ում էլ)')}</Text> : null}
+        {rows && !list.length ? <Text style={styles.muted}>{t('Այս ժամանակահատվածում գրառում չկա')}</Text> : null}
         {groups.map((g) => (
           <View key={g.day} style={{ gap: 6 }}>
-            <Text style={[cap(), { marginTop: 4, marginLeft: 4 }]}>{g.day === today ? `ԱՅՍՕՐ · ${g.day}` : g.day}</Text>
+            <Text style={[cap(), { marginTop: 4, marginLeft: 4 }]}>{g.day === today ? t('ԱՅՍՕՐ · {a}', { a: g.day }) : g.day}</Text>
             <View style={[thin(), { padding: 0, overflow: 'hidden' }]}>
               {g.items.map((r, i) => {
                 const href = open(r);

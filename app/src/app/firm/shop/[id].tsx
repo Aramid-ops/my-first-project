@@ -1,5 +1,6 @@
 // Գնորդի քարտ (ֆիրմայի կողմից). վերջին 30 օրվա ամփոփում, պայմաններ (զեղչ, սահմանաչափ, գիծ, մենեջեր), 📒 հաշվի պատմություն
 // Ղեկավարը փոխում է ամեն ինչ, մենեջերը՝ իր գնորդի պայմանները (թույլտվությունները՝ բազայում)
+import { t } from '@/lib/i18n';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -66,7 +67,7 @@ export default function FirmShopCard() {
   const rd = rdays ?? String(link.returnDays ?? 10);
   const block = blk ?? !!link.blockOverLimit;
   const changed = block !== !!link.blockOverLimit || rd !== String(link.returnDays ?? 10) || d !== String(link.discountPct ?? 0) || lim !== (link.creditLimit != null ? String(link.creditLimit) : '') || pd !== (link.paymentDays != null ? String(link.paymentDays) : '');
-  const summary = `Զեղչ ${link.discountPct ?? 0}% · սահմանաչափ ${link.creditLimit != null ? `${formatAmd(link.creditLimit)}${link.blockOverLimit ? ' (արգելում է)' : ''}` : 'չկա'} · վճարում՝ ${link.paymentDays != null ? `առաքումից ${link.paymentDays} օրում` : 'ժամկետ չկա'} · խնդիր/վերադարձ՝ ${link.returnDays ?? 10} օրում`;
+  const summary = `${t('Զեղչ {n}%', { n: link.discountPct ?? 0 })} · ${t('սահմանաչափ')} ${link.creditLimit != null ? `${formatAmd(link.creditLimit)}${link.blockOverLimit ? t(' (արգելում է)') : ''}` : t('չկա')} · ${t('վճարում՝')} ${link.paymentDays != null ? t('առաքումից {n} օրում', { n: link.paymentDays }) : t('ժամկետ չկա')} · ${t('խնդիր/վերադարձ՝ {n} օրում', { n: link.returnDays ?? 10 })}`;
   const curLine = lines.find((x) => x.id === link.lineId);
   const firmLines = lines.filter((x) => x.firmId === me.firmId);
   const canLine = can('lines') || can('shop_terms') || me.role === 'manager' || isAdmin;
@@ -75,12 +76,12 @@ export default function FirmShopCard() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <ShopLogo name={shop.name} uri={shop.logoUrl} size={44} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.sub} numberOfLines={2}>{`${placeLine(shop.district, shop.address)}${shop.addrCheckedAt ? ' · ✓ հասցեն ստուգված' : shop.addrOffM ? ` · ⚠️ վարորդը իջեցրեց ${shop.addrOffM} մ հեռու` : ''}`}</Text>
+          <Text style={styles.sub} numberOfLines={2}>{`${placeLine(shop.district, shop.address)}${shop.addrCheckedAt ? t(' · ✓ հասցեն ստուգված') : shop.addrOffM ? t(' · ⚠️ վարորդը իջեցրեց {n} մ հեռու', { n: shop.addrOffM }) : ''}`}</Text>
           <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }} numberOfLines={2}>{shop.name}</Text>
         </View>
       </View>
@@ -90,15 +91,15 @@ export default function FirmShopCard() {
         <RateCard pending orderId={mine.find((o) => o.status === 'delivered')?.id} />
         {/* §57. արագ գործողություններ՝ գրել, նոր պատվեր */}
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button kind="dark" label="💬 Գրել" style={{ flex: 1 }} onPress={async () => {
+          <Button kind="dark" label={t("💬 Գրել")} style={{ flex: 1 }} onPress={async () => {
             const { data: uid } = await supabase.rpc('shop_chat_user', { p_shop: shop.id });
-            if (!uid) return setMsg('Գնորդի հետ չաթ դեռ հնարավոր չէ');
+            if (!uid) return setMsg(t('Գնորդի հետ չաթ դեռ հնարավոր չէ'));
             const r = await openChat(uid as string);
             if (r.id) router.push(`/chat/${r.id}`);
             else setMsg(r.error ?? null);
           }} />
           {me.role === 'manager' || isAdmin ? (
-            <Button kind="outline" label="➕ Նոր պատվեր" style={{ flex: 1 }} onPress={() => router.push(`/manager/new-order/${shop.id}`)} />
+            <Button kind="outline" label={t("➕ Նոր պատվեր")} style={{ flex: 1 }} onPress={() => router.push(`/manager/new-order/${shop.id}`)} />
           ) : null}
         </View>
         {shop.phone ? (
@@ -108,40 +109,40 @@ export default function FirmShopCard() {
         ) : null}
 
         {/* §188. «Վերջին 30 օր»՝ մեկ թվերի տող */}
-        <StatRow side="firm" caption="ՎԵՐՋԻՆ 30 ՕՐ" items={[
-          { label: 'պատվիրել է', value: formatAmd(Number(ordered)) },
-          { label: 'վճարել է', value: formatAmd(Number(paid)), color: colors.primaryText },
-          { label: 'պարտք', value: formatAmd(Number(debt)), color: Number(debt) > 0 ? colors.brandText : colors.text },
+        <StatRow side="firm" caption={t("ՎԵՐՋԻՆ 30 ՕՐ")} items={[
+          { label: t('պատվիրել է'), value: formatAmd(Number(ordered)) },
+          { label: t('վճարել է'), value: formatAmd(Number(paid)), color: colors.primaryText },
+          { label: t('պարտք'), value: formatAmd(Number(debt)), color: Number(debt) > 0 ? colors.brandText : colors.text },
         ]} />
 
         <CreditBar shopId={id} firmId={me.firmId} />
         {dRow?.overdue ? (
-          <Text style={{ color: colors.warnText, fontWeight: '400' }}>⏰ Ժամկետանց՝ {formatAmd(dRow.overdue)} · {dRow.daysLate} օր ուշացում</Text>
+          <Text style={{ color: colors.warnText, fontWeight: '400' }}>{t('⏰ Ժամկետանց՝ {a} · {b} օր ուշացում', { a: formatAmd(dRow.overdue), b: dRow.daysLate })}</Text>
         ) : null}
         <Card style={{ ...thin(), gap: 10 }}>
-          <Text style={head()}>Պայմաններ</Text>
+          <Text style={head()}>{t('Պայմաններ')}</Text>
           {can('shop_terms') ? (
           <>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
             <View style={{ flex: 1 }}>
-              <Field label="Զեղչ, %" value={d} onChangeText={(v) => setDiscount(v.replace(/[^\d.]/g, '').slice(0, 5))} keyboardType="number-pad" />
+              <Field label={t("Զեղչ, %")} value={d} onChangeText={(v) => setDiscount(v.replace(/[^\d.]/g, '').slice(0, 5))} keyboardType="number-pad" />
             </View>
             <View style={{ flex: 1 }}>
-              <Field label="Պարտքի սահմանաչափ, ֏" value={lim} onChangeText={(v) => setLimit(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="Չկա" />
+              <Field label={t("Պարտքի սահմանաչափ, ֏")} value={lim} onChangeText={(v) => setLimit(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={t("Չկա")} />
             </View>
           </View>
           {lim ? (
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: block }} onPress={() => setBlk(!block)} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               <Text style={{ fontSize: 20, color: colors.text }}>{block ? '☑' : '☐'}</Text>
-              <Text style={[styles.body, { flex: 1 }]}>Սահմանաչափն անցնելուց հետո չթողնել պատվիրել</Text>
+              <Text style={[styles.body, { flex: 1 }]}>{t('Սահմանաչափն անցնելուց հետո չթողնել պատվիրել')}</Text>
             </Pressable>
           ) : null}
-          <Field label="Վճարման ժամկետ՝ առաքումից քանի օր հետո" value={pd} onChangeText={(v) => setDays(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="Չկա (օր.՝ 7)" />
-          <Field label="Խնդիր / վերադարձ՝ առաքումից քանի օրում" value={rd} onChangeText={(v) => setRdays(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" placeholder="10" />
+          <Field label={t("Վճարման ժամկետ՝ առաքումից քանի օր հետո")} value={pd} onChangeText={(v) => setDays(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder={t("Չկա (օր.՝ 7)")} />
+          <Field label={t("Խնդիր / վերադարձ՝ առաքումից քանի օրում")} value={rd} onChangeText={(v) => setRdays(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" placeholder="10" />
           {/* «Պահել»՝ միայն երբ ինչ-որ բան փոխվել է; այլապես՝ ամփոփում */}
           {changed ? (
           <Button
-            label="Պահել պայմանները"
+            label={t("Պահել պայմանները")}
             disabled={Number(d) > 100 || Number(pd) > 180 || Number(rd) > 60}
             onPress={async () => {
               await run(setLinkTerms(id, me.firmId, Number(d) || 0, lim ? Number(lim) : null, pd ? Number(pd) : null, rd === '' ? null : Number(rd), lim ? block : false));
@@ -163,34 +164,34 @@ export default function FirmShopCard() {
           <View style={{ marginTop: 8, gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
             {curLine ? (
               <Text style={{ color: colors.primaryText, fontWeight: '400' }}>
-                ✓ Գիծ՝ {curLine.name} · {curLine.deliveryDays.length ? curLine.deliveryDays.map((x) => dayShort[x]).join(', ') : 'ամեն օր'}
-                {curLine.orderCutoff ? ` · մինչև ${curLine.orderCutoff}` : ''}
+                {t('✓ Գիծ՝ {name}', { name: curLine.name })} · {curLine.deliveryDays.length ? curLine.deliveryDays.map((x) => t(dayShort[x])).join(', ') : t('ամեն օր')}
+                {curLine.orderCutoff ? t(' · մինչև {a}', { a: curLine.orderCutoff }) : ''}
                 {curLine.driverId ? ` · ${employees.find((e) => e.id === curLine.driverId)?.name ?? ''}` : ''}
               </Text>
             ) : (
-              <Text style={{ color: colors.warnText, fontWeight: '400' }}>Գծում չէ</Text>
+              <Text style={{ color: colors.warnText, fontWeight: '400' }}>{t('Գծում չէ')}</Text>
             )}
             {canLine && !pickLine ? (
-              <Button kind="outline" label={curLine ? '✏️ Փոխել գիծը' : '➕ Ավելացնել գծի մեջ'} onPress={() => { setPickLine(true); setLineSel(link.lineId ?? null); }} />
+              <Button kind="outline" label={curLine ? t('✏️ Փոխել գիծը') : t('➕ Ավելացնել գծի մեջ')} onPress={() => { setPickLine(true); setLineSel(link.lineId ?? null); }} />
             ) : null}
             {canLine && pickLine ? (
               firmLines.length ? (
                 <>
-                  <Chips options={[...firmLines.map((x) => ({ value: x.id, label: x.name })), ...(link.lineId ? [{ value: 'none', label: 'Հանել գծից' }] : [])]} value={lineSel ?? undefined} onChange={setLineSel} />
+                  <Chips options={[...firmLines.map((x) => ({ value: x.id, label: x.name })), ...(link.lineId ? [{ value: 'none', label: t('Հանել գծից') }] : [])]} value={lineSel ?? undefined} onChange={setLineSel} />
                   <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Button kind="outline" label="Չեղարկել" style={{ flex: 1 }} onPress={() => setPickLine(false)} />
-                    <Button label="Պահպանել" style={{ flex: 1 }} disabled={!lineSel || lineSel === (link.lineId ?? null)}
+                    <Button kind="outline" label={t("Չեղարկել")} style={{ flex: 1 }} onPress={() => setPickLine(false)} />
+                    <Button label={t("Պահպանել")} style={{ flex: 1 }} disabled={!lineSel || lineSel === (link.lineId ?? null)}
                       onPress={async () => { const err = await setLinkLine(id, me.firmId, lineSel === 'none' ? null : lineSel); setMsg(err); if (!err) setPickLine(false); }} />
                   </View>
                 </>
               ) : (
-                <Text style={styles.muted}>Գծեր դեռ չկան. ստեղծեք «🛣 Իմ գիծը» → «⚙️ Գծեր»-ում</Text>
+                <Text style={styles.muted}>{t('Գծեր դեռ չկան. ստեղծեք «🛣 Իմ գիծը» → «⚙️ Գծեր»-ում')}</Text>
               )
             ) : null}
           </View>
           {isAdmin && employees.some((e) => e.firmId === me.firmId && e.role === 'manager' && !e.pending && e.active !== false) ? (
             <>
-              <Text style={[styles.muted, { marginTop: 6 }]}>Մենեջեր · պահվում է սեղմելիս</Text>
+              <Text style={[styles.muted, { marginTop: 6 }]}>{t('Մենեջեր · պահվում է սեղմելիս')}</Text>
               <Chips
                 options={employees.filter((e) => e.firmId === me.firmId && e.role === 'manager' && !e.pending && e.active !== false).map((m) => ({ value: m.id, label: m.name }))}
                 value={link.managerId}
@@ -207,15 +208,15 @@ export default function FirmShopCard() {
         {/* ⛔ Սև ցուցակ. գնորդը չի կարող պատվիրել (միայն վճարել); պատճառը տեսնում է միայն ֆիրման */}
         {can('blacklist') || link.blocked ? (
           <Card style={{ ...thin(), gap: 8, borderColor: link.blocked ? colors.warnText : colors.border }}>
-            <Text style={head()}>{link.blocked ? '⛔ Սև ցուցակում է' : '⛔ Սև ցուցակ'}</Text>
-            {link.blocked && note ? <Text style={styles.body}>Պատճառը՝ {note}</Text> : null}
+            <Text style={head()}>{link.blocked ? t('⛔ Սև ցուցակում է') : t('⛔ Սև ցուցակ')}</Text>
+            {link.blocked && note ? <Text style={styles.body}>{t('Պատճառը՝ {note}', { note })}</Text> : null}
             {can('blacklist') ? (
               link.blocked ? (
-                <Button kind="outline" label="✅ Հանել սև ցուցակից" onPress={() => run(setLinkBlocked(id, me.firmId, false, null))} />
+                <Button kind="outline" label={t("✅ Հանել սև ցուցակից")} onPress={() => run(setLinkBlocked(id, me.firmId, false, null))} />
               ) : (
                 <>
-                  <Field label="Պատճառը (տեսնում է միայն ֆիրման)" value={reason} onChangeText={setReason} autoComplete="off" />
-                  <Button kind="outline" label="⛔ Ավելացնել սև ցուցակ" disabled={!reason.trim()} onPress={() => run(setLinkBlocked(id, me.firmId, true, reason.trim()))} />
+                  <Field label={t("Պատճառը (տեսնում է միայն ֆիրման)")} value={reason} onChangeText={setReason} autoComplete="off" />
+                  <Button kind="outline" label={t("⛔ Ավելացնել սև ցուցակ")} disabled={!reason.trim()} onPress={() => run(setLinkBlocked(id, me.firmId, true, reason.trim()))} />
                 </>
               )
             ) : null}
@@ -226,7 +227,7 @@ export default function FirmShopCard() {
         {money ? (
           <>
             {me.role === 'admin' || me.role === 'manager' || perms.includes('payments_confirm') ? <RecordPayment fixed shops={[{ id, name: shop.name, debt }]} /> : null}
-            <Text style={[head(), { marginTop: 6 }]}>Հաշվի պատմություն</Text>
+            <Text style={[head(), { marginTop: 6 }]}>{t('Հաշվի պատմություն')}</Text>
             <DebtStatement shopId={id} firmId={me.firmId} side="firm" name={shop.name} />
           </>
         ) : null}

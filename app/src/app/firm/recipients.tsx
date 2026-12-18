@@ -1,6 +1,7 @@
 // SPEC §69. 📥 Ով է ստանում ընդունված պատվերը։
 // Ոչ ոք նշված չէ → բոլոր ներքին աշխատողները։ Նշված է գոնե մեկը → միայն նշվածները։
 // Ղեկավարը նշում է բոլոր մենեջերների համար (կամ ըստ մենեջերի), մենեջերը՝ միայն իր պատվերների համար։
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -58,34 +59,34 @@ export default function Recipients() {
       ? [null, ...managers.map((x) => x.id)].filter((k) => has(e.id, k)).map((k) => [e.id, k, false])
       : [[e.id, me.id, false]];
     if (!any) {
-      if (others.length === 0) return setErr('Ուրիշ ներքին աշխատող չկա. պատվերը պետք է ինչ-որ մեկին գնա');
-      return confirm(`Մյուսները (${others.map((x) => x.name).join(', ')}) կշարունակեն ստանալ, իսկ ${e.name}-ը՝ ոչ։ Շարունակե՞լ`, () =>
+      if (others.length === 0) return setErr(t('Ուրիշ ներքին աշխատող չկա. պատվերը պետք է ինչ-որ մեկին գնա'));
+      return confirm(t('Մյուսները ({a}) կշարունակեն ստանալ, իսկ {b}-ը՝ ոչ։ Շարունակե՞լ', { a: others.map((x) => x.name).join(', '), b: e.name }), () =>
         setMany(others.filter((x) => !has(x.id, m)).map((x) => [x.id, m, true])));
     }
     const left = rows.filter((r) => isStaff(r.employee_id) && r.employee_id !== e.id && (isAdmin || r.manager_id === null || r.manager_id === me.id));
-    if (left.length === 0) return confirm('Ոչ ոք նշված չի մնա, և պատվերը կգնա բոլոր ներքին աշխատողներին։ Շարունակե՞լ', () => setMany(mine));
+    if (left.length === 0) return confirm(t('Ոչ ոք նշված չի մնա, և պատվերը կգնա բոլոր ներքին աշխատողներին։ Շարունակե՞լ'), () => setMany(mine));
     return setMany(mine);
   };
 
   const summary = (e: Employee) => {
-    if (!any) return 'բոլոր մենեջերների պատվերները (լռելյայն)';
-    if (has(e.id, null)) return 'բոլոր մենեջերների պատվերները';
+    if (!any) return t('բոլոր մենեջերների պատվերները (լռելյայն)');
+    if (has(e.id, null)) return t('բոլոր մենեջերների պատվերները');
     const ms = managers.filter((m) => has(e.id, m.id) || !marked(m.id)).map((m) => m.name);
-    return ms.length ? ms.join(', ') : 'չի ստանում';
+    return ms.length ? ms.join(', ') : t('չի ստանում');
   };
 
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Ում է գնում պատվերը «Ընդունել»-ից հետո">📥 Ընդունված պատվերները</Title>
+        <Title sub={t("Ում է գնում պատվերը «Ընդունել»-ից հետո")}>{t('📥 Ընդունված պատվերները')}</Title>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="recipients" />
-        <Text style={styles.muted}>{any ? 'Պատվերը գնում է միայն նշվածներին։' : 'Ոչ ոք նշված չէ → պատվերը գնում է բոլոր ներքին աշխատողներին։'}</Text>
-        {staff.length === 0 ? <Text style={styles.muted}>Թիմում ներքին աշխատող դեռ չկա։</Text> : null}
+        <Text style={styles.muted}>{any ? t('Պատվերը գնում է միայն նշվածներին։') : t('Ոչ ոք նշված չէ → պատվերը գնում է բոլոր ներքին աշխատողներին։')}</Text>
+        {staff.length === 0 ? <Text style={styles.muted}>{t('Թիմում ներքին աշխատող դեռ չկա։')}</Text> : null}
         {staff.map((e) => {
           const on = isAdmin ? !any || has(e.id, null) || managers.some((m) => gets(e.id, m.id)) : gets(e.id, me.id);
           const mineLocked = !isAdmin && has(e.id, null);
@@ -94,7 +95,7 @@ export default function Recipients() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.strong} numberOfLines={1}>{e.name}</Text>
-                  <Text style={styles.muted}>{e.department ?? 'ներքին աշխատող'} · {isAdmin ? summary(e) : mineLocked ? 'ղեկավարը նշել է բոլորի համար' : !any ? 'ստանում է (լռելյայն՝ բոլորը)' : on ? 'ստանում է ձեր պատվերները' : 'չի ստանում'}</Text>
+                  <Text style={styles.muted}>{e.department ?? t('ներքին աշխատող')} · {isAdmin ? summary(e) : mineLocked ? t('ղեկավարը նշել է բոլորի համար') : !any ? t('ստանում է (լռելյայն՝ բոլորը)') : on ? t('ստանում է ձեր պատվերները') : t('չի ստանում')}</Text>
                 </View>
                 <Switch
                   value={on}
@@ -110,7 +111,7 @@ export default function Recipients() {
                 open === e.id ? (
                   <View style={{ gap: 6 }}>
                     <Chips
-                      options={[{ value: 'all', label: 'Բոլոր մենեջերները' }, { value: 'some', label: 'Ընտրել' }]}
+                      options={[{ value: 'all', label: t('Բոլոր մենեջերները') }, { value: 'some', label: t('Ընտրել') }]}
                       value={has(e.id, null) ? 'all' : 'some'}
                       onChange={async (v) => {
                         if (v === 'all') await set(e.id, null, true);
@@ -131,7 +132,7 @@ export default function Recipients() {
                   </View>
                 ) : (
                   <Pressable accessibilityRole="button" onPress={() => setOpen(e.id)} hitSlop={6}>
-                    <Text style={{ color: colors.primaryText, fontSize: 13 }}>Որ մենեջերների պատվերները ›</Text>
+                    <Text style={{ color: colors.primaryText, fontSize: 13 }}>{t('Որ մենեջերների պատվերները ›')}</Text>
                   </Pressable>
                 )
               ) : null}

@@ -1,4 +1,5 @@
 // Վարորդ. միայն ուր գնալ և ինչ տանել (docs/SPEC.md §7.4)։ Աշխատում է առանց ինտերնետի։
+import { t } from '@/lib/i18n';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { InvitesCard } from '@/components/invites-card';
 import { PickupsCard } from '@/components/pickups';
@@ -198,15 +199,15 @@ export default function DriverStops() {
       {/* §131. առաջին քայլերը */}
       {loader ? (
         <RoleStart who="loader" steps={[
-          { label: '💪 Բարձեք առաջին պատվերը («Բարձված է»)', done: withOutbox.some((o) => o.loadedBy === me.id), onPress: () => say(stops.length ? 'Կանգառի քարտում սեղմեք «✓ Բարձված է»' : 'Պատվերը հավաքվելուց հետո այստեղ կհայտնվի «✓ Բարձված է» կոճակը') },
-          { id: 'start:rules', label: '🏆 Իմ քարտը և դիրքը', done: false, soft: true, onPress: () => router.push('/rules') },
+          { label: t('💪 Բարձեք առաջին պատվերը («Բարձված է»)'), done: withOutbox.some((o) => o.loadedBy === me.id), onPress: () => say(stops.length ? t('Կանգառի քարտում սեղմեք «✓ Բարձված է»') : t('Պատվերը հավաքվելուց հետո այստեղ կհայտնվի «✓ Բարձված է» կոճակը')) },
+          { id: 'start:rules', label: t('🏆 Իմ քարտը և դիրքը'), done: false, soft: true, onPress: () => router.push('/rules') },
         ]} />
       ) : (
         <RoleStart who="driver" steps={[
-          { label: '📍 Թույլատրեք տեղորոշումը', sub: 'որ գնորդը տեսնի, որ մոտենում եք', done: geoOk, soft: true,
+          { label: t('📍 Թույլատրեք տեղորոշումը'), sub: t('որ գնորդը տեսնի, որ մոտենում եք'), done: geoOk, soft: true,
             onPress: () => { Location.requestForegroundPermissionsAsync().then((r) => setGeoOk(r.granted)).catch(() => {}); } },
-          { label: '🚚 Սեղմեք «Մեկնեցի»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && (o.status === 'on_the_way' || o.status === 'delivered')), onPress: () => say(ready.length ? 'Սեղմեք ներքևի «🚚 Մեկնեցի» կոճակը' : 'Պատվերները բարձվելուց և ստուգվելուց հետո ներքևում կհայտնվի «🚚 Մեկնեցի» կոճակը') },
-          { label: '✓ Սեղմեք «Իջեցված է»', done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered'), onPress: () => say('Տեղ հասնելիս կանգառի քարտում սեղմեք «✓ Իջեցված է»') },
+          { label: t('🚚 Սեղմեք «Մեկնեցի»'), done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && (o.status === 'on_the_way' || o.status === 'delivered')), onPress: () => say(ready.length ? t('Սեղմեք ներքևի «🚚 Մեկնեցի» կոճակը') : t('Պատվերները բարձվելուց և ստուգվելուց հետո ներքևում կհայտնվի «🚚 Մեկնեցի» կոճակը')) },
+          { label: t('✓ Սեղմեք «Իջեցված է»'), done: withOutbox.some((o) => (o.driverId === me.id || o.crew.includes(me.id)) && o.status === 'delivered'), onPress: () => say(t('Տեղ հասնելիս կանգառի քարտում սեղմեք «✓ Իջեցված է»')) },
         ]} />
       )}
       {loader ? (() => {
@@ -215,9 +216,9 @@ export default function DriverStops() {
         const toLoad = stops.filter((o) => o.status === 'preparing' && !o.loadedAt).length;
         const returned = stops.filter((o) => o.status === 'preparing' && !o.loadedAt && o.loadNote).length;
         return (
-          <MonthRing tone="loader" title="Բարձված" countLabel="բարձում"
+          <MonthRing tone="loader" title={t("Բարձված")} countLabel={t("բարձում")}
             stats={loads}
-            chips={[{ value: toLoad, label: 'բարձելու' }, { value: returned, label: 'վերադարձ', warn: returned > 0 }, { value: done.length, label: 'այսօր' }]}
+            chips={[{ value: toLoad, label: t('բարձելու') }, { value: returned, label: t('վերադարձ'), warn: returned > 0 }, { value: done.length, label: t('այսօր') }]}
             subject={{ kind: 'user', id: userId, fix: () => router.push('/me') }}
           />
         );
@@ -233,9 +234,9 @@ export default function DriverStops() {
         const km = sum(cur);
         const worked = cur.filter((r) => (r.km_estimate ?? 0) > 0).length;
         return (
-      <MonthRing tone="driver" title="Կիլոմետր" countLabel="կմ"
+      <MonthRing tone="driver" title={t("Կիլոմետր")} countLabel={t("կմ")}
         stats={{ amount: 0, count: km, prev: 0, prevCount: sum(prev) }}
-        chips={[{ value: delivered.count, label: 'առաքում', onPress: () => router.push('/driver/history') }, { value: worked, label: 'օր աշխատանք' }, { value: worked ? `${Math.round(km / worked)} կմ` : '—', label: 'միջինը օրը' }]}
+        chips={[{ value: delivered.count, label: t('առաքում'), onPress: () => router.push('/driver/history') }, { value: worked, label: t('օր աշխատանք') }, { value: worked ? t('{a} կմ', { a: Math.round(km / worked) }) : '—', label: t('միջինը օրը') }]}
         subject={{ kind: 'user', id: userId, fix: () => router.push('/me') }}
       />
         );
@@ -243,8 +244,8 @@ export default function DriverStops() {
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 12 }}>
         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: online ? colors.primary : colors.accent }} />
         <Text style={styles.muted}>
-          {online ? 'Կապ կա' : 'Առանց ինտերնետի · տվյալները պահված են հեռախոսում'}
-          {outbox.length ? ` · չուղարկված՝ ${outbox.length}` : ''}
+          {online ? t('Կապ կա') : t('Առանց ինտերնետի · տվյալները պահված են հեռախոսում')}
+          {outbox.length ? t(' · չուղարկված՝ {a}', { a: outbox.length }) : ''}
           {lastSync ? ` · ${formatTime(lastSync)}` : ''}
         </Text>
       </View>
@@ -252,10 +253,10 @@ export default function DriverStops() {
       <VerificationBanner />
       {!checkedIn ? (
         <View style={[styles.card, { gap: 10, marginBottom: 10, borderColor: colors.live }]}>
-          <Text style={styles.strong}>Բարի լույս, {me.name} 👋</Text>
-          <Text style={styles.muted}>Սեղմեք, որ մենեջերները տեսնեն, որ այսօր գործի եք</Text>
+          <Text style={styles.strong}>{t('Բարի լույս, {a} 👋', { a: me.name })}</Text>
+          <Text style={styles.muted}>{t('Սեղմեք, որ մենեջերները տեսնեն, որ այսօր գործի եք')}</Text>
           <Button
-            label="Գործի եմ"
+            label={t("Գործի եմ")}
             onPress={checkIn}
           />
         </View>
@@ -264,7 +265,7 @@ export default function DriverStops() {
       <RefreshScroll onRefresh={loadFinished} contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         <InvitesCard />
         {ready.length ? (
-          <Button label={`🚚 Մեկնեցի · ${ready.length} պատվեր`} onPress={() => act(ready.map((o) => o.id), 'on_the_way')} />
+          <Button label={t('🚚 Մեկնեցի · {a} պատվեր', { a: ready.length })} onPress={() => act(ready.map((o) => o.id), 'on_the_way')} />
         ) : null}
         {current && shop ? (
           <View style={{ backgroundColor: colors.dark, borderRadius: 20, padding: 16, gap: 14 }}>
@@ -279,7 +280,7 @@ export default function DriverStops() {
               {shop.phone ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Զանգել գնորդին"
+                  accessibilityLabel={t("Զանգել գնորդին")}
                   onPress={() => Linking.openURL(`tel:${shop.phone}`)}
                   style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.darkSoft, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ fontSize: 16 }}>📞</Text>
@@ -294,7 +295,7 @@ export default function DriverStops() {
                   <View
                     key={it.productId}
                     style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: '#8F3D55' }}>
-                    <Text style={{ color: '#FFFFFF', flex: 1, fontSize: 15 }}>{p?.name ?? 'Ապրանք'}</Text>
+                    <Text style={{ color: '#FFFFFF', flex: 1, fontSize: 15 }}>{p?.name ?? t('Ապրանք')}</Text>
                     <Text style={{ color: '#FFFFFF', fontWeight: '400', fontSize: 15 }}>{p ? formatQty(p, it.sentQty ?? it.qty) : it.sentQty ?? it.qty}</Text>
                   </View>
                 );
@@ -303,13 +304,13 @@ export default function DriverStops() {
 
             {current.status === 'preparing' ? (
               <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>
-                {current.packState === 'returned' ? `↩ Վերադարձված է պահեստ. ${current.packNote ?? ''}` : current.packedAt ? '📦 Հավաքված է' : '📦 Պահեստը դեռ հավաքում է'}
-                {current.loadedAt && current.loadedBy !== me.id ? ` · 💪 Բարձեց՝ ${emp(current.loadedBy)?.name ?? ''}` : ''}
+                {current.packState === 'returned' ? t('↩ Վերադարձված է պահեստ. {a}', { a: current.packNote ?? '' }) : current.packedAt ? t('📦 Հավաքված է') : t('📦 Պահեստը դեռ հավաքում է')}
+                {current.loadedAt && current.loadedBy !== me.id ? t(' · 💪 Բարձեց՝ {a}', { a: emp(current.loadedBy)?.name ?? '' }) : ''}
               </Text>
             ) : null}
             {current.loadNote && current.status === 'preparing' && !current.loadedAt ? (
               <View style={{ backgroundColor: colors.warnBg, borderLeftWidth: 4, borderLeftColor: colors.accent, borderRadius: 8, padding: 8 }}>
-                <Text style={{ color: colors.warnText, fontSize: 13 }}>↩ Սխալ է բարձված. {current.loadNote}</Text>
+                <Text style={{ color: colors.warnText, fontSize: 13 }}>{t('↩ Սխալ է բարձված. {a}', { a: current.loadNote })}</Text>
               </View>
             ) : null}
             {crewNames.length ? <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>👥 {crewNames.join(', ')}</Text> : null}
@@ -317,10 +318,10 @@ export default function DriverStops() {
               o={current} loader={loader} meId={me.id} hasLoader={hasLoader(current)} wrong={wrong} setWrong={setWrong}
               onStep={(k, note) => step(current, k, note)} onUnload={() => act([current.id], 'delivered')}
             />
-            <Button kind="outline" label="🧭 Ճանապարհ" onPress={() => openRoute(shop)} />
+            <Button kind="outline" label={t("🧭 Ճանապարհ")} onPress={() => openRoute(shop)} />
             {manager?.phone ? (
               <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${manager.phone}`)} hitSlop={8}>
-                <Text style={{ color: colors.onDarkMuted, textAlign: 'center' }}>Խնդիր կա · զանգել մենեջերին ({manager.name})</Text>
+                <Text style={{ color: colors.onDarkMuted, textAlign: 'center' }}>{t('Խնդիր կա · զանգել մենեջերին ({a})', { a: manager.name })}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -328,26 +329,26 @@ export default function DriverStops() {
           <View style={[styles.card, { gap: 10 }]}>
             {today.finishedAt ? (
               <>
-                <Text style={styles.strong}>Օրն ավարտված է {formatTime(today.finishedAt)}-ին ✓</Text>
+                <Text style={styles.strong}>{t('Օրն ավարտված է {a}-ին ✓', { a: formatTime(today.finishedAt) })}</Text>
                 <Text style={styles.body}>
-                  {today.stops} կանգառ
+                  {t('{n} կանգառ', { n: today.stops })}
                   {today.startedAt ? ` · ${formatTime(today.startedAt)}–${formatTime(today.finishedAt)}` : ''}
-                  {today.km != null ? ` · մոտ ${today.km} կմ` : ''}
+                  {today.km != null ? t(' · մոտ {a} կմ', { a: today.km }) : ''}
                 </Text>
                 {vsUsual != null && Math.abs(vsUsual) >= 10 ? (
                   <Text style={{ color: vsUsual > 0 ? colors.primary : colors.warnText, fontWeight: '400' }}>
-                    {vsUsual > 0 ? `Այսօր ավարտեցիք ${vsUsual} րոպե ավելի շուտ, քան սովորաբար 👏` : `Այսօր ավարտեցիք ${-vsUsual} րոպե ավելի ուշ, քան սովորաբար`}
+                    {vsUsual > 0 ? t('Այսօր ավարտեցիք {vsUsual} րոպե ավելի շուտ, քան սովորաբար 👏', { vsUsual }) : t('Այսօր ավարտեցիք {a} րոպե ավելի ուշ, քան սովորաբար', { a: -vsUsual })}
                   </Text>
                 ) : null}
               </>
             ) : (
               <>
-                <Text style={styles.strong}>{done.length ? 'Բոլոր կանգառներն ավարտված են 🎉' : 'Այսօր պատվեր չկա'}</Text>
-                <Text style={styles.muted}>Նոր պատվերները կհայտնվեն, երբ կապ լինի</Text>
+                <Text style={styles.strong}>{done.length ? t('Բոլոր կանգառներն ավարտված են 🎉') : t('Այսօր պատվեր չկա')}</Text>
+                <Text style={styles.muted}>{t('Նոր պատվերները կհայտնվեն, երբ կապ լինի')}</Text>
                 {done.length ? (
                   <Button
                     kind="dark"
-                    label="Ավարտել օրը"
+                    label={t("Ավարտել օրը")}
                     onPress={async () => {
                       if (!uid) return;
                       const next: DriverAction[] = [
@@ -375,9 +376,9 @@ export default function DriverStops() {
           </View>
         )}
 
-        <Button kind="outline" label="Պատմություն · վերջին 7 օր" onPress={() => router.push('/driver/history')} />
+        <Button kind="outline" label={t("Պատմություն · վերջին 7 օր")} onPress={() => router.push('/driver/history')} />
 
-        {open.length > 1 ? <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>Հաջորդ կանգառները</Text> : null}
+        {open.length > 1 ? <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>{t('Հաջորդ կանգառները')}</Text> : null}
         {open
           .filter((o) => o.id !== current?.id)
           .map((o) => {
@@ -389,16 +390,16 @@ export default function DriverStops() {
                 onPress={() => setPickedId(o.id)}
                 style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Text style={[styles.strong, { flex: 1 }]}>{s?.name}</Text>
-                <Text style={styles.muted}>{o.status === 'on_the_way' ? 'Ճանապարհին' : o.checkedAt ? '✓ ստուգված' : o.loadedAt ? '💪 բարձված' : `${o.items.length} ապրանք`}</Text>
+                <Text style={styles.muted}>{o.status === 'on_the_way' ? t('Ճանապարհին') : o.checkedAt ? t('✓ ստուգված') : o.loadedAt ? t('💪 բարձված') : t('{a} ապրանք', { a: o.items.length })}</Text>
               </Pressable>
             );
           })}
 
-        {done.length ? <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>{loader ? 'Կատարված' : 'Առաքված'}</Text> : null}
+        {done.length ? <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>{loader ? t('Կատարված') : t('Առաքված')}</Text> : null}
         {done.map((o) => (
           <View key={o.id} style={[styles.card, { opacity: 0.6, flexDirection: 'row', justifyContent: 'space-between' }]}>
             <Text style={styles.body}>{shops.find((x) => x.id === o.shopId)?.name}</Text>
-            <Text style={styles.muted}>{o.status === 'delivered' ? '✓' : o.checkedAt ? '💪 ✓ ստուգված' : '💪 սպասում է ստուգման'}</Text>
+            <Text style={styles.muted}>{o.status === 'delivered' ? '✓' : o.checkedAt ? t('💪 ✓ ստուգված') : t('💪 սպասում է ստուգման')}</Text>
           </View>
         ))}
       </RefreshScroll>

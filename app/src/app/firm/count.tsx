@@ -1,6 +1,7 @@
 // SPEC §66, §139. 📋 Գույքագրում (+ 🗓 ժամանակացույց) և 📊 պահեստի շարժ։
 // Ղեկավարը (առանց ղեկավարի՝ մենեջերը) պահանջում է կամ պահեստը ինքն է սկսում (§120) → պահեստի աշխատողը լրացնում է իրական քանակը, երբ հարմար է
 // (հաշվով մնացորդը չի տեսնում) → «📤 Ուղարկել» կամ «🖨 Տպել» դատարկ ցուցակ։ Արդյունքը՝ տարբերությամբ, ղեկավարին և հաշվապահին։
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { Redirect, router } from 'expo-router';
 import { ExcelImport } from '@/components/excel-import';
@@ -49,9 +50,9 @@ async function fetchCounts() {
 /** Դատարկ ցուցակ՝ ձեռքով լրացնելու (կայքում՝ տպել, հեռախոսում՝ կիսվել) */
 function printBlank(list: Product[], firm: string) {
   const rows = list.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc(p.unit)}</td><td style="width:30%"></td></tr>`).join('');
-  return printPages('Գույքագրում', [`<h2>📋 Գույքագրում · ${esc(firm)}</h2><p>Ամսաթիվ՝ ____________ · Հաշվեց՝ ____________</p>
-<table><tr><th>#</th><th>Ապրանք</th><th>Միավոր</th><th>Իրական քանակ</th></tr>${rows}</table>`],
-    `📋 Գույքագրում · ${firm}\n\n` + list.map((p, i) => `${i + 1}. ${p.name} (${p.unit}) — ______`).join('\n'));
+  return printPages(t('Գույքագրում'), [`<h2>📋 ${t('Գույքագրում')} · ${esc(firm)}</h2><p>${t('Ամսաթիվ՝ ____________ · Հաշվեց՝ ____________')}</p>
+<table><tr><th>#</th><th>${t('Ապրանք')}</th><th>${t('Միավոր')}</th><th>${t('Իրական քանակ')}</th></tr>${rows}</table>`],
+    t('📋 Գույքագրում · {firm}\n\n', { firm }) + list.map((p, i) => `${i + 1}. ${p.name} (${p.unit}) — ______`).join('\n'));
 }
 
 export default function InventoryCount() {
@@ -124,7 +125,7 @@ export default function InventoryCount() {
     const v = (vals[p.id] ?? '').trim();
     const before = items.find((i) => i.count_id === open.id && i.product_id === p.id);
     if (!v && !before) return null;
-    if (v && !(num(v) >= 0)) { setMsg(`Գրեք ճիշտ քանակ՝ ${p.name}`); return `Գրեք ճիշտ քանակ՝ ${p.name}`; }
+    if (v && !(num(v) >= 0)) { setMsg(t('Գրեք ճիշտ քանակ՝ {a}', { a: p.name })); return t('Գրեք ճիշտ քանակ՝ {a}', { a: p.name }); }
     if (before && v && num(v) === Number(before.actual)) return null;
     const { error } = await supabase.rpc('save_count_item', { p_count: open.id, p_product: p.id, p_actual: v ? num(v) : null });
     if (error) { setMsg(error.message); return error.message; }
@@ -135,10 +136,10 @@ export default function InventoryCount() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={open ? 'Բաց պահանջ կա' : 'Պահեստի հաշվում և շարժ'}>📋 Գույքագրում</Title>
+        <Title sub={open ? t('Բաց պահանջ կա') : t('Պահեստի հաշվում և շարժ')}>{t('📋 Գույքագրում')}</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="count" />
@@ -147,34 +148,34 @@ export default function InventoryCount() {
 
         {!open && (canRequest || selfStart) ? (
           <Card style={{ gap: 10 }}>
-            <Text style={styles.strong}>{selfStart ? '📋 Նոր գույքագրում' : '📋 Պահանջել գույքագրում'}</Text>
-            <Text style={styles.muted}>{selfStart ? 'Սկսեք, հաշվեք և լրացրեք։ Արդյունքը՝ տարբերությամբ, կգնա ղեկավարին և հաշվապահին։' : 'Պահեստը կստանա ծանուցում և կլրացնի, երբ հարմար լինի։ Արդյունքը կտեսնեք այստեղ՝ տարբերությամբ։'}</Text>
-            <Field label="Նշում (ըստ ցանկության)" value={note} onChangeText={setNote} placeholder="Օր.՝ մինչև ուրբաթ" />
+            <Text style={styles.strong}>{selfStart ? t('📋 Նոր գույքագրում') : t('📋 Պահանջել գույքագրում')}</Text>
+            <Text style={styles.muted}>{selfStart ? t('Սկսեք, հաշվեք և լրացրեք։ Արդյունքը՝ տարբերությամբ, կգնա ղեկավարին և հաշվապահին։') : t('Պահեստը կստանա ծանուցում և կլրացնի, երբ հարմար լինի։ Արդյունքը կտեսնեք այստեղ՝ տարբերությամբ։')}</Text>
+            <Field label={t("Նշում (ըստ ցանկության)")} value={note} onChangeText={setNote} placeholder={t("Օր.՝ մինչև ուրբաթ")} />
             <Button
-              label={busy ? '…' : selfStart ? '📋 Սկսել' : '📋 Պահանջել գույքագրում'}
+              label={busy ? '…' : selfStart ? t('📋 Սկսել') : t('📋 Պահանջել գույքագրում')}
               disabled={busy}
-              onPress={() => run(() => supabase.rpc('request_stock_count', { p_note: note.trim() || null }), selfStart ? '✓ Սկսված է. լրացրեք ներքևում' : '✓ Պահանջը ուղարկված է պահեստին')}
+              onPress={() => run(() => supabase.rpc('request_stock_count', { p_note: note.trim() || null }), selfStart ? t('✓ Սկսված է. լրացրեք ներքևում') : t('✓ Պահանջը ուղարկված է պահեստին'))}
             />
           </Card>
         ) : null}
 
         {open ? (
           <Card style={{ gap: 10 }}>
-            <Text style={styles.strong}>📋 Պահանջ՝ {formatDayTime(open.created_at)}{open.requested_by ? ` · ${who(open.requested_by)}` : ''}</Text>
+            <Text style={styles.strong}>{t('📋 Պահանջ՝ {d}', { d: formatDayTime(open.created_at) })}{open.requested_by ? ` · ${who(open.requested_by)}` : ''}</Text>
             {open.note ? <Text style={styles.body}>💬 {open.note}</Text> : null}
-            <Text style={styles.muted}>Լրացված է {filled} / {mine.length}</Text>
+            <Text style={styles.muted}>{t('Լրացված է {filled} / {a}', { filled, a: mine.length })}</Text>
             {canFill ? (
               <>
-                <Text style={styles.muted}>Հաշվեք և գրեք, թե իրականում քանի կա։ Կարող եք լրացնել մաս-մաս, ամեն ինչ պահվում է։</Text>
-                <ExcelImport name="Գույքագրում" cols={COUNT_COLS} hint="Կամ՝ ներբեռնեք ցանկը, լրացրեք «Փաստացի» սյունը և բեռնեք"
+                <Text style={styles.muted}>{t('Հաշվեք և գրեք, թե իրականում քանի կա։ Կարող եք լրացնել մաս-մաս, ամեն ինչ պահվում է։')}</Text>
+                <ExcelImport name={t("Գույքագրում")} cols={COUNT_COLS} hint={t("Կամ՝ ներբեռնեք ցանկը, լրացրեք «Փաստացի» սյունը և բեռնեք")}
                   template={mine.map((p) => [p.sku ?? '', p.name, p.unit, ''])}
-                  check={(r) => (find(r) ? null : `«${r.name}» ապրանքը չի գտնվել`)}
+                  check={(r) => (find(r) ? null : t('«{a}» ապրանքը չի գտնվել', { a: r.name }))}
                   onRow={async (r) => (await supabase.rpc('save_count_item', { p_count: open.id, p_product: find(r)!.id, p_actual: xnum(r.actual) })).error?.message ?? null}
                   onDone={() => load()} />
                 <TextInput
                   placeholderTextColor={colors.textMuted}
-                  accessibilityLabel="Որոնել ապրանք"
-                  placeholder="Որոնել ապրանք"
+                  accessibilityLabel={t("Որոնել ապրանք")}
+                  placeholder={t("Որոնել ապրանք")}
                   value={filter}
                   onChangeText={setFilter}
                   style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, fontSize: 15, backgroundColor: colors.card, color: colors.text }}
@@ -183,7 +184,7 @@ export default function InventoryCount() {
                   <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 4 }}>
                     <Text style={[styles.body, { flex: 1 }]} numberOfLines={2}>{p.name}</Text>
                     <TextInput
-                      accessibilityLabel={`${p.name}, իրական քանակ`}
+                      accessibilityLabel={t('{a}, իրական քանակ', { a: p.name })}
                       placeholder="—"
                       placeholderTextColor={colors.textMuted}
                       value={vals[p.id] ?? ''}
@@ -197,7 +198,7 @@ export default function InventoryCount() {
                   </View>
                 ))}
                 <Button
-                  label={busy ? 'Ուղարկվում է…' : '📤 Ուղարկել'}
+                  label={busy ? t('Ուղարկվում է…') : t('📤 Ուղարկել')}
                   disabled={busy || !filled}
                   onPress={() => run(async () => {
                     // նախ՝ գրված, բայց դեռ չպահված թվերը
@@ -206,22 +207,22 @@ export default function InventoryCount() {
                       if (err) return { error: { message: err } };
                     }
                     return supabase.rpc('send_stock_count', { p_count: open.id });
-                  }, '✓ Ուղարկված է. մնացորդը ուղղվեց իրականին')}
+                  }, t('✓ Ուղարկված է. մնացորդը ուղղվեց իրականին'))}
                 />
               </>
             ) : (
-              <Text style={styles.muted}>Սպասում ենք պահեստին։</Text>
+              <Text style={styles.muted}>{t('Սպասում ենք պահեստին։')}</Text>
             )}
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button kind="outline" label="🖨 Տպել դատարկ ցուցակ" onPress={() => printBlank(mine, firmName)} style={{ flex: 1 }} />
+              <Button kind="outline" label={t("🖨 Տպել դատարկ ցուցակ")} onPress={() => printBlank(mine, firmName)} style={{ flex: 1 }} />
               {canRequest ? (
-                <Button kind="outline" label="Չեղարկել" disabled={busy} onPress={() => run(() => supabase.rpc('cancel_stock_count', { p_count: open.id }), '✓ Չեղարկված է')} />
+                <Button kind="outline" label={t("Չեղարկել")} disabled={busy} onPress={() => run(() => supabase.rpc('cancel_stock_count', { p_count: open.id }), t('✓ Չեղարկված է'))} />
               ) : null}
             </View>
           </Card>
         ) : null}
 
-        {sent.length ? <Text style={[styles.strong, { fontSize: 16 }]}>Արված գույքագրումներ</Text> : null}
+        {sent.length ? <Text style={[styles.strong, { fontSize: 16 }]}>{t('Արված գույքագրումներ')}</Text> : null}
         {sent.map((c) => {
           const its = items.filter((i) => i.count_id === c.id);
           const diff = its.filter((i) => i.expected != null && Number(i.actual) !== Number(i.expected));
@@ -232,7 +233,7 @@ export default function InventoryCount() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.strong}>{c.sent_at ? formatDayTime(c.sent_at) : ''}{c.sent_by ? ` · ${who(c.sent_by)}` : ''}</Text>
                   <Text style={{ color: its.length && diff.length ? colors.warnText : colors.textMuted }}>
-                    {!its.length ? 'Արդյունքը տեսնում են ղեկավարը և հաշվապահը' : diff.length ? `⚠️ ${diff.length} ապրանքում տարբերություն` : '✓ Տարբերություն չկա'}
+                    {!its.length ? t('Արդյունքը տեսնում են ղեկավարը և հաշվապահը') : diff.length ? t('⚠️ {a} ապրանքում տարբերություն', { a: diff.length }) : t('✓ Տարբերություն չկա')}
                   </Text>
                 </View>
                 {its.length ? <Text style={{ color: colors.textMuted, fontSize: 18 }}>{expanded ? '˄' : '›'}</Text> : null}
@@ -244,8 +245,8 @@ export default function InventoryCount() {
                     return (
                       <View key={i.product_id} style={{ flexDirection: 'row', gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 4 }}>
                         <Text style={[styles.body, { flex: 1 }]} numberOfLines={2}>{p?.name ?? '—'}</Text>
-                        <Text style={styles.muted}>հաշվով {q(i.expected)}</Text>
-                        <Text style={styles.body}>կա {q(i.actual)}</Text>
+                        <Text style={styles.muted}>{t('հաշվով {a}', { a: q(i.expected) })}</Text>
+                        <Text style={styles.body}>{t('կա {a}', { a: q(i.actual) })}</Text>
                         <Text style={{ width: 54, textAlign: 'right', fontWeight: '400', color: d ? colors.warnText : colors.primaryText }}>{d ? signed(d) : '✓'}</Text>
                       </View>
                     );
@@ -257,18 +258,18 @@ export default function InventoryCount() {
 
         {moves ? (
           <Card style={{ gap: 8 }}>
-            <Text style={head()}>Պահեստի շարժ</Text>
+            <Text style={head()}>{t('Պահեստի շարժ')}</Text>
             <PeriodPicker value={range} onChange={setRange} />
-            {!moves.length ? <Text style={styles.muted}>Պահեստը դեռ չի հաշվառվում</Text> : null}
+            {!moves.length ? <Text style={styles.muted}>{t('Պահեստը դեռ չի հաշվառվում')}</Text> : null}
             {moves.map((m) => (
               <View key={m.product_id} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, gap: 2 }}>
                 <Text style={styles.body}>{m.name}</Text>
                 <Text style={styles.muted}>
-                  Սկիզբ {q(m.start_qty)}
+                  {t('Սկիզբ')} {q(m.start_qty)}
                   {Number(m.in_qty) ? ` · 📥 +${q(m.in_qty)}` : ''}
                   {Number(m.out_qty) ? ` · 🚚 −${q(m.out_qty)}` : ''}
                   {Number(m.writeoff_qty) ? ` · 🗑 −${q(m.writeoff_qty)}` : ''}
-                  {Number(m.adjust_qty) ? ` · 📝 ${signed(Number(m.adjust_qty))}` : ''} · <Text style={{ fontWeight: '400', color: colors.text }}>Վերջ {q(m.end_qty)} {products.find((x) => x.id === m.product_id)?.unit ?? ''}</Text>
+                  {Number(m.adjust_qty) ? ` · 📝 ${signed(Number(m.adjust_qty))}` : ''} · <Text style={{ fontWeight: '400', color: colors.text }}>{t('Վերջ')} {q(m.end_qty)} {products.find((x) => x.id === m.product_id)?.unit ?? ''}</Text>
                 </Text>
               </View>
             ))}

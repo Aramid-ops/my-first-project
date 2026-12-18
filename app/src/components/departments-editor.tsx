@@ -1,5 +1,6 @@
 // 🏢 Բաժիններ (Աշխատողներ ներդիր). ցանկ՝ ավելացնել, ✏️ անվանափոխել, 🗑 ջնջել; ամեն բաժնի տակ՝ իր մարդիկ,
 // սեղմելով աշխատողին՝ փոխել նրա բաժինը։ Մեծատառ/փոքրատառը չի բացում նոր բաժին («Պահեստ» = «պահեստ»)։
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -26,12 +27,12 @@ export function DepartmentsEditor({ firmId }: { firmId: string }) {
     <View key={e.id} style={{ gap: 6 }}>
       <Pressable accessibilityRole="button" onPress={() => setMoving(moving === e.id ? null : e.id)} hitSlop={4}>
         <Text style={styles.body}>
-          👤 {e.name} <Text style={{ color: colors.primaryText, fontSize: 13 }}>{moving === e.id ? '▴' : '· փոխել բաժինը ▾'}</Text>
+          👤 {e.name} <Text style={{ color: colors.primaryText, fontSize: 13 }}>{moving === e.id ? '▴' : t('· փոխել բաժինը ▾')}</Text>
         </Text>
       </Pressable>
       {moving === e.id ? (
         <Chips
-          options={[...departments.map((d) => ({ value: d, label: d })), { value: '__none', label: 'Առանց բաժնի' }]}
+          options={[...departments.map((d) => ({ value: d, label: d })), { value: '__none', label: t('Առանց բաժնի') }]}
           value={e.department ?? '__none'}
           onChange={async (v) => {
             const { error } = await supabase.rpc('set_employee_department', { p_emp: e.id, p_department: v === '__none' ? null : v });
@@ -44,17 +45,17 @@ export function DepartmentsEditor({ firmId }: { firmId: string }) {
 
   return (
     <Card style={{ gap: 10 }}>
-      <Text style={head()}>Բաժիններ</Text>
-      <Text style={styles.muted}>Ներքին աշխատողների բաժինները։ Թույլտվությունները կարելի է տալ ամբողջ բաժնին։</Text>
+      <Text style={head()}>{t('Բաժիններ')}</Text>
+      <Text style={styles.muted}>{t('Ներքին աշխատողների բաժինները։ Թույլտվությունները կարելի է տալ ամբողջ բաժնին։')}</Text>
       {departments.map((d) => (
         <View key={d} style={{ gap: 6, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border }}>
           {rename?.name === d ? (
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
               <View style={{ flex: 1 }}>
-                <Field label="Բաժնի անունը" value={rename.value} onChangeText={(v) => setRename({ ...rename, value: v })} autoComplete="off" />
+                <Field label={t("Բաժնի անունը")} value={rename.value} onChangeText={(v) => setRename({ ...rename, value: v })} autoComplete="off" />
               </View>
               <Button
-                label="Պահել"
+                label={t("Պահել")}
                 disabled={rename.value.trim().length < 2}
                 onPress={async () => {
                   const { error } = await supabase.rpc('rename_department', { p_old: d, p_new: rename.value });
@@ -67,14 +68,14 @@ export function DepartmentsEditor({ firmId }: { firmId: string }) {
               <Text style={[styles.strong, { flex: 1 }]}>
                 {d} <Text style={styles.muted}>· {staff.filter((e) => e.department === d).length}</Text>
               </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Անվանափոխել՝ ${d}`} onPress={() => setRename({ name: d, value: d })} hitSlop={8}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Անվանափոխել՝ {d}', { d })} onPress={() => setRename({ name: d, value: d })} hitSlop={8}>
                 <Text>✏️</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Ջնջել՝ ${d}`}
+                accessibilityLabel={t('Ջնջել՝ {d}', { d })}
                 hitSlop={8}
-                onPress={() => confirm(`Ջնջե՞լ «${d}» բաժինը։ Աշխատողները կմնան առանց բաժնի։`, async () => done((await supabase.rpc('delete_department', { p_name: d })).error))}>
+                onPress={() => confirm(t('Ջնջե՞լ «{d}» բաժինը։ Աշխատողները կմնան առանց բաժնի։', { d }), async () => done((await supabase.rpc('delete_department', { p_name: d })).error))}>
                 <Text>🗑</Text>
               </Pressable>
             </View>
@@ -84,20 +85,20 @@ export function DepartmentsEditor({ firmId }: { firmId: string }) {
       ))}
       {staff.some((e) => !e.department) ? (
         <View style={{ gap: 6, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border }}>
-          <Text style={styles.muted}>Առանց բաժնի</Text>
+          <Text style={styles.muted}>{t('Առանց բաժնի')}</Text>
           {staff.filter((e) => !e.department).map(person)}
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Field label="➕ Նոր բաժին" value={add} onChangeText={setAdd} placeholder="Օր.՝ Հաշվապահություն" autoComplete="off" />
+          <Field label={t("➕ Նոր բաժին")} value={add} onChangeText={setAdd} placeholder={t("Օր.՝ Հաշվապահություն")} autoComplete="off" />
         </View>
         <Button
-          label="Ավելացնել"
+          label={t("Ավելացնել")}
           disabled={add.trim().length < 2}
           onPress={async () => {
             const name = add.trim().replace(/\s+/g, ' ');
-            if (departments.some((d) => d.toLowerCase() === name.toLowerCase())) return setMsg('Այդ բաժինը արդեն կա');
+            if (departments.some((d) => d.toLowerCase() === name.toLowerCase())) return setMsg(t('Այդ բաժինը արդեն կա'));
             const { error } = await supabase.from('departments').insert({ firm_id: firmId, name: name[0].toUpperCase() + name.slice(1) });
             if (await done(error)) setAdd('');
           }}

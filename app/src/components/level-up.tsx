@@ -1,6 +1,7 @@
 // §128. 2-րդ դիրք անցնելիս (`docs/design/levelup-anim3.mp4`). էկրանը մթնում է, քարտը պոկվում է իր տեղից,
 // պտտվելով գալիս է մեջտեղ, «լողում» է, նորից պտտվելով թափով իջնում է տեղը (զսպանակ), հետո լույսերը վառվում են։
 // Ձայն (lib/sounds) և թրթռոց՝ հարվածի պահին։ §164. երկու անգամ արագ (~2.3 վ), ցանկացած սեղմում՝ փակում է։
+import { t } from '@/lib/i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Dimensions, Modal, Pressable, Text, Vibration, View } from 'react-native';
 import Animated, { Easing, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -83,7 +84,7 @@ export function LevelUpOverlay({ slot, label, children, onDone }: { slot: Slot; 
 
   return (
     <Modal transparent visible statusBarTranslucent animationType="none" onRequestClose={onDone}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Փակել" onPress={onDone} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t("Փակել")} onPress={onDone} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: 'radial-gradient(ellipse at 50% 40%, rgba(6,10,8,0.62) 0%, rgba(3,5,4,0.88) 75%)', backgroundColor: 'rgba(3,5,4,0.75)' }, veil]} />
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: 'radial-gradient(ellipse at 50% 20%, rgba(255,250,230,1) 0%, rgba(255,250,230,0.4) 60%, rgba(255,250,230,0) 100%)' }, flash]} />
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: slot.x, top: slot.y + slot.h - 30, width: slot.w, height: 40, borderRadius: 999, backgroundImage: 'radial-gradient(closest-side, rgba(0,0,0,0.45), rgba(0,0,0,0))' }, shadow]} />

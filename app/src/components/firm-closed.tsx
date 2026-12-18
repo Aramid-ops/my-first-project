@@ -1,4 +1,5 @@
 // SPEC §120, §176. 📦 Պահեստի կանոնները (լռելյայն բաց)՝ «Թույլտվություններ» էջում, «📦 Պահեստ» խմբում
+import { t } from '@/lib/i18n';
 import { useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 
@@ -31,12 +32,12 @@ export function FirmClosed({ firm }: { firm: Firm }) {
   };
   return (
     <Card style={{ gap: 10 }}>
-      <Text style={styles.muted}>Պահեստի բոլոր աշխատողների համար։ Մուտք/դուրսգրում՝ «📦 Պահեստ» թույլտվությամբ (նրանց բաժնի վրա)։</Text>
+      <Text style={styles.muted}>{t('Պահեստի բոլոր աշխատողների համար։ Մուտք/դուրսգրում՝ «📦 Պահեստ» թույլտվությամբ (նրանց բաժնի վրա)։')}</Text>
       {KEYS.map((k) => (
         <View key={k.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.body}>{k.label}</Text>
-            <Text style={styles.muted}>{k.hint}</Text>
+            <Text style={styles.body}>{t(k.label)}</Text>
+            <Text style={styles.muted}>{t(k.hint)}</Text>
           </View>
           <Switch value={!closed.includes(k.key)} onValueChange={(v) => void toggle(k.key, v)} />
         </View>

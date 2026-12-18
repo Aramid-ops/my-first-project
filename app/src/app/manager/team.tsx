@@ -1,6 +1,7 @@
 // SPEC §63. 👥 Իմ թիմը՝ ինքնուրույն մենեջերի համար (ֆիրմայում ստուգված ղեկավար չկա)։
 // 1) Ինչ է տալիս թիմը, 2) հրավիրել կոդով (պահեստ, հաշվետար, առաքման բաժին, վարորդ), 3) թիմի ցանկը,
 // 4) 👑 Տնօրենի կոդ՝ տնօրենը ուղարկում է ֆիրմայի տվյալները → մենք ստուգում ենք → «✓ Ստուգված»։
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { RewardBadge, useTeamBadges } from '@/components/reward';
 import { useEffect, useState } from 'react';
@@ -86,82 +87,81 @@ export default function Team() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.replace('/manager')} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.replace('/manager')} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={firm.name}>👥 Իմ թիմը</Title>
+        <Title sub={firm.name}>{t('👥 Իմ թիմը')}</Title>
       </View>
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="team" />
         {/* §195. գլխավորը՝ թիմի չափը (բորդո) */}
-        <Focus side="firm" label="Իմ թիմը" value={`${team.length + 1}`} sub={team.length ? 'մարդ՝ ձեզ հետ միասին' : 'դեռ միայն դուք եք'} />
+        <Focus side="firm" label={t("Իմ թիմը")} value={`${team.length + 1}`} sub={team.length ? t('մարդ՝ ձեզ հետ միասին') : t('դեռ միայն դուք եք')} />
         <Card style={{ gap: 8 }}>
-          <Text style={head()}>Ինչ է տալիս թիմը</Text>
-          {BENEFITS.map((b) => <Text key={b} style={styles.body}>{b}</Text>)}
+          <Text style={head()}>{t('Ինչ է տալիս թիմը')}</Text>
+          {BENEFITS.map((b) => <Text key={b} style={styles.body}>{t(b)}</Text>)}
         </Card>
 
         <Card style={{ gap: 10 }}>
-          <Text style={head()}>Հրավիրել կոդով</Text>
+          <Text style={head()}>{t('Հրավիրել կոդով')}</Text>
           <Chips
-            options={[...WHO.filter((w) => !DELIVERY.includes(w.value)).map((w) => ({ value: w.value as string, label: w.label })), { value: 'delivery', label: '🚚 Առաքման բաժին' }]}
+            options={[...WHO.filter((w) => !DELIVERY.includes(w.value)).map((w) => ({ value: w.value as string, label: t(w.label) })), { value: 'delivery', label: t('🚚 Առաքման բաժին') }]}
             value={DELIVERY.includes(inv.who) ? 'delivery' : inv.who}
             onChange={(v) => setInv({ ...inv, who: v === 'delivery' ? 'driver' : (v as Who) })}
           />
           {DELIVERY.includes(inv.who) ? (
-            <Chips options={WHO.filter((w) => DELIVERY.includes(w.value)).map((w) => ({ value: w.value, label: w.label }))} value={inv.who} onChange={(v) => setInv({ ...inv, who: v })} />
+            <Chips options={WHO.filter((w) => DELIVERY.includes(w.value)).map((w) => ({ value: w.value, label: t(w.label) }))} value={inv.who} onChange={(v) => setInv({ ...inv, who: v })} />
           ) : null}
-          <Field label="Անուն" value={inv.name} onChangeText={(v) => setInv({ ...inv, name: v })} />
-          <Field label="Հեռախոս" value={inv.phone} onChangeText={(v) => setInv({ ...inv, phone: v })} keyboardType="phone-pad" />
-          <Button label="Ստանալ հրավերի կոդ" disabled={inv.name.trim().length < 2} onPress={invite} />
+          <Field label={t("Անուն")} value={inv.name} onChangeText={(v) => setInv({ ...inv, name: v })} />
+          <Field label={t("Հեռախոս")} value={inv.phone} onChangeText={(v) => setInv({ ...inv, phone: v })} keyboardType="phone-pad" />
+          <Button label={t("Ստանալ հրավերի կոդ")} disabled={inv.name.trim().length < 2} onPress={invite} />
           <InviteHint />
           {code ? (
             <View style={{ backgroundColor: colors.primarySoft, borderRadius: 12, padding: 12, gap: 8 }}>
-              <Text style={styles.body}>Ուղարկեք կոդը {code.name}-ին{code.phone.length > 4 ? ` (${code.phone})` : ''}՝</Text>
+              <Text style={styles.body}>{t('Ուղարկեք կոդը {name}-ին', { name: code.name })}{code.phone.length > 4 ? ` (${code.phone})` : ''}:</Text>
               <InviteSend code={code.code} phone={code.phone} firm={firm.name} />
-              <CopyRow label="Հղում" value={inviteLink(code.code)} />
-              <CopyRow label="Կոդ" value={code.code} />
-              <Text style={styles.muted}>Մեկ անգամյա է և գործում է 48 ժամ։</Text>
+              <CopyRow label={t("Հղում")} value={inviteLink(code.code)} />
+              <CopyRow label={t("Կոդ")} value={code.code} />
+              <Text style={styles.muted}>{t('Մեկ անգամյա է և գործում է 48 ժամ։')}</Text>
             </View>
           ) : null}
         </Card>
 
-        <Text style={[head(), { marginLeft: 4 }]}>Թիմը · {team.length}</Text>
-        <RowCard title="📥 Ով է ստանում ընդունված պատվերը" sub="լռելյայն՝ բոլոր ներքին աշխատողները" onPress={() => router.push('/firm/recipients')} />
-        {team.length === 0 ? <Text style={styles.muted}>Դեռ մարդ չկա։ Հրավիրեք վերևից</Text> : null}
+        <Text style={[head(), { marginLeft: 4 }]}>{t('Թիմը · {a}', { a: team.length })}</Text>
+        <RowCard title={t("📥 Ով է ստանում ընդունված պատվերը")} sub={t("լռելյայն՝ բոլոր ներքին աշխատողները")} onPress={() => router.push('/firm/recipients')} />
+        {team.length === 0 ? <Text style={styles.muted}>{t('Դեռ մարդ չկա։ Հրավիրեք վերևից')}</Text> : null}
         {team.map((e) => (
           <View key={e.id} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.strong} numberOfLines={1}>{e.name}</Text>
               {badges[e.id] ? <RewardBadge star={badges[e.id]} /> : null}
             </View>
-            <Text style={styles.muted}>{e.role === 'driver' ? crewTitle(e) : e.department ?? 'աշխատող'}{e.hasAccount ? '' : ' · ⏳ դեռ չի միացել'}</Text>
-            <ArchiveButton kind="employee" refId={e.id} title={`🗄 Հեռացնել՝ ${e.name}`}>
+            <Text style={styles.muted}>{e.role === 'driver' ? crewTitle(e) : e.department ?? t('աշխատող')}{e.hasAccount ? '' : t(' · ⏳ դեռ չի միացել')}</Text>
+            <ArchiveButton kind="employee" refId={e.id} title={t('🗄 Հեռացնել՝ {a}', { a: e.name })}>
               <Text style={{ color: colors.warnText }}>🗄</Text>
             </ArchiveButton>
           </View>
         ))}
 
         <Card style={{ gap: 10 }}>
-          <Text style={head()}>Տնօրենի կոդ</Text>
+          <Text style={head()}>{t('Տնօրենի կոդ')}</Text>
           <Text style={styles.muted}>
-            Հրավիրեք ֆիրմայի տնօրենին կամ ձեր անմիջական ղեկավարին։ Նա լրացնում է ֆիրմայի անունը, ՀՎՀՀ-ն, հասցեն և ֆիրմային պատկանող հեռախոսը։
-            Մենք ստուգում ենք 24 ժամում → ֆիրման ստանում է «✓ Ստուգված» նշանը և որոնման մեջ հայտնվում է վերևում։
+            {t('Հրավիրեք ֆիրմայի տնօրենին կամ ձեր անմիջական ղեկավարին։ Նա լրացնում է ֆիրմայի անունը, ՀՎՀՀ-ն, հասցեն և ֆիրմային պատկանող հեռախոսը։ Մենք ստուգում ենք 24 ժամում → ֆիրման ստանում է «✓ Ստուգված» նշանը և որոնման մեջ հայտնվում է վերևում։')}
           </Text>
-          <Text style={styles.muted}>Տնօրենից հետո գծերը, օրերը, ժամերը և ով որ գծում է՝ որոշում է տնօրենը։</Text>
+          <Text style={styles.muted}>{t('Տնօրենից հետո գծերը, օրերը, ժամերը և ով որ գծում է՝ որոշում է տնօրենը։')}</Text>
           {claim?.status === 'pending' ? (
-            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>⏳ {claim.name ?? 'Տնօրենը'} ուղարկել է տվյալները. ստուգում ենք (մինչև 24 ժամ)</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{t('⏳ {a} ուղարկել է տվյալները. ստուգում ենք (մինչև 24 ժամ)', { a: claim.name ?? t('Տնօրենը') })}</Text>
           ) : null}
-          {claim?.status === 'rejected' ? <Text style={{ color: colors.warnText }}>Նախորդ հայտը չհաստատվեց. տվեք նոր կոդ</Text> : null}
+          {claim?.status === 'rejected' ? <Text style={{ color: colors.warnText }}>{t('Նախորդ հայտը չհաստատվեց. տվեք նոր կոդ')}</Text> : null}
           {dcode ? (
             <View style={{ backgroundColor: colors.primarySoft, borderRadius: 12, padding: 12, gap: 8 }}>
               <InviteSend code={dcode} phone="" firm={firm.name}
-                text={`Բարև։ Հրավիրում եմ ձեզ որպես «${firm.name}»-ի տնօրեն «Մատակարար» հավելվածում։ Բացեք հղումը (գործում է 7 օր)՝ ${directorLink(dcode)}`} />
-              <CopyRow label="Հղում" value={directorLink(dcode)} />
-              <CopyRow label="Կոդ" value={dcode} />
-              <Text style={styles.muted}>Գործում է 7 օր։</Text>
+                text={t('Բարև։ Հրավիրում եմ ձեզ որպես «{a}»-ի տնօրեն «Մատակարար» հավելվածում։ Բացեք հղումը (գործում է 7 օր)՝ {b}', { a: firm.name, b: directorLink(dcode) })} />
+              <CopyRow label={t("Հղում")} value={directorLink(dcode)} />
+              <CopyRow label={t("Կոդ")} value={dcode} />
+              <Text style={styles.muted}>{t('Գործում է 7 օր։')}</Text>
             </View>
           ) : (
-            <Button kind="dark" label="👑 Ստանալ տնօրենի կոդ" onPress={getDirectorCode} />
+            <Button kind="dark" label={t("👑 Ստանալ տնօրենի կոդ")} onPress={getDirectorCode} />
           )}
         </Card>
         {err ? <Text style={{ color: colors.danger }}>{err}</Text> : null}

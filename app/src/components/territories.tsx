@@ -1,5 +1,6 @@
 // 📍 Տարածքներ (ղեկավար, Գնորդներ ներդիր). թաղամաս → պատասխանատու մենեջեր։
 // Այդ թաղամասի նոր գնորդների հայտերը գնում են նրան, և որոնման մեջ գնորդները նրան են տեսնում որպես իրենց մենեջեր։
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -23,21 +24,21 @@ export function Territories({ firmId }: { firmId: string }) {
 
   return (
     <Card style={{ gap: 8 }}>
-      <Text style={head()}>Տարածքներ</Text>
-      <Text style={styles.muted}>Ով է պատասխանատու թաղամասի համար։ Նոր գնորդների հայտերը գնում են այդ մենեջերին։</Text>
-      {!managers.length ? <Text style={styles.muted}>Դեռ մենեջեր չկա (Աշխատողներ ներդիր → Նոր աշխատող)</Text> : null}
+      <Text style={head()}>{t('Տարածքներ')}</Text>
+      <Text style={styles.muted}>{t('Ով է պատասխանատու թաղամասի համար։ Նոր գնորդների հայտերը գնում են այդ մենեջերին։')}</Text>
+      {!managers.length ? <Text style={styles.muted}>{t('Դեռ մենեջեր չկա (Աշխատողներ ներդիր → Նոր աշխատող)')}</Text> : null}
       {managers.length
         ? list.map((d) => (
             <View key={d} style={{ gap: 6, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border }}>
               <Pressable accessibilityRole="button" onPress={() => setOpen(open === d ? null : d)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={[styles.body, { flex: 1 }]}>
-                  {d} <Text style={styles.muted}>· {shopCount(d)} գնորդ</Text>
+                  {d} <Text style={styles.muted}>{t('· {a} գնորդ', { a: shopCount(d) })}</Text>
                 </Text>
-                <Text style={{ color: owner(d) ? colors.primary : colors.warnText, fontWeight: '400' }}>{owner(d)?.name ?? 'Նշանակել'} ▾</Text>
+                <Text style={{ color: owner(d) ? colors.primary : colors.warnText, fontWeight: '400' }}>{owner(d)?.name ?? t('Նշանակել')} ▾</Text>
               </Pressable>
               {open === d ? (
                 <Chips
-                  options={[...managers.map((m) => ({ value: m.id, label: m.name })), { value: '__none', label: 'Ոչ մեկը' }]}
+                  options={[...managers.map((m) => ({ value: m.id, label: m.name })), { value: '__none', label: t('Ոչ մեկը') }]}
                   value={owner(d)?.id ?? '__none'}
                   onChange={async (v) => {
                     setOpen(null);
@@ -60,7 +61,7 @@ export function Territories({ firmId }: { firmId: string }) {
         : null}
       {managers.length ? (
         <Pressable accessibilityRole="button" onPress={() => setAll(!all)} hitSlop={8}>
-          <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{all ? 'Ցույց տալ միայն իմ թաղամասերը' : '+ Բոլոր թաղամասերը'}</Text>
+          <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{all ? t('Ցույց տալ միայն իմ թաղամասերը') : t('+ Բոլոր թաղամասերը')}</Text>
         </Pressable>
       ) : null}
       {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}

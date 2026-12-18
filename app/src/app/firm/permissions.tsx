@@ -1,6 +1,7 @@
 // 🔐 Թույլտվություններ (ղեկավար). մարդիկ՝ իրենց խմբի տակ (մենեջերներ / ներքին աշխատողներ ըստ բաժնի / ղեկավար)։
 // Ընտրում է խումբ կամ մարդ → նշիչներով բացում / փակում ֆունկցիաները; տակը՝ որտեղից է գալիս արժեքը։
 // Կարգը. մարդ → բաժին → դեր → լռելյայն (նույնը, ինչ բազայում՝ has_perm)
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -42,28 +43,28 @@ export default function Permissions() {
   const managers = team.filter((e) => e.role === 'manager');
   const staffAll = team.filter((e) => e.role === 'staff');
   const depts = [...new Set(staffAll.filter((e) => e.department).map((e) => e.department!))].sort((x, y) => x.localeCompare(y, 'hy'));
-  const name = (e: Employee) => (e.id === me.id ? `${e.name} (դուք)` : e.name);
-  const labelOf = (t: string) =>
-    t === 'wh' ? 'պահեստը' : t === 'role:manager' ? 'բոլոր մենեջերները' : t === 'role:staff' ? 'բոլոր ներքին աշխատողները' : t.startsWith('dept:') ? `«${t.slice(5)}» բաժինը` : name(employees.find((x) => x.id === t.slice(4)) as Employee);
+  const name = (e: Employee) => (e.id === me.id ? t('{a} (դուք)', { a: e.name }) : e.name);
+  const labelOf = (tg: string) =>
+    tg === 'wh' ? t('պահեստը') : tg === 'role:manager' ? t('բոլոր մենեջերները') : tg === 'role:staff' ? t('բոլոր ներքին աշխատողները') : tg.startsWith('dept:') ? t('«{a}» բաժինը', { a: tg.slice(5) }) : name(employees.find((x) => x.id === tg.slice(4)) as Employee);
   // ղեկավարը ամեն ինչ կարող է. իր համար նշվում է միայն վճարումների հաստատումը
   const isAdminTarget = target.startsWith('emp:') && employees.find((x) => x.id === target.slice(4))?.role === 'admin';
-  const own = (t: string, p: Perm) => rows.find((r) => r.target === t && r.perm === p)?.allowed;
+  const own = (tg: string, p: Perm) => rows.find((r) => r.target === tg && r.perm === p)?.allowed;
   // Որտեղից է գալիս արժեքը, եթե այստեղ նշված չէ. { value, from }
-  const inherited = (t: string, p: Perm): { value: boolean; from: string } => {
-    if (t.startsWith('emp:')) {
-      const e = employees.find((x) => x.id === t.slice(4)) as Employee;
-      if (e.role === 'admin') return { value: p !== 'payments_confirm', from: 'ղեկավար' };
+  const inherited = (tg: string, p: Perm): { value: boolean; from: string } => {
+    if (tg.startsWith('emp:')) {
+      const e = employees.find((x) => x.id === tg.slice(4)) as Employee;
+      if (e.role === 'admin') return { value: p !== 'payments_confirm', from: t('ղեկավար') };
       const d = e.department ? own(`dept:${e.department}`, p) : undefined;
-      if (d !== undefined) return { value: d, from: `ինչպես «${e.department}» բաժինը` };
+      if (d !== undefined) return { value: d, from: t('ինչպես «{a}» բաժինը', { a: e.department }) };
       const r = own(`role:${e.role}`, p);
-      if (r !== undefined) return { value: r, from: `ինչպես ${labelOf(`role:${e.role}`)}` };
-      return { value: (defaults[e.role] ?? []).includes(p), from: `ինչպես ${labelOf(`role:${e.role}`)}` };
+      if (r !== undefined) return { value: r, from: t('ինչպես {x}', { x: labelOf(`role:${e.role}`) }) };
+      return { value: (defaults[e.role] ?? []).includes(p), from: t('ինչպես {x}', { x: labelOf(`role:${e.role}`) }) };
     }
-    if (t.startsWith('dept:')) {
+    if (tg.startsWith('dept:')) {
       const r = own('role:staff', p);
-      return { value: r ?? defaults.staff.includes(p), from: 'ինչպես բոլոր ներքին աշխատողները' };
+      return { value: r ?? defaults.staff.includes(p), from: t('ինչպես բոլոր ներքին աշխատողները') };
     }
-    return { value: (defaults[t.slice(5)] ?? []).includes(p), from: 'լռելյայն' };
+    return { value: (defaults[tg.slice(5)] ?? []).includes(p), from: t('լռելյայն') };
   };
   const chip = (value: string, label: string, strong = false) => (
     <Pressable
@@ -93,31 +94,31 @@ export default function Permissions() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Ում ինչ կարելի է">🔐 Թույլտվություններ</Title>
+        <Title sub={t("Ում ինչ կարելի է")}>{t('🔐 Թույլտվություններ')}</Title>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="permissions" />
-        <RowCard title="📥 Ով է ստանում ընդունված պատվերը" sub="լռելյայն՝ բոլոր ներքին աշխատողները" onPress={() => router.push('/firm/recipients')} />
+        <RowCard title={t("📥 Ով է ստանում ընդունված պատվերը")} sub={t("լռելյայն՝ բոլոր ներքին աշխատողները")} onPress={() => router.push('/firm/recipients')} />
         <View style={[thin(), { gap: 10 }]}>
-          <Text style={head()}>Մենեջերներ</Text>
-          {row([chip('role:manager', `Բոլոր մենեջերները (${managers.length})`, true), ...managers.map((e) => chip(`emp:${e.id}`, name(e)))])}
-          <Text style={[styles.strong, { marginTop: 4 }]}>🏢 Ներքին աշխատողներ</Text>
-          {row([chip('role:staff', `Բոլոր ներքին աշխատողները (${staffAll.length})`, true)])}
+          <Text style={head()}>{t('Մենեջերներ')}</Text>
+          {row([chip('role:manager', t('Բոլոր մենեջերները ({a})', { a: managers.length }), true), ...managers.map((e) => chip(`emp:${e.id}`, name(e)))])}
+          <Text style={[styles.strong, { marginTop: 4 }]}>{t('🏢 Ներքին աշխատողներ')}</Text>
+          {row([chip('role:staff', t('Բոլոր ներքին աշխատողները ({a})', { a: staffAll.length }), true)])}
           {depts.map((d) => (
             <View key={d} style={{ gap: 6, paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: colors.border }}>
-              {row([chip(`dept:${d}`, `${d} բաժին`, true), ...staffAll.filter((e) => e.department === d).map((e) => chip(`emp:${e.id}`, name(e)))])}
+              {row([chip(`dept:${d}`, t('{d} բաժին', { d }), true), ...staffAll.filter((e) => e.department === d).map((e) => chip(`emp:${e.id}`, name(e)))])}
             </View>
           ))}
           {staffAll.some((e) => !e.department) ? row(staffAll.filter((e) => !e.department).map((e) => chip(`emp:${e.id}`, name(e)))) : null}
-          <Text style={[styles.strong, { marginTop: 4 }]}>📦 Պահեստ</Text>
-          {row([chip('wh', 'Պահեստի կանոններ', true)])}
-          <Text style={[styles.strong, { marginTop: 4 }]}>👑 Ղեկավար</Text>
+          <Text style={[styles.strong, { marginTop: 4 }]}>{t('📦 Պահեստ')}</Text>
+          {row([chip('wh', t('Պահեստի կանոններ'), true)])}
+          <Text style={[styles.strong, { marginTop: 4 }]}>{t('👑 Ղեկավար')}</Text>
           {row(team.filter((e) => e.role === 'admin').map((e) => chip(`emp:${e.id}`, name(e))))}
         </View>
-        <Text style={[styles.strong, { fontSize: 16 }]}>Ինչ կարող է՝ {labelOf(target)}</Text>
+        <Text style={[styles.strong, { fontSize: 16 }]}>{t('Ինչ կարող է՝ {a}', { a: labelOf(target) })}</Text>
         {target === 'wh' ? (
           firm ? <FirmClosed firm={firm} /> : null
         ) : <View style={[thin(), { gap: 4 }]}>
@@ -133,11 +134,11 @@ export default function Permissions() {
                     <Text style={styles.muted}>{inh.from}</Text>
                   ) : target.startsWith('role:') ? (
                     <Pressable accessibilityRole="button" onPress={() => reset(p)} hitSlop={6}>
-                      <Text style={{ color: colors.primaryText, fontSize: 13 }}>✋ փոխված է · ↺ լռելյայն</Text>
+                      <Text style={{ color: colors.primaryText, fontSize: 13 }}>{t('✋ փոխված է · ↺ լռելյայն')}</Text>
                     </Pressable>
                   ) : (
                     <Pressable accessibilityRole="button" onPress={() => reset(p)} hitSlop={6}>
-                      <Text style={{ color: colors.primaryText, fontSize: 13 }}>✋ նշված է միայն {target.startsWith('dept:') ? 'այս բաժնի' : 'նրա'} համար · ↺ {inh.from}</Text>
+                      <Text style={{ color: colors.primaryText, fontSize: 13 }}>{t('✋ նշված է միայն {a} համար · ↺ {b}', { a: target.startsWith('dept:') ? t('այս բաժնի') : t('նրա'), b: inh.from })}</Text>
                     </Pressable>
                   )}
                 </View>

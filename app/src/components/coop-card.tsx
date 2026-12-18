@@ -1,5 +1,6 @@
 // SPEC §74. 🤝 Համագործակցել չաթում (գնորդ ↔ մատակարար). մեկը առաջարկում է, մյուսը ընդունում է →
 // անունները բացվում են (եթե թաքնված էին) և գնորդից գնում է միանալու հայտ, մատակարարը ընդունում է սովորական ձևով։
+import { t } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -39,23 +40,23 @@ export function CoopCard({ conversationId, onChange }: { conversationId: string;
   if (last?.status === 'pending' && !last.mine) {
     return (
       <View style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 14, gap: 6 }}>
-        <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '400' }}>🤝 ԱՌԱՋԱՐԿՈՒՄ Է ՀԱՄԱԳՈՐԾԱԿՑԵԼ</Text>
-        <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>Ընդունելուց հետո անունները կբացվեն, և մատակարարը կստանա միանալու հայտ։</Text>
+        <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '400' }}>{t('🤝 ԱՌԱՋԱՐԿՈՒՄ Է ՀԱՄԱԳՈՐԾԱԿՑԵԼ')}</Text>
+        <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>{t('Ընդունելուց հետո անունները կբացվեն, և մատակարարը կստանա միանալու հայտ։')}</Text>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
-          <Button kind="outline" label="✕ Մերժել" disabled={busy} onPress={() => run(supabase.rpc('coop_answer', { p_id: last.id, p_accept: false }))} style={{ flex: 1 }} />
-          <Button label="✓ Ընդունել" disabled={busy} onPress={() => run(supabase.rpc('coop_answer', { p_id: last.id, p_accept: true }))} style={{ flex: 1 }} />
+          <Button kind="outline" label={t("✕ Մերժել")} disabled={busy} onPress={() => run(supabase.rpc('coop_answer', { p_id: last.id, p_accept: false }))} style={{ flex: 1 }} />
+          <Button label={t("✓ Ընդունել")} disabled={busy} onPress={() => run(supabase.rpc('coop_answer', { p_id: last.id, p_accept: true }))} style={{ flex: 1 }} />
         </View>
         {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
       </View>
     );
   }
   if (last?.status === 'pending' && last.mine) {
-    return <Text style={{ color: colors.textMuted, textAlign: 'center', fontSize: 13 }}>🤝 Առաջարկը ուղարկված է. սպասում ենք պատասխանի</Text>;
+    return <Text style={{ color: colors.textMuted, textAlign: 'center', fontSize: 13 }}>{t('🤝 Առաջարկը ուղարկված է. սպասում ենք պատասխանի')}</Text>;
   }
   if (!st.can) return null;
   return (
     <View style={{ gap: 6 }}>
-      <Button kind="dark" label="🤝 Համագործակցել" disabled={busy} onPress={() => run(supabase.rpc('coop_propose', { p_conv: conversationId }))} />
+      <Button kind="dark" label={t("🤝 Համագործակցել")} disabled={busy} onPress={() => run(supabase.rpc('coop_propose', { p_conv: conversationId }))} />
       {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
     </View>
   );

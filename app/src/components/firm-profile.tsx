@@ -1,5 +1,6 @@
 // Ֆիրմայի պրոֆիլ (ղեկավար). ինչ ենք մատակարարում (կատեգորիաներ), որտեղ ենք առաքում ([Երևան] / [Մարզեր]), գրասենյակի հասցե, կոնտակտ։
 // Կատեգորիաները և տարածքը համակարգը «հասկանում է». որոնում, «Մոտիկից», «Հետախույզ օգնական», «Փնտրում եմ մատակարար» ծանուցումներ
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { useState } from 'react';
 import { Text } from 'react-native';
@@ -35,16 +36,16 @@ export function FirmProfile({ firm }: { firm: Firm }) {
 
   return (
     <>
-      <Text style={head()}>Ինչ ենք մատակարարում</Text>
+      <Text style={head()}>{t('Ինչ ենք մատակարարում')}</Text>
       {suggest.length ? (
         <Text style={{ color: colors.primaryText }} onPress={() => set({ categories: [...f.categories, ...suggest] })}>
-          Ձեր ապրանքներից՝ {suggest.join(', ')} · ավելացնել →
+          {t('Ձեր ապրանքներից՝ {a} · ավելացնել →', { a: suggest.map((c) => t(c)).join(', ') })}
         </Text>
       ) : null}
-      <CategorySelect multi value={f.categories.filter((c) => categories.includes(c))} onChange={(v) => set({ categories: v })} label="Կատեգորիաներ" />
+      <CategorySelect multi value={f.categories.filter((c) => categories.includes(c))} onChange={(v) => set({ categories: v })} label={t("Կատեգորիաներ")} />
 
-      <Text style={[styles.strong, { marginTop: 8 }]}>Որտեղ ենք առաքում</Text>
-      <Chips options={[{ value: 'yvn', label: 'Երևան' }, { value: 'reg', label: 'Մարզեր' }]} value={areaTab} onChange={setAreaTab} />
+      <Text style={[styles.strong, { marginTop: 8 }]}>{t('Որտեղ ենք առաքում')}</Text>
+      <Chips options={[{ value: 'yvn', label: t('Երևան') }, { value: 'reg', label: t('Մարզեր') }]} value={areaTab} onChange={setAreaTab} />
       {areaTab === 'yvn' ? (
         <>
           <MultiChips options={[ALL_YEREVAN]} value={f.areas} onChange={(v) => set({ areas: v })} />
@@ -53,20 +54,20 @@ export function FirmProfile({ firm }: { firm: Firm }) {
       ) : (
         <MultiChips options={regions} value={f.areas} onChange={(v) => set({ areas: v })} />
       )}
-      <Text style={styles.muted}>Ընտրված՝ {f.areas.length ? f.areas.join(', ') : 'դեռ ոչինչ'}</Text>
+      <Text style={styles.muted}>{t('Ընտրված՝ {a}', { a: f.areas.length ? f.areas.join(', ') : t('դեռ ոչինչ') })}</Text>
 
-      <Text style={[styles.strong, { marginTop: 8 }]}>Գրասենյակի հասցե</Text>
-      <Text style={styles.muted}>Ցույց է տրվում գնորդներին։ Պահեստի տեղը (վարորդի կիլոմետրերի համար)՝ ներքևում «📍 Պահեստ»։</Text>
+      <Text style={[styles.strong, { marginTop: 8 }]}>{t('Գրասենյակի հասցե')}</Text>
+      <Text style={styles.muted}>{t('Ցույց է տրվում գնորդներին։ Պահեստի տեղը (վարորդի կիլոմետրերի համար)՝ ներքևում «📍 Պահեստ»։')}</Text>
       {f.district && !editPlace ? (
         <Text style={styles.body}>
           📍 {f.district}{' '}
           <Text style={{ color: colors.primaryText, fontWeight: '400' }} onPress={() => setEditPlace(true)}>
-            · փոխել
+            {t('· փոխել')}
           </Text>
         </Text>
       ) : (
         <>
-          <Chips options={[{ value: 'yvn', label: 'Երևան' }, { value: 'reg', label: 'Մարզ' }]} value={placeTab} onChange={setPlaceTab} />
+          <Chips options={[{ value: 'yvn', label: t('Երևան') }, { value: 'reg', label: t('Մարզ') }]} value={placeTab} onChange={setPlaceTab} />
           <Chips
             options={(placeTab === 'yvn' ? districts : regions).map((d) => ({ value: d, label: d }))}
             value={f.district}
@@ -74,14 +75,14 @@ export function FirmProfile({ firm }: { firm: Firm }) {
           />
         </>
       )}
-      <Field label="Փողոց, շենք" value={f.street} onChangeText={(v) => set({ street: v })} autoComplete="off" />
+      <Field label={t("Փողոց, շենք")} value={f.street} onChangeText={(v) => set({ street: v })} autoComplete="off" />
 
-      <Field label="Մեր մասին (ըստ ցանկության, օր.՝ ընտանեկան ֆերմա, 15 տարի)" value={f.description} onChangeText={(v) => set({ description: v })} autoComplete="off" />
-      <Field label="Հեռախոս" value={f.phone} onChangeText={(v) => set({ phone: v })} keyboardType="phone-pad" />
-      <Field label="Նվազագույն պատվեր, ֏" value={f.min} onChangeText={(v) => set({ min: v.replace(/\D/g, '') })} keyboardType="number-pad" />
+      <Field label={t("Մեր մասին (ըստ ցանկության, օր.՝ ընտանեկան ֆերմա, 15 տարի)")} value={f.description} onChangeText={(v) => set({ description: v })} autoComplete="off" />
+      <Field label={t("Հեռախոս")} value={f.phone} onChangeText={(v) => set({ phone: v })} keyboardType="phone-pad" />
+      <Field label={t("Նվազագույն պատվեր, ֏")} value={f.min} onChangeText={(v) => set({ min: v.replace(/\D/g, '') })} keyboardType="number-pad" />
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primary : colors.warnText }}>{msg}</Text> : null}
       <Button
-        label="Պահել"
+        label={t("Պահել")}
         onPress={async () => {
           const err = await updateFirm({
             categories: f.categories,
@@ -93,7 +94,7 @@ export function FirmProfile({ firm }: { firm: Firm }) {
             phone: f.phone.replace(/\D/g, '').length > 3 ? normalizePhone(f.phone) : null,
             min_order_amount: Number(f.min || 0),
           });
-          setMsg(err ?? '✓ Պահված է');
+          setMsg(err ?? t('✓ Պահված է'));
         }}
       />
     </>

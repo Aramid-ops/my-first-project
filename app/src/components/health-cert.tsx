@@ -1,4 +1,5 @@
 // ❤ Առողջ սնունդ ապրանքի տողում (մատակարարի կողմ). որակի թղթի ներբեռնում և վիճակ (SPEC §45)
+import { t } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -33,12 +34,12 @@ export function HealthRow({ productId, firmId, h, onChange }: { productId: strin
     setMsg(error ? error.message : null);
     onChange();
   };
-  let text = '❤️ Առողջ սնունդ՝ ներբեռնել որակի թուղթը';
+  let text = t('❤️ Առողջ սնունդ՝ ներբեռնել որակի թուղթը');
   let color = colors.textMuted;
-  if (h?.status === 'pending') { text = '❤️ Թուղթը ստուգման մեջ է ⏳'; color = colors.infoText; }
-  else if (valid) { text = `❤️ Առողջ սնունդ ✓ մինչև ${h!.valid_until}${soon(h!.valid_until!) ? ' · ներբեռնեք նորը' : ''}`; color = soon(h!.valid_until!) ? colors.warnText : colors.primaryText; }
-  else if (h?.status === 'rejected') { text = `❤️ Մերժված${h.note ? `՝ ${h.note}` : ''} · ներբեռնել նորից`; color = colors.warnText; }
-  else if (h?.status === 'revoked' || (h?.status === 'approved' && !valid)) { text = `❤️ Հանված${h?.note ? `՝ ${h.note}` : ' (ժամկետն անցել է)'} · ներբեռնել նորը`; color = colors.warnText; }
+  if (h?.status === 'pending') { text = t('❤️ Թուղթը ստուգման մեջ է ⏳'); color = colors.infoText; }
+  else if (valid) { text = t('❤️ Առողջ սնունդ ✓ մինչև {a}{b}', { a: h!.valid_until, b: soon(h!.valid_until!) ? t(' · ներբեռնեք նորը') : '' }); color = soon(h!.valid_until!) ? colors.warnText : colors.primaryText; }
+  else if (h?.status === 'rejected') { text = `${t('❤️ Մերժված')}${h.note ? `՝ ${h.note}` : ''} · ${t('ներբեռնել նորից')}`; color = colors.warnText; }
+  else if (h?.status === 'revoked' || (h?.status === 'approved' && !valid)) { text = `${t('❤️ Հանված')}${h?.note ? `՝ ${h.note}` : t(' (ժամկետն անցել է)')} · ${t('ներբեռնել նորը')}`; color = colors.warnText; }
   const canUpload = h?.status !== 'pending' && (!valid || soon(h!.valid_until!));
   return (
     <View>

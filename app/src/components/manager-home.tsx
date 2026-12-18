@@ -1,4 +1,5 @@
 // Մենեջերի գլխավոր էջի մասերը (SPEC §54, §101). «Սկսեք այստեղից» և մեծ քառակուսիներ
+import { t } from '@/lib/i18n';
 import { Pressable, Text, View } from 'react-native';
 
 import { Tiles } from '@/components/d-home';
@@ -17,10 +18,10 @@ export function StartCard({ steps, action, onHide }: { steps: StartStep[]; actio
   return (
     <View style={{ ...thin(), borderColor: colors.brandText, gap: 6, marginVertical: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={[cap(), { flex: 1 }]}>ՍԿՍԵՔ ԱՅՍՏԵՂԻՑ · {done} / {steps.length}</Text>
+        <Text style={[cap(), { flex: 1 }]}>{t('ՍԿՍԵՔ ԱՅՍՏԵՂԻՑ · {done} / {a}', { done, a: steps.length })}</Text>
         {onHide ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Թաքցնել" hitSlop={12} onPress={onHide}>
-            <Text style={{ color: colors.textMuted, fontSize: 13 }}>✕ Հետո</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Թաքցնել")} hitSlop={12} onPress={onHide}>
+            <Text style={{ color: colors.textMuted, fontSize: 13 }}>{t('✕ Հետո')}</Text>
           </Pressable>
         ) : null}
       </View>

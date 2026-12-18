@@ -1,4 +1,5 @@
 // Մենեջերը պատվեր է ստեղծում գնորդի անունից (երբ գնորդը զանգում է)
+import { t } from '@/lib/i18n';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -27,20 +28,20 @@ export default function NewOrderForShop() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Նոր պատվեր գնորդի անունից">{shop.name}</Title>
+        <Title sub={t("Նոր պատվեր գնորդի անունից")}>{shop.name}</Title>
       </View>
       {textOrder ? (
         <View style={[styles.card, { marginBottom: 10, gap: 4, borderColor: colors.primary }]}>
-          <Text style={styles.muted}>📝 Գնորդի տեքստը</Text>
+          <Text style={styles.muted}>{t('📝 Գնորդի տեքստը')}</Text>
           <Text style={[styles.body, { fontSize: 16 }]}>{textOrder.text}</Text>
         </View>
       ) : null}
       <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no"
-        accessibilityLabel="Որոնել ապրանք"
-        placeholder="Որոնել ապրանք կամ արտիկուլ"
+        accessibilityLabel={t("Որոնել ապրանք")}
+        placeholder={t("Որոնել ապրանք կամ արտիկուլ")}
         value={filter}
         onChangeText={setFilter}
         autoCorrect={false}
@@ -58,11 +59,11 @@ export default function NewOrderForShop() {
                   {formatAmd(p.price)} / {p.unit}
                 </Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Պակասեցնել" onPress={() => setQty({ ...qty, [p.id]: decQty(p, q) })} style={step()}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("Պակասեցնել")} onPress={() => setQty({ ...qty, [p.id]: decQty(p, q) })} style={step()}>
                 <Text style={{ fontSize: 18, color: colors.text }}>−</Text>
               </Pressable>
               <Text style={{ minWidth: 52, textAlign: 'center', fontWeight: '400', color: colors.text }}>{q}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Ավելացնել" onPress={() => setQty({ ...qty, [p.id]: incQty(p, q) })} style={[step(), { backgroundColor: colors.primary }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("Ավելացնել")} onPress={() => setQty({ ...qty, [p.id]: incQty(p, q) })} style={[step(), { backgroundColor: colors.primary }]}>
                 <Text style={{ fontSize: 18, color: '#FFFFFF' }}>+</Text>
               </Pressable>
             </View>
@@ -72,7 +73,7 @@ export default function NewOrderForShop() {
       <View style={{ gap: 8, paddingBottom: 20 }}>
         {err ? <Text style={{ color: colors.warnText, textAlign: 'center' }}>{err}</Text> : null}
         <Button
-          label={busy ? 'Ստեղծվում է…' : `Ստեղծել պատվեր · ${formatAmd(total)}`}
+          label={busy ? t('Ստեղծվում է…') : t('Ստեղծել պատվեր · {a}', { a: formatAmd(total) })}
           disabled={busy || items.length === 0}
           onPress={async () => {
             setBusy(true);

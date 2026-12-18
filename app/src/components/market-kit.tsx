@@ -1,5 +1,6 @@
 // §162. Live շուկայի մասեր՝ քարտ, ձևեր, հետաքրքրվածներ (առանձնացված market.tsx-ից)
 
+import { t } from '@/lib/i18n';
 import { Image } from 'expo-image';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -35,9 +36,9 @@ export const HINT_KEY = 'matakarar.liveHint';
 /** «հենց հիմա», «5 ր առաջ», «2 ժ առաջ», հետո՝ ամսաթիվ */
 export function ago(iso: string) {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (m < 1) return 'հենց հիմա';
-  if (m < 60) return `${m} ր առաջ`;
-  if (m < 24 * 60) return `${Math.round(m / 60)} ժ առաջ`;
+  if (m < 1) return t('հենց հիմա');
+  if (m < 60) return t('{m} ր առաջ', { m });
+  if (m < 24 * 60) return t('{a} ժ առաջ', { a: Math.round(m / 60) });
   return formatDayTime(iso);
 }
 
@@ -60,13 +61,13 @@ export function Card(p: {
   emoji: string; photo: string | null; box: { b: string; s: string } | null; kind: string; title: string; meta: string; tab: Tab;
   extra?: ReactNode; keys: Key[]; who: { name: string; sub: string; logo: string | null; id: string }; onWho?: () => void; onCall?: () => void;
 }) {
-  const t = tone[p.tab];
+  const tn = tone[p.tab];
   const c = colorFor(p.who.id);
   return (
     <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 16 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
       {/* Նկար կամ ապրանքի նշանը լուսավոր շրջանում */}
       <View style={{ alignSelf: 'center', width: 190, height: 190, borderRadius: 95, borderWidth: 5, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: 160, height: 160, borderRadius: 80, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center', shadowColor: t.btn, shadowOpacity: 0.8, shadowRadius: 30 }}>
+        <View style={{ width: 160, height: 160, borderRadius: 80, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center', shadowColor: tn.btn, shadowOpacity: 0.8, shadowRadius: 30 }}>
           {p.photo ? <Image source={{ uri: p.photo }} style={{ width: 160, height: 160 }} contentFit="cover" accessibilityLabel={p.title} /> : <Text style={{ fontSize: 76 }}>{p.emoji}</Text>}
         </View>
       </View>
@@ -78,7 +79,7 @@ export function Card(p: {
           </View>
         ) : null}
         <View style={{ flex: 1 }}>
-          <Text style={{ color: t.acc, fontWeight: '400', fontSize: 12 }}>{p.kind}</Text>
+          <Text style={{ color: tn.acc, fontWeight: '400', fontSize: 12 }}>{p.kind}</Text>
           <Text style={{ color: '#fff', fontSize: 25, fontWeight: '400' }} numberOfLines={3}>{p.title}</Text>
         </View>
       </View>
@@ -88,7 +89,7 @@ export function Card(p: {
         <View style={{ flexDirection: 'row', gap: 12 }}>
           {p.keys.map((k) => (
             <Pressable key={k.label} accessibilityRole="button" onPress={k.onPress}
-              style={{ flex: 1, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, backgroundColor: k.main ? t.btn : '#262D36', borderBottomWidth: 4, borderBottomColor: 'rgba(0,0,0,0.35)' }}>
+              style={{ flex: 1, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, backgroundColor: k.main ? tn.btn : '#262D36', borderBottomWidth: 4, borderBottomColor: 'rgba(0,0,0,0.35)' }}>
               <Text style={{ color: '#fff', fontWeight: '400', fontSize: 15 }} numberOfLines={1}>{k.label}</Text>
             </Pressable>
           ))}
@@ -103,7 +104,7 @@ export function Card(p: {
           {p.who.sub ? <Text style={{ color: MUTED, fontSize: 12 }} numberOfLines={1}>{p.who.sub}</Text> : null}
         </View>
         {p.onCall ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Զանգել" onPress={p.onCall} hitSlop={8} style={{ padding: 6 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Զանգել")} onPress={p.onCall} hitSlop={8} style={{ padding: 6 }}>
             <Text style={{ fontSize: 20 }}>📞</Text>
           </Pressable>
         ) : null}
@@ -121,7 +122,7 @@ export function PostForm({ isShop, folder, onSubmit }: {
 }) {
   const [text, setText] = useState('');
   const [qty, setQty] = useState('');
-  const [unit, setUnit] = useState('հատ');
+  const [unit, setUnit] = useState(t('հատ'));
   const [price, setPrice] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [audience, setAudience] = useState<'all' | 'clients'>('all');
@@ -130,51 +131,51 @@ export function PostForm({ isShop, folder, onSubmit }: {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const send = async () => {
-    const t = text.trim();
-    if (t.length < 2) return setMsg('Գրեք ապրանքը');
+    const txt = text.trim();
+    if (txt.length < 2) return setMsg(t('Գրեք ապրանքը'));
     const q = qty ? Number(qty.replace(',', '.')) : null;
-    if (q !== null && !(q > 0)) return setMsg('Քանակը պետք է լինի 0-ից մեծ թիվ');
+    if (q !== null && !(q > 0)) return setMsg(t('Քանակը պետք է լինի 0-ից մեծ թիվ'));
     setBusy(true);
-    const err = await onSubmit({ text: t, qty: q, unit: q ? unit : null, price: price ? Number(price) : null, photo, audience, hidden });
+    const err = await onSubmit({ text: txt, qty: q, unit: q ? unit : null, price: price ? Number(price) : null, photo, audience, hidden });
     setBusy(false);
     setMsg(err);
   };
   return (
     <ScrollView contentContainerStyle={{ gap: 10 }} keyboardShouldPersistTaps="handled">
-      <Text style={[styles.strong, { fontSize: 18 }]}>{isShop ? '➕ Ի՞նչ եք ուզում' : '➕ Ի՞նչ եք առաջարկում'}</Text>
-      <TextInput value={text} onChangeText={setText} placeholder={isShop ? 'Օր.՝ Ձեթ արևածաղկի, 20 լ' : 'Օր.՝ Կարագ 82%, առաքում ամեն օր'} placeholderTextColor={colors.textMuted}
-        accessibilityLabel="Ապրանքը" autoFocus importantForAutofill="no" style={field()} />
+      <Text style={[styles.strong, { fontSize: 18 }]}>{isShop ? t('➕ Ի՞նչ եք ուզում') : t('➕ Ի՞նչ եք առաջարկում')}</Text>
+      <TextInput value={text} onChangeText={setText} placeholder={isShop ? t('Օր.՝ Ձեթ արևածաղկի, 20 լ') : t('Օր.՝ Կարագ 82%, առաքում ամեն օր')} placeholderTextColor={colors.textMuted}
+        accessibilityLabel={t("Ապրանքը")} autoFocus importantForAutofill="no" style={field()} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <TextInput value={qty} onChangeText={(v) => setQty(v.replace(/[^\d.,]/g, ''))} placeholder="Քանակ" placeholderTextColor={colors.textMuted} keyboardType="decimal-pad"
-          accessibilityLabel="Քանակ" importantForAutofill="no" style={[field(), { flex: 1 }]} />
-        <TextInput value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} placeholder={`${isShop ? 'Ցանկալի գին' : 'Գին'}, ֏/${unit}`} placeholderTextColor={colors.textMuted}
-          keyboardType="number-pad" accessibilityLabel="Գին" importantForAutofill="no" style={[field(), { flex: 1.3 }]} />
+        <TextInput value={qty} onChangeText={(v) => setQty(v.replace(/[^\d.,]/g, ''))} placeholder={t("Քանակ")} placeholderTextColor={colors.textMuted} keyboardType="decimal-pad"
+          accessibilityLabel={t("Քանակ")} importantForAutofill="no" style={[field(), { flex: 1 }]} />
+        <TextInput value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} placeholder={`${isShop ? t('Ցանկալի գին') : t('Գին')}, ֏/${unit}`} placeholderTextColor={colors.textMuted}
+          keyboardType="number-pad" accessibilityLabel={t("Գին")} importantForAutofill="no" style={[field(), { flex: 1.3 }]} />
       </View>
       <Chips options={units.map((u) => ({ value: u, label: u }))} value={unit} onChange={setUnit} />
       {!isShop ? (
-        <Chips options={[{ value: 'all', label: '🌍 Բոլոր գնորդներին' }, { value: 'clients', label: '🤝 Միայն իմ հաճախորդներին' }]} value={audience} onChange={setAudience} />
+        <Chips options={[{ value: 'all', label: t('🌍 Բոլոր գնորդներին') }, { value: 'clients', label: t('🤝 Միայն իմ հաճախորդներին') }]} value={audience} onChange={setAudience} />
       ) : null}
       <Pressable accessibilityRole="switch" accessibilityState={{ checked: hidden }} onPress={() => setHidden(!hidden)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: hidden ? colors.primary : colors.borderStrong, backgroundColor: hidden ? colors.primarySoft : colors.card }}>
         <Text style={{ fontSize: 18 }}>{hidden ? '🙈' : '👁'}</Text>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.strong, { fontSize: 14 }]}>{hidden ? '✓ Անունս թաքնված է' : 'Թաքցնել անունս'}</Text>
-          <Text style={styles.muted}>{isShop ? 'կերևա միայն թաղամասը' : 'կերևա միայն ոլորտը'}. չաթում էլ՝ մինչև «🤝 Համագործակցել»</Text>
+          <Text style={[styles.strong, { fontSize: 14 }]}>{hidden ? t('✓ Անունս թաքնված է') : t('Թաքցնել անունս')}</Text>
+          <Text style={styles.muted}>{t('{a}. չաթում էլ՝ մինչև «🤝 Համագործակցել»', { a: isShop ? t('կերևա միայն թաղամասը') : t('կերևա միայն ոլորտը') })}</Text>
         </View>
       </Pressable>
       <Pressable accessibilityRole="button" onPress={async () => { const r = await pickAndUpload(folder); if (r.error) setMsg(r.error); if (r.url) setPhoto(r.url); }}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: colors.card }}>
         {photo ? <Image source={{ uri: photo }} style={{ width: 40, height: 40, borderRadius: 10 }} contentFit="cover" /> : null}
-        <Text style={[styles.body, { flex: 1 }]}>{photo ? '📷 Նկարը կա · փոխել' : '📷 Ավելացնել նկար (ըստ ցանկության)'}</Text>
+        <Text style={[styles.body, { flex: 1 }]}>{photo ? t('📷 Նկարը կա · փոխել') : t('📷 Ավելացնել նկար (ըստ ցանկության)')}</Text>
         {photo ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Հանել նկարը" onPress={() => setPhoto(null)} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Հանել նկարը")} onPress={() => setPhoto(null)} hitSlop={8}>
             <Text style={{ color: colors.textMuted, fontSize: 18 }}>✕</Text>
           </Pressable>
         ) : null}
       </Pressable>
-      <Text style={styles.muted}>Նկար չլինելու դեպքում կերևա ապրանքի նշանը (🥚, 🥩…)։ Կատեգորիան ընտրվում է ինքնաշխատ։</Text>
+      <Text style={styles.muted}>{t('Նկար չլինելու դեպքում կերևա ապրանքի նշանը (🥚, 🥩…)։ Կատեգորիան ընտրվում է ինքնաշխատ։')}</Text>
       {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
-      <Button label={busy ? 'Հրապարակվում է…' : '📣 Հրապարակել'} disabled={busy} onPress={send} />
+      <Button label={busy ? t('Հրապարակվում է…') : t('📣 Հրապարակել')} disabled={busy} onPress={send} />
     </ScrollView>
   );
 }
@@ -186,13 +187,13 @@ export function OfferForm({ req, onSubmit }: { req: Req; onSubmit: (text: string
   const [msg, setMsg] = useState<string | null>(null);
   return (
     <View style={{ gap: 10 }}>
-      <Text style={[styles.strong, { fontSize: 18 }]}>🏷 Առաջարկ՝ «{req.text}»</Text>
-      <TextInput value={text} onChangeText={setText} placeholder="Օր.՝ Ունենք, առաքում վաղը" placeholderTextColor={colors.textMuted} multiline autoFocus
-        accessibilityLabel="Ձեր առաջարկը" importantForAutofill="no" style={[field(), { minHeight: 80, paddingVertical: 10, textAlignVertical: 'top' }]} />
-      <TextInput value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} placeholder={`Գին, ֏${req.unit ? `/${req.unit}` : ''} (ըստ ցանկ.)`} placeholderTextColor={colors.textMuted}
-        keyboardType="number-pad" accessibilityLabel="Առաջարկի գինը" importantForAutofill="no" style={field()} />
+      <Text style={[styles.strong, { fontSize: 18 }]}>{t('🏷 Առաջարկ՝ «{a}»', { a: req.text })}</Text>
+      <TextInput value={text} onChangeText={setText} placeholder={t("Օր.՝ Ունենք, առաքում վաղը")} placeholderTextColor={colors.textMuted} multiline autoFocus
+        accessibilityLabel={t("Ձեր առաջարկը")} importantForAutofill="no" style={[field(), { minHeight: 80, paddingVertical: 10, textAlignVertical: 'top' }]} />
+      <TextInput value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} placeholder={`${t('Գին')}, ֏${req.unit ? `/${req.unit}` : ''} (${t('ըստ ցանկ.')})`} placeholderTextColor={colors.textMuted}
+        keyboardType="number-pad" accessibilityLabel={t("Առաջարկի գինը")} importantForAutofill="no" style={field()} />
       {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
-      <Button label={busy ? 'Ուղարկվում է…' : 'Ուղարկել'} disabled={busy || !text.trim()}
+      <Button label={busy ? t('Ուղարկվում է…') : t('Ուղարկել')} disabled={busy || !text.trim()}
         onPress={async () => { setBusy(true); setMsg(await onSubmit(text.trim(), price ? Number(price) : null)); setBusy(false); }} />
     </View>
   );
@@ -205,9 +206,9 @@ export function WhoList({ deal }: { deal: Deal }) {
   }, [deal.id]);
   return (
     <View style={{ gap: 8 }}>
-      <Text style={[styles.strong, { fontSize: 18 }]}>🙋 Հետաքրքրված են՝ «{deal.text}»</Text>
-      {who === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
-      {who && !who.length ? <Text style={styles.muted}>Դեռ ոչ ոք</Text> : null}
+      <Text style={[styles.strong, { fontSize: 18 }]}>{t('🙋 Հետաքրքրված են՝ «{a}»', { a: deal.text })}</Text>
+      {who === null ? <Text style={styles.muted}>{t('Բեռնվում է…')}</Text> : null}
+      {who && !who.length ? <Text style={styles.muted}>{t('Դեռ ոչ ոք')}</Text> : null}
       {(who ?? []).map((w) => (
         <View key={w.shop_id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingVertical: 6 }}>
           <Text style={[styles.body, { flex: 1 }]}>{w.name}{w.district ? ` · ${w.district}` : ''}</Text>

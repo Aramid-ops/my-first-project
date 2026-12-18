@@ -1,5 +1,6 @@
 // SPEC §142. ⭐ Աստղեր. մնում են միշտ, երևում են անվան կողքին (ցանկեր, ⭐ Վստահելի գործընկերներ) և գլխավոր էջի վերևում։
 // Սեղմելիս՝ ցանկը (ամիս, տիտղոս, ձայներ)։ Գլխավոր էջում՝ կողքից բացվող պատուհան. դիրք, վստահություն, տեղը վստահելիների մեջ, աստղերը։
+import { t } from '@/lib/i18n';
 import { Link, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
@@ -31,7 +32,7 @@ const Line = ({ d, color, size = 24 }: { d: string; color: string; size?: number
 );
 const Place = ({ n }: { n?: number | null }) => (
   <Text style={{ fontSize: 30, fontWeight: '300', color: colors.text }}>
-    {n ?? '—'}{n ? <Text style={{ fontSize: 14, color: colors.textMuted }}>{n === 1 ? '-ին' : '-րդ'}</Text> : null}
+    {n ?? '—'}{n ? <Text style={{ fontSize: 14, color: colors.textMuted }}>{n === 1 ? t('-ին') : t('-րդ')}</Text> : null}
   </Text>
 );
 
@@ -46,7 +47,7 @@ function StarChip({ n, size = 13, dim }: { n: number; size?: number; dim?: boole
 
 /** Աստղերի ցանկը (ամեն մեկը՝ ամիս, ինչ, ինչպես) */
 function StarRows({ items }: { items: StarItem[] }) {
-  if (!items.length) return <Text style={styles.muted}>Աստղեր դեռ չկան։ Աստղը տրվում է ամսվա լավագույններին՝ գնորդների քվեարկությամբ կամ ադմինի որոշմամբ։</Text>;
+  if (!items.length) return <Text style={styles.muted}>{t('Աստղեր դեռ չկան։ Աստղը տրվում է ամսվա լավագույններին՝ գնորդների քվեարկությամբ կամ ադմինի որոշմամբ։')}</Text>;
   return (
     <>
       {items.map((s, i) => (
@@ -55,7 +56,7 @@ function StarRows({ items }: { items: StarItem[] }) {
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.strong}>{s.badge}</Text>
             <Text style={styles.muted}>
-              {monthName(s.month ?? s.at)} · {s.source === 'vote' ? `🗳 ${s.votes} ձայն` : s.source === 'nomination' ? '⭐ առաջադրում' : '🛡 ադմին'}
+              {monthName(s.month ?? s.at)} · {s.source === 'vote' ? t('🗳 {a} ձայն', { a: s.votes }) : s.source === 'nomination' ? t('⭐ առաջադրում') : t('🛡 ադմին')}
             </Text>
             {s.message ? <Text style={[styles.muted, { fontStyle: 'italic' }]}>«{s.message}»</Text> : null}
           </View>
@@ -76,13 +77,13 @@ export function StarMark({ kind, id, n, name }: { kind: ScoreKind; id: string; n
   if (!n) return null;
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${n} աստղ`} hitSlop={8} onPress={() => loadStars(kind, id).then(setItems)}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('{n} աստղ', { n })} hitSlop={8} onPress={() => loadStars(kind, id).then(setItems)}>
         <StarChip n={n} size={11} />
       </Pressable>
       <Modal transparent animationType="fade" visible={!!items} onRequestClose={() => setItems(null)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 }} onPress={() => setItems(null)}>
           <Pressable style={{ backgroundColor: colors.card, borderRadius: radius.xl, padding: 18, gap: 6, maxHeight: '80%' }}>
-            <Text style={[styles.strong, { fontSize: 18 }]}>⭐ {name ?? 'Աստղեր'} ({n})</Text>
+            <Text style={[styles.strong, { fontSize: 18 }]}>⭐ {name ?? t('Աստղեր')} ({n})</Text>
             <ScrollView><StarRows items={items ?? []} /></ScrollView>
           </Pressable>
         </Pressable>
@@ -106,7 +107,7 @@ export function StarButton() {
   if (!who || !items) return null;
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Իմ աստղերը՝ ${items.length}`} onPress={() => setOpen(true)} hitSlop={6}
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Իմ աստղերը՝ {a}', { a: items.length })} onPress={() => setOpen(true)} hitSlop={6}
         style={{ height: 52, minWidth: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8,
           backgroundColor: items.length ? 'rgba(212,165,55,0.16)' : colors.card, borderWidth: 1.5, borderColor: items.length ? GOLD : colors.border }}>
         <Text style={{ fontSize: 20, opacity: items.length ? 1 : 0.35 }}>⭐</Text>
@@ -149,15 +150,15 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
   return (
     <Modal transparent animationType="fade" visible onRequestClose={close}>
       <View style={{ flex: 1, flexDirection: 'row' }}>
-        <Pressable accessibilityLabel="Փակել" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={close} />
+        <Pressable accessibilityLabel={t("Փակել")} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={close} />
         <Animated.View {...pan.panHandlers}
           style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: w, backgroundColor: colors.bg, borderTopLeftRadius: 24, borderBottomLeftRadius: 24,
             paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16, paddingHorizontal: 16, transform: [{ translateX: x }],
             shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, elevation: 12 }}>
           <ScrollView contentContainerStyle={{ gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 22, color: colors.text }}>Իմ դիրքը</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Փակել" onPress={close} hitSlop={10}>
+              <Text style={{ fontSize: 22, color: colors.text }}>{t('Իմ դիրքը')}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("Փակել")} onPress={close} hitSlop={10}>
                 <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={colors.textMuted} strokeWidth={1.2}><Path d="M6 6l12 12M18 6L6 18" /></Svg>
               </Pressable>
             </View>
@@ -180,32 +181,32 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
                 <Text style={{ fontSize: 12, color: colors.textMuted, marginTop: 2 }}>{Math.min(level, 3)}/3</Text>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={cap}>ՄԱԿԱՐԴԱԿ</Text>
+                <Text style={cap}>{t('ՄԱԿԱՐԴԱԿ')}</Text>
                 <Text style={{ fontSize: 24, color: colors.text }}>{card ? levelName(card.level).replace(/^\S+\s/, '') : '—'}</Text>
-                {card ? <Text style={{ fontSize: 15, fontWeight: '300', color: bordo }}>{fmt(card.points)} միավոր</Text> : null}
-                {card?.brought ? <Text style={cap}>որից {fmt(card.brought)}՝ աշխատողների բերած</Text> : null}
-                <Text style={{ fontSize: 12, color: colors.primaryText }}>{level >= 3 ? 'Դուք Ոսկե եք' : `Մինչև Ոսկե՝ ${3 - level} քայլ`}</Text>
+                {card ? <Text style={{ fontSize: 15, fontWeight: '300', color: bordo }}>{t('{a} միավոր', { a: fmt(card.points) })}</Text> : null}
+                {card?.brought ? <Text style={cap}>{t('որից {a}՝ աշխատողների բերած', { a: fmt(card.brought) })}</Text> : null}
+                <Text style={{ fontSize: 12, color: colors.primaryText }}>{level >= 3 ? t('Դուք Ոսկե եք') : t('Մինչև Ոսկե՝ {a} քայլ', { a: 3 - level })}</Text>
               </View>
             </View>
 
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push('/top'); }} style={[box, { flex: 1, borderColor: GOLD, gap: 8 }]}>
                 <Line d={ICON.star} color={GOLD} />
-                <Text style={cap} numberOfLines={1}>Վստահելի</Text>
+                <Text style={cap} numberOfLines={1}>{t('Վստահելի')}</Text>
                 <Place n={me?.place} />
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push('/top?best=1'); }} style={[box, { flex: 1, borderColor: bordo, gap: 8 }]}>
                 <Line d={ICON.cup} color={bordo} />
-                <Text style={cap} numberOfLines={1}>Թոփ · {MONTH_NOW}</Text>
+                <Text style={cap} numberOfLines={1}>{t('Թոփ · {MONTH_NOW}', { MONTH_NOW })}</Text>
                 <Place n={best?.place} />
               </Pressable>
             </View>
 
             <View style={[box, { flexDirection: 'row', paddingHorizontal: 6, paddingVertical: 12 }]}>
               {[
-                [card?.trust != null ? `${card.trust}/100` : '—', 'վստահություն', colors.primaryText],
-                [String(items.length), 'աստղ', GOLD],
-                [like != null ? `${like}%` : '—', '👍 հավանում', bordo],
+                [card?.trust != null ? `${card.trust}/100` : '—', t('վստահություն'), colors.primaryText],
+                [String(items.length), t('աստղ'), GOLD],
+                [like != null ? `${like}%` : '—', t('👍 հավանում'), bordo],
               ].map(([v, l, c], i) => (
                 <View key={l} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderColor: colors.border }}>
                   <Text style={{ fontSize: 22, fontWeight: '300', color: c }}>{v}</Text>
@@ -218,21 +219,21 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
                 <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' }}>
                   <View style={{ width: `${Math.min(100, Math.round((100 * card.trust) / card.gold_index))}%`, height: 3, backgroundColor: card.gold ? GOLD : colors.primaryText }} />
                 </View>
-                <Text style={[cap, { textAlign: 'center' }]}>🥇 Ոսկե՝ վստահությունը {card.gold_index}-ից (վերջին 90 օրը)</Text>
+                <Text style={[cap, { textAlign: 'center' }]}>{t('🥇 Ոսկե՝ վստահությունը {a}-ից (վերջին 90 օրը)', { a: card.gold_index })}</Text>
               </View>
             ) : null}
-            {me && me.need > 0 ? <Text style={[cap, { textAlign: 'center' }]}>⭐ Վստահելի առաջին 30-ում՝ ևս {fmt(me.need)} միավոր</Text> : null}
+            {me && me.need > 0 ? <Text style={[cap, { textAlign: 'center' }]}>{t('⭐ Վստահելի առաջին 30-ում՝ ևս {a} միավոր', { a: fmt(me.need) })}</Text> : null}
 
             <View style={[box, { gap: 11 }]}>
-              <Text style={{ fontSize: 15, color: colors.text }}>Ոսկե դառնալու համար</Text>
-              {STEPS.map((t, i) => {
+              <Text style={{ fontSize: 15, color: colors.text }}>{t('Ոսկե դառնալու համար')}</Text>
+              {STEPS.map((step, i) => {
                 const ok = level > i;
                 return (
-                  <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View key={step} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={ok ? colors.primaryText : colors.borderStrong} strokeWidth={1.4}>
                       <Circle cx={12} cy={12} r={10} />{ok ? <Path d="M7.5 12.5l3 3 6-6.5" /> : null}
                     </Svg>
-                    <Text style={{ flex: 1, fontSize: 14, fontWeight: '300', color: ok ? colors.text : colors.textMuted }}>{t}</Text>
+                    <Text style={{ flex: 1, fontSize: 14, fontWeight: '300', color: ok ? colors.text : colors.textMuted }}>{t(step)}</Text>
                   </View>
                 );
               })}
@@ -240,7 +241,7 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
 
             {card?.items.length ? (
               <View style={[box, { gap: 8 }]}>
-                <Text style={head()}>{card.verified ? 'Դուք «Ստուգված» եք' : '«Ստուգված» դառնալու համար'}</Text>
+                <Text style={head()}>{card.verified ? t('Դուք «Ստուգված» եք') : t('«Ստուգված» դառնալու համար')}</Text>
                 {card.items.map((i) => (
                   <Text key={i.item} style={{ fontSize: 14, fontWeight: '300', color: i.done ? colors.primaryText : colors.textMuted }}>
                     {i.done ? '✓' : '○'} {(shieldItemLabel[i.item] ?? i.item).replace(/^[^\p{L}«]+/u, '')}
@@ -250,10 +251,10 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
             ) : null}
 
             <View style={[box, { gap: 4 }]}>
-              <Text style={{ fontSize: 15, color: colors.text, marginBottom: 4 }}>Աստղեր ({items.length})</Text>
+              <Text style={{ fontSize: 15, color: colors.text, marginBottom: 4 }}>{t('Աստղեր ({a})', { a: items.length })}</Text>
               <StarRows items={items} />
             </View>
-            <Link href="/rules" onPress={onClose} style={{ textAlign: 'center', color: colors.primaryText, fontSize: 14, paddingVertical: 6 }}>📜 Կանոնադրություն ›</Link>
+            <Link href="/rules" onPress={onClose} style={{ textAlign: 'center', color: colors.primaryText, fontSize: 14, paddingVertical: 6 }}>{t('📜 Կանոնադրություն ›')}</Link>
           </ScrollView>
         </Animated.View>
       </View>

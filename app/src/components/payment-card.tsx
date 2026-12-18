@@ -1,5 +1,6 @@
 // Գնորդի «Վճարել եմ»-ը ֆիրմայի կողմից. եղանակ, չեկ, «Փոխանցել հաշվապահին», «Գումարը ստացվել է» (հարցով) կամ «✕ Չի ստացվել» (պատճառով, §103)
 // Ով է հաստատում. ում ղեկավարը տվել է «Վճարումների հաստատում», իսկ այդպիսին չլինելու (կամ ղեկավար չլինելու) դեպքում՝ գնորդի մենեջերը (§163)
+import { t } from '@/lib/i18n';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -50,11 +51,11 @@ export function PaymentCard({ payment: p, me }: { payment: Payment; me: Employee
       <Text style={styles.muted}>
         {p.markedAt ? formatDayTime(p.markedAt) : ''}
         {p.note ? ` · ${p.note}` : ''}
-        {forwarded ? ` · 📨 փոխանցված է՝ ${forwarded.name}` : ''}
+        {forwarded ? t(' · 📨 փոխանցված է՝ {a}', { a: forwarded.name }) : ''}
       </Text>
       {p.receiptPath ? (
         receipt ? (
-          <Image source={{ uri: receipt }} style={{ width: '100%', height: 220, borderRadius: 10 }} contentFit="contain" accessibilityLabel="Չեկ" />
+          <Image source={{ uri: receipt }} style={{ width: '100%', height: 220, borderRadius: 10 }} contentFit="contain" accessibilityLabel={t("Չեկ")} />
         ) : (
           <Pressable
             accessibilityRole="button"
@@ -63,26 +64,26 @@ export function PaymentCard({ payment: p, me }: { payment: Payment; me: Employee
               setReceipt(data?.signedUrl ?? null);
             }}
             hitSlop={8}>
-            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📎 Տեսնել չեկը</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{t('📎 Տեսնել չեկը')}</Text>
           </Pressable>
         )
       ) : null}
       {mayConfirm && ask === 'yes' ? (
         <View style={{ gap: 8 }}>
-          <Text style={styles.body}>Ստացե՞լ եք <Text style={{ fontWeight: '400' }}>{formatAmd(p.amount)}</Text> {shopName}-ից</Text>
+          <Text style={styles.body}>{t('Ստացե՞լ եք')} <Text style={{ fontWeight: '400' }}>{formatAmd(p.amount)}</Text> {t('{shopName}-ից', { shopName })}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button kind="outline" label="Ոչ" onPress={() => setAsk(null)} style={{ flex: 1 }} />
-            <Button label="✅ Այո, ստացել եմ" onPress={async () => { setAsk(null); setErr(await confirmPayment(p.id)); }} style={{ flex: 1 }} />
+            <Button kind="outline" label={t("Ոչ")} onPress={() => setAsk(null)} style={{ flex: 1 }} />
+            <Button label={t("✅ Այո, ստացել եմ")} onPress={async () => { setAsk(null); setErr(await confirmPayment(p.id)); }} style={{ flex: 1 }} />
           </View>
         </View>
       ) : mayConfirm && ask === 'no' ? (
         <View style={{ gap: 8 }}>
-          <TextInput accessibilityLabel="Պատճառը" placeholder="Պատճառը (օր.՝ գումարը չի եկել, 40 000 է, ոչ 50 000)" placeholderTextColor={colors.textMuted}
+          <TextInput accessibilityLabel={t("Պատճառը")} placeholder={t("Պատճառը (օր.՝ գումարը չի եկել, 40 000 է, ոչ 50 000)")} placeholderTextColor={colors.textMuted}
             value={why} onChangeText={setWhy} maxLength={300}
             style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button kind="outline" label="Հետ" onPress={() => setAsk(null)} style={{ flex: 1 }} />
-            <Button label="✕ Չի ստացվել" disabled={why.trim().length < 3} style={{ flex: 1 }} onPress={async () => {
+            <Button kind="outline" label={t("Հետ")} onPress={() => setAsk(null)} style={{ flex: 1 }} />
+            <Button label={t("✕ Չի ստացվել")} disabled={why.trim().length < 3} style={{ flex: 1 }} onPress={async () => {
               const { error } = await supabase.rpc('payment_reject', { p_id: p.id, p_reason: why.trim() });
               if (error) return setErr(error.message);
               setAsk(null);
@@ -92,13 +93,13 @@ export function PaymentCard({ payment: p, me }: { payment: Payment; me: Employee
         </View>
       ) : mayConfirm ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button kind="outline" label="✕ Չի ստացվել" onPress={() => { setWhy(''); setAsk('no'); }} style={{ flex: 1 }} />
-          <Button label="✅ Ստացվել է" onPress={() => setAsk('yes')} style={{ flex: 1 }} />
+          <Button kind="outline" label={t("✕ Չի ստացվել")} onPress={() => { setWhy(''); setAsk('no'); }} style={{ flex: 1 }} />
+          <Button label={t("✅ Ստացվել է")} onPress={() => setAsk('yes')} style={{ flex: 1 }} />
         </View>
       ) : confirmers.length ? (
         picking ? (
           <>
-            <Text style={styles.muted}>Ում փոխանցել (հաշվապահ)</Text>
+            <Text style={styles.muted}>{t('Ում փոխանցել (հաշվապահ)')}</Text>
             <Chips
               options={confirmers.map((e) => ({ value: e.id, label: e.name }))}
               value={p.forwardedTo ?? null}
@@ -110,10 +111,10 @@ export function PaymentCard({ payment: p, me }: { payment: Payment; me: Employee
             />
           </>
         ) : (
-          <Button kind="outline" label="📨 Փոխանցել հաշվապահին" onPress={() => setPicking(true)} />
+          <Button kind="outline" label={t("📨 Փոխանցել հաշվապահին")} onPress={() => setPicking(true)} />
         )
       ) : (
-        <Text style={styles.muted}>Հաստատում է ֆիրմայի հաշվապահը (ղեկավարը նշում է «🔐 Թույլտվություններ» էջում)</Text>
+        <Text style={styles.muted}>{t('Հաստատում է ֆիրմայի հաշվապահը (ղեկավարը նշում է «🔐 Թույլտվություններ» էջում)')}</Text>
       )}
       {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
     </View>
