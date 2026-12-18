@@ -19,9 +19,9 @@ export function shopActions(c: ActionCtx): ShopActions {
       return err;
     },
     sendTextOrder: (firmId, text) => run(c, supabase.rpc('send_text_order', { p_firm: firmId, p_text: text })),
-    markPaid: (firmId, amount, note, method, receiptPath) =>
-      shopId
-        ? run(c, supabase.from('payments').insert({ shop_id: shopId, firm_id: firmId, amount, note: note || null, method, receipt_path: receiptPath ?? null }))
+    markPaid: (firmId, amount, note, method, receiptPath, shop) =>
+      shop ?? shopId
+        ? run(c, supabase.from('payments').insert({ shop_id: shop ?? shopId, firm_id: firmId, amount, note: note || null, method, receipt_path: receiptPath ?? null }))
         : notShop(),
   };
 }

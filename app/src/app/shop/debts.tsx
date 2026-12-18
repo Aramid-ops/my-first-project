@@ -4,23 +4,19 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { pickPrivateDoc } from '@/lib/media';
 import { formatAmd } from '@/lib/rules';
 import { CreditBar } from '@/components/credit-bar';
+import { PayForm } from '@/components/pay-form';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
-import { paymentMethodLabel, type PaymentMethod } from '@/lib/types';
-import { Button, Chips, Field, Logo, Screen, styles, Title } from '@/lib/ui';
+import { Button, Logo, Screen, styles, Title } from '@/lib/ui';
 import { PageHead, StatRow, thin, big } from '@/components/thin';
 
-type Draft = { firmId: string; amount: string; method: PaymentMethod; receipt?: string; note: string };
-
 export default function ShopDebts() {
-  const { session, debts, firms, links, markPaid, moneyHidden } = useStore();
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const { session, debts, firms, links, moneyHidden } = useStore();
+  const [draft, setDraft] = useState<string | null>(null);
   // §182. պատասխանը՝ հենց այդ մատակարարի քարտում (ոչ էջի ներքևում), որ չսեղմեն կրկին
   const [msg, setMsg] = useState<{ firmId: string; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   // §83. պահեստի աշխատողը գումարները չի տեսնում
   if (moneyHidden) return <Screen><Title>{t('Հաշիվներ')}</Title><Text style={styles.muted}>{t('🔒 Պարտքերը տեսնելու թույլտվություն չունեք. խնդրեք տնօրենից («Իմ բիզնեսը» → 🔐 Թույլտվություններ)')}</Text></Screen>;
@@ -33,7 +29,6 @@ export default function ShopDebts() {
   const overdue = rows.reduce((s, r) => s + (r.d?.overdue ?? 0), 0);
   // Կարելի է նշել միայն չհաստատված վճարումներից դուրս մնացած պարտքը
   const openDebt = (d?: (typeof rows)[number]['d']) => Math.max(0, Math.floor((d?.debt ?? 0) - (d?.pending ?? 0)));
-  const set = (patch: Partial<Draft>) => setDraft((x) => (x ? { ...x, ...patch } : x));
 
   return (
     <Screen>
@@ -49,7 +44,7 @@ export default function ShopDebts() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {rows.map(({ firm, d, days }) => {
           const open = openDebt(d);
-          const editing = draft?.firmId === firm.id;
+          const editing = draft === firm.id;
           return (
             <View key={firm.id} style={[thin(), { gap: 8 }]}>
               {/* սեղմելիս՝ քաղվածք (SPEC §52, կետ 9) */}
@@ -67,44 +62,12 @@ export default function ShopDebts() {
               {d?.overdue ? <Text style={{ color: colors.warnText, fontWeight: '400' }}>{t('⏰ Ժամկետանց՝ {sum} · {n} օր ուշացում', { sum: formatAmd(d.overdue), n: d.daysLate ?? 0 })}</Text> : null}
               {d?.pending ? <Text style={styles.muted}>{t('⏳ Սպասում է մատակարարի հաստատման՝ {sum}', { sum: formatAmd(d.pending) })}</Text> : null}
 
-              {editing && draft ? (
-                <View style={{ gap: 10 }}>
-                  <Field label={t('Գումար (առավելագույնը՝ {sum})', { sum: formatAmd(open) })} value={draft.amount} onChangeText={(v) => set({ amount: v.replace(/\D/g, '') })} keyboardType="number-pad" />
-                  <Text style={styles.muted}>{t('Ինչպես եք վճարել')}</Text>
-                  <Chips
-                    options={(Object.keys(paymentMethodLabel) as PaymentMethod[]).filter((m) => m !== 'admin').map((m) => ({ value: m, label: paymentMethodLabel[m] }))}
-                    value={draft.method}
-                    onChange={(m) => set({ method: m })}
-                  />
-                  <Field label={t("Նշում (օր.՝ ում եք տվել)")} value={draft.note} onChangeText={(v) => set({ note: v })} autoComplete="off" />
-                  <Button
-                    kind="outline"
-                    label={draft.receipt ? t('📎 Չեկը կցված է ✓') : t('📎 Կցել չեկ / սքրինշոթ')}
-                    onPress={async () => {
-                      const r = await pickPrivateDoc(shopId, 'receipt', 'library', 'receipts');
-                      if (r.path) set({ receipt: r.path });
-                      if (r.error) setMsg({ firmId: firm.id, text: r.error });
-                    }}
-                  />
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Button kind="outline" label={t("Չեղարկել")} onPress={() => setDraft(null)} style={{ flex: 1 }} />
-                    <Button
-                      label={busy ? t('Ուղարկվում է…') : t('Ուղարկել')}
-                      disabled={busy || !Number(draft.amount) || Number(draft.amount) > open}
-                      onPress={async () => {
-                        setBusy(true);
-                        const err = await markPaid(firm.id, Number(draft.amount), draft.note.trim(), draft.method, draft.receipt);
-                        setBusy(false);
-                        setMsg({ firmId: firm.id, text: err ?? t('✓ Ուղարկված է {sum}։ {name}-ը կհաստատի, երբ գումարը ստանա։', { sum: formatAmd(Number(draft.amount)), name: firm.name }) });
-                        if (!err) setDraft(null);
-                      }}
-                      style={{ flex: 1 }}
-                    />
-                  </View>
-                </View>
+              {editing ? (
+                <PayForm shopId={shopId} firmId={firm.id} firmName={firm.name} max={open} onCancel={() => setDraft(null)}
+                  onDone={(text, ok) => { setMsg({ firmId: firm.id, text }); if (ok) setDraft(null); }} />
               ) : open > 0 ? (
                 <Button kind="outline" label={d?.pending || msg?.firmId === firm.id ? t('➕ Եվս մեկ վճարում') : t('Վճարել եմ')}
-                  onPress={() => { setMsg(null); setDraft({ firmId: firm.id, amount: String(open), method: 'transfer', note: '' }); }} />
+                  onPress={() => { setMsg(null); setDraft(firm.id); }} />
               ) : null}
               {msg?.firmId === firm.id ? (
                 <View style={{ padding: 12, borderRadius: 12, backgroundColor: msg.text.startsWith('✓') ? colors.primarySoft : colors.warmBg }}>
