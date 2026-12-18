@@ -5,6 +5,7 @@
 //   🏢 Ֆիրմա — անուն (կարող է «վերցնել» մենեջերների ստեղծածը)
 //   🚗 Վարորդ, 🧮 Հաշվետար — միայն անուն և հեռախոս
 //   🔑 Ֆիրմայի աշխատող — հրավերի կոդ (48 ժամ)
+import { t } from '@/lib/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -18,20 +19,20 @@ import { startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { StatusBar } from 'expo-status-bar';
-import { AuthTitle, GhostButton, OrLine } from '@/components/auth-kit';
+import { AuthTitle, GhostButton, LangPill, OrLine } from '@/components/auth-kit';
 import { Button, Card, Chips, Field, MultiChips, Screen, styles, Title } from '@/lib/ui';
 import { AddressField } from '@/components/address-field';
 
 type Kind = 'shop' | 'manager' | 'firm' | 'driver' | 'accountant' | 'employee';
 type PubFirm = { id: string; name: string; category: string | null; status: string };
 
-const kinds: { value: Kind; icon: string; label: string; hint: string }[] = [
-  { value: 'shop', icon: '🛒', label: 'Գնորդ (գնորդ)', hint: 'գնորդ, սուպերմարկետ, ռեստորան, սրճարան, ճաշարան, ընկերություն և այլն' },
-  { value: 'manager', icon: '👔', label: 'Մատակարար (մենեջեր)', hint: 'կարող եմ լինել առանց ֆիրմայի' },
-  { value: 'firm', icon: '🏢', label: 'Ֆիրմա', hint: 'ղեկավար, թիմ, գծեր' },
-  { value: 'driver', icon: '🚗', label: 'Վարորդ', hint: 'աշխատավայրը՝ հետո' },
-  { value: 'accountant', icon: '🧮', label: 'Հաշվետար', hint: 'ազատ մասնագետ' },
-  { value: 'employee', icon: '🔑', label: 'Ֆիրմայի աշխատող', hint: 'հրավերի կոդով' },
+const kinds = (): { value: Kind; icon: string; label: string; hint: string }[] => [
+  { value: 'shop', icon: '🛒', label: t('Գնորդ (գնորդ)'), hint: t('գնորդ, սուպերմարկետ, ռեստորան, սրճարան, ճաշարան, ընկերություն և այլն') },
+  { value: 'manager', icon: '👔', label: t('Մատակարար (մենեջեր)'), hint: t('կարող եմ լինել առանց ֆիրմայի') },
+  { value: 'firm', icon: '🏢', label: t('Ֆիրմա'), hint: t('ղեկավար, թիմ, գծեր') },
+  { value: 'driver', icon: '🚗', label: t('Վարորդ'), hint: t('աշխատավայրը՝ հետո') },
+  { value: 'accountant', icon: '🧮', label: t('Հաշվետար'), hint: t('ազատ մասնագետ') },
+  { value: 'employee', icon: '🔑', label: t('Ֆիրմայի աշխատող'), hint: t('հրավերի կոդով') },
 ];
 const shopKinds = ['Խանութ', 'Սուպերմարկետ', 'Ռեստորան', 'Սրճարան', 'Ճաշարան', 'Ընկերություն', 'Այլ'];   // §147. գնորդի տեսակը (տվյալ, ոչ դեր)
 
@@ -86,17 +87,17 @@ export default function SignUp() {
   }, []);
 
   const chosenFirm = firms.find((x) => x.id === f.firm_id);
-  const account = !inv && !f.name.trim() ? 'Լրացրեք ձեր անունը' : !inv?.has_phone && !isValidPhone(f.phone) ? 'Հեռախոսը սխալ է (օր.՝ +374 77 123456)' : !emailOk(f.email) ? 'Լրացրեք էլ. փոստը' : f.password.length < 8 ? 'Գաղտնաբառը՝ առնվազն 8 նիշ' : null;
+  const account = !inv && !f.name.trim() ? t('Լրացրեք ձեր անունը') : !inv?.has_phone && !isValidPhone(f.phone) ? t('Հեռախոսը սխալ է (օր.՝ +374 77 123456)') : !emailOk(f.email) ? t('Լրացրեք էլ. փոստը') : f.password.length < 8 ? t('Գաղտնաբառը՝ առնվազն 8 նիշ') : null;
   const problem = !kind
-    ? 'Ընտրեք, թե ով եք'
-    : kind === 'employee' ? (f.code.length !== 6 ? 'Գրեք 6-նիշ կոդը' : account)
+    ? t('Ընտրեք, թե ով եք')
+    : kind === 'employee' ? (f.code.length !== 6 ? t('Գրեք 6-նիշ կոդը') : account)
     : kind === 'shop'
-      ? (!f.shop_kind ? 'Ընտրեք տեսակը' : noName ? (!f.legal_name.trim() ? 'Գրեք ֆիրմայի կամ ԱՁ-ի անունը' : null) : !f.shop_name.trim() ? 'Գրեք ցուցանակի անունը' : null)
-        ?? (inYerevan ? (!f.district ? 'Ընտրեք թաղամասը' : null) : !f.region || !f.city.trim() ? 'Ընտրեք մարզը և գրեք քաղաքը' : null)
-        ?? (!f.address.trim() ? 'Գրեք փողոցը և տունը' : account)
-    : kind === 'manager' ? (areas.length === 0 ? 'Ընտրեք, որտեղ եք աշխատում' : !solo && !f.firm_id && !f.firm_name.trim() ? 'Ընտրեք կամ գրեք ֆիրման, կամ նշեք «ինքնուրույն եմ»' : account)
-    : kind === 'firm' ? (!f.firm_name.trim() ? 'Լրացրեք ֆիրմայի անունը'
-      : dFirm ? (f.tax_id.replace(/\D/g, '').length !== 8 ? 'ՀՎՀՀ-ն՝ 8 թիվ' : f.firm_address.trim().length < 3 ? 'Գրեք ֆիրմայի հասցեն' : !isValidPhone(f.firm_phone) ? 'Գրեք ֆիրմային պատկանող հեռախոսը' : account)
+      ? (!f.shop_kind ? t('Ընտրեք տեսակը') : noName ? (!f.legal_name.trim() ? t('Գրեք ֆիրմայի կամ ԱՁ-ի անունը') : null) : !f.shop_name.trim() ? t('Գրեք ցուցանակի անունը') : null)
+        ?? (inYerevan ? (!f.district ? t('Ընտրեք թաղամասը') : null) : !f.region || !f.city.trim() ? t('Ընտրեք մարզը և գրեք քաղաքը') : null)
+        ?? (!f.address.trim() ? t('Գրեք փողոցը և տունը') : account)
+    : kind === 'manager' ? (areas.length === 0 ? t('Ընտրեք, որտեղ եք աշխատում') : !solo && !f.firm_id && !f.firm_name.trim() ? t('Ընտրեք կամ գրեք ֆիրման, կամ նշեք «ինքնուրույն եմ»') : account)
+    : kind === 'firm' ? (!f.firm_name.trim() ? t('Լրացրեք ֆիրմայի անունը')
+      : dFirm ? (f.tax_id.replace(/\D/g, '').length !== 8 ? t('ՀՎՀՀ-ն՝ 8 թիվ') : f.firm_address.trim().length < 3 ? t('Գրեք ֆիրմայի հասցեն') : !isValidPhone(f.firm_phone) ? t('Գրեք ֆիրմային պատկանող հեռախոսը') : account)
       : account)
     : account;
 
@@ -134,9 +135,10 @@ export default function SignUp() {
       <Screen bg={colors.dark}>
         <StatusBar style="light" />
         <ScrollView contentContainerStyle={{ gap: 14, paddingVertical: 24 }}>
-          <AuthTitle title="Ո՞վ եք" sub="Քայլ 1 / 2 · մնացածը կլրացնեք հետո" />
+          <LangPill />
+          <AuthTitle title={t("Ո՞վ եք")} sub={t("Քայլ 1 / 2 · մնացածը կլրացնեք հետո")} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {kinds.map((k) => (
+            {kinds().map((k) => (
               <Pressable key={k.value} accessibilityRole="button" accessibilityLabel={k.label} onPress={() => { setKind(k.value); setMsg(null); }}
                 style={({ pressed }) => ({ width: '48%', flexGrow: 1, minHeight: 104, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', borderRadius: 22, padding: 14, gap: 4, opacity: pressed ? 0.7 : 1 })}>
                 <Text style={{ fontSize: 24 }}>{k.icon}</Text>
@@ -146,34 +148,34 @@ export default function SignUp() {
             ))}
           </View>
           <OrLine />
-          <GhostButton label="Արդեն ունեմ հաշիվ · Մուտք" onPress={() => router.replace('/')} />
+          <GhostButton label={t("Արդեն ունեմ հաշիվ · Մուտք")} onPress={() => router.replace('/')} />
         </ScrollView>
       </Screen>
     );
   }
 
-  const k = kinds.find((x) => x.value === kind)!;
+  const k = kinds().find((x) => x.value === kind)!;
   return (
     <Screen>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {!linkCode && !dcode ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => setKind(null)} hitSlop={12}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => setKind(null)} hitSlop={12}>
               <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
             </Pressable>
           ) : null}
-          <Title sub="Քայլ 2 / 2 · միայն նվազագույնը">{`${k.icon} ${k.label}`}</Title>
+          <Title sub={t("Քայլ 2 / 2 · միայն նվազագույնը")}>{`${k.icon} ${k.label}`}</Title>
         </View>
 
         {kind === 'employee' ? (
           <Card style={{ gap: 12 }}>
-            <Text style={styles.muted}>Կոդը (կամ հղումը) տալիս է ձեր ղեկավարը. այն որոշում է ֆիրման և ձեր բաժինը։ Գործում է 48 ժամ։</Text>
-            <Field label="Հրավերի կոդ" value={f.code} onChangeText={(v) => set('code')(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="6 նիշ" />
+            <Text style={styles.muted}>{t('Կոդը (կամ հղումը) տալիս է ձեր ղեկավարը. այն որոշում է ֆիրման և ձեր բաժինը։ Գործում է 48 ժամ։')}</Text>
+            <Field label={t("Հրավերի կոդ")} value={f.code} onChangeText={(v) => set('code')(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder={t("6 նիշ")} />
             {inv ? (
               <View style={{ backgroundColor: colors.primarySoft, borderRadius: 14, padding: 12 }}>
                 <Text style={[styles.strong, { fontSize: 17 }]}>👋 Բարև, {inv.name}</Text>
                 <Text style={styles.muted}>{inv.firm} · {inv.role}</Text>
-                <Text style={styles.muted}>{inv.has_phone ? 'Անունը և հեռախոսը՝ հրավերից' : 'Անունը՝ հրավերից'}</Text>
+                <Text style={styles.muted}>{inv.has_phone ? t('Անունը և հեռախոսը՝ հրավերից') : t('Անունը՝ հրավերից')}</Text>
               </View>
             ) : null}
           </Card>
@@ -182,28 +184,28 @@ export default function SignUp() {
         {kind === 'shop' ? (
           <>
             <Card style={{ gap: 12 }}>
-              <Text style={styles.muted}>Տեսակ</Text>
-              <Chips options={shopKinds.map((x) => ({ value: x, label: x }))} value={f.shop_kind} onChange={set('shop_kind')} />
-              {!noName ? <Field label="Ի՞նչ է գրված ձեր ցուցանակին" value={f.shop_name} onChangeText={set('shop_name')} placeholder="օր.՝ Կետ" /> : null}
+              <Text style={styles.muted}>{t('Տեսակ')}</Text>
+              <Chips options={shopKinds.map((x) => ({ value: x, label: t(x) }))} value={f.shop_kind} onChange={set('shop_kind')} />
+              {!noName ? <Field label={t("Ի՞նչ է գրված ձեր ցուցանակին")} value={f.shop_name} onChangeText={set('shop_name')} placeholder={t("օր.՝ Կետ")} /> : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <Text style={[styles.body, { flex: 1 }]}>Անուն / ցուցանակ չունենք</Text>
-                <Switch value={noName} onValueChange={setNoName} accessibilityLabel="Անուն չունենք" />
+                <Text style={[styles.body, { flex: 1 }]}>{t('Անուն / ցուցանակ չունենք')}</Text>
+                <Switch value={noName} onValueChange={setNoName} accessibilityLabel={t("Անուն չունենք")} />
               </View>
-              {noName ? <Field label="Ձեր ֆիրմայի կամ ԱՁ-ի անունը" value={f.legal_name} onChangeText={set('legal_name')} placeholder="օր.՝ ԱՁ Արամ Պետրոսյան" /> : null}
+              {noName ? <Field label={t("Ձեր ֆիրմայի կամ ԱՁ-ի անունը")} value={f.legal_name} onChangeText={set('legal_name')} placeholder={t("օր.՝ ԱՁ Արամ Պետրոսյան")} /> : null}
             </Card>
             <Card style={{ gap: 12 }}>
-              <Text style={styles.muted}>Հասցե</Text>
-              <Chips options={[{ value: 'y', label: 'Երևան' }, { value: 'm', label: 'Մարզ' }]} value={inYerevan ? 'y' : 'm'} onChange={(v) => setInYerevan(v === 'y')} />
+              <Text style={styles.muted}>{t('Հասցե')}</Text>
+              <Chips options={[{ value: 'y', label: t('Երևան') }, { value: 'm', label: t('Մարզ') }]} value={inYerevan ? 'y' : 'm'} onChange={(v) => setInYerevan(v === 'y')} />
               {inYerevan ? (
                 <>
-                  <Text style={styles.muted}>Թաղամաս</Text>
-                  <Chips options={districts.map((d) => ({ value: d, label: d }))} value={f.district} onChange={set('district')} />
+                  <Text style={styles.muted}>{t('Թաղամաս')}</Text>
+                  <Chips options={districts.map((d) => ({ value: d, label: t(d) }))} value={f.district} onChange={set('district')} />
                 </>
               ) : (
                 <>
-                  <Text style={styles.muted}>Մարզ</Text>
-                  <Chips options={regions.map((d) => ({ value: d, label: d }))} value={f.region} onChange={set('region')} />
-                  <Field label="Քաղաք / գյուղ" value={f.city} onChangeText={set('city')} placeholder="օր.՝ Վանաձոր" />
+                  <Text style={styles.muted}>{t('Մարզ')}</Text>
+                  <Chips options={regions.map((d) => ({ value: d, label: t(d) }))} value={f.region} onChange={set('region')} />
+                  <Field label={t("Քաղաք / գյուղ")} value={f.city} onChangeText={set('city')} placeholder={t("օր.՝ Վանաձոր")} />
                 </>
               )}
               <AddressField value={f.address} picked={!!picked && picked === f.address}
@@ -215,8 +217,8 @@ export default function SignUp() {
                   setF((x) => ({ ...x, address: a.address, district: a.district ?? x.district, city: a.district ? x.city : a.city, region: a.region ?? x.region }));
                 }} />
               {picked && picked === f.address ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Text style={[styles.body, { flex: 1 }]}>{point ? '📍 Տեղը նշված է ✓' : '📍 Եթե հիմա տեղում եք՝ նշեք տեղը'}</Text>
-                <Button kind="outline" label={locating ? 'Որոշվում է…' : point ? 'Թարմացնել' : 'Ես այստեղ եմ'} disabled={locating}
+                <Text style={[styles.body, { flex: 1 }]}>{point ? t('📍 Տեղը նշված է ✓') : t('📍 Եթե հիմա տեղում եք՝ նշեք տեղը')}</Text>
+                <Button kind="outline" label={locating ? t('Որոշվում է…') : point ? t('Թարմացնել') : t('Ես այստեղ եմ')} disabled={locating}
                   onPress={async () => { setLocating(true); setPoint(await currentPoint()); setLocating(false); }} />
               </View>}
             </Card>
@@ -225,23 +227,23 @@ export default function SignUp() {
 
         {kind === 'manager' ? (
           <Card style={{ gap: 12 }}>
-            <Text style={styles.muted}>Որտե՞ղ եք աշխատում (կարելի է մի քանիսը)</Text>
+            <Text style={styles.muted}>{t('Որտե՞ղ եք աշխատում (կարելի է մի քանիսը)')}</Text>
             <MultiChips options={[...districts, ...regions]} value={areas} onChange={setAreas} />
           </Card>
         ) : null}
 
         {dcode ? (
           <Card style={{ gap: 12 }}>
-            {dFirm === undefined ? <Text style={styles.muted}>Ստուգում ենք կոդը…</Text> : null}
-            {dFirm === null ? <Text style={{ color: colors.warnText }}>Տնօրենի կոդը սխալ է կամ ժամկետն անցել է. խնդրեք մենեջերից նորը</Text> : null}
+            {dFirm === undefined ? <Text style={styles.muted}>{t('Ստուգում ենք կոդը…')}</Text> : null}
+            {dFirm === null ? <Text style={{ color: colors.warnText }}>{t('Տնօրենի կոդը սխալ է կամ ժամկետն անցել է. խնդրեք մենեջերից նորը')}</Text> : null}
             {dFirm ? (
               <>
                 <Text style={styles.strong}>👑 Տնօրեն՝ «{dFirm.name}»</Text>
-                <Text style={styles.muted}>Լրացրեք ֆիրմայի տվյալները. մենք կստուգենք 24 ժամում, և ֆիրման կստանա «✓ Ստուգված» նշանը։</Text>
-                <Field label="Ֆիրմայի անունը" value={f.firm_name} onChangeText={set('firm_name')} />
-                <Field label="ՀՎՀՀ" value={f.tax_id} onChangeText={(v) => set('tax_id')(v.replace(/\D/g, '').slice(0, 8))} keyboardType="number-pad" />
-                <Field label="Ֆիրմայի հասցեն" value={f.firm_address} onChangeText={set('firm_address')} />
-                <Field label="Ֆիրմային պատկանող հեռախոս" value={f.firm_phone} onChangeText={set('firm_phone')} keyboardType="phone-pad" />
+                <Text style={styles.muted}>{t('Լրացրեք ֆիրմայի տվյալները. մենք կստուգենք 24 ժամում, և ֆիրման կստանա «✓ Ստուգված» նշանը։')}</Text>
+                <Field label={t("Ֆիրմայի անունը")} value={f.firm_name} onChangeText={set('firm_name')} />
+                <Field label={t("ՀՎՀՀ")} value={f.tax_id} onChangeText={(v) => set('tax_id')(v.replace(/\D/g, '').slice(0, 8))} keyboardType="number-pad" />
+                <Field label={t("Ֆիրմայի հասցեն")} value={f.firm_address} onChangeText={set('firm_address')} />
+                <Field label={t("Ֆիրմային պատկանող հեռախոս")} value={f.firm_phone} onChangeText={set('firm_phone')} keyboardType="phone-pad" />
               </>
             ) : null}
           </Card>
@@ -251,21 +253,21 @@ export default function SignUp() {
           <Card style={{ gap: 12 }}>
             {kind === 'manager' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <Text style={[styles.body, { flex: 1 }]}>Ֆիրմա չունեմ, ինքնուրույն եմ</Text>
-                <Switch value={solo} onValueChange={setSolo} accessibilityLabel="Ինքնուրույն եմ" />
+                <Text style={[styles.body, { flex: 1 }]}>{t('Ֆիրմա չունեմ, ինքնուրույն եմ')}</Text>
+                <Switch value={solo} onValueChange={setSolo} accessibilityLabel={t("Ինքնուրույն եմ")} />
               </View>
             ) : null}
             {!solo ? (
               <>
-                <Field label={kind === 'manager' ? 'Ո՞ր ֆիրմայում եք աշխատում' : 'Ֆիրմայի անուն'} value={f.firm_name} placeholder="Սկսեք գրել անունը"
+                <Field label={kind === 'manager' ? t('Ո՞ր ֆիրմայում եք աշխատում') : t('Ֆիրմայի անուն')} value={f.firm_name} placeholder={t("Սկսեք գրել անունը")}
                   onChangeText={(v) => { setF((x) => ({ ...x, firm_name: v, firm_id: '' })); setFirmQuery(v); }} />
                 {chosenFirm ? (
                   <Text style={{ color: colors.primaryText, fontWeight: '400' }}>
-                    ✓ {chosenFirm.name}{kind === 'manager' && chosenFirm.status !== 'unclaimed' ? ' · ղեկավարը կստանա ձեր հայտը և կհաստատի' : ''}
+                    ✓ {chosenFirm.name}{kind === 'manager' && chosenFirm.status !== 'unclaimed' ? t(' · ղեկավարը կստանա ձեր հայտը և կհաստատի') : ''}
                   </Text>
                 ) : firmQuery.trim() && firmOptions.length ? (
                   <View style={{ gap: 6 }}>
-                    <Text style={styles.muted}>{kind === 'manager' ? 'Ձեր ֆիրման ցուցակում է՞ սեղմեք' : 'Ձեր մենեջերներն արդեն գրանցե՞լ են ֆիրման. սեղմեք'}</Text>
+                    <Text style={styles.muted}>{kind === 'manager' ? t('Ձեր ֆիրման ցուցակում է՞ սեղմեք') : t('Ձեր մենեջերներն արդեն գրանցե՞լ են ֆիրման. սեղմեք')}</Text>
                     {firmOptions.map((x) => (
                       <Pressable key={x.id} accessibilityRole="button" onPress={() => setF((y) => ({ ...y, firm_id: x.id, firm_name: x.name }))}
                         style={{ minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, paddingHorizontal: 14, justifyContent: 'center' }}>
@@ -277,23 +279,23 @@ export default function SignUp() {
                 ) : null}
                 {kind === 'manager' && !f.firm_id ? (
                   <View style={{ gap: 4 }}>
-                    <Text style={styles.muted}>Ինչ եք մատակարարում (մեկ կամ մի քանի)</Text>
+                    <Text style={styles.muted}>{t('Ինչ եք մատակարարում (մեկ կամ մի քանի)')}</Text>
                     <CategorySelect multi value={f.category ? f.category.split('; ') : []} onChange={(v) => setF((y) => ({ ...y, category: v.join('; ') }))}
                       suggest={suggestCategory(f.firm_name, categories)} />
-                    <Text style={[styles.muted, { fontSize: 12 }]}>Չգտա՞ք ձերը՝ ընտրեք «Այլ», և մենք կավելացնենք նոր կատեգորիա</Text>
+                    <Text style={[styles.muted, { fontSize: 12 }]}>{t('Չգտա՞ք ձերը՝ ընտրեք «Այլ», և մենք կավելացնենք նոր կատեգորիա')}</Text>
                   </View>
                 ) : null}
               </>
             ) : null}
-            {kind === 'firm' ? <Text style={styles.muted}>ՀՎՀՀ, պահեստ, առաքման տարածք՝ գրանցվելուց հետո։</Text> : null}
+            {kind === 'firm' ? <Text style={styles.muted}>{t('ՀՎՀՀ, պահեստ, առաքման տարածք՝ գրանցվելուց հետո։')}</Text> : null}
           </Card>
         ) : null}
 
         <Card style={{ gap: 12 }}>
-          {inv ? null : <Field label={kind === 'shop' ? 'Ձեր անունը (կոնտակտային անձ)' : 'Ձեր անունը'} value={f.name} onChangeText={set('name')} autoComplete="name" placeholder="օր.՝ Անի" />}
-          {inv?.has_phone ? null : <Field label="Հեռախոս" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />}
-          <Field label="Էլ. փոստ (մուտքի համար)" value={f.email} onChangeText={set('email')} keyboardType="email-address" />
-          <Field label="Գաղտնաբառ" value={f.password} onChangeText={set('password')} secure autoComplete="new-password" placeholder="առնվազն 8 նիշ" />
+          {inv ? null : <Field label={kind === 'shop' ? t('Ձեր անունը (կոնտակտային անձ)') : t('Ձեր անունը')} value={f.name} onChangeText={set('name')} autoComplete="name" placeholder={t("օր.՝ Անի")} />}
+          {inv?.has_phone ? null : <Field label={t("Հեռախոս")} value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />}
+          <Field label={t("Էլ. փոստ (մուտքի համար)")} value={f.email} onChangeText={set('email')} keyboardType="email-address" />
+          <Field label={t("Գաղտնաբառ")} value={f.password} onChangeText={set('password')} secure autoComplete="new-password" placeholder={t("առնվազն 8 նիշ")} />
         </Card>
 
         {msg ? <Text style={{ color: msg.ok ? colors.primary : colors.warnText, textAlign: 'center' }}>{msg.text}</Text> : null}
@@ -304,12 +306,12 @@ export default function SignUp() {
             setBusy(false);
             setMsg(error ? { ok: false, text: authError(error) } : { ok: true, text: `✓ Նամակը կրկին ուղարկվեց՝ ${sentTo}` });
           }}>
-            <Text style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '400', paddingVertical: 8 }}>📩 Նամակը չե՞կավ. ուղարկել կրկին</Text>
+            <Text style={{ textAlign: 'center', color: colors.primaryText, fontWeight: '400', paddingVertical: 8 }}>{t('📩 Նամակը չե՞կավ. ուղարկել կրկին')}</Text>
           </Pressable>
         ) : null}
         {problem && (f.email || f.name) ? <Text style={[styles.muted, { textAlign: 'center' }]}>{problem}</Text> : null}
         <Button
-          label={busy ? 'Գրանցում…' : 'Ավարտել գրանցումը'}
+          label={busy ? t('Գրանցում…') : t('Ավարտել գրանցումը')}
           disabled={busy || !!problem}
           onPress={async () => {
             setBusy(true);
@@ -317,7 +319,7 @@ export default function SignUp() {
               const { data: ok } = await supabase.rpc('check_invite_code', { p_code: f.code });
               if (!ok) {
                 setBusy(false);
-                setMsg({ ok: false, text: 'Կոդը սխալ է կամ ժամկետն անցել է (48 ժամ). խնդրեք ղեկավարից նորը' });
+                setMsg({ ok: false, text: t('Կոդը սխալ է կամ ժամկետն անցել է (48 ժամ). խնդրեք ղեկավարից նորը') });
                 return;
               }
             }
@@ -326,7 +328,7 @@ export default function SignUp() {
             if (error) setMsg({ ok: false, text: authError(error) });
             // §169. հաստատումը միացված լինելիս Supabase-ը զբաղված փոստի դեպքում սխալ չի տալիս, այլ դատարկ identities
             else if (res.user && !res.user.identities?.length) setMsg({ ok: false, text: authError({ message: 'already registered' }) });
-            else if (!res.session) { setSentTo(f.email.trim()); setMsg({ ok: true, text: '📩 Գրեթե պատրաստ է. բացեք նամակը և հաստատեք փոստը (ստուգեք նաև Spam-ը), հետո մուտք գործեք' }); }
+            else if (!res.session) { setSentTo(f.email.trim()); setMsg({ ok: true, text: t('📩 Գրեթե պատրաստ է. բացեք նամակը և հաստատեք փոստը (ստուգեք նաև Spam-ը), հետո մուտք գործեք') }); }
             else router.replace('/');
           }}
         />

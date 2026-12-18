@@ -1,4 +1,5 @@
 // Փոքր, կրկնվող UI մասեր
+import { t } from '@/lib/i18n';
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
@@ -15,7 +16,7 @@ import { isValidPhone } from './rules';
 export function confirm(question: string, onYes?: () => void): Promise<boolean> {
   return new Promise<boolean>((ok) => {
     if (Platform.OS === 'web') return ok(window.confirm(question));
-    Alert.alert(question, undefined, [{ text: 'Ոչ', style: 'cancel', onPress: () => ok(false) }, { text: 'Այո', onPress: () => ok(true) }], { onDismiss: () => ok(false) });
+    Alert.alert(question, undefined, [{ text: t('Ոչ'), style: 'cancel', onPress: () => ok(false) }, { text: t('Այո'), onPress: () => ok(true) }], { onDismiss: () => ok(false) });
   }).then((yes) => {
     if (yes) onYes?.();
     return yes;
@@ -248,14 +249,14 @@ export function Field({
         {secure ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={hidden ? 'Ցույց տալ գաղտնաբառը' : 'Թաքցնել գաղտնաբառը'}
+            accessibilityLabel={hidden ? t('Ցույց տալ գաղտնաբառը') : t('Թաքցնել գաղտնաբառը')}
             onPress={() => setHidden(!hidden)}
             style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontSize: 18 }}>{hidden ? '👁' : '🙈'}</Text>
           </Pressable>
         ) : null}
       </View>
-      {phoneBad ? <Text style={{ color: colors.warnText, fontSize: 13 }}>Համարը սխալ է։ Օրինակ՝ +374 77 123456</Text> : null}
+      {phoneBad ? <Text style={{ color: colors.warnText, fontSize: 13 }}>{t('Համարը սխալ է։ Օրինակ՝ +374 77 123456')}</Text> : null}
     </View>
   );
 }
@@ -296,10 +297,10 @@ export function MultiChips({ options, value, onChange }: { options: string[]; va
             key={o}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: on }}
-            accessibilityLabel={o}
+            accessibilityLabel={t(o)}
             onPress={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])}
             style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? colors.dark : colors.card, borderWidth: 1, borderColor: on ? colors.dark : colors.borderStrong }}>
-            <Text style={{ color: on ? '#FFFFFF' : colors.text }}>{on ? '✓ ' : ''}{o}</Text>
+            <Text style={{ color: on ? '#FFFFFF' : colors.text }}>{on ? '✓ ' : ''}{t(o)}</Text>
           </Pressable>
         );
       })}

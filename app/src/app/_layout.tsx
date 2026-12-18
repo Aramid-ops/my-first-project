@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppNav } from '@/components/app-nav';
 import { RewardOverlay } from '@/components/reward';
 import { BrandSplash } from '@/components/brand-splash';
+import { applyLang, onLangChange } from '@/lib/i18n';
 import { usePushTap } from '@/lib/push';
 import { StoreProvider, useStore } from '@/lib/store';
 import { applyTheme, colors, onThemeChange, switchColors, themeIsDark } from '@/lib/theme';
@@ -18,7 +19,7 @@ function App() {
   const { ready, session, repaint } = useStore();
   usePushTap(ready ? session?.kind : undefined);
   const [themed, setThemed] = useState(false);
-  // թեման՝ մինչ էջերը կնկարվեն (գույներ + ընդհանուր ոճեր)
+  // թեման և լեզուն՝ մինչ էջերը կնկարվեն (գույներ + ընդհանուր ոճեր)
   useEffect(() => {
     // ինչ էլ լինի՝ առավելագույնը 1.5 վրկ հետո շարունակում ենք (բաց թեմայով)
     const done = () => {
@@ -26,7 +27,7 @@ function App() {
       setThemed(true);
     };
     const t = setTimeout(done, 1500);
-    applyTheme()
+    Promise.all([applyTheme(), applyLang()])
       .catch(() => {})
       .finally(() => {
         clearTimeout(t);
@@ -51,6 +52,8 @@ function App() {
       veil.value = withTiming(1, { duration: 160 }, (ok) => { if (ok) runOnJS(swap)(); });
     });
   }, [veil, repaint]);
+  // §201. լեզուն փոխելիս՝ նույն վերաներկումը (տեքստերը `t()`-ով են)
+  useEffect(() => onLangChange(repaint), [repaint]);
   const splash = !ready || !themed;
   return (
     <View style={{ flex: 1 }}>

@@ -1,5 +1,6 @@
 // Ներքևի սահող գոտի (SPEC §52, կետ 7–8). բոլոր ներքին էջերում, ամեն դերի՝ իր կոճակներով։
 // Սկզբում՝ 🏠 · 🧾 · [մեջտեղի գործողություն] · 💬 · 👤, աջ սահեցնելով՝ մնացած բաժինները (մեկ տեղից՝ ամեն ինչ)։
+import { t } from '@/lib/i18n';
 import { router, useGlobalSearchParams, usePathname, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, Text, View } from 'react-native';
@@ -86,37 +87,37 @@ export function AppNav() {
       const live = orders.filter((o) => o.shopId === session.shopId && ['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status)).length;
       const n = Object.keys(cart).length;
       return [
-        { key: 'home', icon: '🏠', label: 'Գլխավոր', href: '/shop' },
-        { key: 'orders', icon: '🧾', label: 'Պատվերներ', href: '/shop/orders', badge: live },
-        { key: 'cart', icon: '🛒', count: n, label: 'Զամբյուղ', href: '/shop/cart', center: true },
-        { key: 'chat', icon: '💬', label: 'Չաթ', href: '/chats', badge: chat },
-        { key: 'me', icon: '👤', label: 'Ես', href: '/shop/profile' },
-        { key: 'sup', icon: '🏭', label: 'Մատակարարներ', href: '/shop/suppliers' },
-        ...(moneyHidden ? [] : [{ key: 'debts', icon: '💳', label: 'Հաշիվներ', href: '/shop/debts' }]),
-        { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
-        { key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' },
-        { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
+        { key: 'home', icon: '🏠', label: t('Գլխավոր'), href: '/shop' },
+        { key: 'orders', icon: '🧾', label: t('Պատվերներ'), href: '/shop/orders', badge: live },
+        { key: 'cart', icon: '🛒', count: n, label: t('Զամբյուղ'), href: '/shop/cart', center: true },
+        { key: 'chat', icon: '💬', label: t('Չաթ'), href: '/chats', badge: chat },
+        { key: 'me', icon: '👤', label: t('Ես'), href: '/shop/profile' },
+        { key: 'sup', icon: '🏭', label: t('Մատակարարներ'), href: '/shop/suppliers' },
+        ...(moneyHidden ? [] : [{ key: 'debts', icon: '💳', label: t('Հաշիվներ'), href: '/shop/debts' }]),
+        { key: 'log', icon: '📒', label: t('Մատյան'), href: '/log' },
+        { key: 'rep', icon: '📊', label: t('Հաշվետվություն'), href: '/reports' },
+        { key: 'live', icon: '🟢', label: t('Live շուկա'), href: '/market' },
         ...(shop?.businessId ? [
-          { key: 'moves', icon: '📒', label: 'Մուտքեր', href: `/place/${shop.id}` },
+          { key: 'moves', icon: '📒', label: t('Մուտքեր'), href: `/place/${shop.id}` },
         ] : []),
-        { key: 'biz', icon: '🏢', label: 'Իմ բիզնեսը', href: '/business' },
-        { key: 'compl', icon: '🚩', label: 'Բողոքներ', href: '/complaints' },
-        { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
+        { key: 'biz', icon: '🏢', label: t('Իմ բիզնեսը'), href: '/business' },
+        { key: 'compl', icon: '🚩', label: t('Բողոքներ'), href: '/complaints' },
+        { key: 'work', icon: '💼', label: t('Աշխատանք'), href: '/work' },
       ];
     }
     if (session.kind === 'employee') {
       const common = [
-        { key: 'chat', icon: '💬', label: 'Չաթ', href: '/chats', badge: chat },
-        { key: 'me', icon: '👤', label: 'Ես', href: '/account' },
+        { key: 'chat', icon: '💬', label: t('Չաթ'), href: '/chats', badge: chat },
+        { key: 'me', icon: '👤', label: t('Ես'), href: '/account' },
       ];
       if (session.role === 'driver')
         return [
-          { key: 'home', icon: '🏠', label: 'Կանգառներ', href: '/driver' },
-          { key: 'hist', icon: '🕓', label: 'Պատմություն', href: '/driver/history' },
-          { key: 'route', icon: '🧭', label: 'Ճանապարհ', href: '/driver?tab=route', center: true },
+          { key: 'home', icon: '🏠', label: t('Կանգառներ'), href: '/driver' },
+          { key: 'hist', icon: '🕓', label: t('Պատմություն'), href: '/driver/history' },
+          { key: 'route', icon: '🧭', label: t('Ճանապարհ'), href: '/driver?tab=route', center: true },
           ...common,
           // §74. վարորդ՝ միայն իր գործը (+ 💼 Աշխատանք)
-          { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
+          { key: 'work', icon: '💼', label: t('Աշխատանք'), href: '/work' },
         ];
       // նույն հաշվարկը, ինչ /manager-ում. մենեջեր՝ իր գնորդների նորերը (+ գրված պատվերներ), ներքին աշխատող՝ իրեն փոխանցվածները
       const me = employees.find((e) => e.id === session.employeeId);
@@ -130,44 +131,44 @@ export function AppNav() {
             + textOrders.filter((t) => t.status === 'new' && t.firmId === me.firmId && (all || t.managerId === me.id)).length;
       if (session.role === 'admin')
         return [
-          { key: 'home', icon: '🏠', label: 'Գլխավոր', href: '/admin' },
-          { key: 'orders', icon: '🧾', label: 'Պատվերներ', href: '/manager?tab=orders', badge: waiting },
-          { key: 'invite', icon: '➕', label: 'Հրավիրել', href: '/admin?tab=people', center: true },
+          { key: 'home', icon: '🏠', label: t('Գլխավոր'), href: '/admin' },
+          { key: 'orders', icon: '🧾', label: t('Պատվերներ'), href: '/manager?tab=orders', badge: waiting },
+          { key: 'invite', icon: '➕', label: t('Հրավիրել'), href: '/admin?tab=people', center: true },
           ...common,
-          { key: 'lines', icon: '🛣', label: 'Գծեր', href: '/admin?tab=lines' },
-          { key: 'shops', icon: '🏪', label: 'Գնորդներ', href: '/admin?tab=shops' },
-          { key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' },
-          { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
-        { key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' },
-          { key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock' },
-          { key: 'prod', icon: '🛒', label: 'Ապրանքներ', href: '/firm/products' },
-          { key: 'firm', icon: '🏢', label: 'Ֆիրմա', href: '/admin?tab=firm' },
-          { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
-          { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
+          { key: 'lines', icon: '🛣', label: t('Գծեր'), href: '/admin?tab=lines' },
+          { key: 'shops', icon: '🏪', label: t('Գնորդներ'), href: '/admin?tab=shops' },
+          { key: 'pay', icon: '💳', label: t('Վճարումներ'), href: '/manager?tab=payments' },
+          { key: 'log', icon: '📒', label: t('Մատյան'), href: '/log' },
+        { key: 'rep', icon: '📊', label: t('Հաշվետվություն'), href: '/reports' },
+          { key: 'stock', icon: '📦', label: t('Պահեստ'), href: '/firm/stock' },
+          { key: 'prod', icon: '🛒', label: t('Ապրանքներ'), href: '/firm/products' },
+          { key: 'firm', icon: '🏢', label: t('Ֆիրմա'), href: '/admin?tab=firm' },
+          { key: 'live', icon: '🟢', label: t('Live շուկա'), href: '/market' },
+          { key: 'work', icon: '💼', label: t('Աշխատանք'), href: '/work' },
         ];
       const manager = session.role === 'manager';
       const kind = staffKind(me?.department);
       return [
-        { key: 'home', icon: '🏠', label: 'Գլխավոր', href: '/manager' },
-        { key: 'orders', icon: '🧾', label: 'Պատվերներ', href: '/manager?tab=orders', badge: waiting },
+        { key: 'home', icon: '🏠', label: t('Գլխավոր'), href: '/manager' },
+        { key: 'orders', icon: '🧾', label: t('Պատվերներ'), href: '/manager?tab=orders', badge: waiting },
         manager
-          ? { key: 'new', icon: '➕', label: 'Պատվեր', href: '/manager?tab=pick', center: true }
-          : { key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock', center: true },
+          ? { key: 'new', icon: '➕', label: t('Պատվեր'), href: '/manager?tab=pick', center: true }
+          : { key: 'stock', icon: '📦', label: t('Պահեստ'), href: '/firm/stock', center: true },
         ...common,
-        ...(manager ? [{ key: 'shops', icon: '🏪', label: 'Գնորդներ', href: '/manager?tab=shops' }, { key: 'line', icon: '🛣', label: 'Իմ գիծը', href: '/manager?tab=line' }] : []),
+        ...(manager ? [{ key: 'shops', icon: '🏪', label: t('Գնորդներ'), href: '/manager?tab=shops' }, { key: 'line', icon: '🛣', label: t('Իմ գիծը'), href: '/manager?tab=line' }] : []),
         // §101. ինքնուրույն մենեջեր՝ թիմ դեռ չունի → «Իմ թիմը»՝ այստեղ (թիմ ունենալուց հետո՝ գլխավոր էջի քառակուսի)
-        ...(manager && !hasTeam && !firmHasAdmin(employees, firms.find((f) => f.id === me?.firmId)) ? [{ key: 'team', icon: '👥', label: 'Իմ թիմը', href: '/manager/team' }] : []),
+        ...(manager && !hasTeam && !firmHasAdmin(employees, firms.find((f) => f.id === me?.firmId)) ? [{ key: 'team', icon: '👥', label: t('Իմ թիմը'), href: '/manager/team' }] : []),
         // §120. ղեկավար չունեցող մենեջերը՝ «📦 Պահեստ» (գույքագրում, մուտք)
-        ...(manager && !firmHasAdmin(employees, firms.find((f) => f.id === me?.firmId)) ? [{ key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock' }] : []),
+        ...(manager && !firmHasAdmin(employees, firms.find((f) => f.id === me?.firmId)) ? [{ key: 'stock', icon: '📦', label: t('Պահեստ'), href: '/firm/stock' }] : []),
         // §74. ներքին աշխատողը տեսնում է միայն իր գործը. պահեստ՝ առանց 💳/📊, հաշվապահ՝ 💳 📊 📒
-        ...(manager || kind !== 'warehouse' ? [{ key: 'pay', icon: '💳', label: 'Վճարումներ', href: '/manager?tab=payments' }] : []),
-        { key: 'issues', icon: '⚠️', label: 'Խնդիրներ', href: '/manager?tab=issues' },
+        ...(manager || kind !== 'warehouse' ? [{ key: 'pay', icon: '💳', label: t('Վճարումներ'), href: '/manager?tab=payments' }] : []),
+        { key: 'issues', icon: '⚠️', label: t('Խնդիրներ'), href: '/manager?tab=issues' },
         // §119. պահեստին «🛒 Ապրանքներ» պետք չէ. նոր ապրանքը՝ «📦 Պահեստ» → «➕ Նոր ապրանք»
-        ...(perms.includes('products') && (manager || kind !== 'warehouse') ? [{ key: 'prod', icon: '🛒', label: 'Ապրանքներ', href: '/firm/products' }] : []),
-        { key: 'log', icon: '📒', label: 'Մատյան', href: '/log' },
-        ...(manager || kind === 'accounting' ? [{ key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' }] : []),
-        ...(manager ? [{ key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' }] : []),
-        { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
+        ...(perms.includes('products') && (manager || kind !== 'warehouse') ? [{ key: 'prod', icon: '🛒', label: t('Ապրանքներ'), href: '/firm/products' }] : []),
+        { key: 'log', icon: '📒', label: t('Մատյան'), href: '/log' },
+        ...(manager || kind === 'accounting' ? [{ key: 'rep', icon: '📊', label: t('Հաշվետվություն'), href: '/reports' }] : []),
+        ...(manager ? [{ key: 'live', icon: '🟢', label: t('Live շուկա'), href: '/market' }] : []),
+        { key: 'work', icon: '💼', label: t('Աշխատանք'), href: '/work' },
       ];
     }
     return [];

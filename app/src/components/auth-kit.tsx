@@ -1,5 +1,6 @@
 // SPEC §196. Մուտք / գրանցում / վերականգնում՝ բորդո ֆոնի վրա (Գ տարբերակ). թափանցիկ քարտ բարակ եզրով,
 // դաշտերը՝ միայն տակի գծով, մուտքը՝ լոգոյի սլաքներով կլոր կոճակ (լրացնելուց հետո՝ վառ և թեթև շարժվում է)։
+import { currentLang, setLang, t, type Lang } from '@/lib/i18n';
 import { Image } from 'expo-image';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
@@ -8,6 +9,23 @@ const W = '#FFFFFF';
 const MUTED = 'rgba(255,255,255,0.65)';
 const LINE = 'rgba(255,255,255,0.35)';
 const GREEN = '#3DBA72';
+
+/** §201. ՀԱՅ · РУС՝ մուտքի/գրանցման էջի վերևի աջ անկյունում */
+export function LangPill() {
+  const cur = currentLang();
+  const opt = (l: Lang, label: string) => (
+    <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected: cur === l }} accessibilityLabel={label} hitSlop={8}
+      onPress={() => setLang(l)}
+      style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: cur === l ? 'rgba(255,255,255,0.22)' : 'transparent' }}>
+      <Text style={{ color: cur === l ? W : MUTED, fontSize: 13, letterSpacing: 1 }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ alignSelf: 'flex-end', flexDirection: 'row', borderRadius: 999, borderWidth: 1, borderColor: LINE, padding: 2 }}>
+      {opt('hy', 'ՀԱՅ')}{opt('ru', 'РУС')}
+    </View>
+  );
+}
 
 export function AuthTitle({ title, sub }: { title: string; sub?: string }) {
   return (
@@ -36,7 +54,7 @@ export function AuthField({ label, value, onChangeText, secure, keyboardType, au
           autoComplete={autoComplete ?? (secure ? 'password' : keyboardType === 'email-address' ? 'email' : 'off')}
           style={[{ flex: 1, minHeight: 46, color: W, fontSize: 17, fontWeight: '300', paddingHorizontal: 2 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]} />
         {secure ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={hidden ? 'Ցույց տալ գաղտնաբառը' : 'Թաքցնել գաղտնաբառը'} hitSlop={10} onPress={() => setHidden(!hidden)}>
+          <Pressable accessibilityRole="button" accessibilityLabel={hidden ? t('Ցույց տալ գաղտնաբառը') : t('Թաքցնել գաղտնաբառը')} hitSlop={10} onPress={() => setHidden(!hidden)}>
             <Text style={{ fontSize: 18, opacity: hidden ? 0.6 : 1 }}>👁</Text>
           </Pressable>
         ) : null}
@@ -97,7 +115,7 @@ export function OrLine() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4 }}>
       <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.3)' }} />
-      <Text style={{ color: MUTED, fontSize: 12 }}>կամ</Text>
+      <Text style={{ color: MUTED, fontSize: 12 }}>{t('կամ')}</Text>
       <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.3)' }} />
     </View>
   );
