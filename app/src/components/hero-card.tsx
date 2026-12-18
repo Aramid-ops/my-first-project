@@ -57,7 +57,8 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   // 👑 տնօրենը՝ ստուգվելուց հետո միանգամից սև քարտ (առանց 1/2 դիրքերի)
   const ceo = tone === 'ceoFirm' || tone === 'ceoShop';
   // §209. գնորդի «չստուգված»-ը՝ սովորական օղակ (նույնականացման հրավերը՝ գլխավոր էջի ներքևում)
-  const level = card?.level == null ? 2 : ceo && card.level > 0 ? Math.max(2, card.level) : subject.kind === 'shop' ? Math.max(1, card.level) : card.level;
+  // §216. դիրք չունեցողը (գնորդ՝ առանց ֆիրմայի, մատակարար՝ առանց աշխատանքի)՝ 1-ին քարտը
+  const level = card?.level == null ? (subject.id ? 2 : 1) : ceo && card.level > 0 ? Math.max(2, card.level) : subject.kind === 'shop' ? Math.max(1, card.level) : card.level;
   const moneyHidden = hide || !!countLabel;
   const val = moneyHidden ? stats?.count ?? 0 : stats?.amount ?? 0;
   const prev = moneyHidden ? stats?.prevCount ?? 0 : stats?.prev ?? 0;

@@ -17,7 +17,7 @@ export function SupplierGuestHome() {
     <Screen>
       <DHeader />
       <RefreshScroll contentContainerStyle={{ gap: 6, paddingBottom: 12 }}>
-        <MonthRing tone="firm" title={t('Վաճառք')} stats={null} goldLabel={t('Ոսկե մատակարար')} subject={{ kind: 'user' }}
+        <MonthRing tone="firm" title={t('Վաճառք')} stats={{ amount: 0, count: 0, prev: 0, prevCount: 0 }} goldLabel={t('Ոսկե մատակարար')} subject={{ kind: 'user' }}
           today={[
             { color: '#2E9E5B', value: 0, label: t('առաքված'), onPress: needWork },
             { color: '#2F6FD6', value: 0, label: t('ճանապարհին'), onPress: needWork },
