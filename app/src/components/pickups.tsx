@@ -24,7 +24,7 @@ export function PickupsCard() {
       {list.map((p) => (
         <View key={p.issue_id} style={{ gap: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border }}>
           <Text style={styles.body}>🏪 {p.shop}{p.address ? <Text style={styles.muted}> · {p.address}</Text> : null}</Text>
-          <Text style={styles.body}>{p.product} × {Number(p.qty)} {p.unit}{p.note ? <Text style={styles.muted}> · {p.note}</Text> : null}</Text>
+          <Text style={styles.body}>{p.product} × {Number(p.qty)} {t(p.unit ?? '')}{p.note ? <Text style={styles.muted}> · {p.note}</Text> : null}</Text>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             {p.phone ? (
               <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${p.phone}`)} hitSlop={8}>

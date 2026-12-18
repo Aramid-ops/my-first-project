@@ -171,7 +171,7 @@ export default function PlacePage() {
             <Text style={styles.strong}>{t('📦 Ներքին պատվեր՝ {a} · {b}', { a: shops.find((s) => s.id === o.shop_id)?.name, b: formatTime(o.created_at) })}</Text>
             {o.items.map((it) => (
               <View key={it.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={[styles.body, { flex: 1 }]}>{it.name} · {it.qty} {it.unit}</Text>
+                <Text style={[styles.body, { flex: 1 }]}>{it.name} · {it.qty} {t(it.unit ?? '')}</Text>
                 <TextInput accessibilityLabel={t('Տալ՝ {a}', { a: it.name })} keyboardType="decimal-pad" value={issue[`${o.id}:${it.key}`] ?? String(it.qty)}
                   onChangeText={(v) => setIssue({ ...issue, [`${o.id}:${it.key}`]: v })} style={[input, { width: 70, textAlign: 'right' }]} />
               </View>
@@ -195,7 +195,7 @@ export default function PlacePage() {
           <Card key={m.id} style={{ gap: 8, borderColor: colors.blue }}>
             <Text style={styles.strong}>{t('↩️ Վերադարձ՝ {a} · {b}', { a: m.note, b: formatTime(m.created_at) })}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={[styles.body, { flex: 1 }]}>{m.name} · {m.qty} {m.unit}</Text>
+              <Text style={[styles.body, { flex: 1 }]}>{m.name} · {m.qty} {t(m.unit ?? '')}</Text>
               <TextInput accessibilityLabel={t('Ընդունել՝ {a}', { a: m.name })} keyboardType="decimal-pad" value={issue[`r${m.id}`] ?? String(m.qty)}
                 onChangeText={(v) => setIssue({ ...issue, [`r${m.id}`]: v })} style={[input, { width: 70, textAlign: 'right' }]} />
               <Button label={t("✓ Ընդունել")} onPress={() => run(supabase.rpc('accept_return', { p_move: m.id, p_qty: n(issue[`r${m.id}`] ?? String(m.qty)) }), t('Ընդունված է ✓'))} />
@@ -268,7 +268,7 @@ export default function PlacePage() {
                       <Text style={styles.muted}>{kinds[m.kind]?.t ?? m.kind}{m.status === 'pending' ? t(' · ⏳ չի ընդունվել') : ''}{m.note ? ` · ${m.note}` : ''}</Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={[styles.strong, { color: m.qty > 0 ? colors.primaryText : colors.text }]}>{m.qty > 0 ? '+' : ''}{Number(m.qty)} {m.unit ?? ''}</Text>
+                      <Text style={[styles.strong, { color: m.qty > 0 ? colors.primaryText : colors.text }]}>{m.qty > 0 ? '+' : ''}{Number(m.qty)} {t(m.unit ?? '')}</Text>
                       {m.price != null ? <Text style={styles.muted}>{formatAmd(Math.abs(m.qty * m.price))}</Text> : null}
                       {mine(m) ? (
                         <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
@@ -301,7 +301,7 @@ export default function PlacePage() {
             {bal.map((b) => (
               <View key={b.key} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }]}>
                 <Text style={[styles.body, { flex: 1 }]}>{b.name}</Text>
-                <Text style={[styles.strong, { color: Number(b.qty) < 0 ? colors.warnText : colors.text }]}>{Number(b.qty)} {b.unit ?? ''}</Text>
+                <Text style={[styles.strong, { color: Number(b.qty) < 0 ? colors.warnText : colors.text }]}>{Number(b.qty)} {t(b.unit ?? '')}</Text>
               </View>
             ))}
             {bal.length ? <Button kind="outline" icon="⬇️" label="Excel" onPress={() => exportCsv(`${place.name}-մնացորդ`, [[t('Ապրանք'), t('Քանակ'), t('Միավոր')], ...bal.map((b) => [b.name, b.qty, b.unit])])} /> : null}

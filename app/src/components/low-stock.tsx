@@ -45,7 +45,7 @@ export function refill(id: string, canProducts: boolean) {
 export function lowText({ p, left, state }: LowItem) {
   return state === 'out'
     ? t('⛔ {a}-ն վերջացավ · գնորդները չեն տեսնում', { a: p.name })
-    : `${t('🔴 {name}-ն պակասում է · մնացել է {n} {u}', { name: p.name, n: +left.toFixed(3), u: p.unit })}${p.stockBase ? t(' ({n}-ից)', { n: +p.stockBase.toFixed(3) }) : ''}`;
+    : `${t('🔴 {name}-ն պակասում է · մնացել է {n} {u}', { name: p.name, n: +left.toFixed(3), u: t(p.unit ?? '') })}${p.stockBase ? t(' ({n}-ից)', { n: +p.stockBase.toFixed(3) }) : ''}`;
 }
 
 export function LowStockRow({ item }: { item: LowItem }) {

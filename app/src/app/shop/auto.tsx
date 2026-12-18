@@ -165,7 +165,7 @@ export default function AutoOrders() {
                 keyboardType="decimal-pad"
                 style={{ width: 80, minHeight: 40, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 10, textAlign: 'right', backgroundColor: colors.card, color: colors.text, fontSize: 15 }}
               />
-              <Text style={[styles.muted, { width: 36 }]}>{p.unit}</Text>
+              <Text style={[styles.muted, { width: 36 }]}>{t(p.unit ?? '')}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={t('Հանել {name}', { name: p.name })} onPress={() => setQty(p.id, undefined)} hitSlop={8}>
                 <Text style={{ color: colors.textMuted, fontSize: 18 }}>✕</Text>
               </Pressable>

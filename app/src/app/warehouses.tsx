@@ -101,7 +101,7 @@ export default function Warehouses() {
               <Card key={o.id} style={{ gap: 6 }}>
                 <Text style={styles.strong}>📦 {whName(o.warehouse_id)} → 🏪 {shopNames[o.shop_id]}</Text>
                 <Text style={styles.muted}>{formatTime(o.created_at)} · {t(statusName[o.status])} · {t('{n} ապրանք', { n: o.items.length })}</Text>
-                <Text style={styles.body} numberOfLines={3}>{o.items.map((it) => `${it.name} ${it.issued ?? it.qty} ${it.unit ?? ''}`).join(' · ')}</Text>
+                <Text style={styles.body} numberOfLines={3}>{o.items.map((it) => `${it.name} ${it.issued ?? it.qty} ${t(it.unit ?? '')}`).join(' · ')}</Text>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <Button kind="outline" icon="🖨" label={t("Տպել")} onPress={() => print([o])} style={{ flex: 1 }} />
                   {o.status === 'sent' && whs.length > 1 ? (
@@ -125,7 +125,7 @@ export default function Warehouses() {
                 {x.warehouse_id !== shownStock[i - 1]?.warehouse_id ? <Text style={[styles.strong, { paddingTop: 6 }]}>📦 {x.warehouse}</Text> : null}
                 <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }]}>
                   <Text style={[styles.body, { flex: 1 }]}>{x.name}</Text>
-                  <Text style={[styles.strong, { color: x.qty < 0 ? colors.warnText : colors.text }]}>{x.qty} {x.unit ?? ''}</Text>
+                  <Text style={[styles.strong, { color: x.qty < 0 ? colors.warnText : colors.text }]}>{x.qty} {t(x.unit ?? '')}</Text>
                 </View>
               </View>
             ))}
@@ -180,7 +180,7 @@ export default function Warehouses() {
             {tr.from && !fromStock.length ? <Text style={styles.muted}>{t('Այս պահեստում ապրանք չկա')}</Text> : null}
             {fromStock.map((x) => (
               <View key={x.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={[styles.body, { flex: 1 }]}>{x.name} <Text style={styles.muted}>{t('· կա {a} {b}', { a: x.qty, b: x.unit ?? '' })}</Text></Text>
+                <Text style={[styles.body, { flex: 1 }]}>{x.name} <Text style={styles.muted}>{t('· կա {a} {b}', { a: x.qty, b: t(x.unit ?? '') })}</Text></Text>
                 <TextInput accessibilityLabel={t('Քանակ՝ {a}', { a: x.name })} placeholder="0" placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={tr.qty[x.key] ?? ''}
                   onChangeText={(v) => setTr({ ...tr, qty: { ...tr.qty, [x.key]: v } })} style={[input, { width: 70, textAlign: 'right' }]} />
               </View>

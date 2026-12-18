@@ -1,5 +1,6 @@
 // SPEC §130. 🧭 Ուղեցույց. ամեն էջի «ⓘ Ինչպես է աշխատում» տեքստը և մատակարարի / տնօրենի ծանոթացման ցանկերը։
 // Տեքստերը՝ մեկ տեղում, որ հեշտ փոխվեն։
+import { t } from './i18n';
 
 export type GuidePage = {
   icon: string;
@@ -153,7 +154,10 @@ const BOSS: Partial<Record<GuideId, Partial<GuidePage>>> = {
 };
 
 /** Էջի տեքստը. տնօրենին՝ իրենը (եթե կա) */
-export const guidePage = (id: GuideId, boss: boolean): GuidePage => ({ ...GUIDE[id], ...(boss ? BOSS[id] : null) });
+export const guidePage = (id: GuideId, boss: boolean): GuidePage => {
+  const g = { ...GUIDE[id], ...(boss ? BOSS[id] : null) };
+  return { ...g, title: t(g.title), sub: t(g.sub), what: t(g.what), steps: g.steps.map((x) => t(x)) };
+};
 export type TourItem = { id: GuideId; route: string };
 export type TourGroup = { title: string; items: TourItem[] };
 

@@ -2,6 +2,7 @@
 import type { ActionCtx, FirmActions } from '../store-types';
 import { supabase } from '../supabase';
 import { local, run } from './common';
+import { t } from '../i18n';
 
 export function firmActions(c: ActionCtx): FirmActions {
   const link = (shopId: string, firmId: string, patch: Record<string, unknown>) =>
@@ -34,10 +35,10 @@ export function firmActions(c: ActionCtx): FirmActions {
     updateFirm: async (patch) => (c.me ? run(c, supabase.from('firms').update(patch).eq('id', c.me.firmId), local('firms', (x) => x.id === c.me!.firmId, patch)) : 'Միայն ղեկավարը'),
     acceptRequest: async (shopId, lineId) => {
       const me = c.me;
-      if (!me) return 'Մուտք գործեք որպես աշխատող';
+      if (!me) return t('Մուտք գործեք որպես աշխատող');
       const current = c.links.find((l) => l.shopId === shopId && l.firmId === me.firmId);
       const managerId = me.role === 'manager' ? me.id : current?.managerId;
-      if (!managerId) return 'Ընտրեք մենեջեր';
+      if (!managerId) return t('Ընտրեք մենեջեր');
       return link(shopId, me.firmId, { status: 'active', manager_id: managerId, line_id: lineId });
     },
     confirmPayment: (paymentId) => run(c, supabase.from('payments').update({ confirmed_at: new Date().toISOString() }).eq('id', paymentId), local('payments', (x) => x.id === paymentId, { confirmed: true, confirmedAt: new Date().toISOString() })),

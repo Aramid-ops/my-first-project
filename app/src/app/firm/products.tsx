@@ -123,7 +123,7 @@ export default function FirmProducts() {
     }
     setBusy(false);
     if (err || stockErr) return setMsg(err ?? stockErr);
-    const amount = draft.track ? ` · ${+num(draft.stockQty).toFixed(3)} ${draft.unit}` : '';
+    const amount = draft.track ? ` · ${+num(draft.stockQty).toFixed(3)} ${t(draft.unit ?? '')}` : '';
     const seen = draft.inStock && (!draft.categoryAuto || (draft.category ?? t('Այլ')) !== 'Այլ') && (!draft.track || num(draft.stockQty) > 0);
     setMsg(`✓ ${draft.name.trim()}${amount} · ${seen ? t('գնորդները տեսնում են') : t('պահված է, բայց գնորդները դեռ չեն տեսնում (ընտրեք կատեգորիան 🏷 / միացրեք «Կա»)')}`);
     setDraft(null);
@@ -234,7 +234,7 @@ export default function FirmProducts() {
             <Card style={{ gap: 4 }}>
               <Text style={head()}>{t('Նոր ապրանքներ')}</Text>
               {preview.added.map((r) => (
-                <Text key={r.line} style={styles.body}>{r.name} · {formatAmd(r.price)} / {r.unit}</Text>
+                <Text key={r.line} style={styles.body}>{r.name} · {formatAmd(r.price)} / {t(r.unit ?? '')}</Text>
               ))}
             </Card>
           ) : null}
@@ -278,8 +278,8 @@ export default function FirmProducts() {
             />
             <Text style={styles.muted}>{t('Չգտա՞ք հարմարը՝ ընտրեք «Այլ», մենք կավելացնենք նոր կատեգորիա։')}</Text>
             <Text style={styles.muted}>{t('Միավոր')}</Text>
-            <Chips options={units.map((u) => ({ value: u, label: UNIT_FULL[u] ? `${u} (${t(UNIT_FULL[u])})` : u }))} value={draft.unit} onChange={(u) => set({ unit: u, weighed: u === 'կգ' || u === 'գ' ? true : draft.weighed })} />
-            <Field label={t('Գին մեկ {a}-ի համար, ֏', { a: draft.unit })} value={draft.price} onChangeText={(v) => set({ price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
+            <Chips options={units.map((u) => ({ value: u, label: UNIT_FULL[u] ? `${t(u)} (${t(UNIT_FULL[u])})` : t(u) }))} value={draft.unit} onChange={(u) => set({ unit: u, weighed: u === 'կգ' || u === 'գ' ? true : draft.weighed })} />
+            <Field label={t('Գին մեկ {a}-ի համար, ֏', { a: t(draft.unit ?? '') })} value={draft.price} onChangeText={(v) => set({ price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
             {editing && !priceFree(editing) ? (
               <Text style={[styles.muted, { fontSize: 12, color: raiseLocked ? colors.warnText : colors.textMuted }]}>
                 {editing.nextPrice != null ? t('⏳ Նոր գինը՝ {a}, գնորդները կտեսնեն {b}:00-ին։ ', { a: formatAmd(editing.nextPrice), b: hours.apply }) : ''}
@@ -287,18 +287,18 @@ export default function FirmProducts() {
                 {raiseLocked ? t(' (հիմա՝ ոչ)։') : '։'}
               </Text>
             ) : null}
-            <StockChoice track={draft.track} qty={draft.stockQty} unit={draft.unit} onChange={(track, stockQty) => set({ track, stockQty })} />
+            <StockChoice track={draft.track} qty={draft.stockQty} unit={t(draft.unit ?? '')} onChange={(track, stockQty) => set({ track, stockQty })} />
             {/* §133. քանակի դաշտերը՝ պարզ բառերով և ընտրված միավորով */}
             <Field label={t("Ինչպե՞ս է փաթեթավորված (պարտադիր չէ)")} value={draft.packNote} onChangeText={(v) => set({ packNote: v })} placeholder={t("օր.՝ 1 տուփ = 12 շիշ × 1 լ")} />
             <Text style={[styles.muted, { marginTop: -6 }]}>{t('Միայն տեղեկություն է գնորդի համար։ Կարող եք թողնել դատարկ')}</Text>
-            <Field label={t('Ամենաքիչը քանի՞ {a} կարող է պատվիրել գնորդը', { a: draft.unit })} value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
-            <Field label={t('Քանի՞ {a}-ով կարող է ավելացնել', { a: draft.unit })} value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
+            <Field label={t('Ամենաքիչը քանի՞ {a} կարող է պատվիրել գնորդը', { a: t(draft.unit ?? '') })} value={draft.minQty} onChangeText={(v) => set({ minQty: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
+            <Field label={t('Քանի՞ {a}-ով կարող է ավելացնել', { a: t(draft.unit ?? '') })} value={draft.step} onChangeText={(v) => set({ step: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" />
             {num(draft.minQty) > 0 && num(draft.step) > 0 ? (
               <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 10, gap: 2 }}>
                 <Text style={[styles.body, { fontWeight: '400' }]}>
-                  {t('👉 Գնորդը կկարողանա պատվիրել՝')} {[0, 1, 2].map((k) => `${+(num(draft.minQty) + k * num(draft.step)).toFixed(3)} ${draft.unit}`).join(', ')}…
+                  {t('👉 Գնորդը կկարողանա պատվիրել՝')} {[0, 1, 2].map((k) => `${+(num(draft.minQty) + k * num(draft.step)).toFixed(3)} ${t(draft.unit ?? '')}`).join(', ')}…
                 </Text>
-                <Text style={[styles.muted, { fontSize: 12 }]}>{t('Օրինակ. եթե ամենաքիչը 10 է, իսկ ավելանում է 5-ով, գնորդը կպատվիրի 10, 15, 20 {a}', { a: draft.unit })}</Text>
+                <Text style={[styles.muted, { fontSize: 12 }]}>{t('Օրինակ. եթե ամենաքիչը 10 է, իսկ ավելանում է 5-ով, գնորդը կպատվիրի 10, 15, 20 {a}', { a: t(draft.unit ?? '') })}</Text>
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -339,7 +339,7 @@ export default function FirmProducts() {
             {groups.map(([cat, items]) => (
               <View key={cat} style={{ gap: 8 }}>
                 <Text style={[styles.strong, { fontSize: 15, marginTop: 6 }]}>
-                  {cat} <Text style={styles.muted}>· {items.length}</Text>
+                  {t(cat)} <Text style={styles.muted}>· {items.length}</Text>
                 </Text>
                 {items.map((p) => (
                   <View key={p.id} style={[styles.card, { gap: 8 }]}>
@@ -351,7 +351,7 @@ export default function FirmProducts() {
                           <Text style={styles.body}>{p.name}</Text>
                           <Text style={styles.muted}>
                             {p.sku ? `${p.sku} · ` : ''}
-                            {formatAmd(saleNow(p) ?? p.price)} / {p.unit} · min {p.minQty}
+                            {formatAmd(saleNow(p) ?? p.price)} / {t(p.unit ?? '')} · min {p.minQty}
                             {saleNow(p) ? ` · 🏷 −${offPct(saleNow(p)!, p.price)}%` : ''}
                             {p.nextPrice != null ? t(' · ⏳ {a}՝ {b}:00-ին', { a: formatAmd(p.nextPrice), b: hours.apply }) : ''}
                           </Text>
@@ -383,9 +383,9 @@ export default function FirmProducts() {
                     ) : null}
                     {activate?.id === p.id ? (
                       <View style={{ gap: 8, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 10 }}>
-                        <Text style={styles.body}>{t('📦 Որ ապրանքը երևա գնորդներին, նշեք՝ քանի՞ {a} կա պահեստում', { a: p.unit })}</Text>
+                        <Text style={styles.body}>{t('📦 Որ ապրանքը երևա գնորդներին, նշեք՝ քանի՞ {a} կա պահեստում', { a: t(p.unit ?? '') })}</Text>
                         <View style={{ flexDirection: 'row', gap: 8 }}>
-                          <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel={t("Քանակ պահեստում")} placeholder={t('Քանակ, {a}', { a: p.unit })} value={activate.qty}
+                          <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel={t("Քանակ պահեստում")} placeholder={t('Քանակ, {a}', { a: t(p.unit ?? '') })} value={activate.qty}
                             onChangeText={(v) => setActivate({ ...activate, qty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad"
                             style={{ flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text }} />
                           <Button label={t("Միացնել")} disabled={!(num(activate.qty) > 0)} onPress={async () => { const e = await setStock(p.id, num(activate.qty)); setMsg(e); if (!e) setActivate(null); }} />

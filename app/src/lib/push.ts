@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
+import { t } from './i18n';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
@@ -20,9 +21,9 @@ export async function registerPush(userId: string) {
     const projectId = Constants.expoConfig?.extra?.eas?.projectId;
     if (!projectId) return; // դեռ EAS նախագիծ չկա
     if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', { name: 'Պատվերներ և հաղորդագրություններ', importance: AndroidImportance.HIGH });
+      await Notifications.setNotificationChannelAsync('default', { name: t('Պատվերներ և հաղորդագրություններ'), importance: AndroidImportance.HIGH });
       // §141. գովազդային ծանուցումները՝ առանձին խումբ. մարդը հեռախոսի կարգավորումներում կարող է անջատել միայն դրանք
-      await Notifications.setNotificationChannelAsync('ads', { name: '📣 Առաջարկներ', importance: AndroidImportance.DEFAULT });
+      await Notifications.setNotificationChannelAsync('ads', { name: t('📣 Առաջարկներ'), importance: AndroidImportance.DEFAULT });
     }
     const { granted } = await Notifications.requestPermissionsAsync();
     if (!granted) return;

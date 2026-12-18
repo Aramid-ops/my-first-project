@@ -1,8 +1,9 @@
 // SPEC §70. Պատվերի հոսքը թիմում. 📦 Հավաքված → 🧾 Ֆակտուրա → 🚚 առաքման խումբ
 import type { Employee, Order } from './types';
+import { t } from './i18n';
 
 /** Առաքման խմբի պաշտոնը (role = driver). բաժինը՝ «Առաքիչ» / «Բանվոր», այլապես՝ վարորդ */
-export const crewTitle = (e?: Employee) => (e?.department === 'Առաքիչ' ? 'առաքիչ' : e?.department === 'Բանվոր' ? 'բանվոր' : 'վարորդ');
+export const crewTitle = (e?: Employee) => t(e?.department === 'Առաքիչ' ? 'առաքիչ' : e?.department === 'Բանվոր' ? 'բանվոր' : 'վարորդ');
 
 /** SPEC §127. բանվորը բարձում է, վարորդը/առաքիչը ստուգում և տանում */
 export const isLoader = (e?: Employee) => e?.role === 'driver' && e.department === 'Բանվոր';
@@ -19,7 +20,7 @@ export function flowLine(o: Order, employees: Employee[]): string {
   const crew = o.crew.length ? o.crew : o.driverId ? [o.driverId] : [];
   if (crew.length) {
     const names = crew.map((id) => `${employees.find((e) => e.id === id)?.name ?? '…'}${o.loadedAt && o.loadedBy === id ? ' 💪' : ''}${o.checkedAt && o.checkedBy === id ? ' ✓' : ''}`);
-    parts.push(`🚚 ${names.join(', ')}${o.loadNote ? ' · ↩ սխալ է բարձված' : ''}`);
+    parts.push(`🚚 ${names.join(', ')}${o.loadNote ? t(' · ↩ սխալ է բարձված') : ''}`);
   }
   return parts.join(' · ');
 }

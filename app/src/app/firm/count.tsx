@@ -52,7 +52,7 @@ function printBlank(list: Product[], firm: string) {
   const rows = list.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc(p.unit)}</td><td style="width:30%"></td></tr>`).join('');
   return printPages(t('Գույքագրում'), [`<h2>📋 ${t('Գույքագրում')} · ${esc(firm)}</h2><p>${t('Ամսաթիվ՝ ____________ · Հաշվեց՝ ____________')}</p>
 <table><tr><th>#</th><th>${t('Ապրանք')}</th><th>${t('Միավոր')}</th><th>${t('Իրական քանակ')}</th></tr>${rows}</table>`],
-    t('📋 Գույքագրում · {firm}\n\n', { firm }) + list.map((p, i) => `${i + 1}. ${p.name} (${p.unit}) — ______`).join('\n'));
+    t('📋 Գույքագրում · {firm}\n\n', { firm }) + list.map((p, i) => `${i + 1}. ${p.name} (${t(p.unit ?? '')}) — ______`).join('\n'));
 }
 
 export default function InventoryCount() {
@@ -194,7 +194,7 @@ export default function InventoryCount() {
                       keyboardType="decimal-pad"
                       style={{ width: 90, minHeight: 40, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 10, textAlign: 'right', backgroundColor: colors.card, color: colors.text, fontSize: 15 }}
                     />
-                    <Text style={[styles.muted, { width: 36 }]}>{p.unit}</Text>
+                    <Text style={[styles.muted, { width: 36 }]}>{t(p.unit ?? '')}</Text>
                   </View>
                 ))}
                 <Button

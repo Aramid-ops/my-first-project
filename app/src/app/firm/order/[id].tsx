@@ -64,7 +64,7 @@ export default function FirmOrder() {
               {o.order_items.map((i) => (
                 <View key={i.id} style={{ flexDirection: 'row', gap: 8 }}>
                   <Text style={[styles.body, { flex: 1 }]}>{i.products?.name}</Text>
-                  <Text style={styles.body}>{+qty(i).toFixed(3)} {i.products?.unit}{money ? ` × ${formatAmd(price(i)).replace(' ֏', '')}` : ''}</Text>
+                  <Text style={styles.body}>{+qty(i).toFixed(3)} {t(i.products?.unit ?? '')}{money ? ` × ${formatAmd(price(i)).replace(' ֏', '')}` : ''}</Text>
                 </View>
               ))}
               {money ? (

@@ -141,7 +141,7 @@ export default function SupplierCatalog() {
               </Text>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <PriceTag price={priceOf(p)} base={p.price} suffix={` / ${p.unit}`} />
+                  <PriceTag price={priceOf(p)} base={p.price} suffix={` / ${t(p.unit ?? '')}`} />
                   {(() => {
                     const c = changes?.find((x) => x.product_id === p.id);
                     return c ? <Text style={{ fontWeight: '400', color: changeMark(c) === '▲' ? colors.warnText : colors.primaryText }}>{changeMark(c)}</Text> : null;
@@ -153,7 +153,7 @@ export default function SupplierCatalog() {
                       <Text style={{ fontSize: 20, color: colors.text }}>−</Text>
                     </Pressable>
                     <Text style={{ minWidth: 64, textAlign: 'center', fontWeight: '400', color: colors.text }}>
-                      {qty} {p.unit}
+                      {qty} {t(p.unit ?? '')}
                     </Text>
                     <Pressable
                       accessibilityRole="button"

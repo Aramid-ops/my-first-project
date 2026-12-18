@@ -167,7 +167,7 @@ export default function Stock() {
                   <Text style={styles.strong}>{p.name}</Text>
                   <Text style={styles.muted}>
                     {b
-                      ? `${t('Մնացորդ՝ {a} {u}', { a: n(b.balance), u: p.unit })}${Number(b.reserved) ? t(' · պատվիրված՝ {a} · ազատ՝ {b}', { a: n(b.reserved), b: n(free) }) : ''}`
+                      ? `${t('Մնացորդ՝ {a} {u}', { a: n(b.balance), u: t(p.unit ?? '') })}${Number(b.reserved) ? t(' · պատվիրված՝ {a} · ազատ՝ {b}', { a: n(b.reserved), b: n(free) }) : ''}`
                       : t('Չի հաշվառվում')}
                   </Text>
                 </View>
@@ -208,7 +208,7 @@ export default function Stock() {
                     <>
                       <Chips options={tOpts(actions)} value={action} onChange={setAction} />
                       <Field
-                        label={action === 'adjust' ? t('Փաստացի կա, {a}', { a: p.unit }) : t('Քանակ, {a}', { a: p.unit })}
+                        label={action === 'adjust' ? t('Փաստացի կա, {a}', { a: t(p.unit ?? '') }) : t('Քանակ, {a}', { a: t(p.unit ?? '') })}
                         value={qty}
                         onChangeText={(v) => setQty(v.replace(/[^\d.,]/g, ''))}
                         keyboardType="number-pad"
@@ -277,8 +277,8 @@ function NewProduct({ onDone }: { onDone: () => void }) {
     <View style={[styles.card, { gap: 8 }]}>
       <Text style={head()}>{t('Նոր ապրանք')}</Text>
       <Field label={t("Անվանում")} value={f.name} onChangeText={(name) => setF({ ...f, name })} placeholder={t("օր.՝ Կաթ 3.2%, 1 լ")} />
-      <Chips options={UNITS.map((u) => ({ value: u, label: u }))} value={f.unit} onChange={(unit) => setF({ ...f, unit })} />
-      <Field label={t('Քանակ, {a}', { a: f.unit })} value={f.qty} onChangeText={(v) => setF({ ...f, qty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
+      <Chips options={UNITS.map((u) => ({ value: u, label: t(u) }))} value={f.unit} onChange={(unit) => setF({ ...f, unit })} />
+      <Field label={t('Քանակ, {a}', { a: t(f.unit ?? '') })} value={f.qty} onChangeText={(v) => setF({ ...f, qty: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
       <Field label={t("Գին, ֏ (ըստ ցանկության)")} value={f.price} onChangeText={(v) => setF({ ...f, price: v.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" />
       <CategorySelect value={f.category} onChange={(category) => setF({ ...f, category })} clearable />
       <Text style={[styles.muted, { fontSize: 12 }]}>{t('Առանց գնի ապրանքը գնորդները չեն տեսնի, մինչև մենեջերը գինը չդնի (նրան կգա ծանուցում)։')}</Text>

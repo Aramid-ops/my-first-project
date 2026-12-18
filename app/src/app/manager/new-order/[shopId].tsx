@@ -56,7 +56,7 @@ export default function NewOrderForShop() {
                 <Text style={styles.body}>{p.name}</Text>
                 <Text style={styles.muted}>
                   {p.sku ? `${p.sku} · ` : ''}
-                  {formatAmd(p.price)} / {p.unit}
+                  {formatAmd(p.price)} / {t(p.unit ?? '')}
                 </Text>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={t("Պակասեցնել")} onPress={() => setQty({ ...qty, [p.id]: decQty(p, q) })} style={step()}>

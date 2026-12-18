@@ -132,7 +132,7 @@ export default function Log() {
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={{ color: colors.text }} numberOfLines={2}>
                         {r.who && !auto(r) ? <Text style={{ fontWeight: '400' }}>{r.who} </Text> : null}
-                        {r.what}
+                        {t(r.what)}
                       </Text>
                       <Text style={[styles.muted, { fontSize: 12 }]} numberOfLines={1}>
                         {time(d)}{r.shop && !isShop ? ` · ${r.shop}` : ''}{r.firm && isShop ? ` · ${r.firm}` : ''}

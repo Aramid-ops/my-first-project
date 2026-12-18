@@ -125,12 +125,12 @@ export default function LiveMarket() {
 
   const renderReq = (r: Req) => {
     const offers = myOffers.filter((o) => o.request_id === r.id);
-    const meta = [r.price_hint ? `${t('ցանկալի՝ {a}', { a: formatAmd(Number(r.price_hint)) })}${r.unit ? `/${r.unit}` : ''}` : null, ago(r.created_at), r.offers ? `🏷 ${r.offers}` : null];
+    const meta = [r.price_hint ? `${t('ցանկալի՝ {a}', { a: formatAmd(Number(r.price_hint)) })}${r.unit ? `/${t(r.unit ?? '')}` : ''}` : null, ago(r.created_at), r.offers ? `🏷 ${r.offers}` : null];
     return (
       <Card
         emoji={productEmoji(r.text, r.category)}
         photo={r.photo_url}
-        box={r.qty ? { b: String(Number(r.qty)), s: r.unit ?? '' } : null}
+        box={r.qty ? { b: String(Number(r.qty)), s: t(r.unit ?? '') } : null}
         kind={r.mine ? t('🛒 Ձեր պահանջը') : t('🛒 Պահանջ')}
         title={r.text}
         meta={meta.filter(Boolean).join(' · ') + (me && r.blocked ? t(' · ⛔ սև ցուցակում') : '')}
@@ -170,12 +170,12 @@ export default function LiveMarket() {
   };
 
   const renderDeal = (d: Deal) => {
-    const meta = [d.qty ? `${Number(d.qty)} ${d.unit ?? ''}`.trim() : null, ago(d.created_at), d.audience === 'clients' ? t('🤝 միայն հաճախորդներին') : null];
+    const meta = [d.qty ? `${Number(d.qty)} ${t(d.unit ?? '')}`.trim() : null, ago(d.created_at), d.audience === 'clients' ? t('🤝 միայն հաճախորդներին') : null];
     return (
       <Card
         emoji={productEmoji(d.text, d.category)}
         photo={d.photo_url}
-        box={d.price ? { b: formatAmd(Number(d.price)).replace(' ֏', ''), s: `֏${d.unit ? ` / ${d.unit}` : ''}` } : null}
+        box={d.price ? { b: formatAmd(Number(d.price)).replace(' ֏', ''), s: `֏${d.unit ? ` / ${t(d.unit ?? '')}` : ''}` } : null}
         kind={d.mine ? t('🏷 Ձեր առաջարկը') : t('🏷 Առաջարկ')}
         title={d.text}
         meta={meta.filter(Boolean).join(' · ')}

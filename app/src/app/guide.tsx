@@ -1,4 +1,5 @@
 // SPEC §130. 🧭 Ուղեցույց («👤 Ես»-ից). նույն ծանոթացման ցանկը, միշտ հասանելի (նաև ✕-ից կամ ավարտելուց հետո)
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -17,10 +18,10 @@ export default function GuidePage() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Ամեն էջում՝ «ⓘ Ինչպես է աշխատում»">🧭 Ուղեցույց</Title>
+        <Title sub={t("Ամեն էջում՝ «ⓘ Ինչպես է աշխատում»")}>{t('🧭 Ուղեցույց')}</Title>
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
         <TourCard who={me.role} groups={groups} always />

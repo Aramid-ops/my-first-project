@@ -58,7 +58,7 @@ export function ReturnsPanel({ onDone }: { onDone: () => void }) {
         return (
           <View key={r.issue_id} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, gap: 6 }}>
             <Text style={styles.body}>
-              <Text style={styles.strong}>{r.product} × {q(r.qty)} {r.unit}</Text> · {r.is_return ? t('↩️ վերադարձ') : t('🔄 փոխարինում')}
+              <Text style={styles.strong}>{r.product} × {q(r.qty)} {t(r.unit ?? '')}</Text> · {r.is_return ? t('↩️ վերադարձ') : t('🔄 փոխարինում')}
             </Text>
             <Text style={[styles.muted, late ? { color: colors.warnText } : null]}>
               {r.shop}{r.driver ? t(' · վարորդ՝ {a}', { a: r.driver }) : ''} · {formatDayTime(r.since)}{late ? t(' · ⚠️ 24 ժամից ավելի') : ''}{r.note ? ` · ${r.note}` : ''}

@@ -30,7 +30,7 @@ export default function TrustedPage() {
   const { session, links } = useStore();
   const isShop = session?.kind === 'shop';
   const isFirm = session?.kind === 'employee' && session.role !== 'driver';
-  const tabs = best ? BEST_TABS : isShop ? BEST_TABS.filter((t) => t.value !== 'shop') : BEST_TABS.filter((t) => t.value === 'shop');
+  const tabs = tOpts(best ? BEST_TABS : isShop ? BEST_TABS.filter((x) => x.value !== 'shop') : BEST_TABS.filter((x) => x.value === 'shop'));
   const [tab, setTab] = useState<TopTab>(tabs[0].value);
   const [period, setPeriod] = useState('month');
   const key = `${best}${tab}${period}`;

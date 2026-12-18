@@ -2,6 +2,7 @@
 import * as ImagePicker from 'expo-image-picker';
 
 import { supabase } from './supabase';
+import { t } from './i18n';
 
 /** `folder`՝ «firm/<firmId>» կամ «shop/<shopId>» (թույլտվությունները՝ բազայում) */
 export async function pickAndUpload(folder: string): Promise<{ url?: string; error?: string }> {
@@ -19,10 +20,10 @@ export async function pickAndUpload(folder: string): Promise<{ url?: string; err
 type PhotoCfg = { on: boolean; strict_pct: number; bg: 'any' | 'light' | 'white'; min_px: number; square: boolean; mode: 'reject' | 'warn' };
 
 function photoMsg(reason: string, cfg: PhotoCfg): string {
-  if (reason === 'small') return `⚠️ Նկարը շատ փոքր է։ Պետք է առնվազն ${cfg.min_px}×${cfg.min_px} պիքսել։`;
-  if (reason === 'color') return cfg.bg === 'white' ? '⚠️ Ֆոնը պետք է սպիտակ լինի։ Նկարեք ապրանքը սպիտակ թղթի կամ պատի մոտ։' : '⚠️ Ֆոնը պետք է բաց գույնի լինի (սպիտակ, մոխրագույն, բեժ)։';
-  if (reason === 'format') return '⚠️ Նկարը չի ճանաչվում։ Ընտրեք JPG կամ PNG նկար։';
-  return '⚠️ Ֆոնը խառն է։ Նկարեք ապրանքը սպիտակ կամ միագույն ֆոնի վրա (օր.՝ սպիտակ թղթի կամ պատի մոտ)։';
+  if (reason === 'small') return t('⚠️ Նկարը շատ փոքր է։ Պետք է առնվազն {n}×{n} պիքսել։', { n: cfg.min_px });
+  if (reason === 'color') return cfg.bg === 'white' ? t('⚠️ Ֆոնը պետք է սպիտակ լինի։ Նկարեք ապրանքը սպիտակ թղթի կամ պատի մոտ։') : t('⚠️ Ֆոնը պետք է բաց գույնի լինի (սպիտակ, մոխրագույն, բեժ)։');
+  if (reason === 'format') return t('⚠️ Նկարը չի ճանաչվում։ Ընտրեք JPG կամ PNG նկար։');
+  return t('⚠️ Ֆոնը խառն է։ Նկարեք ապրանքը սպիտակ կամ միագույն ֆոնի վրա (օր.՝ սպիտակ թղթի կամ պատի մոտ)։');
 }
 
 /**
@@ -60,7 +61,7 @@ export async function pickPrivateDoc(
 ): Promise<{ path?: string; previewUri?: string; error?: string }> {
   if (source === 'camera') {
     const p = await ImagePicker.requestCameraPermissionsAsync();
-    if (!p.granted) return { error: 'Թույլ տվեք տեսախցիկի օգտագործումը' };
+    if (!p.granted) return { error: t('Թույլ տվեք տեսախցիկի օգտագործումը') };
   }
   const opts = { mediaTypes: ['images'] as ImagePicker.MediaType[], quality: 0.7 };
   const res = source === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);

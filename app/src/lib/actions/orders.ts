@@ -4,6 +4,7 @@ import { deliveryLabel, nextDeliveryDate, toISODate } from '../rules';
 import type { ActionCtx, OrderActions } from '../store-types';
 import { supabase } from '../supabase';
 import { addEvent, local, run } from './common';
+import { t } from '../i18n';
 
 export function orderActions(c: ActionCtx): OrderActions {
   const lineOf = (lineId?: string) => c.lines.find((x) => x.id === lineId);
@@ -39,7 +40,7 @@ export function orderActions(c: ActionCtx): OrderActions {
       await move(orderId, patch, `Փոխանցեց → ${target?.name ?? ''}`);
     },
     placeOrderForShop: async (shopId, items) => {
-      if (!c.me) return 'Մուտք գործեք որպես մենեջեր';
+      if (!c.me) return t('Մուտք գործեք որպես մենեջեր');
       const link = c.links.find((l) => l.shopId === shopId && l.firmId === c.me!.firmId);
       return run(
         c,
@@ -58,7 +59,7 @@ export function orderActions(c: ActionCtx): OrderActions {
     // §102. գծում օրեր և ժամ չկան → առաքումը՝ ըստ պայմանավորվածության (ոչ թե «վաղը»)
     deliveryText: (shopId, firmId, date) => {
       const link = c.links.find((l) => l.shopId === shopId && l.firmId === firmId);
-      if (link && !link.deliveryDays.length && !lineOf(link.lineId)?.orderCutoff) return 'ըստ պայմանավորվածության';
+      if (link && !link.deliveryDays.length && !lineOf(link.lineId)?.orderCutoff) return t('ըստ պայմանավորվածության');
       return deliveryLabel(date ? new Date(date + 'T00:00:00') : link ? nextDeliveryDate(link.deliveryDays, new Date(), lineOf(link.lineId)?.orderCutoff) : new Date());
     },
     forwardCandidates: (order) => {
