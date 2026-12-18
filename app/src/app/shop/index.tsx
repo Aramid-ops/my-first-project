@@ -20,8 +20,7 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Screen, styles } from '@/lib/ui';
-import { DirectorWait, IdentifyCard } from '@/components/identify-card';
-import { useScoreCard } from '@/lib/scores';
+import { GuestHome } from '@/components/guest-home';
 
 
 export default function ShopHome() {
@@ -30,7 +29,6 @@ export default function ShopHome() {
   const [ownItems, setOwnItems] = useState<{ id: string; name: string; created_at: string }[]>([]);
   const [liveNew, setLiveNew] = useState(0);
   const month = useMonthStats();
-  const card = useScoreCard('shop', session?.kind === 'shop' ? session.shopId : undefined);
   // Live շուկայի թարմ առաջարկներ՝ ամեն անգամ էջ վերադառնալիս
   useFocusEffect(
     useCallback(() => {
@@ -41,6 +39,7 @@ export default function ShopHome() {
       if (session?.kind === 'shop') supabase.from('shop_items').select('id, name, created_at').eq('shop_id', session.shopId).then(({ data }) => setOwnItems((data ?? []) as typeof ownItems));
     }, [session]),
   );
+  if (session?.kind === 'guest') return <GuestHome />;
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   const shop = shops.find((s) => s.id === session.shopId);
   if (!shop) return <Redirect href="/" />;
@@ -163,7 +162,6 @@ export default function ShopHome() {
           <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>{t('Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)')}</Text>
         </Pressable>
 
-        <DirectorWait businessId={shop.businessId} />
         {/* §131. վարորդը իջեցրեց հեռու՝ հասցեն ստուգել */}
         {shop.addrOffM ? (
           <View style={[styles.card, { backgroundColor: colors.warnBg, borderColor: colors.warnBg, gap: 8 }]}>
@@ -201,13 +199,8 @@ export default function ShopHome() {
           // մնացածը (Հաշիվներ, Դրսի, Մուտքեր, Իմ բիզնեսը)՝ ներքևի սահող գոտում (SPEC §52)
         ]} />
         {/* §164. ⭐ վստահության ցուցակի առաջին 10-ը (ավտոմատ), 🔥 գովազդները */}
-        {/* §209. չնույնականացված նորեկ՝ ցուցակների փոխարեն՝ նույնականացման հրավեր */}
-        {card && !card.verified ? <IdentifyCard text={t('Որպեսզի առաջարկենք ձեզ լավագույն մատակարարներին, խնդրում ենք անցնել նույնականացում։')} onPress={() => router.push('/shop/profile')} /> : (
-          <>
-            <TrustedFirms />
-            <ShopHomeAds />
-          </>
-        )}
+        <TrustedFirms />
+        <ShopHomeAds />
       </RefreshScroll>
 
     </Screen>

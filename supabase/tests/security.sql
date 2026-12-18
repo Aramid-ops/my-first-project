@@ -2373,7 +2373,7 @@ do $$ begin
   begin perform close_my_firm('XXXX'); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
   perform close_my_firm(current_setting('test.c120'));
   assert not exists (select 1 from employees where user_id = auth.uid() and active), 'հաշիվը դատարկ է';
-  perform open_buyer_firm('Թեստ իմ խանութ', '', '', true);
+  perform open_buyer_firm('Թեստ իմ խանութ', '', '');
   assert exists (select 1 from shop_members where user_id = auth.uid()), 'խանութ բացեց';
   assert (select count(*) from manager_shop_history) = 0, 'ուրիշի պատմությունը չի տեսնում';
 end $$;
@@ -2904,8 +2904,8 @@ insert into auth.users values ('00000000-0000-0000-0000-000000000154', 't-154@de
   jsonb_build_object('kind', 'shop', 'name', 'Թեստ Հրավեր', 'district', 'Ավան', 'mgr', :'mgr154'));
 insert into auth.users values ('00000000-0000-0000-0000-000000000155', 't-155@demo.matakarar.com',
   '{"kind":"shop","name":"Թեստ Հրավեր 2","district":"Ավան","mgr":"00000000-0000-0000-0000-000000000999"}');
-select pg_temp.as_user('00000000-0000-0000-0000-000000000154'); select open_buyer_firm('Թեստ Հրավեր', '', 'Ավան', true);
-select pg_temp.as_user('00000000-0000-0000-0000-000000000155'); select open_buyer_firm('Թեստ Հրավեր 2', '', 'Ավան', true);
+select pg_temp.as_user('00000000-0000-0000-0000-000000000154'); select open_buyer_firm('Թեստ Հրավեր', '', 'Ավան');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000155'); select open_buyer_firm('Թեստ Հրավեր 2', '', 'Ավան');
 select pg_temp.as_user('');
 select set_config('test.mgr154', :'mgr154', false);
 do $$ begin
@@ -3126,7 +3126,6 @@ do $$ declare a uuid; b uuid; begin
   assert a <> b, 'ֆիրմայի գրանցածը՝ առանց սահմանափակման';
   perform undo_action('payment', a, 'Թեստ'); perform undo_action('payment', b, 'Թեստ');
 end $$;
-\echo ✅ Բազայի բոլոր ստուգումներն անցան
 
 -- §186. «Սպառող» → «Գնորդ»՝ ֆունկցիաների տեքստերում
 do $$ begin
@@ -3140,20 +3139,25 @@ do $$ begin
       and not coalesce(p.proconfig::text, '') like '%search_path%'), 'search_path ֆիքսված չէ';
 end $$;
 
--- §209. Գնորդի ֆիրման ներսից. A-ն բացում է՝ «տնօրենին կհրավիրեմ», B-ն կոդով դառնում է տնօրեն, A-ն՝ աշխատող
+-- §209/§210. Գնորդի ֆիրման ներսից. A-ն բացում է (տնօրեն), «Իմ բիզնեսը»-ից տալիս է տնօրենի կոդը, B-ն կոդով դառնում է տնօրեն, A-ն՝ աշխատող
 reset role;
 insert into auth.users values ('00000000-0000-0000-0000-000000000091','fa@x.am','{"kind":"buyer","name":"Ա"}'),
   ('00000000-0000-0000-0000-000000000092','fb@x.am','{"kind":"employee"}');
 do $$ begin assert not exists (select 1 from shop_members where user_id = '00000000-0000-0000-0000-000000000091'), 'գրանցվելիս խանութ չի ստեղծվում'; end $$;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000091');
-select open_buyer_firm('Թեստ Ճաշարան', 'Ճաշարան', 'Ավան', false) as dcode \gset
+select open_buyer_firm('Թեստ Ճաշարան', 'Ճաշարան', 'Ավան');
+select director_code((select business_id from shops where name = 'Թեստ Ճաշարան')) as dcode \gset
 do $$ begin
   assert (select count(*) from shop_members m join shops s on s.id = m.shop_id where s.name = 'Թեստ Ճաշարան') = 1, 'ֆիրման բացվեց';
-  begin perform open_buyer_firm('Երկրորդ', '', '', true); assert false, 'երկրորդ անգամ՝ ոչ';
+  begin perform open_buyer_firm('Երկրորդ', '', ''); assert false, 'երկրորդ անգամ՝ ոչ';
   exception when others then if sqlerrm like '%assert%' then raise; end if; end;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000092');
+do $$ begin
+  begin perform director_code((select business_id from shops where name = 'Թեստ Ճաշարան')); assert false, 'ուրիշը կոդ չի ստանում';
+  exception when others then if sqlerrm like '%assert%' then raise; end if; end;
+end $$;
 select accept_invite(:'dcode');
 reset role;
 update scores set shield_override = null where kind = 'shop' and id = (select id from shops where name = 'Թեստ Ճաշարան');   -- թեստի տրիգերը միացնում է
@@ -3166,3 +3170,5 @@ do $$ begin
 end $$;
 update shops set tax_id = '12345678', legal_name = 'ՍՊԸ Թեստ', address = 'Ավան 1', phone = '+37477000000', email = 'firm@x.am' where name = 'Թեստ Ճաշարան';
 do $$ begin assert is_verified('shop', (select id from shops where name = 'Թեստ Ճաշարան')), '5 կետ → ստուգված (առանց լոգոյի/քարտեզի)'; end $$;
+
+\echo ✅ Բազայի բոլոր ստուգումներն անցան

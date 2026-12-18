@@ -16,11 +16,10 @@ import { districts, regions } from '@/lib/districts';
 import { authError, isValidPhone, normalizePhone } from '@/lib/rules';
 import { startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
-import { shopKinds } from '@/lib/types';
 import { colors } from '@/lib/theme';
 import { StatusBar } from 'expo-status-bar';
 import { AuthTitle, GhostButton, LangPill, OrLine } from '@/components/auth-kit';
-import { Button, Card, Chips, Field, MultiChips, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Field, MultiChips, Screen, styles, Title } from '@/lib/ui';
 import { useStore } from '@/lib/store';
 
 type Kind = 'shop' | 'manager' | 'firm' | 'driver' | 'accountant' | 'employee';
@@ -46,7 +45,6 @@ export default function SignUp() {
   const [dFirm, setDFirm] = useState<{ firm_id: string; name: string } | null | undefined>(dcode ? undefined : null);
   const [f, setF] = useState({
     name: '', phone: '', email: '', password: '',
-    shop_kind: '',
     firm_id: '', firm_name: '', category: '', tax_id: '', firm_address: '', firm_phone: '', code: (linkCode ?? '').replace(/\D/g, '').slice(0, 6),
   });
   const [solo, setSolo] = useState(false);
@@ -85,7 +83,6 @@ export default function SignUp() {
   const problem = !kind
     ? t('Ընտրեք, թե ով եք')
     : kind === 'employee' ? (f.code.length !== 6 ? t('Գրեք 6-նիշ կոդը') : account)
-    : kind === 'shop' ? (!f.shop_kind ? t('Ընտրեք տեսակը') : account)
     : kind === 'manager' ? (areas.length === 0 ? t('Ընտրեք, որտեղ եք աշխատում') : !solo && !f.firm_id && !f.firm_name.trim() ? t('Ընտրեք կամ գրեք ֆիրման, կամ նշեք «ինքնուրույն եմ»') : account)
     : kind === 'firm' ? (!f.firm_name.trim() ? t('Լրացրեք ֆիրմայի անունը')
       : dFirm ? (f.tax_id.replace(/\D/g, '').length !== 8 ? t('ՀՎՀՀ-ն՝ 8 թիվ') : f.firm_address.trim().length < 3 ? t('Գրեք ֆիրմայի հասցեն') : !isValidPhone(f.firm_phone) ? t('Գրեք ֆիրմային պատկանող հեռախոսը') : account)
@@ -95,9 +92,9 @@ export default function SignUp() {
   const metadata = () => {
     const phone = normalizePhone(f.phone);
     switch (kind) {
-      // §209. գնորդ՝ միայն անձը. ֆիրման (խանութը)՝ ներսից (open_buyer_firm)
+      // §210. գնորդ՝ միայն անձը. ֆիրման՝ ներսից, «1 քայլ» (open_buyer_firm)
       case 'shop':
-        return { kind: 'buyer', shop_kind: f.shop_kind, name: f.name, phone, mgr: mgr ?? null };
+        return { kind: 'buyer', name: f.name, phone, mgr: mgr ?? null };
       case 'manager':
         return { kind, name: f.name, phone, firm_id: solo ? null : f.firm_id || null, firm_name: solo ? '' : f.firm_name, category: f.category, districts: areas };
       case 'firm':
@@ -169,13 +166,6 @@ export default function SignUp() {
           </Card>
         ) : null}
 
-        {kind === 'shop' ? (
-          <Card style={{ gap: 12 }}>
-            <Text style={styles.muted}>{t('Տեսակ')}</Text>
-            <Chips options={shopKinds.map((x) => ({ value: x, label: t(x) }))} value={f.shop_kind} onChange={set('shop_kind')} />
-            <Text style={styles.muted}>{t('Ֆիրմայի (խանութի) տվյալները կլրացնեք ներսում՝ երբ պետք լինի')}</Text>
-          </Card>
-        ) : null}
 
         {kind === 'manager' ? (
           <Card style={{ gap: 12 }}>

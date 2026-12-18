@@ -93,6 +93,8 @@ export async function loadData(uid: string): Promise<Data | null> {
   // ջնջված հաշիվ (SPEC §55)՝ միայն վերականգնելու էկրան
   const del = dl.data as { purge_after: string } | null;
 
+  // §210. գնորդ՝ առանց ֆիրմայի
+  const buyer = (await supabase.auth.getSession()).data.session?.user.user_metadata?.kind === 'buyer';
   const lines = (ln.data ?? []).map(mapLine);
   const session: Session = del
     ? { kind: 'deleted', until: del.purge_after }
@@ -108,7 +110,7 @@ export async function loadData(uid: string): Promise<Data | null> {
             ? { kind: 'biz' }
             : free.data
             ? { kind: 'free' }
-            : { kind: 'none' };
+            : buyer ? { kind: 'guest' } : { kind: 'none' };
   const data: Data = {
     ...emptyData,
     session,
