@@ -163,11 +163,15 @@ export function Chips<T extends string>({
   options,
   value,
   onChange,
+  green,
 }: {
   options: { value: T; label: string; hint?: string; icon?: string }[];
   value?: T | null;
   onChange: (v: T) => void;
+  /** գնորդի էջերում՝ ընտրվածը կանաչ */
+  green?: boolean;
 }) {
+  const onBg = green ? colors.primary : colors.dark;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {options.map((o) => {
@@ -183,9 +187,9 @@ export function Chips<T extends string>({
               paddingHorizontal: 12,
               borderRadius: 999,
               justifyContent: 'center',
-              backgroundColor: on ? colors.dark : colors.card,
+              backgroundColor: on ? onBg : colors.card,
               borderWidth: 1,
-              borderColor: on ? colors.dark : colors.borderStrong,
+              borderColor: on ? onBg : colors.borderStrong,
             }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {o.icon ? <AppIcon emoji={o.icon} size={17} color={on ? '#FFFFFF' : colors.textMuted} /> : null}

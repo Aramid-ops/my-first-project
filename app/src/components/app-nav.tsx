@@ -105,6 +105,18 @@ export function AppNav() {
         { key: 'work', icon: '💼', label: t('Աշխատանք'), href: '/work' },
       ];
     }
+    // §210. գնորդ՝ առանց ֆիրմայի. զամբյուղը, պատվերները և այլն՝ «1 քայլ» (👤 Ես)
+    if (session.kind === 'guest') {
+      return [
+        { key: 'home', icon: '🏠', label: t('Գլխավոր'), href: '/shop' },
+        { key: 'live', icon: '🟢', label: t('Live շուկա'), href: '/market' },
+        { key: 'cart', icon: '🛒', count: 0, label: t('Զամբյուղ'), href: '/shop/profile', center: true },
+        { key: 'me', icon: '👤', label: t('Ես'), href: '/shop/profile' },
+        { key: 'log', icon: '📒', label: t('Մատյան'), href: '/log' },
+        { key: 'rep', icon: '📊', label: t('Հաշվետվություն'), href: '/reports' },
+        { key: 'compl', icon: '🚩', label: t('Բողոքներ'), href: '/complaints' },
+      ];
+    }
     if (session.kind === 'employee') {
       const common = [
         { key: 'chat', icon: '💬', label: t('Չաթ'), href: '/chats', badge: chat },

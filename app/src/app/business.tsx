@@ -20,6 +20,7 @@ import { useStore } from '@/lib/store';
 import { RowCard } from '@/components/home-kit';
 import { ArchiveButton } from '@/components/archive-kit';
 import { DangerZone } from '@/components/danger-zone';
+import { DirectorInvite } from '@/components/director-invite';
 import { supabase } from '@/lib/supabase';
 import { WH_CATS, whCatsLabel } from '@/lib/warehouse';
 import { colors, radius } from '@/lib/theme';
@@ -277,6 +278,7 @@ export default function Business() {
                 );
               })}
 
+              {owner ? <DirectorInvite businessId={b.id} /> : null}
               {/* §179. 👑 տնօրենությունը՝ իր աշխատողին, ինքը՝ արխիվ */}
               {owner && b.staff.some((x) => x.user_id) ? (
                 <Card style={{ ...thin(), gap: 8 }}>
