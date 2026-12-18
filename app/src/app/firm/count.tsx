@@ -66,6 +66,7 @@ export default function InventoryCount() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [range, setRange] = useState<Range>(presetRange('month'));
   const [moves, setMoves] = useState<Move[] | null>(null);
+  const [tick, setTick] = useState(0); // §206. ուղարկելուց հետո՝ շարժը նորից բեռնել
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -92,7 +93,7 @@ export default function InventoryCount() {
     return () => {
       live = false;
     };
-  }, [range]);
+  }, [range, tick]);
 
   if (!me || me.role === 'driver') return <Redirect href="/" />;
   const firmName = firms.find((f) => f.id === me.firmId)?.name ?? '';
@@ -116,7 +117,10 @@ export default function InventoryCount() {
     const { error } = await fn();
     setBusy(false);
     setMsg(error ? error.message : ok);
-    if (!error) await load();
+    if (!error) {
+      await load();
+      setTick((x) => x + 1);
+    }
   };
 
   /** Պահում է մեկ տողը. սխալի դեպքում վերադարձնում է տեքստը (և ցույց տալիս) */
