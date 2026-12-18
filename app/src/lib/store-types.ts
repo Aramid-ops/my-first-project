@@ -102,7 +102,8 @@ export interface CartActions {
 export interface ShopActions {
   requestJoin: (firmId: string) => Result;
   updateShop: (patch: Record<string, unknown>) => Result;
-  markPaid: (firmId: string, amount: number, note: string, method: PaymentMethod, receiptPath?: string) => Result;
+  /** shop՝ ուրիշ կետի համար (§212. բիզնեսի հաշվետար) */
+  markPaid: (firmId: string, amount: number, note: string, method: PaymentMethod, receiptPath?: string, shop?: string) => Result;
   answerPartnership: (firmId: string, accept: boolean) => Result;
   /** Գրված կամ թելադրված պատվեր՝ մենեջերին */
   sendTextOrder: (firmId: string, text: string) => Result;

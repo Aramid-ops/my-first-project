@@ -3201,6 +3201,14 @@ do $$ declare sh uuid := (select id from shops where name = 'Թեստ Ճաշար
   assert biz_can(sh, 'debts') and wh_money_ok(sh) and biz_can(sh, 'reports') and not biz_can(sh, 'order'), 'հաշվետար՝ գումարներ, ոչ պատվեր';
   assert (report_summary(current_date - 30, current_date)->>'scope') = 'shop', 'հաշվետարի հաշվետվություն';
 end $$;
+-- §212. հաշվետարը «Վճարել եմ» է ուղարկում կետի անունից, աշխատողը՝ ոչ
+insert into payments (shop_id, firm_id, amount, method) values ((select id from shops where name = 'Թեստ Ճաշարան'), (select id from firms limit 1), 1000, 'transfer');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000091');
+do $$ begin
+  begin insert into payments (shop_id, firm_id, amount, method) values ((select id from shops where name = 'Թեստ Ճաշարան'), (select id from firms limit 1), 1000, 'transfer');
+    assert false, 'առանց pay՝ վճարել չի կարող';
+  exception when others then if sqlerrm like '%assert%' then raise; end if; end;
+end $$;
 reset role;
 
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
