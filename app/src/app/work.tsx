@@ -11,7 +11,7 @@ import { colors } from '@/lib/theme';
 import { Card, Field, Screen, styles, Title } from '@/lib/ui';
 
 type Row = { kind: 'shop' | 'firm' | 'person'; id: string; name: string; subtitle: string | null; code: string | null };
-const icon = { shop: '🏪', firm: '🏬', person: '👤' };
+const icon = { shop: '🏪', firm: '🏢', person: '👤' };
 
 export default function Work() {
   // հղումով (?invite=123456)՝ կոդը դաշտում, միանում է ինքնաբերաբար (SPEC §94)
