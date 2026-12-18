@@ -1,4 +1,5 @@
 // Վարորդի պատմություն. վերջին 7 օր (աշխատում է նաև առանց ինտերնետի՝ պահված տվյալներով)
+import { t } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -50,16 +51,16 @@ export default function DriverHistory() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={me.name}>Վերջին 7 օր</Title>
+        <Title sub={me.name}>{t('Վերջին 7 օր')}</Title>
       </View>
 
       <View style={{ marginBottom: 12 }}>
         <StatRow side="firm" items={[
-          { label: 'կանգառ', value: String(totalStops) },
-          { label: 'մոտ կմ', value: String(Math.round(totalKm)), color: colors.primaryText },
+          { label: t('կանգառ'), value: String(totalStops) },
+          { label: t('մոտ կմ'), value: String(Math.round(totalKm)), color: colors.primaryText },
         ]} />
       </View>
 
@@ -75,27 +76,27 @@ export default function DriverHistory() {
               style={[thin(), { gap: 6, opacity: d.stops ? 1 : 0.55 }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text style={head()}>{dayLabel(d.day)}</Text>
-                <Text style={styles.muted}>{d.stops ? `${d.stops} կանգառ` : 'Առաքում չի եղել'}</Text>
+                <Text style={styles.muted}>{d.stops ? t('{a} կանգառ', { a: d.stops }) : t('Առաքում չի եղել')}</Text>
               </View>
               {d.stops ? (
                 <Text style={styles.body}>
                   {d.startedAt ? `${formatTime(d.startedAt)}–` : ''}
                   {end ? formatTime(end) : ''}
-                  {d.finishedAt ? ' (ավարտված)' : ''}
-                  {d.km != null ? ` · մոտ ${d.km} կմ` : ''}
+                  {d.finishedAt ? t(' (ավարտված)') : ''}
+                  {d.km != null ? t(' · մոտ {a} կմ', { a: d.km }) : ''}
                 </Text>
               ) : null}
               {expanded
                 ? d.shops.map((sid, i) => (
                     <Text key={`${sid}-${i}`} style={styles.muted}>
-                      {i + 1}. {shops.find((s) => s.id === sid)?.name ?? 'Գնորդ'}
+                      {i + 1}. {shops.find((s) => s.id === sid)?.name ?? t('Գնորդ')}
                     </Text>
                   ))
                 : null}
             </Pressable>
           );
         })}
-        <Text style={[styles.muted, { textAlign: 'center' }]}>Կիլոմետրաժը մոտավոր է. հաշվվում է կանգառների միջև հեռավորությունից</Text>
+        <Text style={[styles.muted, { textAlign: 'center' }]}>{t('Կիլոմետրաժը մոտավոր է. հաշվվում է կանգառների միջև հեռավորությունից')}</Text>
       </ScrollView>
     </Screen>
   );

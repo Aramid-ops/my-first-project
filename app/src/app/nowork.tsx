@@ -1,4 +1,5 @@
 // Աշխատավայր չունեցող (ազատ հաշվետար, դատարկ հաշիվ) կամ ղեկավարի հաստատմանը սպասող մենեջեր — SPEC §39, §41, §120
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -31,43 +32,43 @@ export default function NoWork() {
     queueMicrotask(load);
   }, [load]);
   if (session?.kind !== 'free' && session?.kind !== 'pending' && session?.kind !== 'none') return <Redirect href="/" />;
-  const kind = session.kind === 'pending' ? 'Սպասում է հաստատման' : session.kind === 'free' ? 'Հաշվետար' : 'Դատարկ հաշիվ';
+  const kind = session.kind === 'pending' ? t('Սպասում է հաստատման') : session.kind === 'free' ? t('Հաշվետար') : t('Դատարկ հաշիվ');
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         {session.kind === 'pending' ? (
-          <Title sub="Մենեջեր">⏳ Սպասում է հաստատման</Title>
+          <Title sub={t("Մենեջեր")}>{t('⏳ Սպասում է հաստատման')}</Title>
         ) : (
-          <Title sub={session.kind === 'free' ? 'Հաշվետար' : 'Դատարկ հաշիվ'}>Դեռ աշխատավայր չունեք</Title>
+          <Title sub={session.kind === 'free' ? t('Հաշվետար') : t('Դատարկ հաշիվ')}>{t('Դեռ աշխատավայր չունեք')}</Title>
         )}
         {/* §194. «Իմ տվյալները»՝ մուտք և գաղտնաբառ */}
-        <DataSheet title="Իմ տվյալները" name={email || 'Իմ հաշիվը'} line={kind} login rows={[['Կարգավիճակ', kind]]} />
+        <DataSheet title={t("Իմ տվյալները")} name={email || t('Իմ հաշիվը')} line={kind} login rows={[[t('Կարգավիճակ'), kind]]} />
         <Card style={{ gap: 12 }}>
           <Text style={styles.body}>
             {session.kind === 'pending'
-              ? `Ձեր հայտը ուղարկված է${waitFirm ? ` «${waitFirm}»-ի` : ''} ղեկավարին։ Հաստատելուց հետո կբացվի ձեր էջը։`
-              : 'Ուղարկեք ձեր կոդը գործատուին կամ գրեք հրավերի կոդը։ Կարող եք նաև բացել ձեր ֆիրման կամ գնորդը։'}
+              ? (waitFirm ? t('Ձեր հայտը ուղարկված է «{f}»-ի ղեկավարին։ Հաստատելուց հետո կբացվի ձեր էջը։', { f: waitFirm }) : t('Ձեր հայտը ուղարկված է ղեկավարին։ Հաստատելուց հետո կբացվի ձեր էջը։'))
+              : t('Ուղարկեք ձեր կոդը գործատուին կամ գրեք հրավերի կոդը։ Կարող եք նաև բացել ձեր ֆիրման կամ գնորդը։')}
           </Text>
           <MyCodeCard code={code} big />
         </Card>
         {/* §168. ազատ հաշվապահ՝ առաջին քայլերը (ֆիրմային միանալուն պես էջը փոխվում է) */}
         {session.kind === 'free' ? (
           <RoleStart who="free" steps={[
-            { id: 'start:free-code', label: '📤 Ուղարկեք վերևի կոդը գործատուին', done: false, soft: true, onPress: () => {} },
-            { label: '🔑 Կամ գրեք նրա հրավերի կոդը ներքևում', done: false, onPress: () => {} },
+            { id: 'start:free-code', label: t('📤 Ուղարկեք վերևի կոդը գործատուին'), done: false, soft: true, onPress: () => {} },
+            { label: t('🔑 Կամ գրեք նրա հրավերի կոդը ներքևում'), done: false, onPress: () => {} },
           ]} />
         ) : null}
         <InvitesCard />
         <InviteCodeCard />
         {session.kind === 'none' ? <StartPlace /> : null}
         <ShopHistory />
-        <Button kind="outline" label="Թարմացնել" onPress={() => { load(); reload(); }} />
+        <Button kind="outline" label={t("Թարմացնել")} onPress={() => { load(); reload(); }} />
         <Card>
           <ThemeSwitch />
         </Card>
-        <View style={{ marginTop: 12 }}><RowCard title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
+        <View style={{ marginTop: 12 }}><RowCard title={t("🚩 Բողոք / խնդիր")} sub={t("ապրանքի կամ ծրագրի մասին՝ ադմինին")} onPress={() => router.push('/complaints')} /></View>
         <DangerZone />
-        <Button kind="outline" label="Դուրս գալ" onPress={() => { signOut(); router.replace('/'); }} />
+        <Button kind="outline" label={t("Դուրս գալ")} onPress={() => { signOut(); router.replace('/'); }} />
       </ScrollView>
     </Screen>
   );

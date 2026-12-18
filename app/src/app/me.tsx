@@ -1,4 +1,5 @@
 // Անկախ վարորդի էջը (ֆիրմայի աշխատող չէ)։ Այս էջը հետո կմշակենք (պատվերներ, փոխադրումներ)։
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -40,45 +41,45 @@ export default function Me() {
   };
   if (session?.kind !== 'driverSelf' || !d) return <Redirect href="/" />;
   const rows: [string, string | undefined][] = [
-    ['Հեռախոս', d.phone],
-    ['Հասցե', d.address],
-    ['Վարորդական իրավունք', d.licenseCategories.join(', ') || undefined],
-    ['Մեքենա', [d.vehicleType ? vehicleLabel[d.vehicleType] ?? d.vehicleType : undefined, d.vehicleModel].filter(Boolean).join(' · ') || undefined],
-    ['Համարանիշ', d.plate],
-    ['Բեռնատարողություն', d.capacityKg ? (d.capacityKg >= 1000 ? `${d.capacityKg / 1000} տ` : `${d.capacityKg} կգ`) : undefined],
-    ['Սառնարանային', d.refrigerated ? 'Այո' : 'Ոչ'],
+    [t('Հեռախոս'), d.phone],
+    [t('Հասցե'), d.address],
+    [t('Վարորդական իրավունք'), d.licenseCategories.join(', ') || undefined],
+    [t('Մեքենա'), [d.vehicleType ? t(vehicleLabel[d.vehicleType] ?? d.vehicleType) : undefined, d.vehicleModel].filter(Boolean).join(' · ') || undefined],
+    [t('Համարանիշ'), d.plate],
+    [t('Բեռնատարողություն'), d.capacityKg ? (d.capacityKg >= 1000 ? t('{a} տ', { a: d.capacityKg / 1000 }) : t('{a} կգ', { a: d.capacityKg })) : undefined],
+    [t('Սառնարանային'), d.refrigerated ? t('Այո') : t('Ոչ')],
   ];
   return (
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Text style={{ fontSize: 15, fontWeight: '400', color: colors.brandText }}>Մատակարար</Text>
+        <Text style={{ fontSize: 15, fontWeight: '400', color: colors.brandText }}>{t('Մատակարար')}</Text>
         <View style={{ flexDirection: 'row', gap: 16 }}>
           <WorkLink />
           <ChatButton />
           <Pressable accessibilityRole="button" onPress={() => { signOut(); router.replace('/'); }} hitSlop={12}>
-            <Text style={styles.muted}>Դուրս գալ</Text>
+            <Text style={styles.muted}>{t('Դուրս գալ')}</Text>
           </Pressable>
         </View>
       </View>
       <View style={{ gap: 2, marginBottom: 12 }}>
-        <Text style={styles.sub}>{d.verificationStatus === 'approved' ? 'Վարորդ · ✅ նույնականացված' : 'Վարորդ'}</Text>
+        <Text style={styles.sub}>{d.verificationStatus === 'approved' ? t('Վարորդ · ✅ նույնականացված') : t('Վարորդ')}</Text>
         <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }}>{d.name}</Text>
       </View>
       <VerificationBanner />
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         {/* §168. անկախ վարորդ՝ առաջին քայլերը (ֆիրմային միանալուն պես էջը փոխվում է) */}
         <RoleStart who="driverSelf" steps={[
-          { label: '🔎 Միացրեք «Փնտրում եմ աշխատանք»', sub: 'ֆիրմաները կտեսնեն ձեզ', done: looking, soft: true, onPress: () => setLook(true) },
-          { label: '🔑 Ստացել եք հրավերի կոդ՝ գրեք ներքևում', done: false, onPress: () => {} },
+          { label: t('🔎 Միացրեք «Փնտրում եմ աշխատանք»'), sub: t('ֆիրմաները կտեսնեն ձեզ'), done: looking, soft: true, onPress: () => setLook(true) },
+          { label: t('🔑 Ստացել եք հրավերի կոդ՝ գրեք ներքևում'), done: false, onPress: () => {} },
         ]} />
         <ScoreCardView kind="user" />
         {/* §194 */}
-        <DataSheet title="Իմ տվյալները" name={d.name} login line={[d.phone, d.plate].filter(Boolean).join(' · ')} rows={[['Անուն', d.name], ...rows]} />
+        <DataSheet title={t("Իմ տվյալները")} name={d.name} login line={[d.phone, d.plate].filter(Boolean).join(' · ')} rows={[[t('Անուն'), d.name], ...rows]} />
         <InvitesCard />
         <Card style={{ ...thin(), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <Text style={head()}>Փնտրում եմ աշխատանք</Text>
-            <Text style={styles.muted}>Միացված լինելու դեպքում ֆիրմաները կտեսնեն ձեզ և կարող են հրավիրել</Text>
+            <Text style={head()}>{t('Փնտրում եմ աշխատանք')}</Text>
+            <Text style={styles.muted}>{t('Միացված լինելու դեպքում ֆիրմաները կտեսնեն ձեզ և կարող են հրավիրել')}</Text>
           </View>
           <Switch
             value={looking}
@@ -90,7 +91,7 @@ export default function Me() {
         <Card style={thin()}>
           <ThemeSwitch />
         </Card>
-        <View style={{ marginTop: 12 }}><RowCard title="🚩 Բողոք / խնդիր" sub="ապրանքի կամ ծրագրի մասին՝ ադմինին" onPress={() => router.push('/complaints')} /></View>
+        <View style={{ marginTop: 12 }}><RowCard title={t("🚩 Բողոք / խնդիր")} sub={t("ապրանքի կամ ծրագրի մասին՝ ադմինին")} onPress={() => router.push('/complaints')} /></View>
         <DangerZone />
       </ScrollView>
     </Screen>

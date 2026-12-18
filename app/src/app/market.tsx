@@ -2,6 +2,7 @@
 //   🛒 Պահանջարկ — գնորդը գրում է ինչ է պետք → մատակարարը «🏷 Առաջարկել գին»
 //   🏷 Առաջարկ   — մատակարարը գրում է առաջարկը → գնորդը «🙋 Հետաքրքրված եմ»
 // Ժապավենը միշտ մուգ է (ինչպես տեսանյութ), իսկ ձևերը՝ ընթացիկ թեմայով։
+import { t } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -68,13 +69,13 @@ export default function LiveMarket() {
   }, []);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   if (!isShop && !me) return <Redirect href="/" />;
   const postKind: Tab = isShop ? 'wants' : 'offers';
-  const t = tone[tab];
+  const tn = tone[tab];
   const items: (Req | Deal)[] =
     tab === 'wants'
       ? (reqs ?? []).filter((r) => matches(`${r.text} ${r.category ?? ''} ${r.shop_name ?? ''} ${r.district ?? ''}`, q))
@@ -108,7 +109,7 @@ export default function LiveMarket() {
   };
   const interest = async (d: Deal) => {
     const { error } = await supabase.from('deal_interests').insert({ deal_id: d.id, shop_id: shopId });
-    setToast(error ? error.message : '✓ Մատակարարը կտեղեկանա, որ հետաքրքրված եք');
+    setToast(error ? error.message : t('✓ Մատակարարը կտեղեկանա, որ հետաքրքրված եք'));
     load();
   };
   const closeReq = async (r: Req) => {
@@ -124,22 +125,22 @@ export default function LiveMarket() {
 
   const renderReq = (r: Req) => {
     const offers = myOffers.filter((o) => o.request_id === r.id);
-    const meta = [r.price_hint ? `ցանկալի՝ ${formatAmd(Number(r.price_hint))}${r.unit ? `/${r.unit}` : ''}` : null, ago(r.created_at), r.offers ? `🏷 ${r.offers}` : null];
+    const meta = [r.price_hint ? `${t('ցանկալի՝ {a}', { a: formatAmd(Number(r.price_hint)) })}${r.unit ? `/${r.unit}` : ''}` : null, ago(r.created_at), r.offers ? `🏷 ${r.offers}` : null];
     return (
       <Card
         emoji={productEmoji(r.text, r.category)}
         photo={r.photo_url}
         box={r.qty ? { b: String(Number(r.qty)), s: r.unit ?? '' } : null}
-        kind={r.mine ? '🛒 Ձեր պահանջը' : '🛒 Պահանջ'}
+        kind={r.mine ? t('🛒 Ձեր պահանջը') : t('🛒 Պահանջ')}
         title={r.text}
-        meta={meta.filter(Boolean).join(' · ') + (me && r.blocked ? ' · ⛔ սև ցուցակում' : '')}
+        meta={meta.filter(Boolean).join(' · ') + (me && r.blocked ? t(' · ⛔ սև ցուցակում') : '')}
         tab="wants"
         extra={
           r.mine && offers.length ? (
             <View style={{ gap: 6 }}>
               {offers.slice(0, 3).map((o) => (
                 <Text key={o.id} style={{ color: '#fff' }} numberOfLines={1}>
-                  🏷 <Text style={{ fontWeight: '400' }}>{firms.find((f) => f.id === o.firm_id)?.name ?? 'Մատակարար'}</Text> · {o.text}
+                  🏷 <Text style={{ fontWeight: '400' }}>{firms.find((f) => f.id === o.firm_id)?.name ?? t('Մատակարար')}</Text> · {o.text}
                   {o.price ? ` · ${formatAmd(Number(o.price))}` : ''}
                 </Text>
               ))}
@@ -149,46 +150,46 @@ export default function LiveMarket() {
         keys={
           me && !r.blocked
             ? [
-                { label: '💬 Գրել', onPress: () => chat('request', r.id) },
+                { label: t('💬 Գրել'), onPress: () => chat('request', r.id) },
                 r.my_offer
-                  ? { label: '✓ Առաջարկել եք', onPress: () => router.push('/chats'), main: true }
-                  : { label: '🏷 Առաջարկել գին', onPress: () => setSheet({ kind: 'offer', req: r }), main: true },
+                  ? { label: t('✓ Առաջարկել եք'), onPress: () => router.push('/chats'), main: true }
+                  : { label: t('🏷 Առաջարկել գին'), onPress: () => setSheet({ kind: 'offer', req: r }), main: true },
               ]
             : r.mine
               ? [
                   // §103. պահանջը մնում է, մինչև գնորդը հանի կամ ստանա ապրանքը
-                  { label: '🗑 Հանել պահանջը', onPress: () => closeReq(r) },
-                  { label: r.offers ? `💬 Առաջարկները · ${r.offers}` : 'Դեռ առաջարկ չկա', onPress: () => router.push('/chats'), main: !!r.offers },
+                  { label: t('🗑 Հանել պահանջը'), onPress: () => closeReq(r) },
+                  { label: r.offers ? t('💬 Առաջարկները · {a}', { a: r.offers }) : t('Դեռ առաջարկ չկա'), onPress: () => router.push('/chats'), main: !!r.offers },
                 ]
               : []
         }
-        who={{ name: r.shop_name ?? (r.hidden ? '🙈 Գնորդ' : 'Գնորդ'), sub: r.district ? `📍 ${r.district}` : '', logo: r.shop_logo, id: r.id }}
+        who={{ name: r.shop_name ?? (r.hidden ? t('🙈 Գնորդ') : t('Գնորդ')), sub: r.district ? `📍 ${r.district}` : '', logo: r.shop_logo, id: r.id }}
         onCall={me && r.phone ? () => Linking.openURL(`tel:${r.phone}`) : undefined}
       />
     );
   };
 
   const renderDeal = (d: Deal) => {
-    const meta = [d.qty ? `${Number(d.qty)} ${d.unit ?? ''}`.trim() : null, ago(d.created_at), d.audience === 'clients' ? '🤝 միայն հաճախորդներին' : null];
+    const meta = [d.qty ? `${Number(d.qty)} ${d.unit ?? ''}`.trim() : null, ago(d.created_at), d.audience === 'clients' ? t('🤝 միայն հաճախորդներին') : null];
     return (
       <Card
         emoji={productEmoji(d.text, d.category)}
         photo={d.photo_url}
         box={d.price ? { b: formatAmd(Number(d.price)).replace(' ֏', ''), s: `֏${d.unit ? ` / ${d.unit}` : ''}` } : null}
-        kind={d.mine ? '🏷 Ձեր առաջարկը' : '🏷 Առաջարկ'}
+        kind={d.mine ? t('🏷 Ձեր առաջարկը') : t('🏷 Առաջարկ')}
         title={d.text}
         meta={meta.filter(Boolean).join(' · ')}
         tab="offers"
         keys={
           isShop
             ? [
-                { label: '💬 Գրել', onPress: () => chat('deal', d.id) },
-                d.interested ? { label: '✓ Հետաքրքրված եք', onPress: () => router.push('/chats'), main: true } : { label: '🙋 Հետաքրքրված եմ', onPress: () => interest(d), main: true },
+                { label: t('💬 Գրել'), onPress: () => chat('deal', d.id) },
+                d.interested ? { label: t('✓ Հետաքրքրված եք'), onPress: () => router.push('/chats'), main: true } : { label: t('🙋 Հետաքրքրված եմ'), onPress: () => interest(d), main: true },
               ]
             : d.mine
               ? [
-                  { label: `🙋 ${d.interests ?? 0} գնորդ`, onPress: () => setSheet({ kind: 'who', deal: d }), main: true },
-                  { label: '🗑 Հանել առաջարկը', onPress: () => closeDeal(d) },
+                  { label: t('🙋 {a} գնորդ', { a: d.interests ?? 0 }), onPress: () => setSheet({ kind: 'who', deal: d }), main: true },
+                  { label: t('🗑 Հանել առաջարկը'), onPress: () => closeDeal(d) },
                 ]
               : []
         }
@@ -201,11 +202,11 @@ export default function LiveMarket() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: BG, overflow: 'hidden' }} edges={['top', 'left', 'right']}>
-      <Glow color={t.glow} />
+      <Glow color={tn.glow} />
       <View style={{ flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
         {/* Վերև. հետ + երկու հավասար ներդիր */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingTop: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
             <Text style={{ fontSize: 26, color: '#fff' }}>‹</Text>
           </Pressable>
           {(['wants', 'offers'] as Tab[]).map((k) => {
@@ -215,7 +216,7 @@ export default function LiveMarket() {
               <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => changeTab(k)}
                 style={{ flex: 1, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? tone[k].btn : 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: on ? tone[k].btn : 'rgba(255,255,255,0.12)' }}>
                 <Text style={{ color: '#fff', fontWeight: '400', fontSize: 14 }} numberOfLines={1}>
-                  {k === 'wants' ? '🛒 Պահանջարկ' : '🏷 Առաջարկ'} · {n}
+                  {k === 'wants' ? t('🛒 Պահանջարկ') : t('🏷 Առաջարկ')} · {n}
                 </Text>
               </Pressable>
             );
@@ -223,12 +224,12 @@ export default function LiveMarket() {
         </View>
         {/* Որոնում + ➕ */}
         <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingTop: 10 }}>
-          <TextInput value={q} onChangeText={changeQ} placeholder={tab === 'wants' ? '🔎 Փնտրել՝ ձու, միս…' : '🔎 Փնտրել՝ կարագ, ձեթ…'} placeholderTextColor={MUTED}
-            accessibilityLabel="Փնտրել Live շուկայում" autoCorrect={false} importantForAutofill="no"
+          <TextInput value={q} onChangeText={changeQ} placeholder={tab === 'wants' ? t('🔎 Փնտրել՝ ձու, միս…') : t('🔎 Փնտրել՝ կարագ, ձեթ…')} placeholderTextColor={MUTED}
+            accessibilityLabel={t("Փնտրել Live շուկայում")} autoCorrect={false} importantForAutofill="no"
             style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 14, paddingHorizontal: 14, fontSize: 15, color: '#fff', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }} />
           <Pressable accessibilityRole="button" onPress={() => setSheet({ kind: 'post' })}
             style={{ height: 44, paddingHorizontal: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: tone[postKind].btn }}>
-            <Text style={{ color: '#fff', fontWeight: '400' }}>{isShop ? '➕ Ուզում եմ' : '➕ Առաջարկել'}</Text>
+            <Text style={{ color: '#fff', fontWeight: '400' }}>{isShop ? t('➕ Ուզում եմ') : t('➕ Առաջարկել')}</Text>
           </Pressable>
         </View>
         {toast ? <Text style={{ color: '#fff', backgroundColor: 'rgba(255,255,255,0.12)', marginHorizontal: 14, marginTop: 8, padding: 10, borderRadius: 12 }}>{toast}</Text> : null}
@@ -236,12 +237,12 @@ export default function LiveMarket() {
         {/* Ժապավեն. մեկ գրառում = մեկ էկրան */}
         <View style={{ paddingHorizontal: 14, paddingTop: 10 }}><HelpBox id="market" closed /></View>
         <View style={{ flex: 1 }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
-          {reqs === null ? <Text style={{ color: MUTED, textAlign: 'center', marginTop: 40 }}>Բեռնվում է…</Text> : null}
+          {reqs === null ? <Text style={{ color: MUTED, textAlign: 'center', marginTop: 40 }}>{t('Բեռնվում է…')}</Text> : null}
           {reqs !== null && !items.length ? (
             <View style={{ alignItems: 'center', marginTop: 60, gap: 8, paddingHorizontal: 30 }}>
               <Text style={{ fontSize: 56 }}>{tab === 'wants' ? '🛒' : '🏷'}</Text>
-              <Text style={{ color: '#fff', fontSize: 17, fontWeight: '400', textAlign: 'center' }}>{q ? 'Ոչինչ չգտնվեց' : 'Դեռ ոչինչ չկա'}</Text>
-              {tab === postKind ? <Text style={{ color: MUTED, textAlign: 'center' }}>Սեղմեք «{isShop ? '➕ Ուզում եմ' : '➕ Առաջարկել'}»՝ առաջինը լինելու համար</Text> : null}
+              <Text style={{ color: '#fff', fontSize: 17, fontWeight: '400', textAlign: 'center' }}>{q ? t('Ոչինչ չգտնվեց') : t('Դեռ ոչինչ չկա')}</Text>
+              {tab === postKind ? <Text style={{ color: MUTED, textAlign: 'center' }}>{t('Սեղմեք «{a}»՝ առաջինը լինելու համար', { a: isShop ? t('➕ Ուզում եմ') : t('➕ Առաջարկել') })}</Text> : null}
             </View>
           ) : null}
           {h > 0 && items.length ? (
@@ -277,7 +278,7 @@ export default function LiveMarket() {
           {hint && items.length > 1 && index === 0 ? (
             <View pointerEvents="none" style={{ position: 'absolute', bottom: 8, left: 0, right: 0, alignItems: 'center' }}>
               <Text style={{ fontSize: 22 }}>👆</Text>
-              <Text style={{ color: '#C9D1D9', fontSize: 12 }}>Սահեցրեք վեր՝ հաջորդը</Text>
+              <Text style={{ color: '#C9D1D9', fontSize: 12 }}>{t('Սահեցրեք վեր՝ հաջորդը')}</Text>
             </View>
           ) : null}
         </View>
@@ -285,7 +286,7 @@ export default function LiveMarket() {
 
       <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
-          <Pressable accessibilityLabel="Փակել" onPress={() => setSheet(null)} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.5)' }} />
+          <Pressable accessibilityLabel={t("Փակել")} onPress={() => setSheet(null)} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.5)' }} />
           <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 10, maxHeight: '88%', width: '100%', maxWidth: 720, alignSelf: 'center' }}>
             <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong }} />
             {sheet?.kind === 'post' ? (
@@ -298,7 +299,7 @@ export default function LiveMarket() {
                   setSheet(null);
                   setQ('');
                   changeTab(postKind);
-                  setToast('✓ Հրապարակված է');
+                  setToast(t('✓ Հրապարակված է'));
                   await load();
                   setTimeout(toTop, 50); // նորը՝ առաջինը (վեբում զննիչը պահում է դիրքը)
                   return null;
@@ -310,7 +311,7 @@ export default function LiveMarket() {
                   const { error } = await supabase.from('supply_offers').insert({ request_id: sheet.req.id, firm_id: me.firmId, employee_id: me.id, text, price });
                   if (error) return error.message;
                   setSheet(null);
-                  setToast('✓ Առաջարկը ուղարկված է, շարունակությունը՝ չաթում');
+                  setToast(t('✓ Առաջարկը ուղարկված է, շարունակությունը՝ չաթում'));
                   load();
                   return null;
                 }} />

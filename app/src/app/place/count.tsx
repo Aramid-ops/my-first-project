@@ -1,5 +1,6 @@
 // 📋 Գույքագրում (SPEC §39, §46). փաստացի → (ծախս՝ հաշվետար) → սպասվող և տարբերություն (+/−) քանակով և գումարով → «✓ Փակել»
 // Սպասվող = նախորդ փակված գույքագրում + մուտքեր − ելքեր/վերադարձ/թափոն − ծախս; առաջինը՝ սկզբնակետ
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -53,7 +54,7 @@ export default function StockCount() {
     if (place?.businessId) supabase.rpc('business_role', { b: place.businessId }).then(({ data }) => setRole((data as string) ?? null));
   }, [place?.businessId]);
 
-  if (!place) return <Screen><Text style={styles.muted}>Բեռնվում է…</Text></Screen>;
+  if (!place) return <Screen><Text style={styles.muted}>{t('Բեռնվում է…')}</Text></Screen>;
   const closed = count?.status === 'closed';
   const saved = !!count && count.status === 'saved';
   const canExpense = saved && (role === 'owner' || role === 'accountant' || !place.businessId);
@@ -69,7 +70,7 @@ export default function StockCount() {
   const save = async () => {
     const { data, error } = await supabase.rpc('save_count', { p_place: placeId, p_count: count?.id ?? null, p_lines: lines.filter((l) => !Number.isNaN(num(l.actual))) });
     if (error) return setMsg({ ok: false, text: error.message });
-    setMsg({ ok: true, text: 'Պահպանված է ✓ Հաշվետարը կստուգի և կփակի' });
+    setMsg({ ok: true, text: t('Պահպանված է ✓ Հաշվետարը կստուգի և կփակի') });
     router.setParams({ id: String(data) });
     load(String(data));
   };
@@ -79,7 +80,7 @@ export default function StockCount() {
   const pickLine = (key: string) => {
     const l = lines.find((x) => x.key === key);
     if (extra.qty.trim()) setLines(lines.map((x) => (x.key === key ? { ...x, actual: extra.qty.trim() } : x)));
-    else setMsg({ ok: true, text: `«${l?.name ?? ''}» արդեն ցուցակում է. քանակը գրեք վերևում` });
+    else setMsg({ ok: true, text: t('«{a}» արդեն ցուցակում է. քանակը գրեք վերևում', { a: l?.name ?? '' }) });
     setExtra({ name: '', qty: '', unit: extra.unit });
     setUnitOpen(false);
   };
@@ -95,33 +96,33 @@ export default function StockCount() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/place/${placeId}`))} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => (router.canGoBack() ? router.back() : router.replace(`/place/${placeId}`))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={count ? `${formatTime(count.created_at)} · ${closed ? '✓ փակված' : 'սպասում է հաշվետարին'}` : 'Գրեք փաստացի մնացորդը'}>📋 Գույքագրում · {place.name}</Title>
+        <Title sub={count ? `${formatTime(count.created_at)} · ${closed ? t('✓ փակված') : t('սպասում է հաշվետարին')}` : t('Գրեք փաստացի մնացորդը')}>{t('📋 Գույքագրում · {a}', { a: place.name })}</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 32 }}>
         {msg ? <Text style={{ color: msg.ok ? colors.primary : colors.warnText }}>{msg.text}</Text> : null}
-        {!lines.length ? <Text style={styles.muted}>Ցանկը դատարկ է. ավելացրեք ապրանքները ներքևում։</Text> : null}
+        {!lines.length ? <Text style={styles.muted}>{t('Ցանկը դատարկ է. ավելացրեք ապրանքները ներքևում։')}</Text> : null}
         {rows.map((r, i) => (
           <View key={r.key} style={[styles.card, { gap: 6, paddingVertical: 10 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={[styles.body, { flex: 1 }]}>{r.name} <Text style={styles.muted}>{r.unit ?? ''}</Text></Text>
               {closed ? <Text style={styles.strong}>{r.actualN}</Text> : (
-                <TextInput accessibilityLabel={`Փաստացի՝ ${r.name}`} placeholder="Քանակ" placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={String(r.actual ?? '')}
+                <TextInput accessibilityLabel={t('Փաստացի՝ {a}', { a: r.name })} placeholder={t("Քանակ")} placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={String(r.actual ?? '')}
                   onChangeText={(v) => setLines(lines.map((x, j) => (j === i ? { ...x, actual: v } : x)))} style={input} />
               )}
             </View>
             {Number.isFinite(r.expected) && Number.isFinite(r.actualN) ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <Text style={styles.muted}>սպասվող {Math.round(r.expected * 100) / 100}</Text>
+                <Text style={styles.muted}>{t('սպասվող {a}', { a: Math.round(r.expected * 100) / 100 })}</Text>
                 {canExpense ? (
                   <>
-                    <Text style={styles.muted}>· ծախս</Text>
-                    <TextInput accessibilityLabel={`Ծախս՝ ${r.name}`} keyboardType="decimal-pad" value={exp[r.key] ?? String(r.expense || '')} placeholder="0" placeholderTextColor={colors.textMuted}
+                    <Text style={styles.muted}>{t('· ծախս')}</Text>
+                    <TextInput accessibilityLabel={t('Ծախս՝ {a}', { a: r.name })} keyboardType="decimal-pad" value={exp[r.key] ?? String(r.expense || '')} placeholder="0" placeholderTextColor={colors.textMuted}
                       onChangeText={(v) => setExp({ ...exp, [r.key]: v })} style={[input, { width: 60, minHeight: 32 }]} />
                   </>
-                ) : r.expense ? <Text style={styles.muted}>· ծախս {r.expense}</Text> : null}
+                ) : r.expense ? <Text style={styles.muted}>{t('· ծախս {a}', { a: r.expense })}</Text> : null}
                 <Text style={[styles.strong, { marginLeft: 'auto', color: Math.abs(r.diff) < 1e-9 ? colors.primary : r.diff < 0 ? colors.warnText : colors.infoText }]}>
                   {Math.abs(r.diff) < 1e-9 ? '✓ 0' : `${r.diff > 0 ? '+' : ''}${Math.round(r.diff * 100) / 100}`}{r.price && Math.abs(r.diff) >= 1e-9 ? ` · ${r.diff > 0 ? '+' : '−'}${formatAmd(Math.abs(r.amount))}` : ''}
                 </Text>
@@ -132,7 +133,7 @@ export default function StockCount() {
 
         {!closed ? (
           <Card style={{ gap: 8 }}>
-            <ExcelImport name={`Գույքագրում-${place.name}`} cols={COUNT_COLS} hint="Ներբեռնեք ցանկը, գրեք «Փաստացի» սյունում և բեռնեք։ Հետո՝ «💾 Պահպանել»"
+            <ExcelImport name={t('Գույքագրում-{a}', { a: place.name })} cols={COUNT_COLS} hint={t("Ներբեռնեք ցանկը, գրեք «Փաստացի» սյունում և բեռնեք։ Հետո՝ «💾 Պահպանել»")}
               template={lines.map((l) => [l.name, l.unit, ''])}
               onImport={async (rows) => {
                 const next = [...lines];
@@ -144,11 +145,11 @@ export default function StockCount() {
                 setLines(next);
                 return null;
               }} />
-            <Text style={head()}>Նոր ապրանք</Text>
+            <Text style={head()}>{t('Նոր ապրանք')}</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Նոր ապրանք" placeholder="Ապրանքի անունը" value={extra.name} onChangeText={(v) => setExtra({ ...extra, name: v })} style={[input, { flex: 1, width: undefined, textAlign: 'left' }]} />
-              <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Քանակ" placeholder="Քանակ" keyboardType="decimal-pad" value={extra.qty} onChangeText={(v) => setExtra({ ...extra, qty: v })} style={input} />
-              <Pressable accessibilityRole="button" accessibilityLabel="Միավոր" onPress={() => setUnitOpen(!unitOpen)} style={[input, { width: 64, justifyContent: 'center', alignItems: 'center' }]}>
+              <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel={t("Նոր ապրանք")} placeholder={t("Ապրանքի անունը")} value={extra.name} onChangeText={(v) => setExtra({ ...extra, name: v })} style={[input, { flex: 1, width: undefined, textAlign: 'left' }]} />
+              <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel={t("Քանակ")} placeholder={t("Քանակ")} keyboardType="decimal-pad" value={extra.qty} onChangeText={(v) => setExtra({ ...extra, qty: v })} style={input} />
+              <Pressable accessibilityRole="button" accessibilityLabel={t("Միավոր")} onPress={() => setUnitOpen(!unitOpen)} style={[input, { width: 64, justifyContent: 'center', alignItems: 'center' }]}>
                 <Text style={styles.body}>{extra.unit} ▾</Text>
               </Pressable>
             </View>
@@ -165,39 +166,39 @@ export default function StockCount() {
             {hits.map((l) => (
               <Pressable key={l.key} accessibilityRole="button" onPress={() => pickLine(l.key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.primarySoft }}>
                 <Text style={[styles.body, { flex: 1, fontWeight: '400' }]}>{l.name} <Text style={styles.muted}>{l.unit ?? ''}</Text></Text>
-                <Text style={styles.muted}>ցուցակում կա ›</Text>
+                <Text style={styles.muted}>{t('ցուցակում կա ›')}</Text>
               </Pressable>
             ))}
-            <Button label="+ Ավելացնել" disabled={!typed} onPress={addExtra} />
+            <Button label={t("+ Ավելացնել")} disabled={!typed} onPress={addExtra} />
           </Card>
         ) : null}
 
         {saved || closed ? (
           <Card style={{ gap: 4 }}>
-            <Text style={[styles.strong, { fontSize: 17, color: totalAmount < 0 ? colors.warnText : colors.text }]}>Տարբերություն՝ {totalAmount > 0 ? '+' : totalAmount < 0 ? '−' : ''}{formatAmd(Math.abs(Math.round(totalAmount)))}</Text>
-            <Text style={styles.muted}>Գումարը՝ վերջին գնման գնով։ Առաջին գույքագրումը սկզբնակետ է (տարբերություն չկա)։</Text>
+            <Text style={[styles.strong, { fontSize: 17, color: totalAmount < 0 ? colors.warnText : colors.text }]}>{t('Տարբերություն՝')} {totalAmount > 0 ? '+' : totalAmount < 0 ? '−' : ''}{formatAmd(Math.abs(Math.round(totalAmount)))}</Text>
+            <Text style={styles.muted}>{t('Գումարը՝ վերջին գնման գնով։ Առաջին գույքագրումը սկզբնակետ է (տարբերություն չկա)։')}</Text>
           </Card>
         ) : null}
 
-        {!closed ? <Button kind="dark" label="💾 Պահպանել" disabled={!lines.some((l) => !Number.isNaN(num(l.actual)))} onPress={save} /> : null}
+        {!closed ? <Button kind="dark" label={t("💾 Պահպանել")} disabled={!lines.some((l) => !Number.isNaN(num(l.actual)))} onPress={save} /> : null}
         {canExpense && Object.keys(exp).length ? (
-          <Button kind="outline" label="Պահպանել ծախսը"
+          <Button kind="outline" label={t("Պահպանել ծախսը")}
             onPress={async () => {
               const { error } = await supabase.rpc('set_count_expense', { p_count: count!.id, p_expense: Object.fromEntries(Object.entries(exp).map(([k, v]) => [k, Number(v.replace(',', '.')) || 0])) });
-              setMsg(error ? { ok: false, text: error.message } : { ok: true, text: 'Ծախսը պահված է ✓' });
+              setMsg(error ? { ok: false, text: error.message } : { ok: true, text: t('Ծախսը պահված է ✓') });
               if (!error) { setExp({}); load(count!.id); }
             }} />
         ) : null}
         {canClose ? (
-          <Button label="✓ Փակել" onPress={async () => {
+          <Button label={t("✓ Փակել")} onPress={async () => {
             const { error } = await supabase.rpc('close_count', { p_count: count!.id });
-            setMsg(error ? { ok: false, text: error.message } : { ok: true, text: 'Փակված է ✓ Արդյունքն ուղարկվեց տնօրենին և կետին' });
+            setMsg(error ? { ok: false, text: error.message } : { ok: true, text: t('Փակված է ✓ Արդյունքն ուղարկվեց տնօրենին և կետին') });
             if (!error) load(count!.id);
           }} />
         ) : null}
         {saved || closed ? (
           <Button kind="outline" label="⬇️ Excel" onPress={() => exportCsv(`Գույքագրում-${place.name}-${(count?.created_at ?? '').slice(0, 10)}`, [
-            ['Ապրանք', 'Միավոր', 'Փաստացի', 'Սպասվող', 'Ծախս', 'Տարբերություն', 'Գին', 'Գումար'],
+            [t('Ապրանք'), t('Միավոր'), t('Փաստացի'), t('Սպասվող'), t('Ծախս'), t('Տարբերություն'), t('Գին'), t('Գումար')],
             ...rows.map((r) => [r.name, r.unit, r.actualN, Math.round(r.expected * 100) / 100, r.expense, Math.round(r.diff * 100) / 100, r.price, Math.round(r.amount)]),
           ])} />
         ) : null}

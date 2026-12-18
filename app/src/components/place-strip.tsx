@@ -1,6 +1,7 @@
 // ⇄ Որտեղ եմ ես (SPEC §111). մի քանի տեղ ունեցողին՝ ամեն էջի վերևում գունավոր շերտ
 // (կանաչ՝ կետ, նարնջագույն՝ պահեստ) + տեղերի ընտրություն + փոխելիս մեծ հաղորդագրություն։
 // ui.tsx-ից չի ներմուծում (Screen-ն է սա ներմուծում)։
+import { t } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -29,30 +30,30 @@ export function PlaceStrip() {
   }, []);
   if (session?.kind !== 'shop' || myPlaces.length < 2) return null;
   const cur = shops.find((x) => x.id === session.shopId);
-  const kind = (w?: boolean) => (w ? { icon: '📦', word: 'պահեստ', color: WAREHOUSE } : { icon: '🏪', word: 'կետ', color: SHOP });
+  const kind = (w?: boolean) => (w ? { icon: '📦', word: t('պահեստ'), color: WAREHOUSE } : { icon: '🏪', word: t('կետ'), color: SHOP });
   const k = kind(cur?.isWarehouse);
   const go = async (id: string) => {
     setOpen(false);
     if (id === session.shopId) return;
     const p = shops.find((x) => x.id === id);
     const pk = kind(p?.isWarehouse);
-    remember(`${pk.icon} Դուք հիմա ${p?.isWarehouse ? 'պահեստում' : 'կետում'} եք\n${p?.name ?? ''}`);
+    remember(t('{a} Դուք հիմա {b} եք\n{c}', { a: pk.icon, b: p?.isWarehouse ? t('պահեստում') : t('կետում'), c: p?.name ?? '' }));
     await AsyncStorage.setItem(PLACE_KEY, id);
     await reload();
     router.replace('/');
   };
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${k.word}՝ ${cur?.name ?? ''}. ⇄ փոխել տեղը`} onPress={() => setOpen(true)}
+      <Pressable accessibilityRole="button" accessibilityLabel={t('{a}՝ {b}. ⇄ փոխել տեղը', { a: k.word, b: cur?.name ?? '' })} onPress={() => setOpen(true)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: k.color, paddingHorizontal: 16, paddingVertical: 9 }}>
         <Text style={{ fontSize: 16 }}>{k.icon}</Text>
         <Text style={{ flex: 1, color: '#fff', fontWeight: '400', fontSize: 15 }} numberOfLines={1}>
           {cur?.name ?? '…'} <Text style={{ fontWeight: '400', fontSize: 12 }}>· {k.word}</Text>
         </Text>
-        <Text style={{ color: '#fff', fontWeight: '400', fontSize: 13, backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, overflow: 'hidden' }}>⇄ փոխել</Text>
+        <Text style={{ color: '#fff', fontWeight: '400', fontSize: 13, backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, overflow: 'hidden' }}>{t('⇄ փոխել')}</Text>
       </Pressable>
       <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable accessibilityLabel="Փակել" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', paddingTop: 70, paddingHorizontal: 12 }}>
+        <Pressable accessibilityLabel={t("Փակել")} onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', paddingTop: 70, paddingHorizontal: 12 }}>
           <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: 8, gap: 4 }}>
             {myPlaces.map((id) => {
               const p = shops.find((x) => x.id === id);
@@ -72,7 +73,7 @@ export function PlaceStrip() {
       </Modal>
       {toast ? (
         <Modal transparent visible animationType="fade" onRequestClose={() => setToast(null)}>
-          <Pressable accessibilityLabel="Փակել" onPress={() => setToast(null)} style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
+          <Pressable accessibilityLabel={t("Փակել")} onPress={() => setToast(null)} style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
             <View style={{ backgroundColor: '#17201C', borderRadius: 18, padding: 20, alignItems: 'center', gap: 4 }}>
               <Text style={{ color: '#fff', fontWeight: '400', fontSize: 18, textAlign: 'center' }}>{toast.split('\n')[0]}</Text>
               <Text style={{ color: '#fff', opacity: 0.75, fontWeight: '400' }}>{toast.split('\n')[1]}</Text>

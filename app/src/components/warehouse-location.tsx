@@ -1,5 +1,6 @@
 // 📍 Պահեստ (որտեղից են գնում ապրանքները). վարորդի կիլոմետրերը և երթուղին հաշվվում են այստեղից։
 // Նշել՝ «Ես հիմա պահեստում եմ» (GPS) կամ հասցեով որոնելով; ստուգել՝ «Բացել քարտեզում»։
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
@@ -21,7 +22,7 @@ export function WarehouseLocation({ firm }: { firm: Firm }) {
 
   const save = async (p: Place) => {
     const err = await updateFirm({ base_lat: p.lat, base_lng: p.lng, base_address: p.label.slice(0, 200) });
-    setMsg(err ?? `✓ Պահեստի տեղը թարմացվեց · ${formatDayTime(new Date().toISOString())}`);
+    setMsg(err ?? t('✓ Պահեստի տեղը թարմացվեց · {a}', { a: formatDayTime(new Date().toISOString()) }));
     if (!err) {
       setFound(null);
       setQ('');
@@ -30,21 +31,21 @@ export function WarehouseLocation({ firm }: { firm: Firm }) {
 
   return (
     <View style={{ gap: 8, backgroundColor: set ? colors.primarySoft : colors.warmBg, borderRadius: radius.md, padding: 12 }}>
-      <Text style={head()}>Պահեստ (որտեղից են գնում ապրանքները)</Text>
-      <Text style={styles.muted}>Վարորդի կիլոմետրերը և երթուղին հաշվվում են այստեղից։</Text>
+      <Text style={head()}>{t('Պահեստ (որտեղից են գնում ապրանքները)')}</Text>
+      <Text style={styles.muted}>{t('Վարորդի կիլոմետրերը և երթուղին հաշվվում են այստեղից։')}</Text>
       {set ? (
         <View style={{ gap: 2 }}>
-          <Text style={styles.body}>✓ {firm.baseAddress ?? 'Տեղը նշված է'}</Text>
+          <Text style={styles.body}>✓ {firm.baseAddress ?? t('Տեղը նշված է')}</Text>
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL(mapLink({ lat: firm.baseLat!, lng: firm.baseLng! }))} hitSlop={6}>
-            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>🗺 Բացել քարտեզում՝ ստուգելու համար →</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{t('🗺 Բացել քարտեզում՝ ստուգելու համար →')}</Text>
           </Pressable>
         </View>
       ) : (
-        <Text style={{ color: colors.warnText, fontWeight: '400' }}>Պահեստի տեղը նշված չէ. վարորդի կիլոմետրերը և երթուղին չեն հաշվվի</Text>
+        <Text style={{ color: colors.warnText, fontWeight: '400' }}>{t('Պահեստի տեղը նշված չէ. վարորդի կիլոմետրերը և երթուղին չեն հաշվվի')}</Text>
       )}
       <Button
         kind="outline"
-        label={busy === 'gps' ? 'Որոշվում է…' : '📍 Ես հիմա պահեստում եմ'}
+        label={busy === 'gps' ? t('Որոշվում է…') : t('📍 Ես հիմա պահեստում եմ')}
         disabled={!!busy}
         onPress={async () => {
           setMsg(null);
@@ -52,19 +53,19 @@ export function WarehouseLocation({ firm }: { firm: Firm }) {
           const p = await currentPoint();
           if (!p) {
             setBusy(null);
-            return setMsg('Չհաջողվեց որոշել տեղը. թույլ տվեք տեղորոշումը կամ գտեք հասցեով');
+            return setMsg(t('Չհաջողվեց որոշել տեղը. թույլ տվեք տեղորոշումը կամ գտեք հասցեով'));
           }
-          await save({ ...p, label: (await addressOf(p)) ?? 'Նշված է GPS-ով' });
+          await save({ ...p, label: (await addressOf(p)) ?? t('Նշված է GPS-ով') });
           setBusy(null);
         }}
       />
-      <Text style={styles.muted}>Համակարգչով GPS-ը կարող է անճշգրիտ լինել. ավելի լավ է գտնել հասցեով։</Text>
+      <Text style={styles.muted}>{t('Համակարգչով GPS-ը կարող է անճշգրիտ լինել. ավելի լավ է գտնել հասցեով։')}</Text>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
-          <Field label="🔎 Գտնել հասցեով" value={q} onChangeText={(v) => { setQ(v); setFound(null); }} placeholder="Օր.՝ Երևան, Իսահակյան 5" autoComplete="off" />
+          <Field label={t("🔎 Գտնել հասցեով")} value={q} onChangeText={(v) => { setQ(v); setFound(null); }} placeholder={t("Օր.՝ Երևան, Իսահակյան 5")} autoComplete="off" />
         </View>
         <Button
-          label={busy === 'search' ? '…' : 'Գտնել'}
+          label={busy === 'search' ? '…' : t('Գտնել')}
           disabled={q.trim().length < 3 || !!busy}
           onPress={async () => {
             setMsg(null);
@@ -74,12 +75,12 @@ export function WarehouseLocation({ firm }: { firm: Firm }) {
           }}
         />
       </View>
-      {found && !found.length ? <Text style={{ color: colors.warnText }}>Չգտնվեց. գրեք ավելի մանրամասն (քաղաք, փողոց, շենք)</Text> : null}
+      {found && !found.length ? <Text style={{ color: colors.warnText }}>{t('Չգտնվեց. գրեք ավելի մանրամասն (քաղաք, փողոց, շենք)')}</Text> : null}
       {found?.map((p) => (
         <Pressable key={`${p.lat},${p.lng}`} accessibilityRole="button" onPress={() => save(p)}
           style={{ padding: 10, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card }}>
           <Text style={styles.body}>📍 {p.label}</Text>
-          <Text style={{ color: colors.primaryText, fontSize: 13 }}>Ընտրել որպես պահեստ</Text>
+          <Text style={{ color: colors.primaryText, fontSize: 13 }}>{t('Ընտրել որպես պահեստ')}</Text>
         </Pressable>
       ))}
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primary : colors.warnText, fontWeight: '400' }}>{msg}</Text> : null}

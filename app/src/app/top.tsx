@@ -3,6 +3,7 @@
 //   դասավորում՝ վստահություն = աշխատանք + ⭐ աստղեր + ամսվա միավոր (top_list)։ Գովազդը չի ազդում։
 // 🏆 Թոփ (`/top?best=1`)՝ բոլորին նույնը. լավագույն ֆիրմա / մենեջեր / գնորդ՝ ամսվա կամ տարվա միավորով (best_list)։
 // Տողը սեղմելի է. գնորդը՝ → մատակարարի էջ, մատակարարի աշխատողը՝ գնորդի էջ կամ «🤝 Առաջարկել համագործակցություն»։
+import { t, tOpts } from '@/lib/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -69,25 +70,25 @@ export default function TrustedPage() {
   const rest = rows.slice(3);
   const more = (r: TopRow) => (open === r.id ? (
     <View style={{ paddingBottom: 10, gap: 6 }}>
-      {r.work != null ? <Text style={styles.muted}>🛡 Աշխատանք՝ {r.work} / 100{r.stars ? ` · ⭐ ${r.stars}` : ''}</Text> : null}
-      <Button kind="dark" label="🤝 Առաջարկել համագործակցություն" disabled={busy} onPress={() => offer(r.id)} />
+      {r.work != null ? <Text style={styles.muted}>{t('🛡 Աշխատանք՝ {n} / 100', { n: r.work })}{r.stars ? ` · ⭐ ${r.stars}` : ''}</Text> : null}
+      <Button kind="dark" label={t("🤝 Առաջարկել համագործակցություն")} disabled={busy} onPress={() => offer(r.id)} />
     </View>
   ) : null);
 
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }}>{best ? 'Թոփ' : 'Վստահելի գործընկերներ'}</Text>
+        <Text style={{ fontSize: 24, fontWeight: '300', color: colors.text }}>{best ? t('Թոփ') : t('Վստահելի գործընկերներ')}</Text>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         <HelpBox id={best ? 'best' : 'top'} />
-        {best ? <Chips value={period} onChange={setPeriod} options={PERIODS} /> : null}
+        {best ? <Chips value={period} onChange={setPeriod} options={tOpts(PERIODS)} /> : null}
         {tabs.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false}><Chips value={tab} onChange={setTab} options={tabs} /></ScrollView> : null}
-        {!top ? <Text style={styles.muted}>Բեռնվում է…</Text> : !rows.length ? (
-          <Text style={styles.muted}>Դեռ ոչ ոք չկա։ Առաջինը եղեք։</Text>
+        {!top ? <Text style={styles.muted}>{t('Բեռնվում է…')}</Text> : !rows.length ? (
+          <Text style={styles.muted}>{t('Դեռ ոչ ոք չկա։ Առաջինը եղեք։')}</Text>
         ) : (
           <>
             {/* §188. առաջին երեքը՝ պատվանդան (2 · 1 · 3), 1-ինը՝ ոսկե եզրով */}
@@ -142,9 +143,9 @@ export default function TrustedPage() {
         <View style={{ marginBottom: 8, padding: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.brandText, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Text style={{ fontSize: 30, fontWeight: '300', color: colors.brandText, minWidth: 36, textAlign: 'center' }}>{me.place ?? '—'}</Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.text, fontSize: 15 }}>{me.place ? 'Դուք' : 'Դուք դեռ ցուցակում չեք'}</Text>
+            <Text style={{ color: colors.text, fontSize: 15 }}>{me.place ? t('Դուք') : t('Դուք դեռ ցուցակում չեք')}</Text>
             <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-              {best ? 'Միավոր' : 'Վստահություն'}՝ {me.points}{me.need > 0 ? ` · առաջին 30-ում՝ ևս ${me.need}` : ''}
+              {best ? t('Միավոր') : t('Վստահություն')}՝ {me.points}{me.need > 0 ? t(' · առաջին 30-ում՝ ևս {a}', { a: me.need }) : ''}
             </Text>
           </View>
         </View>

@@ -1,5 +1,6 @@
 // 💼 Աշխատանք — որոնում գնորդի/ֆիրմայի անունով կամ կոդով, մարդ՝ միայն ճշգրիտ P- կոդով → չաթ (SPEC §39)
 // + 🔑 Հրավերի կոդ և «Իմ կոդերը»՝ բացատրությամբ (SPEC §80)
+import { t } from '@/lib/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -46,20 +47,20 @@ export default function Work() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Գտնել գնորդ, ֆիրմա կամ մարդ">💼 Աշխատանք</Title>
+        <Title sub={t("Գտնել գնորդ, ֆիրմա կամ մարդ")}>{t('💼 Աշխատանք')}</Title>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
-        <Field label="🔑 Կոդ կամ անուն" value={q} onChangeText={setQ} placeholder="օր.՝ 123456, P-48213, F-30566, Կետ" />
-        <Text style={[styles.muted, { fontSize: 13 }]}>Կոդերը՝ <Text style={styles.strong}>6 թիվ</Text> հրավեր · <Text style={styles.strong}>S-</Text> գնորդ · <Text style={styles.strong}>F-</Text> ֆիրմա · <Text style={styles.strong}>W-</Text> պահեստ · <Text style={styles.strong}>P-</Text> մարդ</Text>
+        <Field label={t("🔑 Կոդ կամ անուն")} value={q} onChangeText={setQ} placeholder={t("օր.՝ 123456, P-48213, F-30566, Կետ")} />
+        <Text style={[styles.muted, { fontSize: 13 }]}>{t('Կոդերը՝')} <Text style={styles.strong}>{t('6 թիվ')}</Text> {t('հրավեր ·')} <Text style={styles.strong}>S-</Text> {t('գնորդ ·')} <Text style={styles.strong}>F-</Text> {t('ֆիրմա ·')} <Text style={styles.strong}>W-</Text> {t('պահեստ ·')} <Text style={styles.strong}>P-</Text> {t('մարդ')}</Text>
         {/^\d{6}$/.test(q.trim()) ? <InviteCodeCard value={q.trim()} /> : null}
         {error ? <Text style={{ color: colors.warnText }}>{error}</Text> : null}
         {/^\d{6}$/.test(q.trim()) ? null : q.trim().length >= 2 && rows.length ? (
           <Card style={{ padding: 0 }}>
             {rows.map((r, i) => (
-              <Pressable key={`${r.kind}-${r.id}`} accessibilityRole="button" accessibilityLabel={`Գրել՝ ${r.name}`} disabled={busy} onPress={() => open(r)}
+              <Pressable key={`${r.kind}-${r.id}`} accessibilityRole="button" accessibilityLabel={t('Գրել՝ {a}', { a: r.name })} disabled={busy} onPress={() => open(r)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
                 <Text style={{ fontSize: 22 }}>{icon[r.kind]}</Text>
                 <View style={{ flex: 1 }}>
@@ -72,7 +73,7 @@ export default function Work() {
           </Card>
         ) : (
           <Text style={styles.muted}>
-            {q.trim().length >= 2 ? 'Ոչինչ չգտնվեց։ ' : ''}Մարդուն կարելի է գտնել միայն իր ճշգրիտ կոդով (P-…), որ անձնական տվյալները պաշտպանված լինեն։
+            {q.trim().length >= 2 ? t('Ոչինչ չգտնվեց։ ') : ''}{t('Մարդուն կարելի է գտնել միայն իր ճշգրիտ կոդով (P-…), որ անձնական տվյալները պաշտպանված լինեն։')}
           </Text>
         )}
         <MyCodes />

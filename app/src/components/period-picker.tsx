@@ -1,4 +1,5 @@
 // 📅 Ժամանակահատված (SPEC §77, §88.1). «Այսօր» + «սկսած / մինչև»՝ սեղմելով բացվում է օրացույցը։ Մեկ ընտրիչ բոլոր հաշվետվությունների, շարժի և մատյանի համար
+import { t } from '@/lib/i18n';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -46,11 +47,11 @@ export function PeriodPicker({ value, onChange }: { value: Range; onChange: (r: 
   };
   return (
     <View style={{ gap: 8 }}>
-      <Chips options={[{ value: 'today', label: 'Այսօր' }]} value={isToday ? 'today' : null} onChange={() => onChange(presetRange('today'))} />
+      <Chips options={[{ value: 'today', label: t('Այսօր') }]} value={isToday ? 'today' : null} onChange={() => onChange(presetRange('today'))} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: colors.card }}>
         <Text style={{ fontSize: 16 }}>📅</Text>
-        <Day label="սկսած" value={value.from} onPress={() => setOpen('from')} />
-        <Day label="մինչև" value={value.to} onPress={() => setOpen('to')} />
+        <Day label={t("սկսած")} value={value.from} onPress={() => setOpen('from')} />
+        <Day label={t("մինչև")} value={value.to} onPress={() => setOpen('to')} />
       </View>
       {open ? <DateCalendar value={value[open]} max={today} onPick={pick} onClose={() => setOpen(null)} /> : null}
     </View>
@@ -59,7 +60,7 @@ export function PeriodPicker({ value, onChange }: { value: Range; onChange: (r: 
 
 function Day({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label} · ${show(value)} · բացել օրացույցը`} onPress={onPress} hitSlop={6}
+    <Pressable accessibilityRole="button" accessibilityLabel={t('{label} · {a} · բացել օրացույցը', { label, a: show(value) })} onPress={onPress} hitSlop={6}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexGrow: 1 }}>
       <Text style={{ color: colors.textMuted, fontSize: 13 }}>{label}</Text>
       <Text style={{ color: colors.primaryText, fontWeight: '400', fontVariant: ['tabular-nums'], textDecorationLine: 'underline' }}>{show(value)}</Text>

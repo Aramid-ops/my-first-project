@@ -1,4 +1,5 @@
 // SPEC §145, §149. 🏷 Ապրանքի զեղչ բոլոր գնորդների համար. % կամ նոր գին + ժամկետ (կամ ♾)։ Դնել/մեծացնել՝ միշտ, հանել՝ միայն գների ժամերին
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -31,32 +32,32 @@ export function SaleBox({ p, onDone }: { p: Product; onDone: (msg: string) => vo
     setBusy(false);
     if (error) return onDone(error.message);
     setVal('');
-    onDone(price ? `🏷 Զեղչը դրված է՝ ${formatAmd(price)} (−${offPct(price, p.price)}%)` : 'Զեղչը հանված է');
+    onDone(price ? t('🏷 Զեղչը դրված է՝ {a} (−{b}%)', { a: formatAmd(price), b: offPct(price, p.price) }) : t('Զեղչը հանված է'));
   };
 
   return (
     <View style={{ gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Text style={head()}>Զեղչ բոլոր գնորդների համար</Text>
-      <Text style={[styles.muted, small]}>Գինը իջեցնել կարող եք ցանկացած ժամի, միանում է միանգամից։</Text>
+      <Text style={head()}>{t('Զեղչ բոլոր գնորդների համար')}</Text>
+      <Text style={[styles.muted, small]}>{t('Գինը իջեցնել կարող եք ցանկացած ժամի, միանում է միանգամից։')}</Text>
       {cur ? (
         <Text style={[styles.body, { color: colors.danger }]}>
-          Հիմա՝ {formatAmd(cur)} (−{offPct(cur, p.price)}%) · {saleUntilText(p.saleUntil!)}
+          {t('Հիմա՝ {a} (−{b}%)', { a: formatAmd(cur), b: offPct(cur, p.price) })} · {saleUntilText(p.saleUntil!)}
         </Text>
       ) : null}
-      <Chips options={[{ value: 'pct', label: '% զեղչ' }, { value: 'amd', label: '֏ նոր գին' }]} value={mode} onChange={(m) => { setMode(m); setVal(''); }} />
-      <Text style={[styles.muted, small]}>{mode === 'pct' ? 'Օր.՝ 10 = գինը 10%-ով պակաս' : 'Գրեք նոր գինը, օր.՝ 590'}</Text>
-      <Field label={mode === 'pct' ? 'Զեղչ՝ %' : 'Նոր գին՝ ֏'} value={val} onChangeText={(t) => setVal(t.replace(/[^\d.,]/g, ''))} keyboardType="number-pad" />
-      {ok ? <Text style={styles.muted}>Գնորդները կտեսնեն {formatAmd(p.price)} → {formatAmd(salePrice)} (−{offPct(salePrice, p.price)}%)</Text> : null}
-      <Chips options={DAYS.map((d) => ({ value: d, label: d === FOREVER ? '♾' : `${d} օր` }))} value={days} onChange={setDays} />
+      <Chips options={[{ value: 'pct', label: t('% զեղչ') }, { value: 'amd', label: t('֏ նոր գին') }]} value={mode} onChange={(m) => { setMode(m); setVal(''); }} />
+      <Text style={[styles.muted, small]}>{mode === 'pct' ? t('Օր.՝ 10 = գինը 10%-ով պակաս') : t('Գրեք նոր գինը, օր.՝ 590')}</Text>
+      <Field label={mode === 'pct' ? t('Զեղչ՝ %') : t('Նոր գին՝ ֏')} value={val} onChangeText={(t) => setVal(t.replace(/[^\d.,]/g, ''))} keyboardType="number-pad" />
+      {ok ? <Text style={styles.muted}>{t('Գնորդները կտեսնեն {a} → {b} (−{c}%)', { a: formatAmd(p.price), b: formatAmd(salePrice), c: offPct(salePrice, p.price) })}</Text> : null}
+      <Chips options={DAYS.map((d) => ({ value: d, label: d === FOREVER ? '♾' : t('{d} օր', { d }) }))} value={days} onChange={setDays} />
       <Text style={[styles.muted, small]}>
-        {days === FOREVER ? 'Զեղչը կմնա, մինչև սեղմեք «Հանել զեղչը»' : `${days} օրից զեղչն ինքն իրեն կանջատվի, որ չմոռանաք`}
+        {days === FOREVER ? t('Զեղչը կմնա, մինչև սեղմեք «Հանել զեղչը»') : t('{days} օրից զեղչն ինքն իրեն կանջատվի, որ չմոռանաք', { days })}
       </Text>
-      <Button label={busy ? '…' : '🏷 Դնել զեղչը'} disabled={busy || !ok} onPress={() => save(salePrice)} />
+      <Button label={busy ? '…' : t('🏷 Դնել զեղչը')} disabled={busy || !ok} onPress={() => save(salePrice)} />
       {cur ? (
         <>
-          <Button kind="outline" label="Հանել զեղչը" disabled={busy || !hours.openNow} onPress={() => save(null)} />
+          <Button kind="outline" label={t("Հանել զեղչը")} disabled={busy || !hours.openNow} onPress={() => save(null)} />
           <Text style={[styles.muted, small]}>
-            Հանելը գինը բարձրացնում է, ուստի կարելի է միայն {hours.open}:00–{hours.close}:00{hours.openNow ? '' : ' (հիմա՝ ոչ)'}։
+            {t('Հանելը գինը բարձրացնում է, ուստի կարելի է միայն {a}:00–{b}:00', { a: hours.open, b: hours.close })}{hours.openNow ? '' : t(' (հիմա՝ ոչ)')}.
           </Text>
         </>
       ) : null}

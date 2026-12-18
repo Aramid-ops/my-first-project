@@ -1,4 +1,5 @@
 // Գտնել վարորդ (ղեկավար / մենեջեր). ազատ վարորդներ՝ ֆիլտրերով → «Հրավիրել» մեկ սեղմումով կամ «Գրել»
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -29,30 +30,30 @@ export default function FindDrivers() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Վարորդներ, որոնք փնտրում են աշխատանք">Գտնել վարորդ</Title>
+        <Title sub={t("Վարորդներ, որոնք փնտրում են աշխատանք")}>{t('Գտնել վարորդ')}</Title>
       </View>
       <View style={{ gap: 8, marginBottom: 10 }}>
-        <Chips options={[['0', 'Ցանկացած'], ['1000', '1 տ+'], ['3000', '3 տ+'], ['5000', '5 տ+'], ['10000', '10 տ+']].map(([v, l]) => ({ value: v, label: l }))} value={minCap} onChange={setMinCap} />
-        <Chips options={[{ value: 'any', label: 'Բոլորը' }, { value: 'yes', label: '❄️ Սառնարանային' }]} value={fridge} onChange={setFridge} />
+        <Chips options={[['0', t('Ցանկացած')], ['1000', t('1 տ+')], ['3000', t('3 տ+')], ['5000', t('5 տ+')], ['10000', t('10 տ+')]].map(([v, l]) => ({ value: v, label: l }))} value={minCap} onChange={setMinCap} />
+        <Chips options={[{ value: 'any', label: t('Բոլորը') }, { value: 'yes', label: t('❄️ Սառնարանային') }]} value={fridge} onChange={setFridge} />
       </View>
       <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         <HelpBox id="drivers" />
-        {shown.length === 0 ? <Text style={styles.muted}>Այս պահին համապատասխան վարորդ չկա</Text> : null}
+        {shown.length === 0 ? <Text style={styles.muted}>{t('Այս պահին համապատասխան վարորդ չկա')}</Text> : null}
         {shown.map((d) => (
           <View key={d.user_id} style={[styles.card, { gap: 6 }]}>
             <Text style={styles.strong}>{d.name}</Text>
             <Text style={styles.muted}>
-              {[d.vehicle_type ? vehicleLabel[d.vehicle_type] : null, d.vehicle_model, d.capacity_kg ? `${d.capacity_kg / 1000} տ` : null, d.refrigerated ? '❄️' : null].filter(Boolean).join(' · ')}
+              {[d.vehicle_type ? t(vehicleLabel[d.vehicle_type]) : null, d.vehicle_model, d.capacity_kg ? t('{a} տ', { a: d.capacity_kg / 1000 }) : null, d.refrigerated ? '❄️' : null].filter(Boolean).join(' · ')}
             </Text>
-            <Text style={styles.muted}>Իրավունք՝ {d.license_categories.join(', ') || '—'}{d.district ? ` · ${d.district}` : ''}</Text>
+            <Text style={styles.muted}>{t('Իրավունք՝')} {d.license_categories.join(', ') || '—'}{d.district ? ` · ${d.district}` : ''}</Text>
             {invited[d.user_id] ? <Text style={{ color: colors.primaryText }}>{invited[d.user_id]}</Text> : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button
                 kind="outline"
-                label="💬 Գրել"
+                label={t("💬 Գրել")}
                 onPress={async () => {
                   const r = await openChat(d.user_id);
                   if (r.id) router.push(`/chat/${r.id}`);
@@ -60,11 +61,11 @@ export default function FindDrivers() {
                 style={{ flex: 1 }}
               />
               <Button
-                label="Հրավիրել"
+                label={t("Հրավիրել")}
                 disabled={!!invited[d.user_id]}
                 onPress={async () => {
                   const { error } = await supabase.rpc('invite_user', { p_user: d.user_id, p_role: 'driver' });
-                  setInvited({ ...invited, [d.user_id]: error ? error.message : 'Հրավերն ուղարկված է ✓' });
+                  setInvited({ ...invited, [d.user_id]: error ? error.message : t('Հրավերն ուղարկված է ✓') });
                 }}
                 style={{ flex: 1 }}
               />

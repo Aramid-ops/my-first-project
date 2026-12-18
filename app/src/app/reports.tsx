@@ -1,6 +1,7 @@
 // SPEC §65, §93 (ըստ պատվերի օրվա, ✓ առաքվածների թիվ), §104 (🔎 գնորդ → 📒 պատմություն, № → պատվեր; ցանկ չկա). 📊 Հաշվետվություն՝ ժամանակահատվածով. գնորդ՝ ըստ մատակարարների; ղեկավար/ներքին աշխատող՝ ֆիրման
 // (մենեջերներ, գնորդներ, գծեր); մենեջեր՝ իր գնորդները + ամսվա պլան; վարորդ՝ իր առաքումները։
 // 🖨 Տպել / PDF (կայքում), ⬇️ Excel (CSV)։ Ղեկավարն ու մենեջերը ընտրում են, երբ ստանալ ինքնաշխատ ամփոփումը։ 🎯 Պլանը՝ `/firm/plan` (§105)։
+import { t } from '@/lib/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
@@ -32,11 +33,11 @@ const WD = ['', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ', '�
 function toCsv(r: Report, from: string, to: string): string {
   const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = [[r.title, `${from} — ${to}`].map(q).join(','), ''];
-  lines.push(['Պատվեր', 'Պատվիրված ֏', 'Առաքված ֏', 'Վճարված ֏', 'Պարտք ֏'].map(q).join(','));
+  lines.push([t('Պատվեր'), t('Պատվիրված ֏'), t('Առաքված ֏'), t('Վճարված ֏'), t('Պարտք ֏')].map(q).join(','));
   lines.push([r.totals.orders, r.totals.ordered, r.totals.delivered, r.totals.paid, r.totals.debt].map(q).join(','));
   for (const g of r.groups) {
     lines.push('', q(g.title));
-    lines.push(['Անուն', 'Պատվեր', 'Պատվիրված ֏', 'Առաքված ֏', ...(g.money ? ['Վճարված ֏', 'Պարտք ֏'] : [])].map(q).join(','));
+    lines.push([t('Անուն'), t('Պատվեր'), t('Պատվիրված ֏'), t('Առաքված ֏'), ...(g.money ? [t('Վճարված ֏'), t('Պարտք ֏')] : [])].map(q).join(','));
     for (const x of g.rows) lines.push([x.name, x.orders, x.ordered, x.delivered, ...(g.money ? [x.paid, x.debt] : [])].map(q).join(','));
   }
   return '﻿' + lines.join('\n');
@@ -83,7 +84,7 @@ export default function Reports() {
     setFreq(next);
     const uid = (await supabase.auth.getSession()).data.session?.user.id;
     const { error } = await supabase.from('report_settings').upsert({ user_id: uid, ...next });
-    setMsg(error ? error.message : '✓ Կարգավորումը պահպանված է');
+    setMsg(error ? error.message : t('✓ Կարգավորումը պահպանված է'));
   };
   const exportCsv = async () => {
     if (!rep) return;
@@ -119,39 +120,39 @@ export default function Reports() {
   const day = (iso: string) => toISODate(new Date(iso)).split('-').reverse().join('.');
   return (
     <Screen>
-      <PageHead title="Հաշվետվություն" sub={rep?.title} />
+      <PageHead title={t("Հաշվետվություն")} sub={rep?.title} />
       <RefreshScroll onRefresh={() => setTick((x) => x + 1)} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="reports" />
         <PeriodPicker value={range} onChange={setRange} />
-        {rep === undefined ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
-        {rep === null ? <Text style={styles.muted}>Հաշվետվություն չկա</Text> : null}
+        {rep === undefined ? <Text style={styles.muted}>{t('Բեռնվում է…')}</Text> : null}
+        {rep === null ? <Text style={styles.muted}>{t('Հաշվետվություն չկա')}</Text> : null}
 
         {rep && T ? (
           <>
             {/* §189. թվերի տողեր (նուրբ ոճ) */}
-            <StatRow caption="ՊԱՏՎԵՐ" items={[
-              { label: 'ընդամենը', value: String(T.orders) },
-              { label: '✓ առաքված', value: String(n(T.delivered_count)), color: colors.primaryText },
-              { label: 'դեռ ոչ', value: String(T.orders - n(T.delivered_count)) },
+            <StatRow caption={t("ՊԱՏՎԵՐ")} items={[
+              { label: t('ընդամենը'), value: String(T.orders) },
+              { label: t('✓ առաքված'), value: String(n(T.delivered_count)), color: colors.primaryText },
+              { label: t('դեռ ոչ'), value: String(T.orders - n(T.delivered_count)) },
             ]} />
-            <StatRow caption="ԳՈՒՄԱՐ" items={[
-              { label: 'պատվիրված', value: formatAmd(n(T.ordered)) },
-              { label: 'առաքված', value: formatAmd(n(T.delivered)) },
-              ...(n(T.delivered_count) ? [{ label: 'միջին պատվեր', value: formatAmd(n(T.delivered) / n(T.delivered_count)) }] : []),
+            <StatRow caption={t("ԳՈՒՄԱՐ")} items={[
+              { label: t('պատվիրված'), value: formatAmd(n(T.ordered)) },
+              { label: t('առաքված'), value: formatAmd(n(T.delivered)) },
+              ...(n(T.delivered_count) ? [{ label: t('միջին պատվեր'), value: formatAmd(n(T.delivered) / n(T.delivered_count)) }] : []),
             ]} />
             {rep.scope !== 'driver' ? (
               <StatRow items={[
-                { label: 'վճարված', value: formatAmd(n(T.paid)), color: colors.primaryText },
-                { label: 'պարտք (հիմա)', value: formatAmd(n(T.debt)), color: n(T.debt) > 0 ? colors.brandText : colors.text },
+                { label: t('վճարված'), value: formatAmd(n(T.paid)), color: colors.primaryText },
+                { label: t('պարտք (հիմա)'), value: formatAmd(n(T.debt)), color: n(T.debt) > 0 ? colors.brandText : colors.text },
               ]} />
             ) : null}
 
             {rep.scope !== 'driver' ? (
               <Card style={{ ...thin(), gap: 6 }}>
-                <TextInput accessibilityLabel="Փնտրել" value={q} onChangeText={(v) => { setQ(v); setFound(null); }} placeholder={rep.scope === 'shop' ? '🔎 Մատակարար կամ պատվերի №' : '🔎 Գնորդ կամ պատվերի №'}
+                <TextInput accessibilityLabel={t("Փնտրել")} value={q} onChangeText={(v) => { setQ(v); setFound(null); }} placeholder={rep.scope === 'shop' ? t('🔎 Մատակարար կամ պատվերի №') : t('🔎 Գնորդ կամ պատվերի №')}
                   placeholderTextColor={colors.textMuted} importantForAutofill="no"
                   style={{ minHeight: 44, borderWidth: 1.5, borderColor: colors.dark, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
-                {isNo && found && !found.length ? <Text style={styles.muted}>Այդ №-ով պատվեր չկա</Text> : null}
+                {isNo && found && !found.length ? <Text style={styles.muted}>{t('Այդ №-ով պատվեր չկա')}</Text> : null}
                 {isNo ? (found ?? []).map((o) => (
                   <Pressable key={o.id} accessibilityRole="button" onPress={() => openOrder(o.id)} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text style={[styles.body, { flex: 1, fontWeight: '400' }]} numberOfLines={1}>🧾 № {o.no} · {o.name}</Text>
@@ -162,10 +163,10 @@ export default function Reports() {
                   const hits = rep.groups.filter((g) => g.money).flatMap((g) => g.rows).filter((x) => x.id && x.name.toLowerCase().includes(needle));
                   return hits.length ? hits.map((x) => (
                     <Pressable key={x.id} accessibilityRole="button" onPress={() => openRow(x.id!)} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Text style={[styles.body, { flex: 1, fontWeight: '400' }]} numberOfLines={1}>{rep.scope === 'shop' ? '🚚' : '🏪'} {x.name} · պարտք {formatAmd(n(x.debt))}</Text>
+                      <Text style={[styles.body, { flex: 1, fontWeight: '400' }]} numberOfLines={1}>{t('{a} {b} · պարտք {c}', { a: rep.scope === 'shop' ? '🚚' : '🏪', b: x.name, c: formatAmd(n(x.debt)) })}</Text>
                       <Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text>
                     </Pressable>
-                  )) : <Text style={styles.muted}>Չգտնվեց</Text>;
+                  )) : <Text style={styles.muted}>{t('Չգտնվեց')}</Text>;
                 })() : null}
               </Card>
             ) : null}
@@ -173,23 +174,23 @@ export default function Reports() {
             {rep.groups.map((g) => (
               <Card key={g.title} style={{ ...thin(), gap: 6 }}>
                 <Text style={head()}>{g.title}</Text>
-                {g.rows.length === 0 ? <Text style={styles.muted}>Չկա</Text> : null}
+                {g.rows.length === 0 ? <Text style={styles.muted}>{t('Չկա')}</Text> : null}
                 {g.rows.filter((x) => !needle || isNo || !x.id || x.name.toLowerCase().includes(needle)).map((x) => (
                   <Pressable key={x.name} accessibilityRole={x.id && g.money ? 'button' : undefined} disabled={!x.id || !g.money} onPress={() => x.id && openRow(x.id)}
                     style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, gap: 2 }}>
                     <Text style={[styles.body, { fontWeight: '500' }]} numberOfLines={1}>{x.name}{x.id && g.money ? ' ›' : ''}</Text>
                     <Text style={styles.muted}>
-                      {x.orders} պատվեր · {formatAmd(n(x.ordered))} · առաքված {formatAmd(n(x.delivered))}
-                      {g.money ? ` · վճարված ${formatAmd(n(x.paid))} · պարտք ${formatAmd(n(x.debt))}` : ''}
+                      {t('{a} պատվեր · {b} · առաքված {c}', { a: x.orders, b: formatAmd(n(x.ordered)), c: formatAmd(n(x.delivered)) })}
+                      {g.money ? t(' · վճարված {a} · պարտք {b}', { a: formatAmd(n(x.paid)), b: formatAmd(n(x.debt)) }) : ''}
                     </Text>
-                    {g.money && x.id ? <Text style={styles.muted}>💳 վերջին վճարում՝ {x.last_pay ? `${day(x.last_pay.at)} (${formatAmd(n(x.last_pay.amount))})` : 'դեռ չի եղել'}</Text> : null}
+                    {g.money && x.id ? <Text style={styles.muted}>{t('💳 վերջին վճարում՝')} {x.last_pay ? `${day(x.last_pay.at)} (${formatAmd(n(x.last_pay.amount))})` : t('դեռ չի եղել')}</Text> : null}
                   </Pressable>
                 ))}
               </Card>
             ))}
 
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              {Platform.OS === 'web' ? <Button kind="outline" label="🖨 Տպել / PDF" onPress={() => window.print()} style={{ flex: 1 }} /> : null}
+              {Platform.OS === 'web' ? <Button kind="outline" label={t("🖨 Տպել / PDF")} onPress={() => window.print()} style={{ flex: 1 }} /> : null}
               <Button kind="outline" label="⬇️ Excel" onPress={exportCsv} style={{ flex: 1 }} />
             </View>
           </>
@@ -197,15 +198,15 @@ export default function Reports() {
 
         {getsAuto && freq ? (
           <Card style={{ ...thin(), gap: 8 }}>
-            <Text style={head()}>Ինքնաշխատ հաշվետվություն հեռախոսին</Text>
-            <Text style={styles.muted}>Ձեր ընտրած ժամին հեռախոսին կգա կարճ ծանուցում՝ ձեր օրվա (շաբաթվա, ամսվա) պատվերների, առաքվածի, վճարվածի և պարտքի ամփոփումով։ Սեղմելով՝ կբացվի ամբողջական հաշվետվությունը։ Աշխատում է միայն հավելվածում (ոչ կայքում)։</Text>
-            <Chips options={[{ value: 'day', label: 'Ամեն օր' }, { value: 'week', label: 'Ամեն շաբաթ' }, { value: 'month', label: 'Ամեն ամիս' }, { value: 'off', label: 'Չուղարկել' }]}
+            <Text style={head()}>{t('Ինքնաշխատ հաշվետվություն հեռախոսին')}</Text>
+            <Text style={styles.muted}>{t('Ձեր ընտրած ժամին հեռախոսին կգա կարճ ծանուցում՝ ձեր օրվա (շաբաթվա, ամսվա) պատվերների, առաքվածի, վճարվածի և պարտքի ամփոփումով։ Սեղմելով՝ կբացվի ամբողջական հաշվետվությունը։ Աշխատում է միայն հավելվածում (ոչ կայքում)։')}</Text>
+            <Chips options={[{ value: 'day', label: t('Ամեն օր') }, { value: 'week', label: t('Ամեն շաբաթ') }, { value: 'month', label: t('Ամեն ամիս') }, { value: 'off', label: t('Չուղարկել') }]}
               value={freq.freq} onChange={(v) => saveFreq({ ...freq, freq: v as Freq })} />
             {freq.freq === 'week' ? (
-              <Chips options={WD.slice(1).map((w, i) => ({ value: String(i + 1), label: w }))} value={String(freq.weekday)} onChange={(v) => saveFreq({ ...freq, weekday: Number(v) })} />
+              <Chips options={WD.slice(1).map((w, i) => ({ value: String(i + 1), label: t(w) }))} value={String(freq.weekday)} onChange={(v) => saveFreq({ ...freq, weekday: Number(v) })} />
             ) : null}
             {freq.freq === 'month' ? (
-              <Chips options={[1, 5, 10, 15, 20, 25, 28].map((d) => ({ value: String(d), label: `${d}-ին` }))} value={String(freq.monthday)} onChange={(v) => saveFreq({ ...freq, monthday: Number(v) })} />
+              <Chips options={[1, 5, 10, 15, 20, 25, 28].map((d) => ({ value: String(d), label: t('{d}-ին', { d }) }))} value={String(freq.monthday)} onChange={(v) => saveFreq({ ...freq, monthday: Number(v) })} />
             ) : null}
             {freq.freq !== 'off' ? (
               <Chips options={[8, 9, 12, 18, 20, 22].map((h) => ({ value: String(h), label: `${h}:00` }))} value={String(freq.hour)} onChange={(v) => saveFreq({ ...freq, hour: Number(v) })} />

@@ -1,4 +1,5 @@
 // SPEC §139. 📋 Գույքագրման ժամանակացույց (ղեկավարը). ձեռքով / ամեն ամսի N-ին / ամեն N օրը մեկ՝ սկզբի օրից։
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { useEffect, useState } from 'react';
 import { Pressable, Text } from 'react-native';
@@ -36,7 +37,7 @@ export function CountSchedule({ edit }: { /** փոխել կարող է միայ�
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
 
-  if (!edit) return row ? <Text style={styles.muted}>🗓 Հաջորդ գույքագրումը՝ {dmy(row.next_date)}</Text> : null;
+  if (!edit) return row ? <Text style={styles.muted}>{t('🗓 Հաջորդ գույքագրումը՝ {a}', { a: dmy(row.next_date) })}</Text> : null;
 
   const save = async () => {
     setBusy(true);
@@ -45,39 +46,39 @@ export function CountSchedule({ edit }: { /** փոխել կարող է միայ�
       : mode === 'month' ? { p_mode: 'month', p_day: Number(day) || null }
       : { p_mode: 'every', p_every: Number(every) || null, p_start: start });
     setBusy(false);
-    setMsg(error ? error.message : mode === 'off' ? '✓ Անջատված է. պահանջեք ձեռքով' : '✓ Պահված է');
+    setMsg(error ? error.message : mode === 'off' ? t('✓ Անջատված է. պահանջեք ձեռքով') : t('✓ Պահված է'));
     if (!error) load();
   };
 
   return (
     <Card style={{ gap: 10 }}>
-      <Text style={head()}>Գույքագրման օրեր</Text>
-      <Text style={styles.muted}>Դուք եք որոշում, թե երբ է պահեստը հաշվում։ Նշված օրը գույքագրումն ինքն է բացվում, և պահեստը ստանում է ծանուցում։</Text>
+      <Text style={head()}>{t('Գույքագրման օրեր')}</Text>
+      <Text style={styles.muted}>{t('Դուք եք որոշում, թե երբ է պահեստը հաշվում։ Նշված օրը գույքագրումն ինքն է բացվում, և պահեստը ստանում է ծանուցում։')}</Text>
       <Chips<Mode> value={mode} onChange={setMode} options={[
-        { value: 'off', label: 'Ձեռքով' },
-        { value: 'month', label: 'Ամեն ամսի' },
-        { value: 'every', label: 'Քանի օրը մեկ' },
+        { value: 'off', label: t('Ձեռքով') },
+        { value: 'month', label: t('Ամեն ամսի') },
+        { value: 'every', label: t('Քանի օրը մեկ') },
       ]} />
       {mode === 'month' ? (
         <>
-          <Field label="Ամսվա որ օրը (1–31)" value={day} onChangeText={(v) => setDay(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" placeholder="Օր.՝ 1" />
-          <Text style={[styles.muted, { fontSize: 13 }]}>Ամիսը այդ օրը չունի՞ (օր.՝ փետրվարի 30)՝ կլինի ամսվա վերջին օրը</Text>
+          <Field label={t("Ամսվա որ օրը (1–31)")} value={day} onChangeText={(v) => setDay(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" placeholder={t("Օր.՝ 1")} />
+          <Text style={[styles.muted, { fontSize: 13 }]}>{t('Ամիսը այդ օրը չունի՞ (օր.՝ փետրվարի 30)՝ կլինի ամսվա վերջին օրը')}</Text>
         </>
       ) : null}
       {mode === 'every' ? (
         <>
-          <Field label="Քանի՞ օրը մեկ" value={every} onChangeText={(v) => setEvery(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="1՝ ամեն օր, 7՝ շաբաթը մեկ" />
-          <Text style={styles.muted}>Առաջին գույքագրման օրը</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Առաջին գույքագրման օրը" onPress={() => setCal(true)}
+          <Field label={t("Քանի՞ օրը մեկ")} value={every} onChangeText={(v) => setEvery(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder={t("1՝ ամեն օր, 7՝ շաբաթը մեկ")} />
+          <Text style={styles.muted}>{t('Առաջին գույքագրման օրը')}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Առաջին գույքագրման օրը")} onPress={() => setCal(true)}
             style={{ borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, padding: 12, backgroundColor: colors.card }}>
             <Text style={styles.body}>📅 {dmy(start)}</Text>
           </Pressable>
           {cal ? <DateCalendar value={start} min={today} onPick={(d) => { setStart(d); setCal(false); }} onClose={() => setCal(false)} /> : null}
         </>
       ) : null}
-      {row && mode === row.mode ? <Text style={[styles.strong, { color: colors.primaryText }]}>🗓 Հաջորդ գույքագրումը՝ {dmy(row.next_date)}</Text> : null}
+      {row && mode === row.mode ? <Text style={[styles.strong, { color: colors.primaryText }]}>{t('🗓 Հաջորդ գույքագրումը՝ {a}', { a: dmy(row.next_date) })}</Text> : null}
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
-      <Button label={busy ? '…' : 'Պահել'} disabled={busy || (mode === 'off' && !row)} onPress={save} />
+      <Button label={busy ? '…' : t('Պահել')} disabled={busy || (mode === 'off' && !row)} onPress={save} />
     </Card>
   );
 }

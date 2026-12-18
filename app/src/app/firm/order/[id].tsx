@@ -1,5 +1,6 @@
 // §103. Ֆիրմայի կողմում պատվերի դիտում (միայն կարդալ). ապրանք, քանակ, գին, ընդամենը, ով/երբ։
 // Բացվում է Հաշվետվությունից, Մատյանից և ծանուցումից. տվյալները՝ սերվերից, որ հին պատվերներն էլ բացվեն
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -46,18 +47,18 @@ export default function FirmOrder() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={o ? `№ ${o.order_no} · ${formatDayTime(o.created_at)}` : undefined}>🧾 {o?.shops?.name ?? 'Պատվեր'}</Title>
+        <Title sub={o ? `№ ${o.order_no} · ${formatDayTime(o.created_at)}` : undefined}>🧾 {o?.shops?.name ?? t('Պատվեր')}</Title>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
-        {o === undefined ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
-        {o === null ? <Text style={styles.muted}>Պատվերը չի գտնվել</Text> : null}
+        {o === undefined ? <Text style={styles.muted}>{t('Բեռնվում է…')}</Text> : null}
+        {o === null ? <Text style={styles.muted}>{t('Պատվերը չի գտնվել')}</Text> : null}
         {o ? (
           <>
             <View style={{ flexDirection: 'row' }}>
-              <Pill text={o.status === 'delivered' ? '✓ Առաքված' : shopStatusLabel[o.status]} tone={o.status === 'delivered' ? 'ok' : 'warn'} />
+              <Pill text={o.status === 'delivered' ? t('✓ Առաքված') : shopStatusLabel[o.status]} tone={o.status === 'delivered' ? 'ok' : 'warn'} />
             </View>
             <Card style={{ gap: 6 }}>
               {o.order_items.map((i) => (
@@ -68,19 +69,19 @@ export default function FirmOrder() {
               ))}
               {money ? (
                 <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 }}>
-                  <Text style={[styles.strong, { flex: 1 }]}>Ընդամենը</Text>
+                  <Text style={[styles.strong, { flex: 1 }]}>{t('Ընդամենը')}</Text>
                   <Text style={styles.strong}>{formatAmd(total)}</Text>
                 </View>
               ) : null}
             </Card>
             <Card style={{ gap: 4 }}>
-              <Text style={head()}>Ով և երբ</Text>
+              <Text style={head()}>{t('Ով և երբ')}</Text>
               {[...o.order_events].sort((a, b) => a.at.localeCompare(b.at)).map((e) => (
                 <Text key={e.id} style={styles.muted}>{formatDayTime(e.at)} · {e.actor_name}՝ {e.text}</Text>
               ))}
-              {o.invoice_number ? <Text style={styles.muted}>🧾 Ֆակտուրա № {o.invoice_number}</Text> : null}
+              {o.invoice_number ? <Text style={styles.muted}>{t('🧾 Ֆակտուրա № {a}', { a: o.invoice_number })}</Text> : null}
             </Card>
-            <Text style={[styles.muted, { textAlign: 'center' }]}>Միայն դիտել</Text>
+            <Text style={[styles.muted, { textAlign: 'center' }]}>{t('Միայն դիտել')}</Text>
           </>
         ) : null}
       </ScrollView>

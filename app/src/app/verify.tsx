@@ -1,4 +1,5 @@
 // Վարորդի նույնականացում. 3 լուսանկար → ստուգում (մենք)։ Փաստաթղթերը տեսնում են միայն վարորդը և ստուգողները։
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
@@ -24,10 +25,10 @@ export default function Verify() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [doc, setDoc] = useState<'passport' | 'id_card'>('id_card');
-  const docName = doc === 'passport' ? 'Անձնագիրը' : 'Նույնականացման քարտը';
+  const docName = doc === 'passport' ? t('Անձնագիրը') : t('Նույնականացման քարտը');
   const allSlots = [
     ...slots,
-    { key: 'selfie' as Slot, title: `3. ${docName} դեմքի մոտ (սելֆի)`, hint: `Պահեք ${doc === 'passport' ? 'անձնագրի լուսանկարով էջը' : 'նույնականացման քարտը'} դեմքի կողքին. և՛ դեմքը, և՛ փաստաթուղթը պետք է պարզ երևան`, camera: true },
+    { key: 'selfie' as Slot, title: t('3. {docName} դեմքի մոտ (սելֆի)', { docName }), hint: t('Պահեք {a} դեմքի կողքին. և՛ դեմքը, և՛ փաստաթուղթը պետք է պարզ երևան', { a: doc === 'passport' ? t('անձնագրի լուսանկարով էջը') : t('նույնականացման քարտը') }), camera: true },
   ];
   if (!driverProfile) return <Redirect href="/" />;
 
@@ -45,31 +46,31 @@ export default function Verify() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub="Որ ֆիրմաները վստահեն ձեզ">Նույնականացում</Title>
+        <Title sub={t("Որ ֆիրմաները վստահեն ձեզ")}>{t('Նույնականացում')}</Title>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         <Card style={{ gap: 8 }}>
-          <Text style={head()}>Ո՞ր փաստաթուղթն ունեք</Text>
-          <Chips options={[{ value: 'id_card', label: 'Նույնականացման քարտ (ID)' }, { value: 'passport', label: 'Անձնագիր' }]} value={doc} onChange={setDoc} />
+          <Text style={head()}>{t('Ո՞ր փաստաթուղթն ունեք')}</Text>
+          <Chips options={[{ value: 'id_card', label: t('Նույնականացման քարտ (ID)') }, { value: 'passport', label: t('Անձնագիր') }]} value={doc} onChange={setDoc} />
         </Card>
         {allSlots.map((s) => (
           <Card key={s.key} style={{ gap: 8 }}>
-            <Text style={styles.strong}>{s.title}</Text>
-            <Text style={styles.muted}>{s.hint}</Text>
+            <Text style={styles.strong}>{t(s.title)}</Text>
+            <Text style={styles.muted}>{t(s.hint)}</Text>
             {previews[s.key] ? <Image source={{ uri: previews[s.key] }} style={{ width: '100%', height: 180, borderRadius: radius.md }} contentFit="cover" accessibilityLabel={s.title} /> : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button kind={paths[s.key] ? 'outline' : 'primary'} label={paths[s.key] ? '📷 Նորից' : '📷 Լուսանկարել'} onPress={() => pick(s.key, 'camera')} style={{ flex: 1 }} />
-              {!s.camera ? <Button kind="outline" label="Պատկերասրահից" onPress={() => pick(s.key, 'library')} style={{ flex: 1 }} /> : null}
+              <Button kind={paths[s.key] ? 'outline' : 'primary'} label={paths[s.key] ? t('📷 Նորից') : t('📷 Լուսանկարել')} onPress={() => pick(s.key, 'camera')} style={{ flex: 1 }} />
+              {!s.camera ? <Button kind="outline" label={t("Պատկերասրահից")} onPress={() => pick(s.key, 'library')} style={{ flex: 1 }} /> : null}
             </View>
           </Card>
         ))}
-        <Text style={[styles.muted, { textAlign: 'center' }]}>🔒 Լուսանկարները տեսնում են միայն դուք և «Մատակարար»-ի ստուգողները. ֆիրմաները տեսնում են միայն «Նույնականացված է» նշանը</Text>
+        <Text style={[styles.muted, { textAlign: 'center' }]}>{t('🔒 Լուսանկարները տեսնում են միայն դուք և «Մատակարար»-ի ստուգողները. ֆիրմաները տեսնում են միայն «Նույնականացված է» նշանը')}</Text>
         {msg ? <Text style={{ color: msg.ok ? colors.primary : colors.warnText, textAlign: 'center' }}>{msg.text}</Text> : null}
         <Button
-          label={busy ? 'Ուղարկվում է…' : 'Ուղարկել ստուգման'}
+          label={busy ? t('Ուղարկվում է…') : t('Ուղարկել ստուգման')}
           disabled={busy || !paths.front || !paths.back || !paths.selfie}
           onPress={async () => {
             setBusy(true);

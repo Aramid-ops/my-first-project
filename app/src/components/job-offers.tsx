@@ -1,5 +1,6 @@
 // 💼 Աշխատանքի առաջարկ չաթում (SPEC §39, §114). ղեկավարը կամ ցանկացած մենեջեր՝ ցանկացած դեր,
 // ստացողը քարտում սեղմում է «✓ Ընդունել»։ Մեկ անգամյա։
+import { t } from '@/lib/i18n';
 import { head } from '@/components/thin';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -37,10 +38,10 @@ export function JobOffers({ other, title }: { other: string; title?: string }) {
   if (!other) return null;
   // §114. բոլոր դերերը (ղեկավարը հետո կարող է մենեջերի համար փակել)
   // §127. առաքման բաժինը՝ վարորդ / առաքիչ / բանվոր (role = driver)
-  const choices = [{ value: 'manager|', label: 'Մենեջեր' }, { value: 'driver|', label: '🚗 Վարորդ' }, { value: 'driver|Առաքիչ', label: '🚶 Առաքիչ' }, { value: 'driver|Բանվոր', label: '💪 Բանվոր' },
-    ...[...new Set(['Հաշվապահություն', 'Պահեստ', ...departments])].filter((d) => d !== 'Բանվոր' && d !== 'Առաքիչ' && d !== 'Առաքման բաժին').map((d) => ({ value: `staff|${d}`, label: d }))];
+  const choices = [{ value: 'manager|', label: t('Մենեջեր') }, { value: 'driver|', label: t('🚗 Վարորդ') }, { value: 'driver|Առաքիչ', label: t('🚶 Առաքիչ') }, { value: 'driver|Բանվոր', label: t('💪 Բանվոր') },
+    ...[...new Set(['Հաշվապահություն', 'Պահեստ', ...departments])].filter((d) => d !== 'Բանվոր' && d !== 'Առաքիչ' && d !== 'Առաքման բաժին').map((d) => ({ value: `staff|${d}`, label: t(d) }))];
   // հաշվետարին՝ «Հաշվապահություն» միանգամից ընտրված
-  const value = pick || (title?.includes('հաշվետար') ? 'staff|Հաշվապահություն' : '');
+  const value = pick || ((title?.includes('հաշվետար') || title?.includes(t('հաշվետար'))) ? 'staff|Հաշվապահություն' : '');
   const send = async () => {
     const [role, dept] = value.split('|');
     const { error } = await supabase.rpc('invite_user', { p_user: other, p_role: role, p_department: dept || null });
@@ -56,13 +57,13 @@ export function JobOffers({ other, title }: { other: string; title?: string }) {
     <View style={{ gap: 8 }}>
       {offers.map((o) => (
         <View key={o.id} style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 14, gap: 4 }}>
-          <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '400' }}>{o.mine ? '💼 ԴՈՒՔ ԱՌԱՋԱՐԿԵՑԻՔ ԱՇԽԱՏԱՆՔ' : '💼 ԱՌԱՋԱՐԿ ԱՇԽԱՏԱՆՔ'}</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '400' }}>{o.firm_name} · {o.department ?? roleName[o.role] ?? o.role}</Text>
-          <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>{statusText[o.status] ?? o.status} · մեկ անգամյա</Text>
+          <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '400' }}>{o.mine ? t('💼 ԴՈՒՔ ԱՌԱՋԱՐԿԵՑԻՔ ԱՇԽԱՏԱՆՔ') : t('💼 ԱՌԱՋԱՐԿ ԱՇԽԱՏԱՆՔ')}</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '400' }}>{o.firm_name} · {o.department ?? t(roleName[o.role] ?? o.role)}</Text>
+          <Text style={{ color: colors.onDarkMuted, fontSize: 13 }}>{t(statusText[o.status] ?? o.status)} · {t('մեկ անգամյա')}</Text>
           {!o.mine && o.status === 'pending' ? (
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
-              <Button kind="outline" label="✕ Մերժել" onPress={() => answer(o.id, false)} style={{ flex: 1 }} />
-              <Button label="✓ Ընդունել" onPress={() => answer(o.id, true)} style={{ flex: 1 }} />
+              <Button kind="outline" label={t("✕ Մերժել")} onPress={() => answer(o.id, false)} style={{ flex: 1 }} />
+              <Button label={t("✓ Ընդունել")} onPress={() => answer(o.id, true)} style={{ flex: 1 }} />
             </View>
           ) : null}
         </View>
@@ -70,15 +71,15 @@ export function JobOffers({ other, title }: { other: string; title?: string }) {
       {canOffer && !teammate ? (
         open ? (
           <View style={[styles.card, { gap: 10 }]}>
-            <Text style={head()}>Առաջարկել աշխատանք</Text>
+            <Text style={head()}>{t('Առաջարկել աշխատանք')}</Text>
             <Chips options={choices} value={value} onChange={setPick} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Button kind="outline" label="Չեղարկել" onPress={() => setOpen(false)} style={{ flex: 1 }} />
-              <Button label="Ուղարկել" disabled={!value} onPress={send} style={{ flex: 1 }} />
+              <Button kind="outline" label={t("Չեղարկել")} onPress={() => setOpen(false)} style={{ flex: 1 }} />
+              <Button label={t("Ուղարկել")} disabled={!value} onPress={send} style={{ flex: 1 }} />
             </View>
           </View>
         ) : (
-          <Button kind="outline" label="💼 Առաջարկել աշխատանք" onPress={() => { setOpen(true); setMsg(null); }} />
+          <Button kind="outline" label={t("💼 Առաջարկել աշխատանք")} onPress={() => { setOpen(true); setMsg(null); }} />
         )
       ) : null}
       {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}

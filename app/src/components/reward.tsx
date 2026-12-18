@@ -1,5 +1,6 @@
 // SPEC §141. 🏆 Ադմինի պարգևը (push չկա). հավելվածը բացելիս՝ ամբողջ էկրանով անիմացիա (🏆, ոսկե փայլ, խոսքը, +միավոր),
 // «Շնորհակալություն» → reward_seen։ §142. նշանը (⭐) մնում է միշտ՝ «👤 Ես»-ում (ոսկե շրջանակ) և թիմի ցուցակում։
+import { t } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, Text, Vibration, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
@@ -77,7 +78,7 @@ export function RewardOverlay() {
   };
   return (
     <Modal transparent animationType="fade" visible onRequestClose={close}>
-      <Pressable accessibilityLabel="Փակել" onPress={close} style={{ flex: 1, backgroundColor: 'rgba(10,8,2,0.92)', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 18 }}>
+      <Pressable accessibilityLabel={t("Փակել")} onPress={close} style={{ flex: 1, backgroundColor: 'rgba(10,8,2,0.92)', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 18 }}>
         <View style={{ width: 220, height: 220, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View style={[{ position: 'absolute', width: 220, height: 220, alignItems: 'center', justifyContent: 'center' }, rays]}>
             {Array.from({ length: 12 }, (_, i) => (
@@ -88,16 +89,16 @@ export function RewardOverlay() {
           <Animated.Text style={[{ fontSize: 110 }, cup]}>🏆</Animated.Text>
         </View>
         <Animated.View style={[{ alignItems: 'center', gap: 10 }, words]}>
-          <Text style={{ color: GOLD, fontSize: 14, fontWeight: '400' }}>«ՄԱՏԱԿԱՐԱՐ»-Ի ԹԻՄԻՑ</Text>
+          <Text style={{ color: GOLD, fontSize: 14, fontWeight: '400' }}>{t('«ՄԱՏԱԿԱՐԱՐ»-Ի ԹԻՄԻՑ')}</Text>
           {r.badge ? <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '400', textAlign: 'center' }}>⭐ {r.badge}</Text> : null}
           <Text style={{ color: '#FFFFFF', fontSize: 17, textAlign: 'center', lineHeight: 24 }}>{r.message}</Text>
-          {r.points > 0 ? <Text style={{ color: GOLD, fontSize: 28, fontWeight: '400' }}>+{r.points} միավոր</Text> : null}
+          {r.points > 0 ? <Text style={{ color: GOLD, fontSize: 28, fontWeight: '400' }}>{t('+{a} միավոր', { a: r.points })}</Text> : null}
         </Animated.View>
         <Pressable accessibilityRole="button" onPress={close}
           style={{ marginTop: 8, backgroundColor: GOLD, borderRadius: 999, paddingHorizontal: 28, paddingVertical: 14 }}>
-          <Text style={[styles.strong, { color: '#2B1D00', fontSize: 16 }]}>🙏 Շնորհակալություն</Text>
+          <Text style={[styles.strong, { color: '#2B1D00', fontSize: 16 }]}>{t('🙏 Շնորհակալություն')}</Text>
         </Pressable>
-        {mine.new.length > 1 ? <Text style={{ color: colors.onDarkMuted }}>Եվս {mine.new.length - 1}</Text> : null}
+        {mine.new.length > 1 ? <Text style={{ color: colors.onDarkMuted }}>{t('Եվս {a}', { a: mine.new.length - 1 })}</Text> : null}
       </Pressable>
     </Modal>
   );

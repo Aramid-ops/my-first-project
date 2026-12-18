@@ -1,4 +1,5 @@
 // 📅 Օրացույց (SPEC §88.1). սեղմում ես ամսաթվի վրա → ամիսներով օրացույց; վերնագրին սեղմելով՝ արագ ընտրել ամիսն ու տարին
+import { t } from '@/lib/i18n';
 import { useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
@@ -25,16 +26,16 @@ export function DateCalendar({ value, min, max = '9999-12-31', onPick, onClose }
   const cell = { width: '14.28%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Փակել" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 20 }}>
+      <Pressable accessibilityLabel={t("Փակել")} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 20 }}>
         <Pressable onPress={() => null} style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, gap: 10, maxWidth: 380, width: '100%', alignSelf: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Նախորդ ամիս" onPress={() => go(-1)} hitSlop={10} style={{ padding: 6 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("Նախորդ ամիս")} onPress={() => go(-1)} hitSlop={10} style={{ padding: 6 }}>
               <Text style={{ fontSize: 22, color: colors.text }}>‹</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Ընտրել ամիսը և տարին" onPress={() => setQuick(!quick)} hitSlop={8}>
-              <Text style={{ fontSize: 16, fontWeight: '400', color: colors.primaryText }}>{MONTHS[view.m]} {view.y} {quick ? '▴' : '▾'}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("Ընտրել ամիսը և տարին")} onPress={() => setQuick(!quick)} hitSlop={8}>
+              <Text style={{ fontSize: 16, fontWeight: '400', color: colors.primaryText }}>{t(MONTHS[view.m])} {view.y} {quick ? '▴' : '▾'}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Հաջորդ ամիս" onPress={() => go(1)} hitSlop={10} style={{ padding: 6 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("Հաջորդ ամիս")} onPress={() => go(1)} hitSlop={10} style={{ padding: 6 }}>
               <Text style={{ fontSize: 22, color: colors.text }}>›</Text>
             </Pressable>
           </View>
@@ -48,7 +49,7 @@ export function DateCalendar({ value, min, max = '9999-12-31', onPick, onClose }
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {MONTHS.map((name, m) => (
-                  <Chip key={name} label={name.slice(0, 3)} on={m === view.m} onPress={() => { setView({ ...view, m }); setQuick(false); }} />
+                  <Chip key={name} label={t(name).slice(0, 3)} on={m === view.m} onPress={() => { setView({ ...view, m }); setQuick(false); }} />
                 ))}
               </View>
             </View>
@@ -56,7 +57,7 @@ export function DateCalendar({ value, min, max = '9999-12-31', onPick, onClose }
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {WEEK.map((w) => (
                 <View key={w} style={[cell, { aspectRatio: undefined, paddingVertical: 4 }]}>
-                  <Text style={{ fontSize: 12, color: colors.textMuted }}>{w}</Text>
+                  <Text style={{ fontSize: 12, color: colors.textMuted }}>{t(w)}</Text>
                 </View>
               ))}
               {cells.map((d, i) => {
