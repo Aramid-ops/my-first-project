@@ -29,6 +29,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [data, setData] = useState<Data>(emptyData);
   const [cart, setCart] = useState<Cart>({});
+  const [paint, setPaint] = useState(0); // §198. թեմայի տարբերակ
+  const repaint = useCallback(() => setPaint((v) => v + 1), []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -138,6 +140,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       reload,
       sync,
       patch,
+      paint,
+      repaint,
       userEmail: auth?.user.email ?? undefined,
       userId: auth?.user.id,
       signIn: async (email, password) => {
@@ -159,7 +163,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return error ? { error: error.message } : { firm: r?.name ?? '' };
       },
     };
-  }, [data, cart, ready, auth, reload, sync, patch]);
+  }, [data, cart, ready, auth, reload, sync, patch, paint, repaint]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

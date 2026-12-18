@@ -138,5 +138,9 @@ export interface Store extends Omit<Data, 'prices'>, OrderActions, CartActions, 
   sync: () => void;
   /** փոխել էկրանը միանգամից (մինչ սերվերը կպատասխանի) */
   patch: (fn: (d: Data) => Partial<Data>) => void;
+  /** §198. թեման փոխվեց՝ բոլոր էջերը վերաներկել (առանց նորից կառուցելու) */
+  repaint: () => void;
+  /** թեմայի տարբերակը (փոխվում է `repaint`-ով, որ useStore-ի բոլոր օգտագործողները նորից նկարվեն) */
+  paint: number;
   acceptInvite: (code: string) => Promise<{ firm?: string; error?: string }>;
 }
