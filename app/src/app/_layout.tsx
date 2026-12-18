@@ -15,7 +15,7 @@ import { rebuildStyles } from '@/lib/ui';
 
 /** Բացելիս բրենդի էկրանը՝ մինչև թեման և (պահված կամ թարմ) տվյալները պատրաստ են, հետո՝ սլաքների թռիչք (§196) */
 function App() {
-  const { ready, session } = useStore();
+  const { ready, session, repaint } = useStore();
   usePushTap(ready ? session?.kind : undefined);
   const [themed, setThemed] = useState(false);
   // թեման՝ մինչ էջերը կնկարվեն (գույներ + ընդհանուր ոճեր)
@@ -34,8 +34,8 @@ function App() {
       });
     return () => clearTimeout(t);
   }, []);
-  // §132. թեմայի սահուն փոխում. հին ֆոնի գույնով վարագույր → գույները փոխվում են, էջերը նկարվում են նորից → վարագույրը մարում է
-  const [ver, setVer] = useState(0);
+  // §132, §198. թեմայի սահուն փոխում. հին ֆոնի գույնով վարագույր → գույները փոխվում են, էջերը **վերաներկվում են**
+  // (`repaint`՝ useStore-ի բոլոր օգտագործողները նորից են նկարվում, բայց չեն կառուցվում զրոյից ու տվյալները չեն բեռնում) → վարագույրը մարում է
   const [veilColor, setVeilColor] = useState('transparent');
   const veil = useSharedValue(0);
   const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value }));
@@ -43,21 +43,21 @@ function App() {
     const swap = () => {
       switchColors();
       rebuildStyles();
-      setVer((v) => v + 1);
+      repaint();
       veil.value = withDelay(80, withTiming(0, { duration: 280 }));
     };
     return onThemeChange(() => {
       setVeilColor(colors.bg);
       veil.value = withTiming(1, { duration: 160 }, (ok) => { if (ok) runOnJS(swap)(); });
     });
-  }, [veil]);
+  }, [veil, repaint]);
   const splash = !ready || !themed;
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style={splash || themeIsDark() ? 'light' : 'dark'} />
       {/* Էջերը՝ միայն տվյալները բեռնվելուց հետո, որ ուղիղ հղումով (կամ թարմացնելիս) չվերադառնան գլխավոր էջ */}
       {ready && themed ? (
-        <View key={ver} style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={{ flex: 1, backgroundColor: colors.bg }}>
           <View style={{ flex: 1 }}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
           </View>
