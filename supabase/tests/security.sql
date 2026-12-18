@@ -902,6 +902,9 @@ create temp table d0 as select debt from debts() where shop_id = '30000000-0000-
 grant select on d0 to authenticated;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+-- §208. քաղվածքի սկզբի մնացորդը ապագայի ամսաթվով = ամբողջ պարտքը; գնորդի անունից
+do $$ begin assert (select statement_opening('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001', '2100-01-01'))
+  = (select debt from debts() where shop_id = '30000000-0000-0000-0000-000000000001' and firm_id = '10000000-0000-0000-0000-000000000001'), 'statement_opening = debts'; end $$;
 -- խանութը չի կարող ինքը «վերցված» նշել
 insert into order_issues (order_id, product_id, kind, qty, status, amount) values (:'o47', '40000000-0000-0000-0000-000000000002', 'broken', 3, 'picked', 99999);
 insert into order_issues (order_id, product_id, kind, qty, note) values (:'o47', '40000000-0000-0000-0000-000000000002', 'expired', 2, 'փոխարինել');
