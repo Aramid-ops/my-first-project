@@ -13,7 +13,7 @@ import { DataSheet } from '@/components/my-data';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
-import { ShopHistory, StartPlace } from '@/components/empty-account';
+import { ShopHistory, StartPlace, SupplierStart } from '@/components/empty-account';
 import { PersonalCard } from '@/components/personal-card';
 import { supabase } from '@/lib/supabase';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
@@ -24,7 +24,8 @@ export default function NoWork() {
   const code = useMyCode();
   const [waitFirm, setWaitFirm] = useState<string | null>(null);
   const [email, setEmail] = useState('');
-  useEffect(() => { supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? '')); }, []);
+  const [supplier, setSupplier] = useState(false);
+  useEffect(() => { supabase.auth.getUser().then(({ data }) => { setEmail(data.user?.email ?? ''); setSupplier(data.user?.user_metadata?.kind === 'supplier'); }); }, []);
   const load = useCallback(async () => {
     const { data: jr } = await supabase.rpc('my_join_request');
     setWaitFirm(((jr ?? []) as { firm_name: string }[])[0]?.firm_name ?? null);
@@ -40,16 +41,16 @@ export default function NoWork() {
         {session.kind === 'pending' ? (
           <Title sub={t("Մենեջեր")}>{t('⏳ Սպասում է հաստատման')}</Title>
         ) : session.kind === 'none' ? (
-          <Title sub={t('Ֆիրմա դեռ չունեք')}>{t('👋 Բարի գալուստ')}</Title>
+          <Title sub={supplier ? t('Մատակարար') : t('Ֆիրմա դեռ չունեք')}>{t('👋 Բարի գալուստ')}</Title>
         ) : (
           <Title sub={t('Հաշվետար')}>{t('Դեռ աշխատավայր չունեք')}</Title>
         )}
-        {/* §209. նորեկ. անձնական նույնականացում → բացել ֆիրմա կամ միանալ կոդով */}
+        {/* §209. նորեկ. անձնական նույնականացում → §214 մատակարար՝ աշխատանքային նույնականացում, գնորդ՝ ֆիրմա, կամ միանալ կոդով */}
         {session.kind === 'none' ? (
           <>
             <PersonalCard />
-            <Text style={[styles.body, { marginTop: 4 }]}>{t('Աշխատելու համար բացեք ֆիրմա (դառնում եք տնօրեն կամ հրավիրում եք տնօրենին) կամ միացեք ձեր ֆիրմային կոդով։')}</Text>
-            <StartPlace />
+            <SupplierStart />
+            {supplier ? null : <StartPlace />}
             <InviteCodeCard />
           </>
         ) : null}

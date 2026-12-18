@@ -101,7 +101,7 @@ function GuestMe() {
           <Text style={styles.body}>{t('• աշխատեք թիմով՝ աշխատակիցներ, մի քանի կետ')}</Text>
           <Text style={styles.muted}>{t('Ձեր ֆիրման արդեն հավելվածում է՝ միացեք կոդով։ Չկա՝ բացեք նորը (դուք կլինեք տնօրենը, հետո կարող եք հրավիրել ուրիշին)։')}</Text>
         </Card>
-        <StartPlace buyer />
+        <StartPlace />
         <InviteCodeCard />
         <Card style={thin()}>
           <ThemeSwitch />
