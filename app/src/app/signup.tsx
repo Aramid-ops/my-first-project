@@ -22,12 +22,13 @@ import { StatusBar } from 'expo-status-bar';
 import { AuthTitle, GhostButton, LangPill, OrLine } from '@/components/auth-kit';
 import { Button, Card, Chips, Field, MultiChips, Screen, styles, Title } from '@/lib/ui';
 import { AddressField } from '@/components/address-field';
+import { useStore } from '@/lib/store';
 
 type Kind = 'shop' | 'manager' | 'firm' | 'driver' | 'accountant' | 'employee';
 type PubFirm = { id: string; name: string; category: string | null; status: string };
 
 const kinds = (): { value: Kind; icon: string; label: string; hint: string }[] => [
-  { value: 'shop', icon: '🛒', label: t('Գնորդ (գնորդ)'), hint: t('գնորդ, սուպերմարկետ, ռեստորան, սրճարան, ճաշարան, ընկերություն և այլն') },
+  { value: 'shop', icon: '🛒', label: t('Գնորդ'), hint: t('խանութ, սուպերմարկետ, ռեստորան, սրճարան, ճաշարան, ընկերություն և այլն') },
   { value: 'manager', icon: '👔', label: t('Մատակարար (մենեջեր)'), hint: t('կարող եմ լինել առանց ֆիրմայի') },
   { value: 'firm', icon: '🏢', label: t('Ֆիրմա'), hint: t('ղեկավար, թիմ, գծեր') },
   { value: 'driver', icon: '🚗', label: t('Վարորդ'), hint: t('աշխատավայրը՝ հետո') },
@@ -39,6 +40,7 @@ const shopKinds = ['Խանութ', 'Սուպերմարկետ', 'Ռեստորան
 const emailOk = (e: string) => /^\S+@\S+\.\S+$/.test(e);
 
 export default function SignUp() {
+  useStore(); // §205. թեմա/լեզու փոխելիս՝ վերանկարվի
   // §154. mgr՝ մենեջերի հրավերի հղումից (գնորդը գրանցվելիս՝ միանալու հայտ այդ մենեջերին)
   const { code: linkCode, dcode, mgr } = useLocalSearchParams<{ code?: string; dcode?: string; mgr?: string }>();
   // 👑 Տնօրենի կոդով (§63)՝ միանգամից «Ֆիրմա», մենեջերի ֆիրման ընտրված

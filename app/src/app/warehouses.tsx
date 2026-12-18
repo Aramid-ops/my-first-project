@@ -14,6 +14,7 @@ import { formatAmd, formatTime } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Card, Chips, Screen, styles, Title } from '@/lib/ui';
+import { useStore } from '@/lib/store';
 
 type Wh = { id: string; name: string };
 type IO = { id: string; shop_id: string; warehouse_id: string; status: 'sent' | 'issued' | 'canceled'; items: { key: string; name: string; unit: string; qty: number; issued?: number }[]; created_at: string };
@@ -24,6 +25,7 @@ const n = (v: string) => Number(v.replace(',', '.').replace(/[^\d.]/g, '')) || 0
 const statusName = { sent: '⏳ սպասում է', issued: '✓ տրված', canceled: '✕ չեղարկված' };
 
 export default function Warehouses() {
+  useStore(); // §205. թեմա/լեզու փոխելիս՝ վերանկարվի
   const { b } = useLocalSearchParams<{ b: string }>();
   const [tab, setTab] = useState<'orders' | 'stock' | 'move' | 'debts'>('orders');
   const [whs, setWhs] = useState<Wh[]>([]);

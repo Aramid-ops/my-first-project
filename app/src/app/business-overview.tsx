@@ -11,6 +11,7 @@ import { colors } from '@/lib/theme';
 import { shopStatusLabel, type OrderStatus } from '@/lib/types';
 import { Card, Screen, styles } from '@/lib/ui';
 import { cap, PageHead, StatRow, thin, big } from '@/components/thin';
+import { useStore } from '@/lib/store';
 
 type Row = { order_id: string; created_at: string; place_id: string; place: string; warehouse: boolean; firm: string; who: string | null; status: OrderStatus; amount: number; items: number };
 
@@ -19,6 +20,7 @@ const fmt = (d: string) => { const t = new Date(d); return `${pad(t.getDate())}.
 const OPEN: OrderStatus[] = ['sent', 'accepted', 'preparing', 'on_the_way'];
 
 export default function BusinessOverview() {
+  useStore(); // §205. թեմա/լեզու փոխելիս՝ վերանկարվի
   const { b } = useLocalSearchParams<{ b: string }>();
   const [range, setRange] = useState<Range>(presetRange('month'));
   const [place, setPlace] = useState('all');

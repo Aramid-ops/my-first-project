@@ -60,7 +60,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   const val = moneyHidden ? stats?.count ?? 0 : stats?.amount ?? 0;
   const prev = moneyHidden ? stats?.prevCount ?? 0 : stats?.prev ?? 0;
   const pctv = prev > 0 ? Math.round(((val - prev) / prev) * 100) : null;
-  const fmt = (n: number) => (moneyHidden ? `${Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')}${countLabel === 'կմ' ? t(' կմ') : ''}` : short(n));
+  const fmt = (n: number) => (moneyHidden ? `${Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')}${countLabel === t('կմ') ? t(' կմ') : ''}` : short(n));
   const pill = pctv == null ? t('նախորդ ամսվա տվյալ չկա') : `${pctv > 0 ? '↑' : pctv < 0 ? '↓' : '='} ${Math.abs(pctv)}% · ${t('նախորդ՝ {x}', { x: fmt(prev) })}`;
   // §126. փայլ միայն 2+ դիրքում (1-ը՝ թեթև, հարթ). գրադիենտը՝ RN-ի backgroundImage (առանց նոր գրադարանի)
   const glossy = level >= 2;

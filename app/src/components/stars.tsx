@@ -20,7 +20,8 @@ const fmt = (n: number) => n.toLocaleString('ru-RU').replace(/,/g, ' ');
 
 // §184. «Իմ դիրքը»՝ նուրբ գծեր (բորդո, կանաչ, ոսկե)
 const RING = 2 * Math.PI * 44;
-const MONTH_NOW = monthName(new Date().toISOString()).split(' ')[0].toLowerCase();
+/** ընթացիկ ամիսը (տեղական ժամով)՝ նկարելիս, որ լեզուն ու ամիսը թարմ լինեն */
+const monthNow = () => { const d = new Date(); return monthName(`${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}-01`).split(' ')[0].toLowerCase(); };
 const STEPS = ['Ստուգված հաշիվ', 'Առաջին գործը համակարգում', 'Վստահության ինդեքս ≥ 90'];
 const ICON = {
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z',
@@ -197,7 +198,7 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push('/top?best=1'); }} style={[box, { flex: 1, borderColor: bordo, gap: 8 }]}>
                 <Line d={ICON.cup} color={bordo} />
-                <Text style={cap} numberOfLines={1}>{t('Թոփ · {MONTH_NOW}', { MONTH_NOW })}</Text>
+                <Text style={cap} numberOfLines={1}>{t('Թոփ · {MONTH_NOW}', { MONTH_NOW: monthNow() })}</Text>
                 <Place n={best?.place} />
               </Pressable>
             </View>

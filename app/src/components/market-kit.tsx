@@ -122,7 +122,7 @@ export function PostForm({ isShop, folder, onSubmit }: {
 }) {
   const [text, setText] = useState('');
   const [qty, setQty] = useState('');
-  const [unit, setUnit] = useState(t('հատ'));
+  const [unit, setUnit] = useState<string>('հատ');
   const [price, setPrice] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [audience, setAudience] = useState<'all' | 'clients'>('all');

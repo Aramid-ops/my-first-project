@@ -7,6 +7,7 @@
 //   mappers.ts      — բազայի տողեր → հավելվածի տիպեր
 //   actions/*.ts    — գործողություններ՝ ըստ թեմայի (պատվերներ, զամբյուղ, գնորդ, ֆիրմա)
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router';
 import type { Session as AuthSession } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
@@ -69,15 +70,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     const g = ctl.gen();
     // §196. առաջին բացում՝ պահված պատկերով միանգամից, թարմը՝ հետևից
+    let cached: string | null = null;
     if (ctl.first()) {
       const c = await fromCache(auth.user.id);
       if (c && g === ctl.gen()) {
+        cached = JSON.stringify(c.session);
         setData(c);
         setReady(true);
       }
     }
     const d = await loadData(auth.user.id);
-    if (d && g === ctl.gen()) setData(d);
+    if (d && g === ctl.gen()) {
+      setData(d);
+      // §205. պահվածի դերը փոխվել է (օր.՝ հանել են ֆիրմայից)՝ նորից ուղղորդել ըստ թարմի
+      if (cached !== null && cached !== JSON.stringify(d.session)) router.replace('/');
+    }
     setReady(true);
   }, [auth, ctl]);
   /** մի քանի իրար հաջորդող կանչ → մեկ բեռնում */

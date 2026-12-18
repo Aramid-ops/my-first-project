@@ -34,7 +34,7 @@ export function CategorySelect({ value, onChange, multi, allLabel, counts, only,
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [draft, setDraft] = useState<string[]>(value);
-  const list = [...(extra ?? []), ...(only ? categories.filter((c) => only.includes(c)) : categories)].filter((c) => !q.trim() || fuzzyMatch(c, q));
+  const list = [...(extra ?? []), ...(only ? categories.filter((c) => only.includes(c)) : categories)].filter((c) => !q.trim() || fuzzyMatch(c, q) || fuzzyMatch(t(c), q));
   const picked = multi ? draft : value;
   const show = () => { setDraft(value); setQ(''); setOpen(true); };
   const tap = (c: string) => {
