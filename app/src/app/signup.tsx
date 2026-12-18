@@ -1,34 +1,28 @@
 // Գրանցում (SPEC §39–41). Քայլ 1՝ «Ո՞վ եք», քայլ 2՝ միայն նվազագույնը + մուտքի տվյալներ։
 // ՀՎՀՀ, նկար, վարորդական կարգեր և այլն՝ հետո։ §209. գնորդ՝ միայն անձը, ֆիրման (խանութը) բացում է ներսում։ Հրավերի հղումով (?code=)՝ միանգամից քայլ 2։
 //   🏪 Գնորդ — տեսակ (ֆիրմայի տվյալները՝ ներսում)
-//   👔 Մենեջեր — թաղամասեր; ֆիրմա ցանկից (ղեկավարը հաստատում է), նոր, կամ «ինքնուրույն եմ»
-//   🏢 Ֆիրմա — անուն (կարող է «վերցնել» մենեջերների ստեղծածը)
+//   🏭 Մատակարար — §214. միայն անձը. աշխատանքը (ինչ, որտեղ)՝ ներսում (start_supplier)
+//   👑 Տնօրեն — միայն տնօրենի կոդով (?dcode=)՝ ֆիրմայի տվյալներ (ՀՎՀՀ և այլն)
 //   🚗 Վարորդ, 🧮 Հաշվետար — միայն անուն և հեռախոս
 //   🔑 Ֆիրմայի աշխատող — հրավերի կոդ (48 ժամ)
 import { t } from '@/lib/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { CategorySelect, suggestCategory } from '@/components/category-select';
-import { categories } from '@/lib/categories';
-import { districts, regions } from '@/lib/districts';
 import { authError, isValidPhone, normalizePhone } from '@/lib/rules';
-import { startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { StatusBar } from 'expo-status-bar';
 import { AuthTitle, GhostButton, LangPill, OrLine } from '@/components/auth-kit';
-import { Button, Card, Field, MultiChips, Screen, styles, Title } from '@/lib/ui';
+import { Button, Card, Field, Screen, styles, Title } from '@/lib/ui';
 import { useStore } from '@/lib/store';
 
-type Kind = 'shop' | 'manager' | 'firm' | 'driver' | 'accountant' | 'employee';
-type PubFirm = { id: string; name: string; category: string | null; status: string };
+type Kind = 'shop' | 'supplier' | 'firm' | 'driver' | 'accountant' | 'employee';
 
 const kinds = (): { value: Kind; icon: string; label: string; hint: string }[] => [
   { value: 'shop', icon: '🛒', label: t('Գնորդ'), hint: t('խանութ, սուպերմարկետ, ռեստորան, սրճարան, ճաշարան, ընկերություն և այլն') },
-  { value: 'manager', icon: '👔', label: t('Մատակարար (մենեջեր)'), hint: t('կարող եմ լինել առանց ֆիրմայի') },
-  { value: 'firm', icon: '🏢', label: t('Ֆիրմա'), hint: t('ղեկավար, թիմ, գծեր') },
+  { value: 'supplier', icon: '🏭', label: t('Մատակարար'), hint: t('մենեջեր կամ ֆիրմա. մնացածը՝ ներսում') },
   { value: 'driver', icon: '🚗', label: t('Վարորդ'), hint: t('աշխատավայրը՝ հետո') },
   { value: 'accountant', icon: '🧮', label: t('Հաշվետար'), hint: t('ազատ մասնագետ') },
   { value: 'employee', icon: '🔑', label: t('Ֆիրմայի աշխատող'), hint: t('հրավերի կոդով') },
@@ -47,10 +41,6 @@ export default function SignUp() {
     name: '', phone: '', email: '', password: '',
     firm_id: '', firm_name: '', category: '', tax_id: '', firm_address: '', firm_phone: '', code: (linkCode ?? '').replace(/\D/g, '').slice(0, 6),
   });
-  const [solo, setSolo] = useState(false);
-  const [areas, setAreas] = useState<string[]>([]);
-  const [firms, setFirms] = useState<PubFirm[]>([]);
-  const [firmQuery, setFirmQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [sentTo, setSentTo] = useState('');
@@ -74,19 +64,12 @@ export default function SignUp() {
     });
   }, [dcode]);
 
-  useEffect(() => {
-    supabase.rpc('public_firms').then(({ data }) => setFirms((data ?? []) as PubFirm[]));
-  }, []);
-
-  const chosenFirm = firms.find((x) => x.id === f.firm_id);
   const account = !inv && !f.name.trim() ? t('Լրացրեք ձեր անունը') : !inv?.has_phone && !isValidPhone(f.phone) ? t('Հեռախոսը սխալ է (օր.՝ +374 77 123456)') : !emailOk(f.email) ? t('Լրացրեք էլ. փոստը') : f.password.length < 8 ? t('Գաղտնաբառը՝ առնվազն 8 նիշ') : null;
   const problem = !kind
     ? t('Ընտրեք, թե ով եք')
     : kind === 'employee' ? (f.code.length !== 6 ? t('Գրեք 6-նիշ կոդը') : account)
-    : kind === 'manager' ? (areas.length === 0 ? t('Ընտրեք, որտեղ եք աշխատում') : !solo && !f.firm_id && !f.firm_name.trim() ? t('Ընտրեք կամ գրեք ֆիրման, կամ նշեք «ինքնուրույն եմ»') : account)
-    : kind === 'firm' ? (!f.firm_name.trim() ? t('Լրացրեք ֆիրմայի անունը')
-      : dFirm ? (f.tax_id.replace(/\D/g, '').length !== 8 ? t('ՀՎՀՀ-ն՝ 8 թիվ') : f.firm_address.trim().length < 3 ? t('Գրեք ֆիրմայի հասցեն') : !isValidPhone(f.firm_phone) ? t('Գրեք ֆիրմային պատկանող հեռախոսը') : account)
-      : account)
+    : kind === 'firm' ? (!dFirm ? t('Տնօրենի կոդը սխալ է') : !f.firm_name.trim() ? t('Լրացրեք ֆիրմայի անունը')
+      : f.tax_id.replace(/\D/g, '').length !== 8 ? t('ՀՎՀՀ-ն՝ 8 թիվ') : f.firm_address.trim().length < 3 ? t('Գրեք ֆիրմայի հասցեն') : !isValidPhone(f.firm_phone) ? t('Գրեք ֆիրմային պատկանող հեռախոսը') : account)
     : account;
 
   const metadata = () => {
@@ -95,24 +78,16 @@ export default function SignUp() {
       // §210. գնորդ՝ միայն անձը. ֆիրման՝ ներսից, «1 քայլ» (open_buyer_firm)
       case 'shop':
         return { kind: 'buyer', name: f.name, phone, mgr: mgr ?? null };
-      case 'manager':
-        return { kind, name: f.name, phone, firm_id: solo ? null : f.firm_id || null, firm_name: solo ? '' : f.firm_name, category: f.category, districts: areas };
+      // §214. տնօրենի կոդով՝ ֆիրմայի տվյալներով (մենեջերի ֆիրման վերցնում է)
       case 'firm':
-        return dFirm
-          ? { kind, name: f.name, phone, firm_id: dFirm.firm_id, firm_name: f.firm_name.trim(), legal_name: f.firm_name.trim(), tax_id: f.tax_id.replace(/\D/g, ''),
-              address: f.firm_address.trim(), firm_phone: normalizePhone(f.firm_phone), via: 'director_code' }
-          : { kind, name: f.name, phone, firm_id: f.firm_id || null, firm_name: f.firm_name, legal_name: f.firm_name, category: f.category };
+        return { kind, name: f.name, phone, firm_id: dFirm?.firm_id, firm_name: f.firm_name.trim(), legal_name: f.firm_name.trim(), tax_id: f.tax_id.replace(/\D/g, ''),
+          address: f.firm_address.trim(), firm_phone: normalizePhone(f.firm_phone), via: 'director_code' };
       case 'employee':
         return { kind, code: f.code, name: inv ? '' : f.name, phone: inv?.has_phone ? '' : phone };
       default:
         return { kind, name: f.name, phone };
     }
   };
-
-  const firmOptions = firms
-    .filter((x) => (kind === 'firm' ? x.status === 'unclaimed' : true))
-    .filter((x) => !firmQuery.trim() || startsWithWord(x.name, firmQuery))
-    .slice(0, 5);
 
   // ── Քայլ 1. Ո՞վ եք ── (§196. բորդո, ինչպես մուտքը)
   if (!kind) {
@@ -139,7 +114,7 @@ export default function SignUp() {
     );
   }
 
-  const k = kinds().find((x) => x.value === kind)!;
+  const k = kind === 'firm' ? { icon: '👑', label: t('Տնօրեն') } : kinds().find((x) => x.value === kind)!;
   return (
     <Screen>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
@@ -167,13 +142,6 @@ export default function SignUp() {
         ) : null}
 
 
-        {kind === 'manager' ? (
-          <Card style={{ gap: 12 }}>
-            <Text style={styles.muted}>{t('Որտե՞ղ եք աշխատում (կարելի է մի քանիսը)')}</Text>
-            <MultiChips options={[...districts, ...regions]} value={areas} onChange={setAreas} />
-          </Card>
-        ) : null}
-
         {dcode ? (
           <Card style={{ gap: 12 }}>
             {dFirm === undefined ? <Text style={styles.muted}>{t('Ստուգում ենք կոդը…')}</Text> : null}
@@ -191,48 +159,7 @@ export default function SignUp() {
           </Card>
         ) : null}
 
-        {(kind === 'manager' || kind === 'firm') && !dcode ? (
-          <Card style={{ gap: 12 }}>
-            {kind === 'manager' ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <Text style={[styles.body, { flex: 1 }]}>{t('Ֆիրմա չունեմ, ինքնուրույն եմ')}</Text>
-                <Switch value={solo} onValueChange={setSolo} accessibilityLabel={t("Ինքնուրույն եմ")} />
-              </View>
-            ) : null}
-            {!solo ? (
-              <>
-                <Field label={kind === 'manager' ? t('Ո՞ր ֆիրմայում եք աշխատում') : t('Ֆիրմայի անուն')} value={f.firm_name} placeholder={t("Սկսեք գրել անունը")}
-                  onChangeText={(v) => { setF((x) => ({ ...x, firm_name: v, firm_id: '' })); setFirmQuery(v); }} />
-                {chosenFirm ? (
-                  <Text style={{ color: colors.primaryText, fontWeight: '400' }}>
-                    ✓ {chosenFirm.name}{kind === 'manager' && chosenFirm.status !== 'unclaimed' ? t(' · ղեկավարը կստանա ձեր հայտը և կհաստատի') : ''}
-                  </Text>
-                ) : firmQuery.trim() && firmOptions.length ? (
-                  <View style={{ gap: 6 }}>
-                    <Text style={styles.muted}>{kind === 'manager' ? t('Ձեր ֆիրման ցուցակում է՞ սեղմեք') : t('Ձեր մենեջերներն արդեն գրանցե՞լ են ֆիրման. սեղմեք')}</Text>
-                    {firmOptions.map((x) => (
-                      <Pressable key={x.id} accessibilityRole="button" onPress={() => setF((y) => ({ ...y, firm_id: x.id, firm_name: x.name }))}
-                        style={{ minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, paddingHorizontal: 14, justifyContent: 'center' }}>
-                        <Text style={styles.body}>{x.name}{x.category ? <Text style={styles.muted}> · {x.category}</Text> : null}</Text>
-                      </Pressable>
-                    ))}
-                    <Text style={styles.muted}>Եթե ցուցակում չկա՝ կստեղծվի նոր ֆիրմա «{f.firm_name.trim()}» անունով</Text>
-                  </View>
-                ) : null}
-                {kind === 'manager' && !f.firm_id ? (
-                  <View style={{ gap: 4 }}>
-                    <Text style={styles.muted}>{t('Ինչ եք մատակարարում (մեկ կամ մի քանի)')}</Text>
-                    <CategorySelect multi value={f.category ? f.category.split('; ') : []} onChange={(v) => setF((y) => ({ ...y, category: v.join('; ') }))}
-                      suggest={suggestCategory(f.firm_name, categories)} />
-                    <Text style={[styles.muted, { fontSize: 12 }]}>{t('Չգտա՞ք ձերը՝ ընտրեք «Այլ», և մենք կավելացնենք նոր կատեգորիա')}</Text>
-                  </View>
-                ) : null}
-              </>
-            ) : null}
-            {kind === 'firm' ? <Text style={styles.muted}>{t('ՀՎՀՀ, պահեստ, առաքման տարածք՝ գրանցվելուց հետո։')}</Text> : null}
-          </Card>
-        ) : null}
-
+        {kind === 'supplier' ? <Text style={styles.muted}>{t('Միայն ձեր անձնական տվյալները. ինչ եք վաճառում և որտեղ՝ ներսում, երբ ցանկանաք սկսել։')}</Text> : null}
         <Card style={{ gap: 12 }}>
           {inv ? null : <Field label={kind === 'shop' ? t('Ձեր անունը (կոնտակտային անձ)') : t('Ձեր անունը')} value={f.name} onChangeText={set('name')} autoComplete="name" placeholder={t("օր.՝ Անի")} />}
           {inv?.has_phone ? null : <Field label={t("Հեռախոս")} value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />}

@@ -1,61 +1,78 @@
-// SPEC §120. Դատարկ հաշիվ. «➕ Բացել իմ ֆիրման / գնորդի հաշիվը» և մենեջերի «🏪 Իմ գնորդները»՝ պատմությունը մնում է մարդու մոտ
+// SPEC §120. Դատարկ հաշիվ. «🏢 Բացել ֆիրմա» (գնորդ), §214 «💼 Աշխատանքային նույնականացում» (մատակարար) և մենեջերի «🏪 Իմ գնորդները»՝ պատմությունը մնում է մարդու մոտ
 import { t } from '@/lib/i18n';
 import { router } from 'expo-router';
 import { monthName } from '@/lib/stars';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { CategorySelect } from '@/components/category-select';
 import { districts, regions } from '@/lib/districts';
 import { useStore } from '@/lib/store';
 import { shopKinds } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
-import { Button, Card, Chips, Field, styles } from '@/lib/ui';
+import { Button, Card, Chips, Field, MultiChips, styles } from '@/lib/ui';
 import { head, thin } from '@/components/thin';
 
-type Kind = 'firm' | 'shop';
-
-/** §210. 🏢 Բացել ֆիրմա. գնորդի ֆիրմա (բացողը՝ տնօրեն) կամ մատակարարի ֆիրմա. buyer՝ միայն գնորդի (կանաչ) */
-export function StartPlace({ buyer }: { buyer?: boolean }) {
+/** §210. 🏢 Բացել գնորդի ֆիրմա (բացողը՝ տնօրեն) */
+export function StartPlace() {
   const { reload } = useStore();
-  const [kind, setKind] = useState<Kind>('shop');
   const [shopKind, setShopKind] = useState('');
   const [name, setName] = useState('');
   const [where, setWhere] = useState<'yerevan' | 'region'>('yerevan');
   const [district, setDistrict] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const ready = name.trim() && (kind === 'firm' || (shopKind && district));
   const start = async () => {
     setBusy(true);
     setErr(null);
-    const { error } = kind === 'firm'
-      ? await supabase.rpc('start_my_place', { p_kind: 'firm', p_name: name.trim() })
-      : await supabase.rpc('open_buyer_firm', { p_name: name.trim(), p_kind: shopKind, p_district: district });
+    const { error } = await supabase.rpc('open_buyer_firm', { p_name: name.trim(), p_kind: shopKind, p_district: district });
     setBusy(false);
     if (error) return setErr(t(error.message));
     await reload();
-    if (buyer) router.replace('/shop');
+    router.replace('/shop');
   };
   return (
     <Card style={{ ...thin(), gap: 10 }}>
       <Text style={head()}>{t('🏢 Բացել ֆիրմա')}</Text>
-      {buyer ? null : <Chips<Kind> options={[{ value: 'shop', label: t('🛒 Գնորդ') }, { value: 'firm', label: t('🏭 Մատակարար') }]} value={kind} onChange={setKind} />}
-      {kind === 'shop' ? (
-        <>
-          <Field label={t('Ցուցանակի անունը (օր.՝ «Կետ»)')} value={name} onChangeText={setName} />
-          <Text style={styles.muted}>{t('Տեսակ')}</Text>
-          <Chips green options={shopKinds.map((x) => ({ value: x, label: t(x) }))} value={shopKind} onChange={setShopKind} />
-          <Text style={styles.muted}>{t('Որտե՞ղ է')}</Text>
-          <Chips green options={[{ value: 'yerevan' as const, label: t('Երևան') }, { value: 'region' as const, label: t('Մարզ') }]} value={where}
-            onChange={(v) => { setWhere(v); setDistrict(''); }} />
-          <Chips green options={(where === 'yerevan' ? districts : regions).map((d) => ({ value: d, label: t(d) }))} value={district} onChange={setDistrict} />
-        </>
-      ) : (
-        <Field label={t('Ֆիրմայի անունը')} value={name} onChangeText={setName} />
-      )}
+      <Field label={t('Ցուցանակի անունը (օր.՝ «Կետ»)')} value={name} onChangeText={setName} />
+      <Text style={styles.muted}>{t('Տեսակ')}</Text>
+      <Chips green options={shopKinds.map((x) => ({ value: x, label: t(x) }))} value={shopKind} onChange={setShopKind} />
+      <Text style={styles.muted}>{t('Որտե՞ղ է')}</Text>
+      <Chips green options={[{ value: 'yerevan' as const, label: t('Երևան') }, { value: 'region' as const, label: t('Մարզ') }]} value={where}
+        onChange={(v) => { setWhere(v); setDistrict(''); }} />
+      <Chips green options={(where === 'yerevan' ? districts : regions).map((d) => ({ value: d, label: t(d) }))} value={district} onChange={setDistrict} />
       {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
-      <Button label={busy ? '…' : t('Բացել')} disabled={busy || !ready} onPress={start} />
+      <Button label={busy ? '…' : t('Բացել')} disabled={busy || !name.trim() || !shopKind || !district} onPress={start} />
+    </Card>
+  );
+}
+
+/** §214. Մատակարարի «💼 Աշխատանքային նույնականացում». ինչ է վաճառում և որտեղ → ինքնուրույն մենեջեր */
+export function SupplierStart() {
+  const { reload } = useStore();
+  const [cats, setCats] = useState<string[]>([]);
+  const [areas, setAreas] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const start = async () => {
+    setBusy(true);
+    setErr(null);
+    const { error } = await supabase.rpc('start_supplier', { p_category: cats.join('; '), p_districts: areas });
+    setBusy(false);
+    if (error) return setErr(t(error.message));
+    await reload();
+    router.replace('/');
+  };
+  return (
+    <Card style={{ ...thin(), gap: 10 }}>
+      <Text style={head()}>{t('💼 Աշխատանքային նույնականացում')}</Text>
+      <Text style={styles.muted}>{t('Նշեք, թե ինչ եք վաճառում և որտեղ եք աշխատում. դրանից հետո կարող եք ավելացնել ապրանքներ, գնորդներ և ընդունել պատվերներ։')}</Text>
+      <CategorySelect multi label={t('Ինչ եք վաճառում')} value={cats} onChange={setCats} />
+      <Text style={styles.muted}>{t('Որտե՞ղ եք աշխատում (կարելի է մի քանիսը)')}</Text>
+      <MultiChips options={[...districts, ...regions]} value={areas} onChange={setAreas} />
+      {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
+      <Button label={busy ? '…' : t('Սկսել աշխատանքը')} disabled={busy || !cats.length || !areas.length} onPress={start} />
     </Card>
   );
 }

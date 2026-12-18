@@ -2361,14 +2361,19 @@ do $$ begin assert (select in_stock from products where name = 'Թեստ նոր 
 -- §120. դատարկ հաշիվ → ➕ իմ ֆիրման; միակ մենեջերը դուրս չի գալիս, փակում է; պատմություն; 🔒 փակել; ⛔ ապրանք; ⏸ ֆիրմա; 🚫 գրանցում
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
-insert into auth.users values ('00000000-0000-0000-0000-0000000000e0','t-empty@demo.matakarar.com','{}');
+insert into auth.users values ('00000000-0000-0000-0000-0000000000e0','t-empty@demo.matakarar.com','{"kind":"supplier","name":"Թեստ իմ ֆիրմա"}');
 select code as c120 from user_codes where user_id = '00000000-0000-0000-0000-0000000000e0' \gset
 select set_config('test.c120', :'c120', false);
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e0');
-select start_my_place('firm', 'Թեստ իմ ֆիրմա');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e0');
 do $$ begin
-  begin perform start_my_place('shop', 'Թեստ 2'); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+  begin perform start_supplier('Կաթնամթերք', array[]::text[]); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
+end $$;
+select start_supplier('Կաթնամթերք', array['Ավան']);
+do $$ begin
+  assert (select districts from employees where user_id = auth.uid() and active) = array['Ավան'], '§214 թաղամասեր';
+  begin perform start_supplier('Կաթնամթերք', array['Ավան']); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
   begin perform leave_firm(current_setting('test.c120')); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
   begin perform close_my_firm('XXXX'); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
   perform close_my_firm(current_setting('test.c120'));
