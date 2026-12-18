@@ -3171,4 +3171,36 @@ end $$;
 update shops set tax_id = '12345678', legal_name = 'ՍՊԸ Թեստ', address = 'Ավան 1', phone = '+37477000000', email = 'firm@x.am' where name = 'Թեստ Ճաշարան';
 do $$ begin assert is_verified('shop', (select id from shops where name = 'Թեստ Ճաշարան')), '5 կետ → ստուգված (առանց լոգոյի/քարտեզի)'; end $$;
 
+-- §211. Գնորդի բիզնեսի 🔐 թույլտվություններ (A՝ աշխատող, B՝ տնօրեն, C՝ հաշվետար)
+reset role;
+insert into auth.users values ('00000000-0000-0000-0000-000000000093','fc@x.am','{"kind":"employee"}');
+insert into business_staff (business_id, user_id, role, name)
+  select id, '00000000-0000-0000-0000-000000000093', 'accountant', 'Թեստ Հաշվետար' from businesses where name = 'Թեստ Ճաշարան';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000091');
+do $$ declare sh uuid := (select id from shops where name = 'Թեստ Ճաշարան'); begin
+  assert biz_can(sh, 'order') and not biz_can(sh, 'debts'), 'աշխատող՝ միայն պատվեր';
+  begin perform set_staff_perms((select id from business_staff where user_id = '00000000-0000-0000-0000-000000000091' and archived_at is null), array['debts']); assert false, 'միայն տնօրենը';
+  exception when others then if sqlerrm like '%assert%' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000092');
+do $$ declare w uuid := (select id from business_staff where user_id = '00000000-0000-0000-0000-000000000091' and archived_at is null); begin
+  begin perform set_staff_perms(w, array['hack']); assert false, 'սխալ թույլտվություն';
+  exception when others then if sqlerrm like '%assert%' then raise; end if; end;
+  perform set_staff_perms(w, array[]::text[]);
+  assert biz_can((select id from shops where name = 'Թեստ Ճաշարան'), 'debts'), 'տնօրեն՝ ամեն ինչ';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000091');
+do $$ begin
+  begin insert into shop_firm_links (shop_id, firm_id, status, initiated_by) values ((select id from shops where name = 'Թեստ Ճաշարան'), (select id from firms limit 1), 'pending', 'shop');
+    assert false, 'առանց join՝ մատակարարին միանալ չի կարող';
+  exception when others then if sqlerrm like '%assert%' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000093');
+do $$ declare sh uuid := (select id from shops where name = 'Թեստ Ճաշարան'); begin
+  assert biz_can(sh, 'debts') and wh_money_ok(sh) and biz_can(sh, 'reports') and not biz_can(sh, 'order'), 'հաշվետար՝ գումարներ, ոչ պատվեր';
+  assert (report_summary(current_date - 30, current_date)->>'scope') = 'shop', 'հաշվետարի հաշվետվություն';
+end $$;
+reset role;
+
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

@@ -31,11 +31,12 @@ const ICON = {
 const Line = ({ d, color, size = 24 }: { d: string; color: string; size?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
 );
-const Place = ({ n }: { n?: number | null }) => (
+// §211. դեռ տեղ չկա՝ բացատրություն (ոչ «—»)
+const Place = ({ n }: { n?: number | null }) => n ? (
   <Text style={{ fontSize: 30, fontWeight: '300', color: colors.text }}>
-    {n ?? '—'}{n ? <Text style={{ fontSize: 14, color: colors.textMuted }}>{n === 1 ? t('-ին') : t('-րդ')}</Text> : null}
+    {n}<Text style={{ fontSize: 14, color: colors.textMuted }}>{n === 1 ? t('-ին') : t('-րդ')}</Text>
   </Text>
-);
+) : <Text style={{ fontSize: 13, color: colors.textMuted }}>{t('առաջին պատվերներից հետո')}</Text>;
 
 /** Ոսկե «⭐×N» նշան */
 function StarChip({ n, size = 13, dim }: { n: number; size?: number; dim?: boolean }) {
@@ -47,8 +48,10 @@ function StarChip({ n, size = 13, dim }: { n: number; size?: number; dim?: boole
 }
 
 /** Աստղերի ցանկը (ամեն մեկը՝ ամիս, ինչ, ինչպես) */
-function StarRows({ items }: { items: StarItem[] }) {
-  if (!items.length) return <Text style={styles.muted}>{t('Աստղեր դեռ չկան։ Աստղը տրվում է ամսվա լավագույններին՝ գնորդների քվեարկությամբ կամ ադմինի որոշմամբ։')}</Text>;
+function StarRows({ items, kind }: { items: StarItem[]; kind?: ScoreKind }) {
+  if (!items.length) return <Text style={styles.muted}>{kind === 'shop'
+    ? t('Աստղեր դեռ չկան։ Աստղը տրվում է ամսվա լավագույն գնորդներին՝ ադմինի որոշմամբ (ակտիվ պատվերներ, ժամանակին վճարումներ)։')
+    : t('Աստղեր դեռ չկան։ Աստղը տրվում է ամսվա լավագույններին՝ գնորդների քվեարկությամբ կամ ադմինի որոշմամբ։')}</Text>;
   return (
     <>
       {items.map((s, i) => (
@@ -126,6 +129,7 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
   const card = useScoreCard(kind, id);
   const { mine } = useMyRewards();
   const [top, setTop] = useState<Top | null>(null);
+  const [showItems, setShowItems] = useState(false);
   const [best, setBest] = useState<TopMe | null>(null);
   const [x] = useState(() => new Animated.Value(w));
   const close = () => Animated.timing(x, { toValue: w, duration: 180, useNativeDriver: true }).start(onClose);
@@ -203,7 +207,9 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
               </Pressable>
             </View>
 
-            <View style={[box, { flexDirection: 'row', paddingHorizontal: 6, paddingVertical: 12 }]}>
+            {card?.trust == null && like == null && !items.length ? (
+              <Text style={[cap, { textAlign: 'center' }]}>{t('Վստահությունը և հավանումը կերևան առաջին պատվերներից և վճարումներից հետո')}</Text>
+            ) : <View style={[box, { flexDirection: 'row', paddingHorizontal: 6, paddingVertical: 12 }]}>
               {[
                 [card?.trust != null ? `${card.trust}/100` : '—', t('վստահություն'), colors.primaryText],
                 [String(items.length), t('աստղ'), GOLD],
@@ -214,7 +220,7 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
                   <Text style={cap} numberOfLines={1}>{l}</Text>
                 </View>
               ))}
-            </View>
+            </View>}
             {card?.trust != null && card.gold_index ? (
               <View style={{ gap: 6, marginTop: -4 }}>
                 <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' }}>
@@ -240,7 +246,13 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
               })}
             </View>
 
-            {card?.items.length ? (
+            {/* §211. ստուգվածին՝ մեկ տող (սեղմելիս՝ ցանկը) */}
+            {card?.items.length && card.verified && !showItems ? (
+              <Pressable accessibilityRole="button" onPress={() => setShowItems(true)} style={[box, { flexDirection: 'row', alignItems: 'center' }]}>
+                <Text style={{ flex: 1, fontSize: 15, color: colors.primaryText }}>{t('✓ Ստուգված · {a}/{a}', { a: card.items.length })}</Text>
+                <Text style={cap}>›</Text>
+              </Pressable>
+            ) : card?.items.length ? (
               <View style={[box, { gap: 8 }]}>
                 <Text style={head()}>{card.verified ? t('Դուք «Ստուգված» եք') : t('«Ստուգված» դառնալու համար')}</Text>
                 {card.items.map((i) => (
@@ -253,7 +265,7 @@ function StarPanel({ kind, id, tab, items, onClose }: { kind: ScoreKind; id: str
 
             <View style={[box, { gap: 4 }]}>
               <Text style={{ fontSize: 15, color: colors.text, marginBottom: 4 }}>{t('Աստղեր ({a})', { a: items.length })}</Text>
-              <StarRows items={items} />
+              <StarRows items={items} kind={kind} />
             </View>
             <Link href="/rules" onPress={onClose} style={{ textAlign: 'center', color: colors.primaryText, fontSize: 14, paddingVertical: 6 }}>{t('📜 Կանոնադրություն ›')}</Link>
           </ScrollView>

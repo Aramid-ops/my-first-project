@@ -105,16 +105,34 @@ export function AppNav() {
         { key: 'work', icon: '💼', label: t('Աշխատանք'), href: '/work' },
       ];
     }
+    // §211. գնորդի բիզնեսի հաշվետար / պահեստապետ
+    if (session.kind === 'biz') {
+      return [
+        { key: 'biz', icon: '🏢', label: t('Իմ բիզնեսը'), href: '/business' },
+        { key: 'debts', icon: '💳', label: t('Հաշիվներ'), href: '/biz-debts' },
+        { key: 'rep', icon: '📊', label: t('Հաշվետվություն'), href: '/reports' },
+        { key: 'chat', icon: '💬', label: t('Չաթ'), href: '/chats', badge: chat },
+        { key: 'compl', icon: '🚩', label: t('Բողոքներ'), href: '/complaints' },
+      ];
+    }
     // §210. գնորդ՝ առանց ֆիրմայի. զամբյուղը, պատվերները և այլն՝ «1 քայլ» (👤 Ես)
     if (session.kind === 'guest') {
+      // §211. նույն կոճակները, ինչ ֆիրմա ունեցողինը. ֆիրմա պահանջողները՝ «1 քայլ» (👤 Ես)
+      const step = (k: string) => `/shop/profile?step=${k}`;
       return [
         { key: 'home', icon: '🏠', label: t('Գլխավոր'), href: '/shop' },
-        { key: 'live', icon: '🟢', label: t('Live շուկա'), href: '/market' },
-        { key: 'cart', icon: '🛒', count: 0, label: t('Զամբյուղ'), href: '/shop/profile', center: true },
+        { key: 'orders', icon: '🧾', label: t('Պատվերներ'), href: step('orders') },
+        { key: 'cart', icon: '🛒', count: 0, label: t('Զամբյուղ'), href: step('cart'), center: true },
+        { key: 'chat', icon: '💬', label: t('Չաթ'), href: '/chats', badge: chat },
         { key: 'me', icon: '👤', label: t('Ես'), href: '/shop/profile' },
+        { key: 'sup', icon: '🏭', label: t('Մատակարարներ'), href: step('sup') },
+        { key: 'debts', icon: '💳', label: t('Հաշիվներ'), href: step('debts') },
         { key: 'log', icon: '📒', label: t('Մատյան'), href: '/log' },
         { key: 'rep', icon: '📊', label: t('Հաշվետվություն'), href: '/reports' },
+        { key: 'live', icon: '🟢', label: t('Live շուկա'), href: '/market' },
+        { key: 'biz', icon: '🏢', label: t('Իմ բիզնեսը'), href: step('biz') },
         { key: 'compl', icon: '🚩', label: t('Բողոքներ'), href: '/complaints' },
+        { key: 'work', icon: '💼', label: t('Աշխատանք'), href: '/work' },
       ];
     }
     if (session.kind === 'employee') {
