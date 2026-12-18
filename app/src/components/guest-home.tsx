@@ -3,7 +3,7 @@ import { t } from '@/lib/i18n';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
-import { DHeader, Tiles, useMonthStats } from '@/components/d-home';
+import { DHeader, Tiles } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
 import { RefreshScroll } from '@/components/refresh-scroll';
 import { colors, radius } from '@/lib/theme';
@@ -26,7 +26,6 @@ export function OneStepCard() {
 }
 
 export function GuestHome() {
-  const month = useMonthStats();
   return (
     <Screen>
       <DHeader />
@@ -36,7 +35,7 @@ export function GuestHome() {
           <Text style={{ fontSize: 16 }}>🔍</Text>
           <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>{t('Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)')}</Text>
         </Pressable>
-        <MonthRing tone="shop" title={t('Գնումներ')} stats={month} goldLabel={t('Ոսկե գնորդ')} subject={{ kind: 'shop' }}
+        <MonthRing tone="shop" title={t('Գնումներ')} stats={{ amount: 0, count: 0, prev: 0, prevCount: 0 }} goldLabel={t('Ոսկե գնորդ')} subject={{ kind: 'shop' }}
           today={[
             { color: '#2E9E5B', value: 0, label: t('առաքված'), onPress: needFirm },
             { color: '#2F6FD6', value: 0, label: t('ճանապարհին'), onPress: needFirm },

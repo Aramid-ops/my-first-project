@@ -2517,6 +2517,11 @@ do $$ declare pid uuid; begin
   update scores set shield_override = true where kind = 'shop' and id = '30000000-0000-0000-0000-000000000001';
   assert is_verified('user', '00000000-0000-0000-0000-000000000003'), 'ֆիրմայի հրավիրած աշխատողը՝ ստուգված';
   assert subject_level('user', '00000000-0000-0000-0000-000000000004') = 2, 'վարորդ՝ առաքումից հետո 2';
+  -- §216. նոր գնորդ ավելացնելը դիրքը չի բարձրացնում (միայն պատվերը)
+  declare l0 int := subject_level('user', '00000000-0000-0000-0000-000000000003'); begin
+    insert into score_events (kind, subject, delta, reason) values ('user', '00000000-0000-0000-0000-000000000003', 1, 'manager_new_shop');
+    assert subject_level('user', '00000000-0000-0000-0000-000000000003') = l0, 'գնորդ ավելացնել ≠ 2-րդ դիրք';
+  end;
   perform compute_trust();
   assert (select trust from scores where kind = 'shop' and id = '30000000-0000-0000-0000-000000000001') between 0 and 100, 'վստահության ինդեքս';
   update scores set gold = true where kind = 'shop' and id = '30000000-0000-0000-0000-000000000001';
