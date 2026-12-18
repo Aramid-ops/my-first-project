@@ -21,6 +21,7 @@ import { RowCard } from '@/components/home-kit';
 import { ArchiveButton } from '@/components/archive-kit';
 import { DangerZone } from '@/components/danger-zone';
 import { DirectorInvite } from '@/components/director-invite';
+import { StaffPerms } from '@/components/staff-perms';
 import { supabase } from '@/lib/supabase';
 import { WH_CATS, whCatsLabel } from '@/lib/warehouse';
 import { colors, radius } from '@/lib/theme';
@@ -28,8 +29,8 @@ import { Button, Card, Chips, confirm, Field, Screen, styles } from '@/lib/ui';
 import { head, StatRow, thin, big } from '@/components/thin';
 
 type Place = { id: string; name: string; code: string | null; address: string | null; warehouse: boolean; member: boolean; categories: string[]; open: boolean };
-type Staff = { id: string; role: 'accountant' | 'storekeeper' | 'worker'; place_id: string | null; name: string | null; user_id: string | null; code: string | null; expires: string | null; person_code: string | null; invited?: boolean; declined?: boolean };
-type Biz = { id: string; name: string; role: 'owner' | 'accountant' | 'storekeeper' | 'member'; places: Place[]; staff: Staff[]; requests: { id: string; shop: string; code: string }[] };
+type Staff = { id: string; role: 'accountant' | 'storekeeper' | 'worker'; place_id: string | null; name: string | null; user_id: string | null; code: string | null; expires: string | null; person_code: string | null; invited?: boolean; declined?: boolean; perms?: string[] };
+type Biz = { id: string; name: string; role: 'owner' | 'accountant' | 'storekeeper' | 'member'; my_perms?: string[] | null; places: Place[]; staff: Staff[]; requests: { id: string; shop: string; code: string }[] };
 
 const roleName = { owner: '👑 Տնօրեն', accountant: '🧮 Հաշվետար', storekeeper: '🗝 Գլխավոր պահեստապետ', member: '🏪 Ճյուղ' };
 const inviteRole = { accountant: 'հաշվետար', storekeeper: 'գլխավոր պահեստապետ', worker: 'աշխատող' };
@@ -141,7 +142,7 @@ export default function Business() {
                 { label: t('պահեստ'), value: String(whs.length) },
                 { label: t('աշխատող'), value: String(b.staff.filter((x) => x.user_id).length), color: colors.primaryText },
               ]} />
-              {owner ? (() => {
+              {owner || b.my_perms?.includes('reports') ? (() => {
                 // §125. 👑 բիզնեսի տնօրեն՝ մուգ զմրուխտ քարտ, բոլոր ճյուղերի գնումները
                 const ids = b.places.filter((p) => !p.warehouse).map((p) => p.id);
                 const debt = debts.filter((d) => ids.includes(d.shopId)).reduce((a, d) => a + Math.max(0, d.debt), 0);
@@ -278,6 +279,7 @@ export default function Business() {
                 );
               })}
 
+              {owner ? <StaffPerms staff={b.staff.filter((x) => x.user_id).map((x) => ({ ...x, place: b.places.find((p) => p.id === x.place_id)?.name }))} onSaved={load} /> : null}
               {owner ? <DirectorInvite businessId={b.id} /> : null}
               {/* §179. 👑 տնօրենությունը՝ իր աշխատողին, ինքը՝ արխիվ */}
               {owner && b.staff.some((x) => x.user_id) ? (

@@ -23,7 +23,7 @@ export default function ShopDebts() {
   const [busy, setBusy] = useState(false);
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   // §83. պահեստի աշխատողը գումարները չի տեսնում
-  if (moneyHidden) return <Screen><Title>{t('Հաշիվներ')}</Title><Text style={styles.muted}>{t('🔒 Պահեստի պարտքերը տեսնում են գլխավոր պահեստապետը և տնօրենը')}</Text></Screen>;
+  if (moneyHidden) return <Screen><Title>{t('Հաշիվներ')}</Title><Text style={styles.muted}>{t('🔒 Պարտքերը տեսնելու թույլտվություն չունեք. խնդրեք տնօրենից («Իմ բիզնեսը» → 🔐 Թույլտվություններ)')}</Text></Screen>;
   const shopId = session.shopId;
   const rows = links
     .filter((l) => l.shopId === shopId && l.status === 'active')
