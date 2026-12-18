@@ -26,12 +26,12 @@ export default function Account() {
   const firm = firms.find((f) => f.id === me.firmId);
   return (
     <Screen>
-      <PageHead title={me.name} sub={`${firm?.name ?? ''} · ${me.department ?? t(roleName[me.role])}`} />
+      <PageHead title={me.name} sub={`${firm?.name ?? ''} · ${(me.department ? t(me.department) : t(roleName[me.role]))}`} />
       {/* էջը թերթվում է (ներքևի գոտին ոչինչ չի փակում, SPEC §54) */}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }}>
       {/* §194. «Իմ տվյալները» (և ղեկավարին՝ «Ֆիրմայի տվյալները»)՝ քարտ → պատուհան */}
-      <DataSheet title={t("Իմ տվյալները")} name={me.name} login line={[me.phone, me.department ?? t(roleName[me.role])].filter(Boolean).join(' · ')}
-        rows={[[t('Անուն'), me.name], [t('Հեռախոս'), me.phone], [t('Դեր'), me.department ?? t(roleName[me.role])], [t('Ֆիրմա'), firm?.name]]} />
+      <DataSheet title={t("Իմ տվյալները")} name={me.name} login line={[me.phone, (me.department ? t(me.department) : t(roleName[me.role]))].filter(Boolean).join(' · ')}
+        rows={[[t('Անուն'), me.name], [t('Հեռախոս'), me.phone], [t('Դեր'), (me.department ? t(me.department) : t(roleName[me.role]))], [t('Ֆիրմա'), firm?.name]]} />
       {me.role === 'admin' && firm ? <View style={{ marginTop: 12 }}><FirmDataSheet firm={firm} /></View> : null}
       <View style={{ marginTop: 12 }}>
         {me.role === 'admin' ? <ScoreCardView kind="firm" id={me.firmId} /> : <ScoreCardView kind="user" />}

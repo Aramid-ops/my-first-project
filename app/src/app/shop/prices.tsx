@@ -6,13 +6,13 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ProductPhoto } from '@/components/product-photo';
 import { changeMark, offPct, saleUntilText, usePriceChanges, type PriceChange } from '@/lib/prices';
-import { formatAmd, incQty } from '@/lib/rules';
+import { dayMonth, formatAmd, incQty } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { Button, Screen, styles, Title } from '@/lib/ui';
 import {  thin } from '@/components/thin';
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('hy-AM', { day: 'numeric', month: 'long' });
+const day = (iso: string) => dayMonth(iso);
 
 export default function Prices() {
   const { session, products, cart, setQty } = useStore();

@@ -69,7 +69,7 @@ export function FirmProfile({ firm }: { firm: Firm }) {
         <>
           <Chips options={[{ value: 'yvn', label: t('Երևան') }, { value: 'reg', label: t('Մարզ') }]} value={placeTab} onChange={setPlaceTab} />
           <Chips
-            options={(placeTab === 'yvn' ? districts : regions).map((d) => ({ value: d, label: d }))}
+            options={(placeTab === 'yvn' ? districts : regions).map((d) => ({ value: d, label: t(d) }))}
             value={f.district}
             onChange={(v) => { set({ district: v }); setEditPlace(false); }}
           />

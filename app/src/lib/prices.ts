@@ -1,5 +1,6 @@
 // SPEC §145. ⏰ Գների ժամեր (Երևան, UTC+4). եղած ապրանքի գինը՝ open–close, ուժի մեջ՝ apply ժամին. 🏷 զեղչ
-import { currentLang, t } from './i18n';
+import { t } from './i18n';
+import { dayMonth } from './rules';
 import { useEffect, useState } from 'react';
 
 import { supabase } from './supabase';
@@ -39,7 +40,7 @@ export const saleNow = (p: { salePrice?: number; saleUntil?: string }) =>
 
 /** «մինչև 20 դեկտեմբերի» կամ «♾ մինչև անջատելը» */
 export const saleUntilText = (s: string) =>
-  s === FOREVER ? t('♾ մինչև անջատելը') : t('մինչև {d}', { d: new Date(s).toLocaleDateString(currentLang() === 'ru' ? 'ru-RU' : 'hy-AM', { day: 'numeric', month: 'long' }) });
+  s === FOREVER ? t('♾ մինչև անջատելը') : t('մինչև {d}', { d: dayMonth(s) });
 
 /** −N% (0՝ զեղչ չկա) */
 export const offPct = (price: number, base: number) => (base > 0 && price < base ? Math.round((1 - price / base) * 100) : 0);

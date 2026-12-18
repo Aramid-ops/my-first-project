@@ -184,7 +184,7 @@ export default function AllShops() {
           options={[
             { value: 'all', label: t('Բոլորը · {a}', { a: base.length }) },
             ...(base.some(mine) ? [{ value: 'mine', label: t('⭐ Իմ թաղամասերը · {a}', { a: base.filter(mine).length }) }] : []),
-            ...byDistrict.map(([d, n]) => ({ value: d, label: `${myDistricts.includes(d) ? '⭐ ' : ''}${d} · ${n}` })),
+            ...byDistrict.map(([d, n]) => ({ value: d, label: `${myDistricts.includes(d) ? '⭐ ' : ''}${t(d)} · ${n}` })),
           ]}
           value={district}
           onChange={setDistrict}

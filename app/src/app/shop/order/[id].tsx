@@ -1,5 +1,5 @@
 // Պատվերի մանրամասներ. վիճակ, ապրանքներ, «Խնդիր» ամեն տողի կողքին, «Կրկնել պատվերը»
-import { currentLang, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -10,7 +10,7 @@ import { RateCard } from '@/components/score';
 import { issueStatusText } from '@/components/home-kit';
 import { pickAndUpload } from '@/lib/media';
 import { mapOrder } from '@/lib/mappers';
-import { formatAmd, formatQty, formatTime } from '@/lib/rules';
+import { dmy, formatAmd, formatQty, formatTime } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -165,7 +165,7 @@ export default function ShopOrder() {
 
         <Text style={[styles.strong, { textAlign: 'right' }]}>{t('Ընդամենը՝ {sum}', { sum: formatAmd(total) })}</Text>
         {o.status === 'delivered' ? (
-          <Text style={styles.muted}>{canIssue ? t('⚠️ Խնդիր (վերադարձ, փոխարինում) կարող եք նշել մինչև {d}', { d: new Date(issueUntil).toLocaleDateString(currentLang() === 'ru' ? 'ru-RU' : 'hy-AM') }) : t('Խնդիր նշելու ժամկետն ({n} օր) անցել է', { n: returnDays })}</Text>
+          <Text style={styles.muted}>{canIssue ? t('⚠️ Խնդիր (վերադարձ, փոխարինում) կարող եք նշել մինչև {d}', { d: dmy(issueUntil) }) : t('Խնդիր նշելու ժամկետն ({n} օր) անցել է', { n: returnDays })}</Text>
         ) : null}
         {o.status === 'delivered' ? <RateCard orderId={o.id} /> : null}
         {/* SPEC §70. գնորդը կարող է ավարտել պատվերը */}

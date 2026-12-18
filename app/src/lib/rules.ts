@@ -124,7 +124,7 @@ export function firmHasAdmin(employees: Employee[], firm?: Firm): boolean {
 /** «Աջափնյակ, Կոմիտաս 5». թաղամասը չի կրկնվում, եթե արդեն կա հասցեում */
 export function placeLine(district?: string | null, address?: string | null, sep = ', '): string {
   if (district && address && address.includes(district)) return address;
-  return [district, address].filter(Boolean).join(sep);
+  return [district ? t(district) : null, address].filter(Boolean).join(sep);
 }
 
 /** §169. Supabase auth-ի սխալները՝ հայերեն (անծանոթը՝ ինչպես կա) */
@@ -140,3 +140,13 @@ export function authError(e: { message: string; status?: number; code?: string }
   if (/fetch|network/i.test(m)) return t('Կապ չկա. ստուգեք ինտերնետը');
   return m;
 }
+
+// §206. Ամսաթիվ՝ առանց Intl-ի (Android/Chrome-ում hy-AM-ը չկա և ցույց է տալիս 12/29/2026)
+const pad2 = (n: number) => `${n}`.padStart(2, '0');
+const MONTHS_GEN = ['հունվարի', 'փետրվարի', 'մարտի', 'ապրիլի', 'մայիսի', 'հունիսի', 'հուլիսի', 'օգոստոսի', 'սեպտեմբերի', 'հոկտեմբերի', 'նոյեմբերի', 'դեկտեմբերի'];
+/** «29.12.2026» */
+export const dmy = (iso: string | number | Date) => { const d = new Date(iso); return `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()}`; };
+/** «29.12.2026, 14:05» */
+export const dmyTime = (iso: string | number | Date) => { const d = new Date(iso); return `${dmy(d)}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+/** «29 դեկտեմբերի» / «29 декабря» */
+export const dayMonth = (iso: string | number | Date) => { const d = new Date(iso); return `${d.getDate()} ${t(MONTHS_GEN[d.getMonth()])}`; };

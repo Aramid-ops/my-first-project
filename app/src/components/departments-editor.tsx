@@ -32,7 +32,7 @@ export function DepartmentsEditor({ firmId }: { firmId: string }) {
       </Pressable>
       {moving === e.id ? (
         <Chips
-          options={[...departments.map((d) => ({ value: d, label: d })), { value: '__none', label: t('Առանց բաժնի') }]}
+          options={[...departments.map((d) => ({ value: d, label: t(d) })), { value: '__none', label: t('Առանց բաժնի') }]}
           value={e.department ?? '__none'}
           onChange={async (v) => {
             const { error } = await supabase.rpc('set_employee_department', { p_emp: e.id, p_department: v === '__none' ? null : v });
@@ -66,7 +66,7 @@ export function DepartmentsEditor({ firmId }: { firmId: string }) {
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Text style={[styles.strong, { flex: 1 }]}>
-                {d} <Text style={styles.muted}>· {staff.filter((e) => e.department === d).length}</Text>
+                {t(d)} <Text style={styles.muted}>· {staff.filter((e) => e.department === d).length}</Text>
               </Text>
               <Pressable accessibilityRole="button" accessibilityLabel={t('Անվանափոխել՝ {d}', { d })} onPress={() => setRename({ name: d, value: d })} hitSlop={8}>
                 <Text>✏️</Text>

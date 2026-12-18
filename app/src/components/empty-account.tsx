@@ -1,5 +1,6 @@
 // SPEC §120. Դատարկ հաշիվ. «➕ Բացել իմ ֆիրման / գնորդի հաշիվը» և մենեջերի «🏪 Իմ գնորդները»՝ պատմությունը մնում է մարդու մոտ
 import { t } from '@/lib/i18n';
+import { monthName } from '@/lib/stars';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -37,7 +38,7 @@ export function StartPlace() {
 }
 
 type Row = { shop_id: string; name: string; code: string | null; district: string | null; firm_name: string; since: string; until: string | null };
-const d = (s: string) => new Date(s).toLocaleDateString('hy-AM', { month: 'short', year: 'numeric' });
+const d = (s: string) => monthName(s);
 
 /** Մենեջերի գնորդները (այժմյան և նախկին). միայն անուն, կոդ, թաղամաս */
 export function ShopHistory() {

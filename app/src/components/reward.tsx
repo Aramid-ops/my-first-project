@@ -46,7 +46,7 @@ export function useTeamBadges() {
 export function RewardBadge({ star }: { star: TeamStar }) {
   return (
     <View style={{ alignSelf: 'flex-start', backgroundColor: GOLD, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-      <Text style={{ color: '#2B1D00', fontSize: 11, fontWeight: '400' }} numberOfLines={1}>{star.stars > 1 ? `⭐×${star.stars}` : '⭐'} {star.badge}</Text>
+      <Text style={{ color: '#2B1D00', fontSize: 11, fontWeight: '400' }} numberOfLines={1}>{star.stars > 1 ? `⭐×${star.stars}` : '⭐'} {t(star.badge)}</Text>
     </View>
   );
 }
@@ -90,7 +90,7 @@ export function RewardOverlay() {
         </View>
         <Animated.View style={[{ alignItems: 'center', gap: 10 }, words]}>
           <Text style={{ color: GOLD, fontSize: 14, fontWeight: '400' }}>{t('«ՄԱՏԱԿԱՐԱՐ»-Ի ԹԻՄԻՑ')}</Text>
-          {r.badge ? <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '400', textAlign: 'center' }}>⭐ {r.badge}</Text> : null}
+          {r.badge ? <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '400', textAlign: 'center' }}>⭐ {t(r.badge)}</Text> : null}
           <Text style={{ color: '#FFFFFF', fontSize: 17, textAlign: 'center', lineHeight: 24 }}>{r.message}</Text>
           {r.points > 0 ? <Text style={{ color: GOLD, fontSize: 28, fontWeight: '400' }}>{t('+{a} միավոր', { a: r.points })}</Text> : null}
         </Animated.View>
