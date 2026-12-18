@@ -111,9 +111,7 @@ export default function ShopOrders() {
           );
         })}
         {!items ? (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/shop/debts')} hitSlop={8} style={{ paddingVertical: 8 }}>
-            <Text style={[styles.muted, { fontWeight: '400' }]}>{t('📒 Հին պատվերները ›')}</Text>
-          </Pressable>
+          <Text style={[styles.muted, { paddingVertical: 8 }]}>{t('📒 Հին պատվերները տեսնելու համար գնացեք «Հաշիվներ» բաժին')}</Text>
         ) : null}
       </RefreshScroll>
     </Screen>
