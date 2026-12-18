@@ -3,6 +3,7 @@
 //   🏷 Առաջարկ   — մատակարարը գրում է առաջարկը → գնորդը «🙋 Հետաքրքրված եմ»
 // Ժապավենը միշտ մուգ է (ինչպես տեսանյութ), իսկ ձևերը՝ ընթացիկ թեմայով։
 import { needFirm } from '@/components/guest-home';
+import { needWork } from '@/components/supplier-guest-home';
 import { t } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, router } from 'expo-router';
@@ -27,6 +28,9 @@ export default function LiveMarket() {
   const { session, employees, firms } = useStore();
   // §210. գնորդ՝ առանց ֆիրմայի. նայում է որպես գնորդ, գործողության համար՝ «1 քայլ»
   const guest = session?.kind === 'guest';
+  // §215. մատակարար՝ առանց աշխատանքային նույնականացման
+  const sguest = session?.kind === 'sguest';
+  const gate = guest ? needFirm : sguest ? needWork : null;
   const isShop = session?.kind === 'shop' || guest;
   const shopId = session?.kind === 'shop' ? session.shopId : null;
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
@@ -76,7 +80,7 @@ export default function LiveMarket() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  if (!isShop && !me) return <Redirect href="/" />;
+  if (!isShop && !me && !sguest) return <Redirect href="/" />;
   const postKind: Tab = isShop ? 'wants' : 'offers';
   const tn = tone[tab];
   const items: (Req | Deal)[] =
@@ -106,7 +110,7 @@ export default function LiveMarket() {
     }
   };
   const chat = async (kind: 'request' | 'deal', id: string) => {
-    if (guest) return needFirm();
+    if (gate) return gate();
     const { data, error } = await supabase.rpc('live_chat', { p_kind: kind, p_id: id });
     if (error) return setToast(error.message);
     if (data) router.push(`/chat/${data}`);
@@ -153,12 +157,12 @@ export default function LiveMarket() {
           ) : null
         }
         keys={
-          me && !r.blocked
+          (me || sguest) && !r.blocked
             ? [
                 { label: t('💬 Գրել'), onPress: () => chat('request', r.id) },
                 r.my_offer
                   ? { label: t('✓ Առաջարկել եք'), onPress: () => router.push('/chats'), main: true }
-                  : { label: t('🏷 Առաջարկել գին'), onPress: () => setSheet({ kind: 'offer', req: r }), main: true },
+                  : { label: t('🏷 Առաջարկել գին'), onPress: () => (sguest ? needWork() : setSheet({ kind: 'offer', req: r })), main: true },
               ]
             : r.mine
               ? [
@@ -232,7 +236,7 @@ export default function LiveMarket() {
           <TextInput value={q} onChangeText={changeQ} placeholder={tab === 'wants' ? t('🔎 Փնտրել՝ ձու, միս…') : t('🔎 Փնտրել՝ կարագ, ձեթ…')} placeholderTextColor={MUTED}
             accessibilityLabel={t("Փնտրել Live շուկայում")} autoCorrect={false} importantForAutofill="no"
             style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 14, paddingHorizontal: 14, fontSize: 15, color: '#fff', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }} />
-          <Pressable accessibilityRole="button" onPress={() => (guest ? needFirm() : setSheet({ kind: 'post' }))}
+          <Pressable accessibilityRole="button" onPress={() => (gate ? gate() : setSheet({ kind: 'post' }))}
             style={{ height: 44, paddingHorizontal: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: tone[postKind].btn }}>
             <Text style={{ color: '#fff', fontWeight: '400' }}>{isShop ? t('➕ Ուզում եմ') : t('➕ Առաջարկել')}</Text>
           </Pressable>

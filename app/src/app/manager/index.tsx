@@ -24,6 +24,7 @@ import { MonthRing } from '@/components/hero-card';
 import { districts } from '@/lib/districts';
 import { flowLine, staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
+import { SupplierGuestHome } from '@/components/supplier-guest-home';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Order } from '@/lib/types';
@@ -57,6 +58,7 @@ export default function Inbox() {
   const month = useMonthStats(!!meEmp && (meEmp.role !== 'staff' || staffKind(meEmp.department) === 'accounting'));
   // ծանուցումից եկած, արդեն ավարտված պատվեր → դիտման էջ (միայն բացելիս, ոչ թե «✅ Առաքված» սեղմելուց հետո)
   const [openWasDone] = useState(() => !!openId && s.orders.some((o) => o.id === openId && !['sent', 'accepted', 'preparing', 'on_the_way'].includes(o.status)));
+  if (s.session?.kind === 'sguest') return <SupplierGuestHome />;
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
   if (!me) return <Redirect href="/" />;

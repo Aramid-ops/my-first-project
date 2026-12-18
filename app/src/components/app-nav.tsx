@@ -115,6 +115,21 @@ export function AppNav() {
         { key: 'compl', icon: '🚩', label: t('Բողոքներ'), href: '/complaints' },
       ];
     }
+    // §215. մատակարար՝ առանց աշխատանքային նույնականացման. նույն կոճակները, ինչ մենեջերինը, գործողությունները՝ «💼 1 քայլ» (👤 Ես)
+    if (session.kind === 'sguest') {
+      return [
+        { key: 'home', icon: '🏠', label: t('Գլխավոր'), href: '/manager' },
+        { key: 'orders', icon: '🧾', label: t('Պատվերներ'), href: '/nowork' },
+        { key: 'new', icon: '➕', label: t('Պատվեր'), href: '/nowork', center: true },
+        { key: 'chat', icon: '💬', label: t('Չաթ'), href: '/chats', badge: chat },
+        { key: 'me', icon: '👤', label: t('Ես'), href: '/nowork' },
+        { key: 'shops', icon: '🏪', label: t('Գնորդներ'), href: '/nowork' },
+        { key: 'line', icon: '🛣', label: t('Իմ գիծը'), href: '/nowork' },
+        { key: 'prod', icon: '🛒', label: t('Ապրանքներ'), href: '/nowork' },
+        { key: 'live', icon: '🟢', label: t('Live շուկա'), href: '/market' },
+        { key: 'work', icon: '💼', label: t('Աշխատանք'), href: '/work' },
+      ];
+    }
     // §210. գնորդ՝ առանց ֆիրմայի. զամբյուղը, պատվերները և այլն՝ «1 քայլ» (👤 Ես)
     if (session.kind === 'guest') {
       // §211. նույն կոճակները, ինչ ֆիրմա ունեցողինը. ֆիրմա պահանջողները՝ «1 քայլ» (👤 Ես)

@@ -24,8 +24,7 @@ export default function NoWork() {
   const code = useMyCode();
   const [waitFirm, setWaitFirm] = useState<string | null>(null);
   const [email, setEmail] = useState('');
-  const [supplier, setSupplier] = useState(false);
-  useEffect(() => { supabase.auth.getUser().then(({ data }) => { setEmail(data.user?.email ?? ''); setSupplier(data.user?.user_metadata?.kind === 'supplier'); }); }, []);
+  useEffect(() => { supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? '')); }, []);
   const load = useCallback(async () => {
     const { data: jr } = await supabase.rpc('my_join_request');
     setWaitFirm(((jr ?? []) as { firm_name: string }[])[0]?.firm_name ?? null);
@@ -33,20 +32,21 @@ export default function NoWork() {
   useEffect(() => {
     queueMicrotask(load);
   }, [load]);
-  if (session?.kind !== 'free' && session?.kind !== 'pending' && session?.kind !== 'none') return <Redirect href="/" />;
-  const kind = session.kind === 'pending' ? t('Սպասում է հաստատման') : session.kind === 'free' ? t('Հաշվետար') : t('Ֆիրմա դեռ չունեք');
+  if (session?.kind !== 'free' && session?.kind !== 'pending' && session?.kind !== 'none' && session?.kind !== 'sguest') return <Redirect href="/" />;
+  const supplier = session.kind === 'sguest';
+  const kind = session.kind === 'pending' ? t('Սպասում է հաստատման') : session.kind === 'free' ? t('Հաշվետար') : supplier ? t('Մատակարար') : t('Ֆիրմա դեռ չունեք');
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         {session.kind === 'pending' ? (
           <Title sub={t("Մենեջեր")}>{t('⏳ Սպասում է հաստատման')}</Title>
-        ) : session.kind === 'none' ? (
+        ) : session.kind === 'none' || supplier ? (
           <Title sub={supplier ? t('Մատակարար') : t('Ֆիրմա դեռ չունեք')}>{t('👋 Բարի գալուստ')}</Title>
         ) : (
           <Title sub={t('Հաշվետար')}>{t('Դեռ աշխատավայր չունեք')}</Title>
         )}
         {/* §209. նորեկ. անձնական նույնականացում → §214 մատակարար՝ աշխատանքային նույնականացում, գնորդ՝ ֆիրմա, կամ միանալ կոդով */}
-        {session.kind === 'none' ? (
+        {session.kind === 'none' || supplier ? (
           <>
             <PersonalCard />
             <SupplierStart />
@@ -72,7 +72,7 @@ export default function NoWork() {
           ]} />
         ) : null}
         <InvitesCard />
-        {session.kind !== 'none' ? <InviteCodeCard /> : null}
+        {session.kind !== 'none' && !supplier ? <InviteCodeCard /> : null}
         <ShopHistory />
         <Button kind="outline" label={t("Թարմացնել")} onPress={() => { load(); reload(); }} />
         <Card>
