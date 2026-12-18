@@ -141,7 +141,7 @@ export function AppNav() {
         { key: 'rep', icon: '📊', label: 'Հաշվետվություն', href: '/reports' },
           { key: 'stock', icon: '📦', label: 'Պահեստ', href: '/firm/stock' },
           { key: 'prod', icon: '🛒', label: 'Ապրանքներ', href: '/firm/products' },
-          { key: 'firm', icon: '🏭', label: 'Ֆիրմա', href: '/admin?tab=firm' },
+          { key: 'firm', icon: '🏬', label: 'Ֆիրմա', href: '/admin?tab=firm' },
           { key: 'live', icon: '🟢', label: 'Live շուկա', href: '/market' },
           { key: 'work', icon: '💼', label: 'Աշխատանք', href: '/work' },
         ];
