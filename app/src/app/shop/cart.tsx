@@ -108,7 +108,7 @@ export default function Cart() {
               {t('Մոտավոր գումար՝ {sum} · ամեն մատակարար կստանա միայն իր մասը', { sum: formatAmd(total) })}
             </Text>
             {card?.level === 0 ? (
-              <Button kind="dark" label={t("🔒 Նախ դարձեք ստուգված →")} onPress={() => router.push('/shop/profile')} />
+              <Button kind="dark" label={t("🪪 Նախ նույնականացրեք ֆիրման →")} onPress={() => router.push('/shop/profile')} />
             ) : <Button
               label={t('Ուղարկել {n} մատակարարին', { n: groups.length })}
               disabled={busy}

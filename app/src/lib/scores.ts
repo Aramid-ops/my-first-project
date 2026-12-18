@@ -54,11 +54,24 @@ export const reasonLabel: Record<string, string> = tRec({
 
 // Քարտը՝ մեկ անգամ բեռնված (գլխավոր էջ, զամբյուղ, ✓ կողպեքներ)
 const cards = new Map<string, ScoreCard>();
+// §209. տվյալները պահելուց հետո՝ բոլոր բաց քարտերը թարմանում են (առաջ ✓-ը երևում էր միայն փակել-բացելուց հետո)
+let ver = 0;
+const subs = new Set<(v: number) => void>();
+export function refreshScores() {
+  cards.clear();
+  ver += 1;
+  subs.forEach((f) => f(ver));
+}
 export function useScoreCard(kind: ScoreKind, id: string | undefined) {
   const key = id ? `${kind}:${id}` : '';
   // ուրիշ subject-ի քարտը չմնա (key-ով պահված վիճակ)
   const [st, setSt] = useState<{ key: string; c: ScoreCard | null }>({ key, c: key ? cards.get(key) ?? null : null });
   const c = st.key === key ? st.c : key ? cards.get(key) ?? null : null;
+  const [v, setV] = useState(ver);
+  useEffect(() => {
+    subs.add(setV);
+    return () => { subs.delete(setV); };
+  }, []);
   useEffect(() => {
     if (!id) return;
     let live = true;
@@ -68,7 +81,7 @@ export function useScoreCard(kind: ScoreKind, id: string | undefined) {
       setSt({ key: `${kind}:${id}`, c: data as ScoreCard });
     });
     return () => { live = false; };
-  }, [kind, id]);
+  }, [kind, id, v]);
   return c;
 }
 

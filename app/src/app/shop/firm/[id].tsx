@@ -8,7 +8,8 @@ import { PriceTag, ProductPhoto } from '@/components/product-photo';
 import { offPct } from '@/lib/prices';
 import { BadgeLine, HeartMark } from '@/components/score';
 import { formatAmd } from '@/lib/rules';
-import { useHealthy } from '@/lib/scores';
+import { useHealthy, useScoreCard } from '@/lib/scores';
+import { ShopForm } from '@/components/firm-identity';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -24,6 +25,9 @@ export default function FirmProfile() {
   const healthy = useHealthy();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  // §209. առաջին հայտից առաջ՝ ֆիրմայի նույնականացում (ՀՎՀՀ՝ ֆակտուրայի համար), նույն տեղում
+  const card = useScoreCard('shop', session?.kind === 'shop' ? session.shopId : undefined);
+  const [ask, setAsk] = useState(false);
   useEffect(() => {
     supabase.rpc('firm_assortment', { p_firm: id }).then(({ data }) => setItems((data ?? []) as Item[]));
   }, [id]);
@@ -48,11 +52,17 @@ export default function FirmProfile() {
     <>
       {st === 'pending' ? (
         <Pill text={t("Հայտը ուղարկված է. մենեջերը կկապվի ձեզ հետ")} tone="info" />
+      ) : ask ? (
+        <>
+          <Text style={styles.body}>{t('Մատակարարը ֆակտուրայի համար պետք է ձեր ֆիրմայի տվյալները։ Լրացրեք մեկ անգամ. հաջորդ մատակարարների համար այլևս չենք հարցնի։')}</Text>
+          <ShopForm onCancel={() => setAsk(false)} onDone={async () => { setAsk(false); setMsg(await requestJoin(f.id)); }} />
+        </>
       ) : (
         <Button
           label={busy ? t('Ուղարկվում է…') : t('📨 Ուղարկել համագործակցության առաջարկ')}
           disabled={busy}
           onPress={async () => {
+            if (card && !card.verified) return setAsk(true);
             setBusy(true);
             setMsg(await requestJoin(f.id));
             setBusy(false);

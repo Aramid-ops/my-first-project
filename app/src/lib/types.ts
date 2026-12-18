@@ -375,3 +375,6 @@ export const shopStatusLabel: Record<OrderStatus, string> = tRec({
   delivered: 'Առաքված',
   returned: 'Վերադարձված',
 });
+
+/** §147. գնորդի տեսակը (տվյալ, ոչ դեր)՝ գրանցում և «Բացել ֆիրմա» */
+export const shopKinds = ['Խանութ', 'Սուպերմարկետ', 'Ռեստորան', 'Սրճարան', 'Ճաշարան', 'Ընկերություն', 'Այլ'];

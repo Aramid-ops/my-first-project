@@ -42,7 +42,7 @@ export function InviteCodeCard({ value }: { value?: string } = {}) {
   }
   return (
     <Card style={{ gap: 10 }}>
-      <Text style={[styles.strong, { fontSize: 17 }]}>{t('🔑 Հրավերի կոդ')}</Text>
+      <Text style={[styles.strong, { fontSize: 17 }]}>{t('🔑 Աշխատել այլ ֆիրմայում')}</Text>
       <Text style={styles.muted}>{t('Ղեկավարը կամ մենեջերը ձեզ տվե՞լ է 6 թվանոց կոդ։ Գրեք այստեղ և սեղմեք «Միանալ»։ Կոդը մեկանգամյա է և գործում է 48 ժամ։')}</Text>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <TextInput accessibilityLabel={t("Հրավերի կոդ")} value={code} onChangeText={(v) => { setCode(v.replace(/\D/g, '').slice(0, 6)); setMsg(null); }}

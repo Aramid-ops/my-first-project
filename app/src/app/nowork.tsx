@@ -14,6 +14,7 @@ import { ThemeSwitch } from '@/components/theme-switch';
 import { useStore } from '@/lib/store';
 import { DangerZone } from '@/components/danger-zone';
 import { ShopHistory, StartPlace } from '@/components/empty-account';
+import { PersonalCard } from '@/components/personal-card';
 import { supabase } from '@/lib/supabase';
 import { Button, Card, Screen, styles, Title } from '@/lib/ui';
 
@@ -32,22 +33,33 @@ export default function NoWork() {
     queueMicrotask(load);
   }, [load]);
   if (session?.kind !== 'free' && session?.kind !== 'pending' && session?.kind !== 'none') return <Redirect href="/" />;
-  const kind = session.kind === 'pending' ? t('Սպասում է հաստատման') : session.kind === 'free' ? t('Հաշվետար') : t('Դատարկ հաշիվ');
+  const kind = session.kind === 'pending' ? t('Սպասում է հաստատման') : session.kind === 'free' ? t('Հաշվետար') : t('Ֆիրմա դեռ չունեք');
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }}>
         {session.kind === 'pending' ? (
           <Title sub={t("Մենեջեր")}>{t('⏳ Սպասում է հաստատման')}</Title>
+        ) : session.kind === 'none' ? (
+          <Title sub={t('Ֆիրմա դեռ չունեք')}>{t('👋 Բարի գալուստ')}</Title>
         ) : (
-          <Title sub={session.kind === 'free' ? t('Հաշվետար') : t('Դատարկ հաշիվ')}>{t('Դեռ աշխատավայր չունեք')}</Title>
+          <Title sub={t('Հաշվետար')}>{t('Դեռ աշխատավայր չունեք')}</Title>
         )}
+        {/* §209. նորեկ. անձնական նույնականացում → բացել ֆիրմա կամ միանալ կոդով */}
+        {session.kind === 'none' ? (
+          <>
+            <PersonalCard />
+            <Text style={[styles.body, { marginTop: 4 }]}>{t('Աշխատելու համար բացեք ֆիրմա (դառնում եք տնօրեն կամ հրավիրում եք տնօրենին) կամ միացեք ձեր ֆիրմային կոդով։')}</Text>
+            <StartPlace />
+            <InviteCodeCard />
+          </>
+        ) : null}
         {/* §194. «Իմ տվյալները»՝ մուտք և գաղտնաբառ */}
         <DataSheet title={t("Իմ տվյալները")} name={email || t('Իմ հաշիվը')} line={kind} login rows={[[t('Կարգավիճակ'), kind]]} />
         <Card style={{ gap: 12 }}>
           <Text style={styles.body}>
             {session.kind === 'pending'
               ? (waitFirm ? t('Ձեր հայտը ուղարկված է «{f}»-ի ղեկավարին։ Հաստատելուց հետո կբացվի ձեր էջը։', { f: waitFirm }) : t('Ձեր հայտը ուղարկված է ղեկավարին։ Հաստատելուց հետո կբացվի ձեր էջը։'))
-              : t('Ուղարկեք ձեր կոդը գործատուին կամ գրեք հրավերի կոդը։ Կարող եք նաև բացել ձեր ֆիրման կամ գնորդը։')}
+              : t('Կամ ուղարկեք ձեր անձնական կոդը ղեկավարին, և նա կհրավիրի ձեզ։')}
           </Text>
           <MyCodeCard code={code} big />
         </Card>
@@ -59,8 +71,7 @@ export default function NoWork() {
           ]} />
         ) : null}
         <InvitesCard />
-        <InviteCodeCard />
-        {session.kind === 'none' ? <StartPlace /> : null}
+        {session.kind !== 'none' ? <InviteCodeCard /> : null}
         <ShopHistory />
         <Button kind="outline" label={t("Թարմացնել")} onPress={() => { load(); reload(); }} />
         <Card>

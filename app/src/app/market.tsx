@@ -163,7 +163,7 @@ export default function LiveMarket() {
                 ]
               : []
         }
-        who={{ name: r.shop_name ?? (r.hidden ? t('🙈 Գնորդ') : t('Գնորդ')), sub: r.district ? `📍 ${t(r.district)}` : '', logo: r.shop_logo, id: r.id }}
+        who={{ name: r.shop_name ?? (r.hidden ? t('🙈 Գնորդ') : t('Գնորդ')), sub: [r.district ? `📍 ${t(r.district)}` : '', !r.mine && r.verified === false ? t('⏳ Գնորդը դեռ նույնականացված չէ') : ''].filter(Boolean).join(' · '), logo: r.shop_logo, id: r.id }}
         onCall={me && r.phone ? () => Linking.openURL(`tel:${r.phone}`) : undefined}
       />
     );

@@ -15,6 +15,8 @@ import { Button, Chips, Logo, styles } from '@/lib/ui';
 export type Req = {
   id: string; text: string; category: string | null; price_hint: number | null; created_at: string; shop_name: string | null; district: string | null; hidden?: boolean;
   phone: string | null; mine: boolean; my_offer: string | null; offers: number; qty: number | null; unit: string | null; blocked: boolean; photo_url: string | null; shop_logo: string | null;
+  /** §209. գնորդը նույնականացված է (ՀՎՀՀ…) */
+  verified?: boolean;
 };
 export type Deal = {
   id: string; firm_id: string | null; firm_name: string; firm_logo: string | null; text: string; category: string | null; price: number | null; created_at: string;

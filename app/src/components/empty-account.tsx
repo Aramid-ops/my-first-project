@@ -4,7 +4,9 @@ import { monthName } from '@/lib/stars';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { districts, regions } from '@/lib/districts';
 import { useStore } from '@/lib/store';
+import { shopKinds } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Button, Card, Chips, Field, styles } from '@/lib/ui';
@@ -12,27 +14,61 @@ import { head, thin } from '@/components/thin';
 
 type Kind = 'firm' | 'shop';
 
+/** §209. 🏢 Բացել ֆիրմա. գնորդի ֆիրմա (տնօրենը՝ «Ես» կամ հրավեր կոդով) կամ մատակարարի ֆիրմա */
 export function StartPlace() {
   const { reload } = useStore();
-  const [kind, setKind] = useState<Kind>('firm');
+  const [kind, setKind] = useState<Kind>('shop');
+  const [shopKind, setShopKind] = useState('');
   const [name, setName] = useState('');
+  const [district, setDistrict] = useState('');
+  const [director, setDirector] = useState<'me' | 'invite' | ''>('');
+  const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // գրանցվելիս ընտրած տեսակը (օր.՝ «Ճաշարան»)՝ արդեն նշված
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setShopKind((x) => x || ((data.user?.user_metadata?.shop_kind as string) ?? '')));
+  }, []);
+  const ready = name.trim() && (kind === 'firm' || (shopKind && district && director));
   const start = async () => {
     setBusy(true);
     setErr(null);
-    const { error } = await supabase.rpc('start_my_place', { p_kind: kind, p_name: name.trim() });
+    const { data, error } = kind === 'firm'
+      ? await supabase.rpc('start_my_place', { p_kind: 'firm', p_name: name.trim() })
+      : await supabase.rpc('open_buyer_firm', { p_name: name.trim(), p_kind: shopKind, p_district: district, p_director: director === 'me' });
     setBusy(false);
-    if (error) return setErr(error.message);
+    if (error) return setErr(t(error.message));
+    if (typeof data === 'string' && data) return setCode(data);
     await reload();
   };
+  if (code) {
+    return (
+      <Card style={{ ...thin(), gap: 10, borderColor: colors.primary, borderWidth: 1 }}>
+        <Text style={head()}>{t('✓ Ֆիրման բացված է')}</Text>
+        <Text style={styles.body}>{t('Տվեք այս կոդը ֆիրմայի տնօրենին. թող գրանցվի, ընտրի «🔑 Ֆիրմայի աշխատող» և գրի կոդը։ Նա կդառնա տնօրեն, դուք՝ աշխատող։ Կոդը գործում է 48 ժամ։')}</Text>
+        <Text selectable style={{ fontSize: 34, letterSpacing: 6, textAlign: 'center', color: colors.text }}>{code}</Text>
+        <Button label={t('Շարունակել ›')} onPress={reload} />
+      </Card>
+    );
+  }
   return (
     <Card style={{ ...thin(), gap: 10 }}>
-      <Text style={head()}>{t('Բացել իմ ֆիրման / գնորդի հաշիվը')}</Text>
-      <Chips<Kind> options={[{ value: 'firm', label: t('🏭 Մատակարար (մենեջեր)') }, { value: 'shop', label: t('🛒 Գնորդ') }]} value={kind} onChange={setKind} />
-      <Field label={kind === 'firm' ? t('Ֆիրմայի անունը') : t('Անունը (գնորդ, ռեստորան…)')} value={name} onChangeText={setName} />
+      <Text style={head()}>{t('🏢 Բացել ֆիրմա')}</Text>
+      <Chips<Kind> options={[{ value: 'shop', label: t('🛒 Գնորդ') }, { value: 'firm', label: t('🏭 Մատակարար') }]} value={kind} onChange={setKind} />
+      {kind === 'shop' ? (
+        <>
+          <Chips options={shopKinds.map((x) => ({ value: x, label: t(x) }))} value={shopKind} onChange={setShopKind} />
+          <Field label={t('Ցուցանակի անունը (օր.՝ «Կետ»)')} value={name} onChangeText={setName} />
+          <Text style={styles.muted}>{t('Թաղամաս / մարզ')}</Text>
+          <Chips options={[...districts, ...regions].map((d) => ({ value: d, label: t(d) }))} value={district} onChange={setDistrict} />
+          <Text style={styles.muted}>{t('Ո՞վ է ֆիրմայի տնօրենը')}</Text>
+          <Chips<'me' | 'invite'> options={[{ value: 'me', label: t('👑 Ես եմ') }, { value: 'invite', label: t('📨 Հրավիրել տնօրենին կոդով') }]} value={director || null} onChange={setDirector} />
+        </>
+      ) : (
+        <Field label={t('Ֆիրմայի անունը')} value={name} onChangeText={setName} />
+      )}
       {err ? <Text style={{ color: colors.warnText }}>{err}</Text> : null}
-      <Button label={busy ? '…' : t('Բացել')} disabled={busy || !name.trim()} onPress={start} />
+      <Button label={busy ? '…' : t('Բացել')} disabled={busy || !ready} onPress={start} />
     </Card>
   );
 }
