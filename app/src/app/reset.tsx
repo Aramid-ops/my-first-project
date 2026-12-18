@@ -1,5 +1,6 @@
 // Գաղտնաբառի վերականգնում (SPEC §49). նամակի հղումը բացում է այս էջը՝ #access_token…&type=recovery
 // → նիստը վերականգնվում է → մարդը գրում է նոր գաղտնաբառը → գնում է իր գլխավոր էջ
+import { t } from '@/lib/i18n';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -37,8 +38,8 @@ export default function ResetPassword() {
   }, [hasToken, hash]);
 
   const save = async () => {
-    if (pw.length < 8) return setError('Գաղտնաբառը՝ առնվազն 8 նիշ');
-    if (pw !== pw2) return setError('Գաղտնաբառերը չեն համընկնում');
+    if (pw.length < 8) return setError(t('Գաղտնաբառը՝ առնվազն 8 նիշ'));
+    if (pw !== pw2) return setError(t('Գաղտնաբառերը չեն համընկնում'));
     setBusy(true);
     setError(null);
     const { error: e } = await supabase.auth.updateUser({ password: pw });
@@ -53,28 +54,28 @@ export default function ResetPassword() {
       {/* բորդո ֆոն (SPEC §50). ժամ/մարտկոց՝ սպիտակ */}
       <StatusBar style="light" />
       <View style={{ flex: 1, justifyContent: 'center', gap: 20 }}>
-        <AuthTitle title="Նոր գաղտնաբառ" sub="Մատակարար" />
+        <AuthTitle title={t("Նոր գաղտնաբառ")} sub="Մատակարար" />
         <GlassCard>
-          {state === 'checking' ? <Text style={authText}>Ստուգվում է…</Text> : null}
+          {state === 'checking' ? <Text style={authText}>{t('Ստուգվում է…')}</Text> : null}
           {state === 'bad' ? (
             <>
-              <Text style={authText}>Հղումը սխալ է կամ ժամկետն անցել է։ Մուտքի էջում սեղմեք «Մոռացե՞լ եք գաղտնաբառը» և ստացեք նոր նամակ։</Text>
+              <Text style={authText}>{t('Հղումը սխալ է կամ ժամկետն անցել է։ Մուտքի էջում սեղմեք «Մոռացե՞լ եք գաղտնաբառը» և ստացեք նոր նամակ։')}</Text>
               {error ? <Text style={authErr}>{error}</Text> : null}
-              <GhostButton label="Մուտքի էջ" onPress={() => router.replace('/')} />
+              <GhostButton label={t("Մուտքի էջ")} onPress={() => router.replace('/')} />
             </>
           ) : null}
           {state === 'ready' ? (
             <>
-              <AuthField label="Նոր գաղտնաբառ" value={pw} onChangeText={setPw} secure autoComplete="new-password" />
-              <AuthField label="Կրկնեք" value={pw2} onChangeText={setPw2} secure autoComplete="new-password" />
+              <AuthField label={t("Նոր գաղտնաբառ")} value={pw} onChangeText={setPw} secure autoComplete="new-password" />
+              <AuthField label={t("Կրկնեք")} value={pw2} onChangeText={setPw2} secure autoComplete="new-password" />
               {error ? <Text style={authErr}>{error}</Text> : null}
-              <ArrowGo on={!busy && !!pw && !!pw2} label="Պահպանել" onPress={save} />
+              <ArrowGo on={!busy && !!pw && !!pw2} label={t("Պահպանել")} onPress={save} />
             </>
           ) : null}
           {state === 'done' ? (
             <>
-              <Text style={authOk}>✓ Գաղտնաբառը փոխված է</Text>
-              <ArrowGo on label="Շարունակել" onPress={() => router.replace('/')} />
+              <Text style={authOk}>{t('✓ Գաղտնաբառը փոխված է')}</Text>
+              <ArrowGo on label={t("Շարունակել")} onPress={() => router.replace('/')} />
             </>
           ) : null}
         </GlassCard>
