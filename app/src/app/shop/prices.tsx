@@ -1,5 +1,6 @@
 // SPEC §145. 💲 Գների փոփոխություններ. գնորդի գնած ապրանքների ▼▲ գները և 🏷 զեղչերը (վերջին 7 օր)։
 // 18:00-ի ծանուցումը բացում է այս էջը։ Իմ մատակարարի ապրանքը՝ «+ զամբյուղ», մյուսները՝ մատակարարի էջ։
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -34,10 +35,10 @@ export default function Prices() {
           </Text>
         </View>
         {c.linked && p?.inStock ? (
-          <Button kind={qty ? 'outline' : undefined} label={qty ? `🛒 ${qty}` : '+ զամբյուղ'} onPress={() => setQty(p.id, incQty(p, qty))} />
+          <Button kind={qty ? 'outline' : undefined} label={qty ? `🛒 ${qty}` : t('+ զամբյուղ')} onPress={() => setQty(p.id, incQty(p, qty))} />
         ) : (
           <Pressable accessibilityRole="button" onPress={() => router.push(`/shop/firm/${c.firm_id}`)} hitSlop={8}>
-            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>Դիտել →</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{t('Դիտել →')}</Text>
           </Pressable>
         )}
       </View>
@@ -47,18 +48,18 @@ export default function Prices() {
   const days = [...new Set((rows ?? []).map((r) => day(r.at)))];
   return (
     <Screen>
-      <Title sub="Ձեր գնած ապրանքները · վերջին 7 օր">💲 Գների փոփոխություններ</Title>
+      <Title sub={t("Ձեր գնած ապրանքները · վերջին 7 օր")}>{t('💲 Գների փոփոխություններ')}</Title>
       <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 24 }}>
-        {rows === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
-        {rows?.length === 0 ? <Text style={styles.muted}>Վերջին 7 օրում ձեր գնած ապրանքների գները չեն փոխվել։</Text> : null}
+        {rows === null ? <Text style={styles.muted}>{t('Բեռնվում է…')}</Text> : null}
+        {rows?.length === 0 ? <Text style={styles.muted}>{t('Վերջին 7 օրում ձեր գնած ապրանքների գները չեն փոխվել։')}</Text> : null}
         {days.map((d) => (
           <View key={d} style={{ gap: 8 }}>
             <Text style={[styles.strong, { marginTop: 6 }]}>{d}</Text>
             {(rows ?? []).filter((r) => day(r.at) === d).map(row)}
           </View>
         ))}
-        <Text style={styles.muted}>Մատակարարները գները փոխում են 12:00–17:00, նոր գները գործում են 18:00-ից։ Պատվերը միշտ ընդունվում է այն գնով, որով պատվիրել եք։</Text>
-        {Object.keys(cart).length ? <Button label="🛒 Զամբյուղ" onPress={() => router.push('/shop/cart')} /> : null}
+        <Text style={styles.muted}>{t('Մատակարարները գները փոխում են 12:00–17:00, նոր գները գործում են 18:00-ից։ Պատվերը միշտ ընդունվում է այն գնով, որով պատվիրել եք։')}</Text>
+        {Object.keys(cart).length ? <Button label={t("🛒 Զամբյուղ")} onPress={() => router.push('/shop/cart')} /> : null}
       </ScrollView>
     </Screen>
   );

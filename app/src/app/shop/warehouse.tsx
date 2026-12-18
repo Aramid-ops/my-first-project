@@ -2,6 +2,7 @@
 // Բացվում է «Բոլոր մատակարարները» էջից՝ ինչպես մյուս մատակարարները (պատվերը՝ մեկ տեղից)։
 // Ներքին պատվերը վաճառք չէ՝ պարտք չի ստեղծում (SPEC §46)։ Մի քանի պահեստ (§81). ապրանքները՝ ըստ պահեստի,
 // պատվերը բաժանվում է պահեստներով, վերադարձը գնում է այնտեղ, որտեղից եկել է (կարելի է փոխել)
+import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -87,7 +88,7 @@ export default function OurWarehouse() {
       : await supabase.rpc('send_return', { p_shop: shopId, p_items: chosen, p_note: note.trim() || null, p_warehouse: retWh });
     setBusy(false);
     if (error) return setMsg({ ok: false, text: error.message });
-    setMsg({ ok: true, text: tab === 'order' ? (new Set(chosen.map((c) => c.warehouse_id)).size > 1 ? 'Ուղարկված է ✓ Ամեն պահեստ կտեսնի իր մասը' : 'Ուղարկված է պահեստին ✓') : 'Վերադարձն ուղարկված է ✓ Պահեստը կընդունի' });
+    setMsg({ ok: true, text: tab === 'order' ? (new Set(chosen.map((c) => c.warehouse_id)).size > 1 ? t('Ուղարկված է ✓ Ամեն պահեստ կտեսնի իր մասը') : t('Ուղարկված է պահեստին ✓')) : t('Վերադարձն ուղարկված է ✓ Պահեստը կընդունի') });
     setPick({});
     setNote('');
     load();
@@ -97,29 +98,29 @@ export default function OurWarehouse() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => (router.canGoBack() ? router.back() : router.replace('/shop/suppliers'))} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => (router.canGoBack() ? router.back() : router.replace('/shop/suppliers'))} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={`${whs.length > 1 ? `${whs.length} պահեստ` : (whs[0]?.name ?? 'Պահեստ')} · ներքին, պարտք չի ստեղծում`}>📦 Մեր պահեստը</Title>
+        <Title sub={`${whs.length > 1 ? t('{n} պահեստ', { n: whs.length }) : (whs[0]?.name ?? t('Պահեստ'))} · ${t('ներքին, պարտք չի ստեղծում')}`}>{t('📦 Մեր պահեստը')}</Title>
       </View>
       <View style={{ marginBottom: 8 }}>
-        <Chips options={[{ value: 'order', label: '🛒 Պատվիրել' }, { value: 'return', label: '↩️ Վերադարձ' }]} value={tab} onChange={(v) => { setTab(v); setPick({}); setMsg(null); }} />
+        <Chips options={[{ value: 'order', label: t('🛒 Պատվիրել') }, { value: 'return', label: t('↩️ Վերադարձ') }]} value={tab} onChange={(v) => { setTab(v); setPick({}); setMsg(null); }} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 32 }}>
         {waiting.map((o) => (
-          <Text key={o.id} style={styles.muted}>⏳ Պատվեր ({o.items.length} ապրանք)՝ սպասում է {whs.length > 1 ? `«${whs.find((w) => w.id === o.warehouse_id)?.name ?? 'պահեստ'}»-ին` : 'պահեստին'}</Text>
+          <Text key={o.id} style={styles.muted}>{t('⏳ Պատվեր ({n} ապրանք)՝ սպասում է {w}', { n: o.items.length, w: whs.length > 1 ? `«${whs.find((w) => w.id === o.warehouse_id)?.name ?? t('պահեստ')}»-ին` : t('պահեստին') })}</Text>
         ))}
         {msg ? <Text style={{ color: msg.ok ? colors.primaryText : colors.warnText }}>{msg.text}</Text> : null}
-        {stock === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
+        {stock === null ? <Text style={styles.muted}>{t('Բեռնվում է…')}</Text> : null}
         {stock !== null && !list.length ? (
-          <Text style={styles.muted}>{tab === 'order' ? 'Պահեստում հիմա ոչինչ չկա։' : 'Դեռ ապրանք չեք ստացել. վերադարձնելու բան չկա։'}</Text>
+          <Text style={styles.muted}>{tab === 'order' ? t('Պահեստում հիմա ոչինչ չկա։') : t('Դեռ ապրանք չեք ստացել. վերադարձնելու բան չկա։')}</Text>
         ) : null}
         {list.length ? (
           <Card style={{ gap: 8 }}>
-            <Text style={styles.strong}>{tab === 'order' ? 'Պահեստում կա' : 'Ի՞նչ եք վերադարձնում'}</Text>
-            <ExcelImport key={tab} name={tab === 'order' ? 'Պատվեր-պահեստից' : 'Վերադարձ'} cols={IO_COLS} hint="Շատ ապրանք՝ Excel-ով. ներբեռնեք ցանկը, գրեք քանակները, բեռնեք և ստուգեք ներքևում"
+            <Text style={styles.strong}>{tab === 'order' ? t('Պահեստում կա') : t('Ի՞նչ եք վերադարձնում')}</Text>
+            <ExcelImport key={tab} name={tab === 'order' ? t('Պատվեր-պահեստից') : t('Վերադարձ')} cols={IO_COLS} hint={t("Շատ ապրանք՝ Excel-ով. ներբեռնեք ցանկը, գրեք քանակները, բեռնեք և ստուգեք ներքևում")}
               template={list.map((x) => [x.name, x.unit, '', x.warehouse ?? ''])}
-              check={(r) => (find(r) ? null : `«${r.name}»${r.wh ? ` (${r.wh})` : ''}՝ ցանկում չկա`)}
+              check={(r) => (find(r) ? null : `«${r.name}»${r.wh ? ` (${r.wh})` : ''}${t('՝ ցանկում չկա')}`)}
               onImport={async (rows) => {
                 const next = { ...pick };
                 for (const r of rows) next[find(r)!.id] = String(xnum(r.qty));
@@ -128,8 +129,8 @@ export default function OurWarehouse() {
               }} />
             {tab === 'return' && whs.length > 1 ? (
               <View style={{ gap: 4 }}>
-                <Text style={styles.muted}>Ո՞ր պահեստ</Text>
-                <Chips options={[{ value: '', label: '🔁 Որտեղից եկել է' }, ...whs.map((w) => ({ value: w.id, label: `📦 ${w.name}` }))]} value={retWh ?? ''} onChange={(v) => setRetWh(v || null)} />
+                <Text style={styles.muted}>{t('Ո՞ր պահեստ')}</Text>
+                <Chips options={[{ value: '', label: t('🔁 Որտեղից եկել է') }, ...whs.map((w) => ({ value: w.id, label: `📦 ${w.name}` }))]} value={retWh ?? ''} onChange={(v) => setRetWh(v || null)} />
               </View>
             ) : null}
             {list.map((x, i) => (
@@ -140,16 +141,16 @@ export default function OurWarehouse() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={[styles.body, { flex: 1 }]}>
                   {x.name}
-                  {tab === 'order' ? <Text style={styles.muted}> · կա {x.qty} {x.unit ?? ''}</Text> : x.unit ? <Text style={styles.muted}> · {x.unit}</Text> : null}
+                  {tab === 'order' ? <Text style={styles.muted}>{t(' · կա {n} {unit}', { n: x.qty, unit: x.unit ?? '' })}</Text> : x.unit ? <Text style={styles.muted}> · {x.unit}</Text> : null}
                 </Text>
-                <TextInput accessibilityLabel={`Քանակ՝ ${x.name}`} placeholder="0" placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={pick[x.id] ?? ''}
+                <TextInput accessibilityLabel={t('Քանակ՝ {name}', { name: x.name })} placeholder="0" placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={pick[x.id] ?? ''}
                   onChangeText={(v) => setPick({ ...pick, [x.id]: v })} style={[input, { width: 70, textAlign: 'right' }]} />
               </View>
               </View>
             ))}
-            {tab === 'return' ? <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel="Պատճառ" placeholder="Պատճառ (ըստ ցանկության)" value={note} onChangeText={setNote} style={input} /> : null}
-            {tooMuch ? <Text style={{ color: colors.warnText }}>Պահեստում այդքան չկա</Text> : null}
-            <Button kind="dark" label={busy ? 'Ուղարկվում է…' : tab === 'order' ? '📦 Ուղարկել պահեստին' : '↩️ Ուղարկել վերադարձը'} disabled={busy || !chosen.length || tooMuch} onPress={send} />
+            {tab === 'return' ? <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel={t("Պատճառ")} placeholder={t("Պատճառ (ըստ ցանկության)")} value={note} onChangeText={setNote} style={input} /> : null}
+            {tooMuch ? <Text style={{ color: colors.warnText }}>{t('Պահեստում այդքան չկա')}</Text> : null}
+            <Button kind="dark" label={busy ? t('Ուղարկվում է…') : tab === 'order' ? t('📦 Ուղարկել պահեստին') : t('↩️ Ուղարկել վերադարձը')} disabled={busy || !chosen.length || tooMuch} onPress={send} />
           </Card>
         ) : null}
       </ScrollView>

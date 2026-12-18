@@ -1,4 +1,5 @@
 // Մատակարարի էջ (դեռ միացած չեմ). տվյալներ, տեսականի ընդհանուր գներով և «Միանալ» հայտ
+import { t } from '@/lib/i18n';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
@@ -33,12 +34,12 @@ export default function FirmProfile() {
   if (st === 'active') return <Redirect href={`/shop/supplier/${f.id}`} />;
 
   const rows: [string, string | undefined][] = [
-    ['Մատակարարում է', f.categories?.length ? f.categories.join(', ') : undefined],
-    ['Առաքում է', f.serviceAreas?.length ? f.serviceAreas.join(', ') : undefined],
-    ['Իրավաբանական անվանում', f.legalName],
-    ['ՀՎՀՀ', f.taxId],
-    ['Հասցե', [f.district, f.address].filter(Boolean).join(', ') || undefined],
-    ['Նվազագույն պատվեր', f.minOrderAmount ? formatAmd(f.minOrderAmount) : undefined],
+    [t('Մատակարարում է'), f.categories?.length ? f.categories.map((c) => t(c)).join(', ') : undefined],
+    [t('Առաքում է'), f.serviceAreas?.length ? f.serviceAreas.join(', ') : undefined],
+    [t('Իրավաբանական անվանում'), f.legalName],
+    [t('ՀՎՀՀ'), f.taxId],
+    [t('Հասցե'), [f.district, f.address].filter(Boolean).join(', ') || undefined],
+    [t('Նվազագույն պատվեր'), f.minOrderAmount ? formatAmd(f.minOrderAmount) : undefined],
   ];
 
   // §146. որոնումից եկած ապրանքը՝ վերևում, տակը՝ առաջարկի կոճակը
@@ -46,10 +47,10 @@ export default function FirmProfile() {
   const join = (
     <>
       {st === 'pending' ? (
-        <Pill text="Հայտը ուղարկված է. մենեջերը կկապվի ձեզ հետ" tone="info" />
+        <Pill text={t("Հայտը ուղարկված է. մենեջերը կկապվի ձեզ հետ")} tone="info" />
       ) : (
         <Button
-          label={busy ? 'Ուղարկվում է…' : '📨 Ուղարկել համագործակցության առաջարկ'}
+          label={busy ? t('Ուղարկվում է…') : t('📨 Ուղարկել համագործակցության առաջարկ')}
           disabled={busy}
           onPress={async () => {
             setBusy(true);
@@ -59,20 +60,20 @@ export default function FirmProfile() {
         />
       )}
       {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
-      <Text style={styles.muted}>Մենեջերը կկապվի ձեզ հետ։ Հայտի հետ մատակարարը կտեսնի ձեր տվյալները (անվանում, ՀՎՀՀ, հասցե, հեռախոս)։ Միանալուց հետո կպատվիրեք ձեր գնով։</Text>
+      <Text style={styles.muted}>{t('Մենեջերը կկապվի ձեզ հետ։ Հայտի հետ մատակարարը կտեսնի ձեր տվյալները (անվանում, ՀՎՀՀ, հասցե, հեռախոս)։ Միանալուց հետո կպատվիրեք ձեր գնով։')}</Text>
     </>
   );
 
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
         <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={56} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 22, fontWeight: '300', color: colors.text }} numberOfLines={2}>{f.name}</Text>
-          {f.category ? <Text style={styles.muted}>{f.category}</Text> : null}
+          {f.category ? <Text style={styles.muted}>{t(f.category)}</Text> : null}
           <BadgeLine kind="firm" id={f.id} />
         </View>
       </View>
@@ -81,12 +82,12 @@ export default function FirmProfile() {
         {hit ? (
           <>
             <Card style={{ ...thin(), gap: 8, borderColor: colors.primary }}>
-              <Text style={{ fontSize: 12, fontWeight: '400', color: colors.primaryText }}>🔍 Դուք փնտրում էիք</Text>
+              <Text style={{ fontSize: 12, fontWeight: '400', color: colors.primaryText }}>{t('🔍 Դուք փնտրում էիք')}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 {hit.image_url ? <ProductPhoto uri={hit.image_url} width={76} height={76} label={hit.name} off={offPct(Number(hit.price), Number(hit.old_price))} /> : null}
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.strong}>{hit.name}</Text>
-                  <Text style={styles.muted}>{hit.unit}{hit.pack_note ? ` · ${hit.pack_note}` : ''}{hit.in_stock ? '' : ' · Չկա'}</Text>
+                  <Text style={styles.muted}>{hit.unit}{hit.pack_note ? ` · ${hit.pack_note}` : ''}{hit.in_stock ? '' : t(' · Չկա')}</Text>
                   <View style={{ alignSelf: 'flex-start' }}><PriceTag price={Number(hit.price)} base={Number(hit.old_price)} /></View>
                 </View>
               </View>
@@ -106,17 +107,17 @@ export default function FirmProfile() {
           )}
           {f.phone ? (
             <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${f.phone}`)} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={styles.muted}>Հեռախոս</Text>
+              <Text style={styles.muted}>{t('Հեռախոս')}</Text>
               <Text style={{ color: colors.primaryText, fontWeight: '400' }}>📞 {f.phone}</Text>
             </Pressable>
           ) : null}
-          {rows.every(([, v]) => !v) && !f.phone ? <Text style={styles.muted}>Մատակարարը դեռ չի լրացրել իր տվյալները</Text> : null}
+          {rows.every(([, v]) => !v) && !f.phone ? <Text style={styles.muted}>{t('Մատակարարը դեռ չի լրացրել իր տվյալները')}</Text> : null}
         </Card>
 
         {hit ? null : join}
 
-        <Text style={[head(), { marginTop: 4 }]}>Տեսականի{items ? ` · ${items.length}` : ''}</Text>
-        {items?.length === 0 ? <Text style={styles.muted}>Ապրանքներ դեռ չկան</Text> : null}
+        <Text style={[head(), { marginTop: 4 }]}>{t('Տեսականի')}{items ? ` · ${items.length}` : ''}</Text>
+        {items?.length === 0 ? <Text style={styles.muted}>{t('Ապրանքներ դեռ չկան')}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {(items ?? []).map((p) => (
             <View key={p.id} style={[thin(), { padding: 12, width: '47%', flexGrow: 1, gap: 6, opacity: p.in_stock ? 1 : 0.55 }]}>
@@ -127,7 +128,7 @@ export default function FirmProfile() {
               <View style={{ alignSelf: 'flex-start' }}><PriceTag price={Number(p.price)} base={Number(p.old_price)} suffix={` / ${p.unit}`} /></View>
               <Text style={styles.muted}>
                 {p.pack_note ?? ''}
-                {p.in_stock ? '' : ' · Չկա'}
+                {p.in_stock ? '' : t(' · Չկա')}
               </Text>
             </View>
           ))}

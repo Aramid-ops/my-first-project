@@ -1,6 +1,7 @@
 // §102, §103, §117, §118. 📋 «Իմ ապրանքները»՝ գնորդ և ամեն պահեստ (մատակարարի պահեստում՝ 📥 մուտքերից).
 // 🤖 Ինքը (սովորական պարբերականությունը) կամ ֆիքսված օրեր; օր առաջ՝ ⏰ նարնջագույն, օրը եկավ / ուշանում է՝ 🔴 կարմիր.
 // ինքն ավելացրածը՝ «📝 ՓՆՏՐՈՒՄ ԵՄ», Live շուկայում՝ «📣 · ✕ Հանել» (միայն գնորդ)
+import { t } from '@/lib/i18n';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -69,16 +70,16 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
       }
     }
   }
-  const usualText = (st: Stale) => (days ? '' : ` · սովորաբար՝ ${st.usual === 1 ? 'ամեն օր' : `${st.usual} օրը մեկ`}`);
+  const usualText = (st: Stale) => (days ? '' : ` · ${t('սովորաբար՝')} ${st.usual === 1 ? t('ամեն օր') : t('{n} օրը մեկ', { n: st.usual })}`);
   const ordered: Row[] = [...dates].map(([pid, ds]) => {
     const st = staleOf(ds, days);
     const name = products.find((x) => x.id === pid)?.name ?? '';
     const l = last.get(pid);
     return firm
-      ? { key: pid, name, st, price: '📥', sub: `վերջին մուտքը՝ ${agoText(st.since)}${usualText(st)}`, hint: st.text || undefined, onPress: () => firm.onPick(pid) }
+      ? { key: pid, name, st, price: '📥', sub: `${t('վերջին մուտքը՝ {d}', { d: agoText(st.since) })}${usualText(st)}`, hint: st.text || undefined, onPress: () => firm.onPick(pid) }
       : {
           key: pid, name, st, price: l ? formatAmd(l.price) : undefined, sub: `${firms.find((x) => x.id === l?.firmId)?.name ?? ''} · ${agoText(st.since)}${usualText(st)}`,
-          hint: st.text ? `${st.text} › պատվիրել` : undefined, onPress: () => l && router.push(`/shop/supplier/${l.firmId}`),
+          hint: st.text ? `${st.text} › ${t('պատվիրել')}` : undefined, onPress: () => l && router.push(`/shop/supplier/${l.firmId}`),
         };
   });
   // ինքն ավելացրածը, որ արդեն պատվիրում է (անունը համընկնում է)՝ չենք կրկնում
@@ -89,8 +90,8 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
       const req = live.find((r) => r.text.trim().toLowerCase() === m.name.trim().toLowerCase());
       const st = staleOf([m.created_at], days);
       return {
-        key: m.id, name: m.name, st, sub: `📝 ինքս ավելացրի ${agoText(st.since)} · ${firm ? 'դեռ մուտք չի եղել' : 'դեռ չեմ պատվիրել'}`,
-        hint: st.text ? `${st.text}${firm ? '' : ' › գտնել մատակարար'}` : undefined,
+        key: m.id, name: m.name, st, sub: `${t('📝 ինքս ավելացրի {d}', { d: agoText(st.since) })} · ${firm ? t('դեռ մուտք չի եղել') : t('դեռ չեմ պատվիրել')}`,
+        hint: st.text ? `${st.text}${firm ? '' : t(' › գտնել մատակարար')}` : undefined,
         live: req ? async () => { await supabase.from('supply_requests').update({ status: 'closed' }).eq('id', req.id); load(); } : undefined,
         onPress: firm ? undefined : () => router.push('/shop/search'),
         onDelete: firm && !firm.canEdit ? undefined : async () => { await supabase.from(table).delete().eq('id', m.id); load(); },
@@ -107,13 +108,13 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
     const name = (adding ?? '').trim();
     if (!name) return;
     const { error } = await supabase.from(table).insert(firm ? { firm_id: firm.id, name } : { shop_id: shopId, name });
-    if (error) return setMsg(error.code === '23505' ? 'Արդեն ցուցակում է' : error.message);
+    if (error) return setMsg(error.code === '23505' ? t('Արդեն ցուցակում է') : error.message);
     // գնորդն ինքն է որոշում՝ հայտնե՞լ մատակարարներին (Live շուկա), անունով թե առանց
     const shared = share && !firm;
     if (shared) await supabase.from('supply_requests').insert({ shop_id: shopId, text: name, hidden: hide });
     setShare(true);
     setHide(false);
-    setMsg(shared ? '✓ Ավելացվեց և հայտնվեց Live շուկայում' : '✓ Ավելացվեց');
+    setMsg(shared ? t('✓ Ավելացվեց և հայտնվեց Live շուկայում') : t('✓ Ավելացվեց'));
     setAdding(null);
     load();
   };
@@ -127,56 +128,56 @@ export function MyItems({ shopId, firm }: { shopId?: string; firm?: { id: string
         <Text style={[styles.muted, { fontSize: 12 }]}>{r.sub}</Text>
         {r.hint ? <Text style={{ color: r.st.state === 'late' ? colors.danger : colors.warnText, fontSize: 12, fontWeight: '400' }}>{r.hint}</Text> : null}
         {r.live ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Հանել Live շուկայից" onPress={r.live} hitSlop={8}>
-            <Text style={{ color: colors.primaryText, fontSize: 12, fontWeight: '400' }}>📣 Live շուկայում · ✕ Հանել</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Հանել Live շուկայից")} onPress={r.live} hitSlop={8}>
+            <Text style={{ color: colors.primaryText, fontSize: 12, fontWeight: '400' }}>{t('📣 Live շուկայում · ✕ Հանել')}</Text>
           </Pressable>
         ) : null}
       </View>
       {r.price ? <Text style={[styles.strong, { fontSize: 15 }]}>{r.price}</Text> : null}
-      {r.onDelete ? <Pressable accessibilityRole="button" accessibilityLabel="Հանել" onPress={r.onDelete} hitSlop={10}><Text style={{ fontSize: 18, color: colors.textMuted }}>✕</Text></Pressable> : null}
+      {r.onDelete ? <Pressable accessibilityRole="button" accessibilityLabel={t("Հանել")} onPress={r.onDelete} hitSlop={10}><Text style={{ fontSize: 18, color: colors.textMuted }}>✕</Text></Pressable> : null}
     </Pressable>
   );
-  const what = firm ? 'մուտքի' : 'պատվիրելու';
+  const what = firm ? t('մուտքի') : t('պատվիրելու');
 
   return (
     <View style={{ gap: 8 }}>
       <View style={[styles.card, { gap: 6 }]}>
-        <Text style={[styles.muted, { fontSize: 12 }]}>Ավելացրեք օրը 1–2 ապրանք։ Ծրագիրը օր առաջ կհիշեցնի ⏰, որ վաղը {what} օրն է (նաև push-ով)։ Օրը եկավ՝ 🔴 կարմիր</Text>
-        <Chips options={DAYS.map((d) => ({ value: String(d), label: d ? `${d} օր` : '🤖 Ինքը' }))} value={String(days)} onChange={(v) => void setDays(Number(v))} />
+        <Text style={[styles.muted, { fontSize: 12 }]}>{t('Ավելացրեք օրը 1–2 ապրանք։ Ծրագիրը օր առաջ կհիշեցնի ⏰, որ վաղը {w} օրն է (նաև push-ով)։ Օրը եկավ՝ 🔴 կարմիր', { w: what })}</Text>
+        <Chips options={DAYS.map((d) => ({ value: String(d), label: d ? t('{n} օր', { n: d }) : t('🤖 Ինքը') }))} value={String(days)} onChange={(v) => void setDays(Number(v))} />
       </View>
       {/* §130. «+ Ավելացնել»՝ վերևում, կանաչ, որ երկար ցուցակում չկորի */}
       {firm && !firm.canEdit ? null : adding === null ? (
-        <Button label="+ Ավելացնել ապրանք, որ օգտագործում եմ" onPress={() => { setMsg(null); setAdding(''); }} />
+        <Button label={t("+ Ավելացնել ապրանք, որ օգտագործում եմ")} onPress={() => { setMsg(null); setAdding(''); }} />
       ) : (
         <View style={[styles.card, { gap: 8 }]}>
-          <Text style={styles.muted}>{firm ? 'Գրեք այն, ինչ սպասում եք պահեստում։' : 'Գրեք այն, ինչ օգտագործում եք, բայց դեռ հավելվածով չեք պատվիրում։ Երբ պատվիրեք, գինն ինքը կհայտնվի։'}</Text>
-          <Field label="Անվանում" value={adding} onChangeText={setAdding} placeholder="օր.՝ Ձու, 10 հատ" />
+          <Text style={styles.muted}>{firm ? t('Գրեք այն, ինչ սպասում եք պահեստում։') : t('Գրեք այն, ինչ օգտագործում եք, բայց դեռ հավելվածով չեք պատվիրում։ Երբ պատվիրեք, գինն ինքը կհայտնվի։')}</Text>
+          <Field label={t("Անվանում")} value={adding} onChangeText={setAdding} placeholder={t("օր.՝ Ձու, 10 հատ")} />
           {firm ? null : (
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: share }} onPress={() => setShare(!share)}>
-              <Text style={styles.body}>{share ? '☑' : '☐'} 📣 Թող մատակարարները տեսնեն, որ սա փնտրում եմ (Live շուկա)</Text>
+              <Text style={styles.body}>{share ? '☑' : '☐'} {t('📣 Թող մատակարարները տեսնեն, որ սա փնտրում եմ (Live շուկա)')}</Text>
             </Pressable>
           )}
           {share && !firm ? (
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: hide }} onPress={() => setHide(!hide)} style={{ paddingLeft: 22 }}>
-              <Text style={styles.body}>{hide ? '☑' : '☐'} 🙈 Առանց իմ անվան</Text>
+              <Text style={styles.body}>{hide ? '☑' : '☐'} {t('🙈 Առանց իմ անվան')}</Text>
             </Pressable>
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button kind="outline" label="Չեղարկել" onPress={() => setAdding(null)} style={{ flex: 1 }} />
-            <Button label="✓ Ավելացնել" disabled={!adding.trim()} onPress={add} style={{ flex: 1 }} />
+            <Button kind="outline" label={t("Չեղարկել")} onPress={() => setAdding(null)} style={{ flex: 1 }} />
+            <Button label={t("✓ Ավելացնել")} disabled={!adding.trim()} onPress={add} style={{ flex: 1 }} />
           </View>
         </View>
       )}
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primaryText : colors.warnText }}>{msg}</Text> : null}
-      {late.length ? <Text style={[styles.muted, { fontWeight: '400' }]}>🔴 {what.toUpperCase()} ՕՐՆ Է · {late.length}</Text> : null}
+      {late.length ? <Text style={[styles.muted, { fontWeight: '400' }]}>{t('🔴 {w} ՕՐՆ Է', { w: what.toUpperCase() })} · {late.length}</Text> : null}
       {late.map(item)}
-      {soon.length ? <Text style={[styles.muted, { fontWeight: '400' }]}>⏰ ՎԱՂԸ · {soon.length}</Text> : null}
+      {soon.length ? <Text style={[styles.muted, { fontWeight: '400' }]}>{t('⏰ ՎԱՂԸ')} · {soon.length}</Text> : null}
       {soon.map(item)}
-      {ok.length ? <Text style={[styles.muted, { fontWeight: '400' }]}>✓ {firm ? 'ՄՈՒՏՔ ԵՂԵԼ Է' : 'ՊԱՏՎԻՐՈՒՄ ԵՄ'} · {ok.length}</Text> : null}
+      {ok.length ? <Text style={[styles.muted, { fontWeight: '400' }]}>✓ {firm ? t('ՄՈՒՏՔ ԵՂԵԼ Է') : t('ՊԱՏՎԻՐՈՒՄ ԵՄ')} · {ok.length}</Text> : null}
       {ok.map(item)}
-      {looking.length ? <Text style={[styles.muted, { fontWeight: '400' }]}>📝 ՓՆՏՐՈՒՄ ԵՄ · {looking.length}</Text> : null}
+      {looking.length ? <Text style={[styles.muted, { fontWeight: '400' }]}>{t('📝 ՓՆՏՐՈՒՄ ԵՄ')} · {looking.length}</Text> : null}
       {looking.map(item)}
-      {!rows.length ? <Text style={styles.muted}>{firm ? 'Մուտք եղած ապրանքները կհայտնվեն այստեղ։' : 'Պատվիրած ապրանքները կհայտնվեն այստեղ՝ գնով։'} Կարող եք ավելացնել նաև նրանք, որ օգտագործում եք։</Text> : null}
+      {!rows.length ? <Text style={styles.muted}>{firm ? t('Մուտք եղած ապրանքները կհայտնվեն այստեղ։') : t('Պատվիրած ապրանքները կհայտնվեն այստեղ՝ գնով։')} {t('Կարող եք ավելացնել նաև նրանք, որ օգտագործում եք։')}</Text> : null}
     </View>
   );
 }

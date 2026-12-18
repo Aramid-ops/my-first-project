@@ -1,4 +1,5 @@
 // 💡 Մի քանի պահեստ (SPEC §81). պահեստի համար պատվիրելիս՝ առաջարկում է այն պահեստը, որի կատեգորիաներին համապատասխանում են մատակարարի ապրանքները
+import { t } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -38,8 +39,8 @@ export function WarehouseHint({ firmId, productCats }: { firmId: string; product
       if (!linked) router.replace(`/shop/firm/${firmId}`);
     }}
       style={{ padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.warmBg, marginBottom: 10, gap: 2 }}>
-      <Text style={styles.body}>💡 Հիմա պատվիրում եք «{cur.name}»-ի համար։ Այս ապրանքները ավելի շուտ՝ «{best.name}» ({whCatsLabel(best.categories) || '📦 Ընդհանուր'})</Text>
-      <Text style={{ color: colors.primaryText, fontWeight: '400' }}>Փոխել՝ «{best.name}» →</Text>
+      <Text style={styles.body}>{t('💡 Հիմա պատվիրում եք «{a}»-ի համար։ Այս ապրանքները ավելի շուտ՝ «{b}» ({c})', { a: cur.name, b: best.name, c: whCatsLabel(best.categories) || t('📦 Ընդհանուր') })}</Text>
+      <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{t('Փոխել՝ «{name}» →', { name: best.name })}</Text>
     </Pressable>
   );
 }

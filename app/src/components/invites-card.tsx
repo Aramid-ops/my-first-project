@@ -1,5 +1,6 @@
 // 📨 Հրավերներ (SPEC §98). ինձ ուղարկված աշխատանքի հրավերները՝ ֆիրմայից (job_invites) և բիզնեսից (P- կոդով)։
 // Ցույց է տրվում ամեն գլխավոր էջում, երբ հրավեր կա. «✓ Ընդունել» / «✕ Մերժել»։
+import { t } from '@/lib/i18n';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -23,9 +24,9 @@ export function InvitesCard() {
       supabase.rpc('my_business_invites'),
     ]);
     setList([
-      ...(f ?? []).map((x: any) => ({ id: x.id, kind: 'firm' as const, from: x.firms?.name ?? '', what: x.department ?? firmRole[x.role] ?? x.role })),
+      ...(f ?? []).map((x: any) => ({ id: x.id, kind: 'firm' as const, from: x.firms?.name ?? '', what: x.department ?? t(firmRole[x.role] ?? x.role) })),
       ...((b ?? []) as { id: string; business: string; role: string; place: string | null; code: string }[]).map((x) => ({
-        id: x.id, kind: 'biz' as const, from: x.business, what: `${bizRole[x.role] ?? x.role}${x.place ? ` · ${x.place}` : ''}`, code: x.code,
+        id: x.id, kind: 'biz' as const, from: x.business, what: `${t(bizRole[x.role] ?? x.role)}${x.place ? ` · ${x.place}` : ''}`, code: x.code,
       })),
     ]);
   }, []);
@@ -57,11 +58,11 @@ export function InvitesCard() {
     <View style={{ gap: 8 }}>
       {list.map((i) => (
         <View key={i.id} style={{ backgroundColor: colors.dark, borderRadius: radius.xl, padding: 14, gap: 4 }}>
-          <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '400' }}>📨 ՀՐԱՎԵՐ ԱՇԽԱՏԱՆՔԻ</Text>
+          <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '400' }}>{t('📨 ՀՐԱՎԵՐ ԱՇԽԱՏԱՆՔԻ')}</Text>
           <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '400' }}>{i.from} · {i.what}</Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
-            <Button kind="outline" label="✕ Մերժել" onPress={() => answer(i, false)} style={{ flex: 1 }} />
-            <Button label="✓ Ընդունել" onPress={() => answer(i, true)} style={{ flex: 1 }} />
+            <Button kind="outline" label={t("✕ Մերժել")} onPress={() => answer(i, false)} style={{ flex: 1 }} />
+            <Button label={t("✓ Ընդունել")} onPress={() => answer(i, true)} style={{ flex: 1 }} />
           </View>
         </View>
       ))}

@@ -1,4 +1,5 @@
 // Հաշվի քաղվածք մեկ մատակարարի հետ (SPEC §52, §104). ցանկը՝ ընդհանուր `DebtStatement` բաղադրիչով
+import { t } from '@/lib/i18n';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
@@ -22,11 +23,11 @@ export default function ShopDebt() {
 
   return (
     <Screen>
-      <PageHead title={name} sub="📒 Հաշվի պատմություն" onBack={() => (router.canGoBack() ? router.back() : router.replace('/shop/debts'))} />
+      <PageHead title={name} sub={t("📒 Հաշվի պատմություն")} onBack={() => (router.canGoBack() ? router.back() : router.replace('/shop/debts'))} />
       <View style={{ marginBottom: 10 }}>
         <StatRow side="shop" items={[
-          { label: debt < 0 ? 'կանխավճար' : 'պարտք', value: formatAmd(Math.abs(debt)), color: debt > 0 ? colors.brandText : colors.primaryText },
-          ...(d?.delivered ? [{ label: 'առաքված', value: formatAmd(d.delivered) }, { label: 'վճարված', value: formatAmd(d.paid), color: colors.primaryText }] : []),
+          { label: debt < 0 ? t('կանխավճար') : t('պարտք'), value: formatAmd(Math.abs(debt)), color: debt > 0 ? colors.brandText : colors.primaryText },
+          ...(d?.delivered ? [{ label: t('առաքված'), value: formatAmd(d.delivered) }, { label: t('վճարված'), value: formatAmd(d.paid), color: colors.primaryText }] : []),
         ]} />
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>

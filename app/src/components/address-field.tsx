@@ -1,5 +1,6 @@
 // SPEC §131. Հասցե՝ ինքնալրացումով (Photon, OpenStreetMap, անվճար)։ Գրում ես «Կոմիտաս 5» → տները → ընտրում ես.
 // գալիս են նաև քաղաքը, թաղամասը, մարզը և տեղը քարտեզում։ Ցանկում չկա՝ «✏️ գրեմ ձեռքով» (տեղը կճշտվի առաջին առաքմամբ)։
+import { t } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -33,7 +34,7 @@ export function AddressField({ value, onChangeText, onPick, picked }: {
   const list = !picked && !manual && q.length >= 3 ? hits : [];
   return (
     <View style={{ gap: 4 }}>
-      <Field label="Փողոց, տուն" value={value} onChangeText={(v) => { setManual(false); onChangeText(v); }} placeholder="օր.՝ Կոմիտաս 5" autoComplete="off" />
+      <Field label={t("Փողոց, տուն")} value={value} onChangeText={(v) => { setManual(false); onChangeText(v); }} placeholder={t("օր.՝ Կոմիտաս 5")} autoComplete="off" />
       {list.length ? (
         <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.card }}>
           {list.map((h) => (
@@ -44,11 +45,11 @@ export function AddressField({ value, onChangeText, onPick, picked }: {
             </Pressable>
           ))}
           <Pressable accessibilityRole="button" onPress={() => setManual(true)} style={{ paddingVertical: 9, paddingHorizontal: 12 }}>
-            <Text style={styles.body}>✏️ Իմ տունը ցանկում չկա՝ գրեմ ձեռքով</Text>
+            <Text style={styles.body}>{t('✏️ Իմ տունը ցանկում չկա՝ գրեմ ձեռքով')}</Text>
           </Pressable>
         </View>
       ) : null}
-      {picked ? <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: '400' }}>✓ Տեղը նշված է քարտեզում</Text> : null}
+      {picked ? <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: '400' }}>{t('✓ Տեղը նշված է քարտեզում')}</Text> : null}
     </View>
   );
 }

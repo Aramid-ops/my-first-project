@@ -1,5 +1,6 @@
 // ✏️ Պատվերի ուղղում (միայն այս պատվերի համար). ուղարկվող քանակ, փոխարինող ապրանք։
 // Դատարկ դաշտ = ինչպես պատվիրված է։ §145. գինը չի փոխվում՝ գնորդը ինչ գնով պատվիրել է, այդ գնով է։
+import { t } from '@/lib/i18n';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -47,7 +48,7 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
     const { error } = await supabase.rpc('propose_substitute', { p_item: sub.item, p_product: sub.product, p_qty: num(sub.qty) });
     if (error) return setMsg(error.message);
     setSub(null);
-    setMsg('✓ Առաջարկը ուղարկված է գնորդին');
+    setMsg(t('✓ Առաջարկը ուղարկված է գնորդին'));
     sync();
   };
 
@@ -58,27 +59,27 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
     return (
       <View key={i.id} style={{ gap: 6, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
         <Text style={styles.body}>
-          {p?.name} <Text style={styles.muted}>· պատվիրել է {i.qty} {p?.unit} · {formatAmd(i.price ?? 0)}</Text>
+          {p?.name} <Text style={styles.muted}>{t('· պատվիրել է {n} {unit} · {sum}', { n: i.qty, unit: p?.unit ?? '', sum: formatAmd(i.price ?? 0) })}</Text>
         </Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Ուղարկվող քանակ" placeholder={`Քանակ (${i.qty})`} value={v.qty}
+          <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel={t("Ուղարկվող քանակ")} placeholder={t('Քանակ ({n})', { n: i.qty })} value={v.qty}
             onChangeText={(t) => set({ qty: t.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" style={input()} />
         </View>
         {i.subStatus === 'proposed' ? (
-          <Text style={styles.muted}>🔄 Փոխարինումը սպասում է գնորդի պատասխանին</Text>
+          <Text style={styles.muted}>{t('🔄 Փոխարինումը սպասում է գնորդի պատասխանին')}</Text>
         ) : sub && sub.item === i.id ? (
           <View style={{ gap: 6 }}>
             <Chips options={alternatives.filter((a) => a.id !== i.productId).map((a) => ({ value: a.id, label: `${a.name} · ${formatAmd(a.price)}` }))} value={sub!.product} onChange={(v2) => setSub((x) => x && { ...x, product: v2 })} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Փոխարինողի քանակ" placeholder="Քանակ" value={sub!.qty}
+              <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel={t("Փոխարինողի քանակ")} placeholder={t("Քանակ")} value={sub!.qty}
                 onChangeText={(t) => setSub((x) => x && { ...x, qty: t.replace(/[^\d.,]/g, '') })} keyboardType="number-pad" style={input()} />
-              <Button label="Առաջարկել" disabled={!sub!.product || !sub!.qty} onPress={proposeSub} />
+              <Button label={t("Առաջարկել")} disabled={!sub!.product || !sub!.qty} onPress={proposeSub} />
               <Button kind="outline" label="✕" onPress={() => setSub(null)} />
             </View>
           </View>
         ) : (
           <Pressable accessibilityRole="button" onPress={() => setSub({ item: i.id!, product: '', qty: String(i.qty) })} hitSlop={8}>
-            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>🔄 Առաջարկել փոխարինող</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{t('🔄 Առաջարկել փոխարինող')}</Text>
           </Pressable>
         )}
       </View>
@@ -87,12 +88,12 @@ export function OrderEdit({ order, onDone }: { order: Order; onDone: () => void 
 
   return (
     <View style={{ gap: 6, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 10 }}>
-      <Text style={styles.muted}>Դատարկ՝ ինչպես պատվիրված է։ Ապրանքի հիմնական գինը չի փոխվի։</Text>
+      <Text style={styles.muted}>{t('Դատարկ՝ ինչպես պատվիրված է։ Ապրանքի հիմնական գինը չի փոխվի։')}</Text>
       {order.items.map(row)}
       {msg ? <Text style={{ color: msg.startsWith('✓') ? colors.primary : colors.warnText }}>{msg}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button kind="outline" label="Փակել" onPress={onDone} style={{ flex: 1 }} />
-        <Button label={busy ? 'Պահվում է…' : 'Պահել'} disabled={busy} onPress={save} style={{ flex: 1 }} />
+        <Button kind="outline" label={t("Փակել")} onPress={onDone} style={{ flex: 1 }} />
+        <Button label={busy ? t('Պահվում է…') : t('Պահել')} disabled={busy} onPress={save} style={{ flex: 1 }} />
       </View>
     </View>
   );

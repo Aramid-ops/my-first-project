@@ -1,4 +1,5 @@
 // SPEC §164. Գնորդի գլխավոր էջ. «⭐ Վստահելի գործընկերներ»՝ վստահության ցուցակի առաջին 10 մատակարարը (ավտոմատ, ոչ գովազդ)։
+import { t } from '@/lib/i18n';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -23,8 +24,8 @@ export function TrustedFirms() {
   return (
     <>
       <Pressable accessibilityRole="button" onPress={() => router.push('/top')} style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-        <Text style={[head(), { marginLeft: 4 }]}>Վստահելի գործընկերներ</Text>
-        <Text style={[styles.muted, { fontSize: 13 }]}>Բոլորը ›</Text>
+        <Text style={[head(), { marginLeft: 4 }]}>{t('Վստահելի գործընկերներ')}</Text>
+        <Text style={[styles.muted, { fontSize: 13 }]}>{t('Բոլորը ›')}</Text>
       </Pressable>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
         {rows.map((r) => (

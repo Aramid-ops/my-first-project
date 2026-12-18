@@ -1,6 +1,7 @@
 // SPEC §52, §104. 📒 Հաշվի պատմություն (գնորդ ↔ մատակարար). առաքված պատվերներ (+, №-ով), հաստատված վճարումներ (−),
 // վերցված վերադարձներ (−)՝ ամսաթվով և մնացորդով։ Սպասող վճարումները՝ առանձին (դեռ պարտքից չեն հանված)։
 // Նույն ցանկը՝ գնորդի «Պարտք» էջում և մենեջերի գնորդի էջում։
+import { t } from '@/lib/i18n';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -41,15 +42,15 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
     const out: Line[] = [];
     for (const x of (o.data ?? []) as { id: string; order_no: number; invoice_number: string | null; delivery_date: string; order_items: OI[] }[]) {
       const sum = x.order_items.reduce((s, i) => s + Number(i.actual_qty ?? i.sent_qty ?? i.qty) * Number(i.final_price ?? i.price ?? 0), 0);
-      out.push({ key: `o${x.id}`, date: x.delivery_date, kind: 'order', text: `🧾 Պատվեր № ${x.order_no}${x.invoice_number ? ` · ֆակտուրա №${x.invoice_number}` : ''}`, amount: sum, orderId: x.id });
+      out.push({ key: `o${x.id}`, date: x.delivery_date, kind: 'order', text: `🧾 ${t('Պատվեր')} № ${x.order_no}${x.invoice_number ? ` · ${t('ֆակտուրա')} №${x.invoice_number}` : ''}`, amount: sum, orderId: x.id });
     }
     const wait: Pending[] = [];
     for (const x of (p.data ?? []) as { id: string; amount: number; method: PaymentMethod; confirmed_at: string | null; confirmed_by: string | null; marked_paid_by_shop_at: string }[]) {
-      if (x.confirmed_at) out.push({ key: `p${x.id}`, date: local(x.confirmed_at), kind: 'pay', text: `💳 Վճարում · ${paymentMethodLabel[x.method] ?? ''}`, amount: -Number(x.amount), payId: x.confirmed_by ? x.id : undefined });
+      if (x.confirmed_at) out.push({ key: `p${x.id}`, date: local(x.confirmed_at), kind: 'pay', text: `💳 ${t('Վճարում')} · ${t(paymentMethodLabel[x.method] ?? '')}`, amount: -Number(x.amount), payId: x.confirmed_by ? x.id : undefined });
       else wait.push({ id: x.id, date: local(x.marked_paid_by_shop_at), amount: Number(x.amount), method: x.method });
     }
     for (const x of (r.data ?? []) as unknown as { id: string; amount: number | null; picked_at: string | null; created_at: string; order_id: string; orders: { order_no: number } }[]) {
-      out.push({ key: `r${x.id}`, date: local(x.picked_at ?? x.created_at), kind: 'return', text: `↩️ Վերադարձ · № ${x.orders.order_no}`, amount: -Number(x.amount ?? 0), orderId: x.order_id });
+      out.push({ key: `r${x.id}`, date: local(x.picked_at ?? x.created_at), kind: 'return', text: `↩️ ${t('Վերադարձ')} · № ${x.orders.order_no}`, amount: -Number(x.amount ?? 0), orderId: x.order_id });
     }
     out.sort((a, b) => a.date.localeCompare(b.date));
     const ids = out.filter((l) => l.payId).map((l) => l.payId!);
@@ -70,21 +71,21 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
     <View style={{ gap: 8 }}>
       {pending.map((p) => (
         <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={[styles.muted, { flex: 1 }]}>⏳ {day(p.date)} · վճարում {formatAmd(p.amount)}՝ սպասում է {side === 'shop' ? 'մատակարարի ' : ''}հաստատման</Text>
+          <Text style={[styles.muted, { flex: 1 }]}>⏳ {day(p.date)} · {side === 'shop' ? t('վճարում {sum}՝ սպասում է մատակարարի հաստատման', { sum: formatAmd(p.amount) }) : t('վճարում {sum}՝ սպասում է հաստատման', { sum: formatAmd(p.amount) })}</Text>
           {/* §103. սխալ գումար → գնորդը հետ է կանչում և ուղարկում նորից */}
           {side === 'shop' ? (
             <Pressable accessibilityRole="button" hitSlop={8} onPress={async () => {
               const { error } = await supabase.rpc('payment_recall', { p_id: p.id });
               if (!error) { await load(); reload(); }
             }}>
-              <Text style={{ color: colors.warnText, fontWeight: '400' }}>✕ Հետ կանչել</Text>
+              <Text style={{ color: colors.warnText, fontWeight: '400' }}>{t('✕ Հետ կանչել')}</Text>
             </Pressable>
           ) : null}
         </View>
       ))}
-      {lines === null ? <Text style={styles.muted}>Բեռնվում է…</Text> : null}
-      {lines && !lines.length ? <Text style={styles.muted}>Դեռ գրառում չկա</Text> : null}
-      {rows.length ? <Text style={styles.muted}>Նորերը՝ վերևում</Text> : null}
+      {lines === null ? <Text style={styles.muted}>{t('Բեռնվում է…')}</Text> : null}
+      {lines && !lines.length ? <Text style={styles.muted}>{t('Դեռ գրառում չկա')}</Text> : null}
+      {rows.length ? <Text style={styles.muted}>{t('Նորերը՝ վերևում')}</Text> : null}
       {rows.map((l, i) => (
         <Pressable key={l.key} accessibilityRole={l.orderId ? 'button' : undefined} disabled={!l.orderId}
           onPress={() => l.orderId && router.push(side === 'shop' ? `/shop/order/${l.orderId}` : `/firm/order/${l.orderId}`)}
@@ -96,14 +97,14 @@ export function DebtStatement({ shopId, firmId, side, name }: { shopId: string; 
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={[styles.muted, { flex: 1 }]} numberOfLines={1}>
-              {day(l.date)}{l.orderId ? ' ›' : ''} · մնացորդ՝ {l.bal < 0 ? `կանխավճար ${formatAmd(-l.bal)}` : formatAmd(l.bal)}{i === 0 ? ' (այսօր)' : ''}
+              {day(l.date)}{l.orderId ? ' ›' : ''} · {t('մնացորդ՝')} {l.bal < 0 ? t('կանխավճար {sum}', { sum: formatAmd(-l.bal) }) : formatAmd(l.bal)}{i === 0 ? t(' (այսօր)') : ''}
             </Text>
             {l.payId && canRate ? <PayThumbs paymentId={l.payId} voted={votes[l.payId]} onDone={load} /> : null}
           </View>
         </Pressable>
       ))}
       {rows.length ? (
-        <Pressable accessibilityRole="button" onPress={() => exportCsv(`${name}-քաղվածք`, [['Ամսաթիվ', 'Գրառում', 'Գումար', 'Մնացորդ'], ...rows.slice().reverse().map((l) => [day(l.date), l.text.replace(/^\S+ /, ''), Math.round(l.amount), Math.round(l.bal)])])} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={() => exportCsv(`${name}-քաղվածք`, [[t('Ամսաթիվ'), t('Գրառում'), t('Գումար'), t('Մնացորդ')], ...rows.slice().reverse().map((l) => [day(l.date), l.text.replace(/^\S+ /, ''), Math.round(l.amount), Math.round(l.bal)])])} hitSlop={8}>
           <Text style={{ color: colors.primaryText, fontWeight: '400', textAlign: 'center', paddingVertical: 8 }}>⬇️ Excel</Text>
         </Pressable>
       ) : null}

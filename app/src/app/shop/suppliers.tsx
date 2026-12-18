@@ -1,6 +1,7 @@
 // Բոլոր մատակարարները՝ քառակուսիներով, ըստ ոլորտի. սեղմելով՝ ֆիրմայի էջը (տվյալներ, տեսականի, «Միանալ»)
 // §111. 📲 ծրագրում չեղող մատակարարները (external_suppliers)՝ նույն ցուցակում, «+»-ով ավելացնել
 // Բիզնես ունեցողի համար (SPEC §49). վերևում «Ում համար» (գնորդ / պահեստ) և «📦 Մեր պահեստը»՝ առաջին քարտը
+import { t } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -73,8 +74,8 @@ export default function AllSuppliers() {
   const catsOf = (f: (typeof firms)[number]) => {
     const own = (f.categories ?? []).filter((c) => categories.includes(c));
     if (own.length) return own;
-    const t = f.category.trim();
-    const m = t ? categories.find((c) => c !== 'Այլ' && fuzzyMatch(c, t)) : undefined;
+    const q = f.category.trim();
+    const m = q ? categories.find((c) => c !== 'Այլ' && fuzzyMatch(c, q)) : undefined;
     return m ? [m] : [];
   };
   const counts: Record<string, number> = {};
@@ -93,10 +94,10 @@ export default function AllSuppliers() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={`${sorted.length} մատակարար`}>Մատակարարներ</Title>
+        <Title sub={t('{n} մատակարար', { n: sorted.length })}>{t('Մատակարարներ')}</Title>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
       <TextInput
@@ -104,26 +105,26 @@ export default function AllSuppliers() {
         importantForAutofill="no"
         value={q}
         onChangeText={setQ}
-        placeholder="🔍 Փնտրեք կամ ընտրեք մատակարարին"
-        accessibilityLabel="Որոնել մատակարար"
+        placeholder={t("🔍 Փնտրեք կամ ընտրեք մատակարարին")}
+        accessibilityLabel={t("Որոնել մատակարար")}
         autoCorrect={false}
         style={{ flex: 1, minHeight: 48, borderWidth: 1.5, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, color: colors.text }}
       />
-      <Pressable accessibilityRole="button" accessibilityLabel="Ավելացնել մատակարար, որը ծրագրում չկա" onPress={() => router.push({ pathname: '/shop/external', params: { new: '' } })}
+      <Pressable accessibilityRole="button" accessibilityLabel={t("Ավելացնել մատակարար, որը ծրագրում չկա")} onPress={() => router.push({ pathname: '/shop/external', params: { new: '' } })}
         style={{ width: 48, minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: '#fff', fontSize: 26, fontWeight: '400' }}>+</Text>
       </Pressable>
       </View>
       {mine.length > 1 ? (
         <View style={{ marginBottom: 10, gap: 4 }}>
-          <Text style={styles.muted}>Ում համար եք պատվիրում</Text>
+          <Text style={styles.muted}>{t('Ում համար եք պատվիրում')}</Text>
           <Chips options={mine.map((p) => ({ value: p.id, label: `${p.warehouse ? '📦' : '🏪'} ${p.name}` }))} value={session.shopId} onChange={switchTo} />
-          {curIsWh && whs.length > 1 ? <Text style={[styles.muted, { fontSize: 12 }]}>«{cur?.name}»՝ {whCatsLabel(cur?.categories) || '📦 Ընդհանուր'}. ապրանքները կգան այս պահեստ</Text> : null}
+          {curIsWh && whs.length > 1 ? <Text style={[styles.muted, { fontSize: 12 }]}>{t('«{name}»՝ {cats}. ապրանքները կգան այս պահեստ', { name: cur?.name ?? '', cats: whCatsLabel(cur?.categories) || t('📦 Ընդհանուր') })}</Text> : null}
         </View>
       ) : null}
       {cats.length || ext.length ? (
         <View style={{ marginBottom: 10 }}>
-          <CategorySelect value={cat === 'all' ? [] : [cat]} onChange={(v) => setCat(v[0] ?? 'all')} allLabel="Բոլորը" counts={counts} only={cats} extra={ext.length ? [PHONE] : undefined} clearable />
+          <CategorySelect value={cat === 'all' ? [] : [cat]} onChange={(v) => setCat(v[0] ?? 'all')} allLabel={t("Բոլորը")} counts={counts} only={cats} extra={ext.length ? [PHONE] : undefined} clearable />
         </View>
       ) : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 24 }}>
@@ -133,19 +134,19 @@ export default function AllSuppliers() {
             style={({ pressed }) => [thin(), { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}>
             <Text style={{ fontSize: 36 }}>📦</Text>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={head()}>Մեր պահեստը · {whs.length > 1 ? `${whs.length} պահեստ` : whs[0].name}</Text>
-              <Text style={styles.muted}>Պատվեր և վերադարձ · ներքին, պարտք չի ստեղծում</Text>
+              <Text style={head()}>{t('Մեր պահեստը')} · {whs.length > 1 ? t('{n} պահեստ', { n: whs.length }) : whs[0].name}</Text>
+              <Text style={styles.muted}>{t('Պատվեր և վերադարձ · ներքին, պարտք չի ստեղծում')}</Text>
             </View>
-            <Text style={{ fontSize: 13, fontWeight: '400', color: colors.primaryText }}>Պատվիրել →</Text>
+            <Text style={{ fontSize: 13, fontWeight: '400', color: colors.primaryText }}>{t('Պատվիրել →')}</Text>
           </Pressable>
         ) : null}
         {list.length === 0 && extList.length === 0 ? (
           <View style={{ width: '100%', gap: 10, paddingTop: 12 }}>
-            <Text style={[styles.muted, { textAlign: 'center' }]}>{text ? `«${text}» չգտնվեց` : 'Ոչինչ չգտնվեց'}</Text>
+            <Text style={[styles.muted, { textAlign: 'center' }]}>{text ? t('«{q}» չգտնվեց', { q: text }) : t('Ոչինչ չգտնվեց')}</Text>
             {text ? (
               <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/shop/external', params: { new: text } })}
                 style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, borderRadius: radius.md, padding: 12, backgroundColor: colors.card }}>
-                <Text style={{ color: colors.primaryText, fontWeight: '400', textAlign: 'center' }}>+ Ավելացնել «{text}»-ին որպես 📲 մատակարար</Text>
+                <Text style={{ color: colors.primaryText, fontWeight: '400', textAlign: 'center' }}>{t('+ Ավելացնել «{q}»-ին որպես 📲 մատակարար', { q: text })}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -155,9 +156,9 @@ export default function AllSuppliers() {
             style={({ pressed }) => [thin(), { width: '47%', flexGrow: 1, gap: 8, opacity: pressed ? 0.8 : 1 }]}>
             <Logo name={e.name} bg={YELLOW_BG} fg={YELLOW_FG} size={56} />
             <Text style={styles.strong} numberOfLines={2}>{e.name}</Text>
-            <Text style={{ alignSelf: 'flex-start', fontSize: 11, fontWeight: '400', color: YELLOW_FG, backgroundColor: YELLOW_BG, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' }}>📲 հեռախոսով</Text>
+            <Text style={{ alignSelf: 'flex-start', fontSize: 11, fontWeight: '400', color: YELLOW_FG, backgroundColor: YELLOW_BG, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' }}>{t('📲 հեռախոսով')}</Text>
             <Text style={styles.muted} numberOfLines={2}>{e.category || e.phone}</Text>
-            <Text style={{ fontSize: 13, fontWeight: '400', color: colors.primaryText }}>Պատվիրել →</Text>
+            <Text style={{ fontSize: 13, fontWeight: '400', color: colors.primaryText }}>{t('Պատվիրել →')}</Text>
           </Pressable>
         ))}
         {list.map((f) => {
@@ -172,12 +173,12 @@ export default function AllSuppliers() {
               style={({ pressed }) => [thin(), { width: '47%', flexGrow: 1, gap: 8, opacity: pressed ? 0.8 : 1 }]}>
               <Logo name={f.name} uri={f.logoUrl} bg={f.color.bg} fg={f.color.fg} size={56} />
               <Text style={styles.strong} numberOfLines={2}>{f.name}</Text>
-              {disc ? <Text style={{ alignSelf: 'flex-start', fontSize: 12, fontWeight: '400', color: '#fff', backgroundColor: colors.danger, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>🏷 Ձեզ՝ −{disc}%</Text> : null}
-              {checked(f) ? <Text style={{ fontSize: 12, fontWeight: '400', color: colors.primaryText }}>✓ Ստուգված</Text> : null}
+              {disc ? <Text style={{ alignSelf: 'flex-start', fontSize: 12, fontWeight: '400', color: '#fff', backgroundColor: colors.danger, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>{t('🏷 Ձեզ՝ −{n}%', { n: disc })}</Text> : null}
+              {checked(f) ? <Text style={{ fontSize: 12, fontWeight: '400', color: colors.primaryText }}>{t('✓ Ստուգված')}</Text> : null}
               <BadgeLine kind="firm" id={f.id} />
-              <Text style={styles.muted} numberOfLines={2}>{catsOf(f).join(', ') || ' '}</Text>
+              <Text style={styles.muted} numberOfLines={2}>{catsOf(f).map((c) => t(c)).join(', ') || ' '}</Text>
               <Text style={{ fontSize: 13, fontWeight: '400', color: st === 'active' ? colors.primaryText : colors.infoText }}>
-                {st === 'active' ? 'Իմ մատակարարը →' : st === 'pending' ? 'Հայտը ուղարկված է' : 'Դիտել →'}
+                {st === 'active' ? t('Իմ մատակարարը →') : st === 'pending' ? t('Հայտը ուղարկված է') : t('Դիտել →')}
               </Text>
             </Pressable>
           );

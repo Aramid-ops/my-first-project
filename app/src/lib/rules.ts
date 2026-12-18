@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { Employee, Firm, Product, Weekday } from './types';
 
 /** Քանակի հաջորդ արժեքը «+» սեղմելիս. 0 → նվազագույն, հետո՝ քայլով */
@@ -53,8 +54,8 @@ export function deliveryLabel(date: Date, from: Date = new Date()): string {
   const a = new Date(from);
   a.setHours(0, 0, 0, 0);
   const diff = Math.round((date.getTime() - a.getTime()) / 86400000);
-  if (diff === 1) return 'վաղը';
-  return weekdayNames[weekdayOf(date)];
+  if (diff === 1) return t('վաղը');
+  return t(weekdayNames[weekdayOf(date)]);
 }
 
 export function toISODate(d: Date): string {
@@ -75,7 +76,7 @@ export function stockLow(p: Product, balance: number): 'out' | 'low' | null {
 }
 
 export function formatQty(p: Product, qty: number): string {
-  return `${p.weighed ? 'մոտ ' : ''}${qty} ${p.unit}`;
+  return `${p.weighed ? t('մոտ ') : ''}${qty} ${p.unit}`;
 }
 
 export function formatTime(iso: string): string {
@@ -111,8 +112,8 @@ export function orderDeadlineLabel(delivery: Date, cutoff?: string, from: Date =
   const a = new Date(from);
   a.setHours(0, 0, 0, 0);
   day.setHours(0, 0, 0, 0);
-  const name = day.getTime() === a.getTime() ? 'այսօր' : weekdayNames[weekdayOf(day)];
-  return cutoff ? `${name} մինչև ${cutoff}` : `${name} ներառյալ`;
+  const name = day.getTime() === a.getTime() ? t('այսօր') : t(weekdayNames[weekdayOf(day)]);
+  return cutoff ? t('{d} մինչև {c}', { d: name, c: cutoff }) : t('{d} ներառյալ', { d: name });
 }
 
 /** Ֆիրման ունի՞ գործող ղեկավար (նույնը, ինչ բազայում՝ firm_has_admin). եթե ոչ՝ մենեջերը ինքն է հաստատում և կարգավորում */
@@ -129,13 +130,13 @@ export function placeLine(district?: string | null, address?: string | null, sep
 /** §169. Supabase auth-ի սխալները՝ հայերեն (անծանոթը՝ ինչպես կա) */
 export function authError(e: { message: string; status?: number; code?: string }): string {
   const m = e.message;
-  if (e.status === 429 || /rate limit|too many/i.test(m)) return 'Շատ փորձեր. փորձեք մի քիչ ուշ (մոտ 1 ժամից)';
-  if (/already (registered|been registered)|user_already_exists/i.test(m + (e.code ?? ''))) return 'Այս փոստով արդեն գրանցված եք. մտեք «Մուտք»-ով կամ վերականգնեք գաղտնաբառը';
-  if (/email not confirmed/i.test(m)) return '📩 Փոստը դեռ հաստատված չէ. բացեք մեր նամակը (ստուգեք նաև Spam-ը)';
-  if (/invalid login credentials/i.test(m)) return 'Փոստը կամ գաղտնաբառը սխալ է';
-  if (/invalid.*email|email.*invalid/i.test(m)) return 'Էլ. փոստը սխալ է գրված';
-  if (/password/i.test(m) && /(weak|short|at least|characters)/i.test(m)) return 'Գաղտնաբառը թույլ է. գրեք առնվազն 8 նիշ՝ տառ և թիվ';
-  if (/banned/i.test(m)) return '⛔ Ձեր հաշիվը ժամանակավորապես արգելափակված է։ Հարցերի համար՝ գրեք մեզ։';
-  if (/fetch|network/i.test(m)) return 'Կապ չկա. ստուգեք ինտերնետը';
+  if (e.status === 429 || /rate limit|too many/i.test(m)) return t('Շատ փորձեր. փորձեք մի քիչ ուշ (մոտ 1 ժամից)');
+  if (/already (registered|been registered)|user_already_exists/i.test(m + (e.code ?? ''))) return t('Այս փոստով արդեն գրանցված եք. մտեք «Մուտք»-ով կամ վերականգնեք գաղտնաբառը');
+  if (/email not confirmed/i.test(m)) return t('📩 Փոստը դեռ հաստատված չէ. բացեք մեր նամակը (ստուգեք նաև Spam-ը)');
+  if (/invalid login credentials/i.test(m)) return t('Փոստը կամ գաղտնաբառը սխալ է');
+  if (/invalid.*email|email.*invalid/i.test(m)) return t('Էլ. փոստը սխալ է գրված');
+  if (/password/i.test(m) && /(weak|short|at least|characters)/i.test(m)) return t('Գաղտնաբառը թույլ է. գրեք առնվազն 8 նիշ՝ տառ և թիվ');
+  if (/banned/i.test(m)) return t('⛔ Ձեր հաշիվը ժամանակավորապես արգելափակված է։ Հարցերի համար՝ գրեք մեզ։');
+  if (/fetch|network/i.test(m)) return t('Կապ չկա. ստուգեք ինտերնետը');
   return m;
 }

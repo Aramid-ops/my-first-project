@@ -1,5 +1,6 @@
 // SPEC §184, §188, §189. «Նուրբ» ոճ (Իմ դիրքը, Թոփ, գնորդի էջ, Հաշվետվություն, Վճարումներ, Մատյան).
 // 1px եզր, 22 շառավիղ, բարակ վերնագիր և թվեր։ Գույները՝ `colors`-ից՝ ամեն render-ում (թեման փոխվում է)։
+import { t } from '@/lib/i18n';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -18,7 +19,7 @@ export const head = () => ({ fontSize: 12, color: colors.textMuted, letterSpacin
 export function PageHead({ title, sub, right, onBack }: { title: string; sub?: string; right?: ReactNode; onBack?: () => void }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Հետ" hitSlop={12}
+      <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} hitSlop={12}
         onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))}>
         <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
       </Pressable>

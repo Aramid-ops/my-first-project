@@ -1,4 +1,5 @@
 // Պատվերի մանրամասներ. վիճակ, ապրանքներ, «Խնդիր» ամեն տողի կողքին, «Կրկնել պատվերը»
+import { currentLang, t } from '@/lib/i18n';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -38,7 +39,7 @@ export default function ShopOrder() {
   }, [has, id, patch]);
   if (session?.kind !== 'shop') return <Redirect href="/" />;
   const o = orders.find((x) => x.id === id);
-  if (!o) return missing ? <Redirect href="/shop/orders" /> : <Screen><Text style={styles.muted}>Բեռնվում է…</Text></Screen>;
+  if (!o) return missing ? <Redirect href="/shop/orders" /> : <Screen><Text style={styles.muted}>{t('Բեռնվում է…')}</Text></Screen>;
   const firm = firms.find((f) => f.id === o.firmId);
   const myIssues = issues.filter((x) => x.orderId === o.id);
   // «⚠️ Խնդիր»՝ առաքումից N օր (մատակարարի պայման, լռելյայն 10) — SPEC §47
@@ -55,10 +56,10 @@ export default function ShopOrder() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Հետ" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={`Պատվեր № ${o.orderNo}${o.invoiceNumber ? ` · ֆակտուրա № ${o.invoiceNumber}` : ''}`}>{firm?.name}</Title>
+        <Title sub={`${t('Պատվեր')} № ${o.orderNo}${o.invoiceNumber ? ` · ${t('ֆակտուրա')} № ${o.invoiceNumber}` : ''}`}>{firm?.name}</Title>
       </View>
 
       <RefreshScroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
@@ -85,26 +86,26 @@ export default function ShopOrder() {
                       {p ? formatQty(p, lineQty(it)) : lineQty(it)} · {formatAmd(linePrice(it))}
                     </Text>
                     <ItemChange item={it} unit={p?.unit} />
-                    {it.replacementOf ? <Text style={{ color: colors.infoText, fontSize: 13, fontWeight: '400' }}>🔄 Փոխարինում · 0 ֏ (նախորդ խնդրի համար)</Text> : null}
+                    {it.replacementOf ? <Text style={{ color: colors.infoText, fontSize: 13, fontWeight: '400' }}>{t('🔄 Փոխարինում · 0 ֏ (նախորդ խնդրի համար)')}</Text> : null}
                   </View>
                   {canIssue && !it.replacementOf ? (
                     <Pressable
                       accessibilityRole="button"
                       onPress={() => { setOpenItem(isOpen ? null : it.productId); setMsg(null); }}
                       style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderStrong, justifyContent: 'center' }}>
-                      <Text style={{ color: colors.text }}>Խնդիր</Text>
+                      <Text style={{ color: colors.text }}>{t('Խնդիր')}</Text>
                     </Pressable>
                   ) : null}
                 </View>
                 {it.subStatus === 'proposed' && it.id ? (
                   <View style={{ gap: 8, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 10 }}>
                     <Text style={styles.body}>
-                      🔄 Մատակարարը առաջարկում է փոխարինել՝ <Text style={styles.strong}>{products.find((x) => x.id === it.subProductId)?.name}</Text> × {it.subQty}
+                      {t('🔄 Մատակարարը առաջարկում է փոխարինել՝')} <Text style={styles.strong}>{products.find((x) => x.id === it.subProductId)?.name}</Text> × {it.subQty}
                       {products.find((x) => x.id === it.subProductId) ? ` · ${formatAmd(products.find((x) => x.id === it.subProductId)!.price)}` : ''}
                     </Text>
                     <View style={{ flexDirection: 'row', gap: 8 }}>
-                      <Button kind="outline" label="❌ Ոչ" onPress={() => answer(it.id!, false)} style={{ flex: 1 }} />
-                      <Button label="✅ Համաձայն եմ" onPress={() => answer(it.id!, true)} style={{ flex: 1 }} />
+                      <Button kind="outline" label={t("❌ Ոչ")} onPress={() => answer(it.id!, false)} style={{ flex: 1 }} />
+                      <Button label={t("✅ Համաձայն եմ")} onPress={() => answer(it.id!, true)} style={{ flex: 1 }} />
                     </View>
                   </View>
                 ) : null}
@@ -114,7 +115,7 @@ export default function ShopOrder() {
                     {r.status === 'open' ? (
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel="Չեղարկել խնդիրը"
+                        accessibilityLabel={t("Չեղարկել խնդիրը")}
                         hitSlop={8}
                         onPress={async () => {
                           patch((d) => ({ issues: d.issues.filter((x) => x.id !== r.id) }));
@@ -124,7 +125,7 @@ export default function ShopOrder() {
                             reload();
                           } else sync();
                         }}>
-                        <Text style={{ color: colors.textMuted, textDecorationLine: 'underline' }}>✕ Չեղարկել</Text>
+                        <Text style={{ color: colors.textMuted, textDecorationLine: 'underline' }}>{t('✕ Չեղարկել')}</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -133,8 +134,8 @@ export default function ShopOrder() {
                   <View style={{ gap: 8, backgroundColor: colors.warmBg, borderRadius: radius.md, padding: 12 }}>
                     <Chips options={(Object.keys(issueLabel) as IssueKind[]).map((k) => ({ value: k, label: issueLabel[k] }))} value={kind} onChange={setKind} />
                     <View style={{ flexDirection: 'row', gap: 8 }}>
-                      <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Քանակ" placeholder="Քանակ" value={qty} onChangeText={(v) => setQty(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" style={input()} />
-                      <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel="Նշում" placeholder="Նշում (ըստ ցանկության)" value={note} onChangeText={setNote} style={[input(), { flex: 1 }]} />
+                      <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel={t("Քանակ")} placeholder={t("Քանակ")} value={qty} onChangeText={(v) => setQty(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" style={input()} />
+                      <TextInput placeholderTextColor={colors.textMuted} importantForAutofill="no" accessibilityLabel={t("Նշում")} placeholder={t("Նշում (ըստ ցանկության)")} value={note} onChangeText={setNote} style={[input(), { flex: 1 }]} />
                     </View>
                     <Pressable
                       accessibilityRole="button"
@@ -144,10 +145,10 @@ export default function ShopOrder() {
                         if (r.error) setMsg(r.error);
                       }}
                       style={{ minHeight: 44, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card }}>
-                      <Text>{photo ? '📷 Լուսանկարը կցված է ✓' : '📷 Կցել լուսանկար'}</Text>
+                      <Text>{photo ? t('📷 Լուսանկարը կցված է ✓') : t('📷 Կցել լուսանկար')}</Text>
                     </Pressable>
                     <Button
-                      label="Ուղարկել մենեջերին և վարորդին"
+                      label={t("Ուղարկել մենեջերին և վարորդին")}
                       onPress={async () => {
                         const err = await reportIssue(o.id, it.productId, kind, qty ? Number(qty) : null, note, photo);
                         setMsg(err);
@@ -162,15 +163,15 @@ export default function ShopOrder() {
           })}
         </View>
 
-        <Text style={[styles.strong, { textAlign: 'right' }]}>Ընդամենը՝ {formatAmd(total)}</Text>
+        <Text style={[styles.strong, { textAlign: 'right' }]}>{t('Ընդամենը՝ {sum}', { sum: formatAmd(total) })}</Text>
         {o.status === 'delivered' ? (
-          <Text style={styles.muted}>{canIssue ? `⚠️ Խնդիր (վերադարձ, փոխարինում) կարող եք նշել մինչև ${new Date(issueUntil).toLocaleDateString('hy-AM')}` : `Խնդիր նշելու ժամկետն (${returnDays} օր) անցել է`}</Text>
+          <Text style={styles.muted}>{canIssue ? t('⚠️ Խնդիր (վերադարձ, փոխարինում) կարող եք նշել մինչև {d}', { d: new Date(issueUntil).toLocaleDateString(currentLang() === 'ru' ? 'ru-RU' : 'hy-AM') }) : t('Խնդիր նշելու ժամկետն ({n} օր) անցել է', { n: returnDays })}</Text>
         ) : null}
         {o.status === 'delivered' ? <RateCard orderId={o.id} /> : null}
         {/* SPEC §70. գնորդը կարող է ավարտել պատվերը */}
         {['accepted', 'preparing', 'on_the_way'].includes(o.status) ? (
           <Button
-            label="📥 Ստացա"
+            label={t("📥 Ստացա")}
             onPress={async () => {
               patch((d) => ({ orders: d.orders.map((x) => (x.id === o.id ? { ...x, status: 'delivered' } : x)) }));
               const { error } = await supabase.rpc('shop_mark_received', { p_order: o.id });
@@ -182,10 +183,10 @@ export default function ShopOrder() {
           />
         ) : null}
         {msg && !openItem ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
-        <Button kind="outline" label="🔁 Դարձնել ավտոմատ" onPress={() => router.push(`/shop/auto?order=${o.id}`)} />
+        <Button kind="outline" label={t("🔁 Դարձնել ավտոմատ")} onPress={() => router.push(`/shop/auto?order=${o.id}`)} />
         <Button
           kind="dark"
-          label="Կրկնել պատվերը"
+          label={t("Կրկնել պատվերը")}
           onPress={() => {
             repeatOrder(o);
             router.push('/shop/cart');
