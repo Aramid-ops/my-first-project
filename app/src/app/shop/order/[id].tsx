@@ -85,7 +85,7 @@ export default function ShopOrder() {
                     <Text style={styles.muted}>
                       {p ? formatQty(p, lineQty(it)) : lineQty(it)} · {formatAmd(linePrice(it))}
                     </Text>
-                    <ItemChange item={it} unit={p?.unit} />
+                    <ItemChange item={it} unit={t(p?.unit ?? '')} />
                     {it.replacementOf ? <Text style={{ color: colors.infoText, fontSize: 13, fontWeight: '400' }}>{t('🔄 Փոխարինում · 0 ֏ (նախորդ խնդրի համար)')}</Text> : null}
                   </View>
                   {canIssue && !it.replacementOf ? (

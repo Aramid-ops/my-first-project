@@ -141,7 +141,7 @@ export default function OurWarehouse() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={[styles.body, { flex: 1 }]}>
                   {x.name}
-                  {tab === 'order' ? <Text style={styles.muted}>{t(' · կա {n} {unit}', { n: x.qty, unit: x.unit ?? '' })}</Text> : x.unit ? <Text style={styles.muted}> · {x.unit}</Text> : null}
+                  {tab === 'order' ? <Text style={styles.muted}>{t(' · կա {n} {unit}', { n: x.qty, unit: t(x.unit ?? '') })}</Text> : x.unit ? <Text style={styles.muted}> · {t(x.unit ?? '')}</Text> : null}
                 </Text>
                 <TextInput accessibilityLabel={t('Քանակ՝ {name}', { name: x.name })} placeholder="0" placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={pick[x.id] ?? ''}
                   onChangeText={(v) => setPick({ ...pick, [x.id]: v })} style={[input, { width: 70, textAlign: 'right' }]} />

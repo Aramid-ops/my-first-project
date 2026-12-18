@@ -1,3 +1,4 @@
+import { tRec } from './i18n';
 // Տվյալների մոդել՝ ըստ docs/SPEC.md (§2–§7)։ Նույն կառուցվածքն է supabase/migrations-ում։
 
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7; // 1 = երկուշաբթի
@@ -124,7 +125,7 @@ export interface ShopFirmLink {
 
 /** Թույլտվություններ (🔐), տե՛ս SPEC §29 */
 export type Perm = 'shops_new' | 'shop_terms' | 'blacklist' | 'lines' | 'products' | 'invite' | 'payments_view' | 'payments_confirm' | 'stock' | 'order_edit' | 'undo';
-export const permLabel: Record<Perm, string> = {
+export const permLabel: Record<Perm, string> = tRec({
   shops_new: '🤝 Նոր գնորդներ, հայտերի ընդունում',
   shop_terms: '⚙️ Գնորդների պայմաններ (զեղչ, սահմանաչափ)',
   blacklist: '⛔ Սև ցուցակ',
@@ -136,7 +137,7 @@ export const permLabel: Record<Perm, string> = {
   stock: '📦 Պահեստ (մուտք, դուրսգրում, գույքագրում)',
   order_edit: '✏️ Պատվերի քանակ և գին փոխել',
   undo: '↺ Սխալի ուղղում 48 ժամում (վճարում, վերադարձ, խնդիր)',
-};
+});
 
 export interface DriverProfile {
   name: string;
@@ -174,7 +175,7 @@ export interface Line {
 }
 
 export type IssueKind = 'broken' | 'missing' | 'wrong' | 'expired';
-export const issueLabel: Record<IssueKind, string> = { broken: 'Ջարդված', missing: 'Պակաս', wrong: 'Սխալ ապրանք', expired: 'Ժամկետանց' };
+export const issueLabel: Record<IssueKind, string> = tRec({ broken: 'Ջարդված', missing: 'Պակաս', wrong: 'Սխալ ապրանք', expired: 'Ժամկետանց' });
 
 export interface Issue {
   id: string;
@@ -231,12 +232,12 @@ export interface Payment {
 
 /** admin՝ §141, հարթակի ադմինի ուղղումը (ընտրել չի կարելի, միայն երևում է պատմության մեջ) */
 export type PaymentMethod = 'transfer' | 'cash_driver' | 'cash_manager' | 'admin';
-export const paymentMethodLabel: Record<PaymentMethod, string> = {
+export const paymentMethodLabel: Record<PaymentMethod, string> = tRec({
   transfer: '💳 Փոխանցում քարտին / հաշվին',
   cash_driver: '💵 Կանխիկ վարորդին',
   cash_manager: '💵 Կանխիկ մենեջերին',
   admin: '🛡 Ադմինի ուղղում',
-};
+});
 
 export type Unit = 'հատ' | 'կգ' | 'գ' | 'լ' | 'մլ' | 'մ' | 'տուփ' | 'բլոկ' | 'արկղ';
 export const units: Unit[] = ['հատ', 'կգ', 'գ', 'լ', 'մլ', 'մ', 'տուփ', 'բլոկ', 'արկղ'];
@@ -366,11 +367,11 @@ export interface Order {
 }
 
 /** Գնորդի պարզ կարգավիճակները (§5 «Ինչ է տեսնում գնորդը») */
-export const shopStatusLabel: Record<OrderStatus, string> = {
+export const shopStatusLabel: Record<OrderStatus, string> = tRec({
   sent: 'Ուղարկված',
   accepted: 'Մենեջերը ընդունեց',
   preparing: 'Պատրաստվում է',
   on_the_way: 'Ճանապարհին է',
   delivered: 'Առաքված',
   returned: 'Վերադարձված',
-};
+});

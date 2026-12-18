@@ -1,6 +1,7 @@
 // SPEC §142, §164. ⭐ Աստղեր (մնում են միշտ), ⭐ Վստահելի գործընկերներ, 🗳 քվեարկություն, առաջադրում
 import { useStore } from './store';
 import type { ScoreKind } from './scores';
+import { t } from './i18n';
 
 export type TopTab = 'shop' | 'firm' | 'manager' | 'staff';
 export type StarItem = { badge: string; source: 'admin' | 'vote' | 'nomination'; month: string | null; votes: number | null; at: string; message: string | null };
@@ -18,7 +19,7 @@ export const BEST_TABS: { value: TopTab; label: string }[] = [
 
 const MONTHS = ['Հունվար', 'Փետրվար', 'Մարտ', 'Ապրիլ', 'Մայիս', 'Հունիս', 'Հուլիս', 'Օգոստոս', 'Սեպտեմբեր', 'Հոկտեմբեր', 'Նոյեմբեր', 'Դեկտեմբեր'];
 /** «Նոյեմբեր 2026» */
-export const monthName = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+export const monthName = (iso: string) => `${t(MONTHS[Number(iso.slice(5, 7)) - 1])} ${iso.slice(0, 4)}`;
 
 /** Ում աստղերն են իմ գլխավոր էջում. գնորդ՝ գնորդինը, ղեկավար՝ ֆիրմայինը, մնացածը՝ իրենը */
 export function useStarSubject(): { kind: ScoreKind; id: string; tab: TopTab } | null {

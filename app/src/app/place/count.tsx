@@ -107,7 +107,7 @@ export default function StockCount() {
         {rows.map((r, i) => (
           <View key={r.key} style={[styles.card, { gap: 6, paddingVertical: 10 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={[styles.body, { flex: 1 }]}>{r.name} <Text style={styles.muted}>{r.unit ?? ''}</Text></Text>
+              <Text style={[styles.body, { flex: 1 }]}>{r.name} <Text style={styles.muted}>{t(r.unit ?? '')}</Text></Text>
               {closed ? <Text style={styles.strong}>{r.actualN}</Text> : (
                 <TextInput accessibilityLabel={t('Փաստացի՝ {a}', { a: r.name })} placeholder={t("Քանակ")} placeholderTextColor={colors.textMuted} keyboardType="decimal-pad" value={String(r.actual ?? '')}
                   onChangeText={(v) => setLines(lines.map((x, j) => (j === i ? { ...x, actual: v } : x)))} style={input} />
@@ -150,7 +150,7 @@ export default function StockCount() {
               <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel={t("Նոր ապրանք")} placeholder={t("Ապրանքի անունը")} value={extra.name} onChangeText={(v) => setExtra({ ...extra, name: v })} style={[input, { flex: 1, width: undefined, textAlign: 'left' }]} />
               <TextInput placeholderTextColor={colors.textMuted} accessibilityLabel={t("Քանակ")} placeholder={t("Քանակ")} keyboardType="decimal-pad" value={extra.qty} onChangeText={(v) => setExtra({ ...extra, qty: v })} style={input} />
               <Pressable accessibilityRole="button" accessibilityLabel={t("Միավոր")} onPress={() => setUnitOpen(!unitOpen)} style={[input, { width: 64, justifyContent: 'center', alignItems: 'center' }]}>
-                <Text style={styles.body}>{extra.unit} ▾</Text>
+                <Text style={styles.body}>{t(extra.unit ?? '')} ▾</Text>
               </Pressable>
             </View>
             {unitOpen ? (
@@ -165,7 +165,7 @@ export default function StockCount() {
             ) : null}
             {hits.map((l) => (
               <Pressable key={l.key} accessibilityRole="button" onPress={() => pickLine(l.key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.primarySoft }}>
-                <Text style={[styles.body, { flex: 1, fontWeight: '400' }]}>{l.name} <Text style={styles.muted}>{l.unit ?? ''}</Text></Text>
+                <Text style={[styles.body, { flex: 1, fontWeight: '400' }]}>{l.name} <Text style={styles.muted}>{t(l.unit ?? '')}</Text></Text>
                 <Text style={styles.muted}>{t('ցուցակում կա ›')}</Text>
               </Pressable>
             ))}

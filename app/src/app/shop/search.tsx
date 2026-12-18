@@ -129,7 +129,7 @@ export default function Search() {
                 <Text style={[styles.strong, { flex: 1 }]}>{h.name} <HeartMark size={13} /></Text>
                 <Text style={{ fontSize: 16, fontWeight: '400', color: colors.text }}>{formatAmd(Number(h.price))}</Text>
               </View>
-              <Text style={styles.muted}>{h.unit}{h.sku ? ` · ${h.sku}` : ''} · {h.firm_name}</Text>
+              <Text style={styles.muted}>{t(h.unit ?? '')}{h.sku ? ` · ${h.sku}` : ''} · {h.firm_name}</Text>
             </Pressable>
           ))}
           {healthy && !healthy.length ? <Text style={styles.muted}>{t('Դեռ ❤ ապրանք չկա')}</Text> : null}
@@ -171,7 +171,7 @@ export default function Search() {
               <PriceTag price={Number(h.price)} base={Number(h.old_price)} />
             </View>
             <Text style={styles.muted}>
-              {h.unit}
+              {t(h.unit ?? '')}
               {h.pack_note ? ` · ${h.pack_note}` : ''}
               {h.sku ? ` · ${h.sku}` : ''}
               {h.in_stock ? '' : t(' · Չկա')}

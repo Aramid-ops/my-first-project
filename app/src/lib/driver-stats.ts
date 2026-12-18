@@ -2,6 +2,7 @@
 import { estimateKm, type Point } from './distance';
 import { toISODate } from './rules';
 import type { Order } from './types';
+import { t } from './i18n';
 
 export type DriverDay = {
   day: string; // YYYY-MM-DD
@@ -86,8 +87,8 @@ export function dayLabel(key: string, now = new Date()): string {
   const today = toISODate(now);
   const y = new Date(now);
   y.setDate(y.getDate() - 1);
-  if (key === today) return 'Այսօր';
-  if (key === toISODate(y)) return 'Երեկ';
+  if (key === today) return t('Այսօր');
+  if (key === toISODate(y)) return t('Երեկ');
   const d = new Date(key + 'T00:00:00');
-  return `${dayNames[d.getDay()]}, ${d.getDate()}.${`${d.getMonth() + 1}`.padStart(2, '0')}`;
+  return `${t(dayNames[d.getDay()])}, ${d.getDate()}.${`${d.getMonth() + 1}`.padStart(2, '0')}`;
 }

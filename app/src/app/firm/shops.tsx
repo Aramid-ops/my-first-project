@@ -225,7 +225,7 @@ export default function AllShops() {
             ) : null}
             {r.qty_band ? (
               <Text style={styles.body}>
-                {t('≈ {a} {u}/ամիս · վերջինը՝ {b}', { a: r.qty_band, u: r.unit, b: r.last_band })}
+                {t('≈ {a} {u}/ամիս · վերջինը՝ {b}', { a: r.qty_band, u: t(r.unit ?? ''), b: r.last_band })}
               </Text>
             ) : null}
             {r.contact_person ? <Text style={styles.body}>{r.contact_person}</Text> : null}

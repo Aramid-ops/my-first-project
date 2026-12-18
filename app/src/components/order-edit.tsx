@@ -106,7 +106,7 @@ export function ItemChange({ item: i, unit }: { item: OrderItem; unit?: string }
   if (!qtyChanged && !priceChanged) return null;
   return (
     <Text style={{ color: colors.warnText, fontSize: 13 }}>
-      ✏️ {qtyChanged ? <><Text style={{ textDecorationLine: 'line-through' }}>{i.qty}</Text> → {i.sentQty} {unit}</> : null}
+      ✏️ {qtyChanged ? <><Text style={{ textDecorationLine: 'line-through' }}>{i.qty}</Text> → {i.sentQty} {t(unit ?? '')}</> : null}
       {qtyChanged && priceChanged ? ' · ' : ''}
       {priceChanged ? <><Text style={{ textDecorationLine: 'line-through' }}>{formatAmd(i.price ?? 0)}</Text> → {formatAmd(i.finalPrice!)}</> : null}
     </Text>

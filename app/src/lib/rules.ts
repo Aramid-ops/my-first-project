@@ -76,7 +76,7 @@ export function stockLow(p: Product, balance: number): 'out' | 'low' | null {
 }
 
 export function formatQty(p: Product, qty: number): string {
-  return `${p.weighed ? t('մոտ ') : ''}${qty} ${p.unit}`;
+  return `${p.weighed ? t('մոտ ') : ''}${qty} ${t(p.unit)}`;
 }
 
 export function formatTime(iso: string): string {

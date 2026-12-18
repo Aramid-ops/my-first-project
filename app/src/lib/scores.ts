@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 
 import { supabase } from './supabase';
+import { t, tRec } from './i18n';
 
 export type ScoreKind = 'shop' | 'firm' | 'user';
 export type Badge = { id: string; level: number; up: number; down: number; shield: boolean; heart: boolean; stars?: number };
@@ -26,10 +27,10 @@ export type ScoreCard = {
 
 /** §125. դիրքի նշանը ցանկերում */
 export const levelMark = (level: number) => (level >= 3 ? '🥇' : level === 2 ? '✦' : level === 1 ? '✓' : '');
-export const levelName = (level: number) => (level >= 3 ? '🥇 Ոսկե' : level === 2 ? '✦ Ակտիվ' : level === 1 ? '✓ Ստուգված' : '🔒 Չստուգված');
+export const levelName = (level: number) => t(level >= 3 ? '🥇 Ոսկե' : level === 2 ? '✦ Ակտիվ' : level === 1 ? '✓ Ստուգված' : '🔒 Չստուգված');
 
 /** §125. Օրվա «+N»-ի տողերը */
-export const reasonLabel: Record<string, string> = {
+export const reasonLabel: Record<string, string> = tRec({
   shop_order: '📦 Առաքված պատվեր',
   shop_payment: '💳 Վճարում',
   shop_late_day: '⏰ Վճարման ուշացում',
@@ -49,7 +50,7 @@ export const reasonLabel: Record<string, string> = {
   driver_delivered: '🚚 Առաքված',
   crew_done: '💪 Բարձել / ստուգել',
   shop_received: '📥 Ստացա',
-};
+});
 
 // Քարտը՝ մեկ անգամ բեռնված (գլխավոր էջ, զամբյուղ, ✓ կողպեքներ)
 const cards = new Map<string, ScoreCard>();
@@ -72,7 +73,7 @@ export function useScoreCard(kind: ScoreKind, id: string | undefined) {
 }
 
 /** Վահանի ցանկի կետերը (ինչ լրացնել և որտեղ) */
-export const shieldItemLabel: Record<string, string> = {
+export const shieldItemLabel: Record<string, string> = tRec({
   phone: '📞 Հեռախոս',
   logo: '🖼 Նկար / լոգո',
   gps: '📍 Հասցե քարտեզի վրա',
@@ -83,7 +84,7 @@ export const shieldItemLabel: Record<string, string> = {
   verified_firm: '✓ Աշխատում է ստուգված ֆիրմայում',
   license: '🪪 Վարորդական իրավունք (ստուգված)',
   vehicle: '🚚 Մեքենայի համարանիշ',
-};
+});
 
 export const pct = (b: { up: number; down: number }) => (b.up + b.down ? Math.round((100 * b.up) / (b.up + b.down)) : null);
 

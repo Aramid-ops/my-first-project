@@ -17,6 +17,10 @@ export function t(hy: string, vars?: Record<string, unknown>): string {
   return s;
 }
 
+/** Ցուցակ-բառարան (օր.՝ `permLabel`)՝ արժեքը կարդալիս թարգմանվում է */
+export const tRec = <T extends Record<string, string>>(o: T): T =>
+  new Proxy(o, { get: (x, k) => (typeof k === 'string' && typeof x[k] === 'string' ? t(x[k]) : Reflect.get(x, k)) });
+
 /** Բացելիս՝ պահված լեզուն (մինչ էջերը կնկարվեն) */
 export async function applyLang() {
   const saved = await AsyncStorage.getItem(KEY).catch(() => null);

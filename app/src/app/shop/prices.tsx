@@ -30,7 +30,7 @@ export default function Prices() {
           <Text style={styles.strong} numberOfLines={2}>{c.name}</Text>
           <Text style={styles.muted}>{c.firm_name}</Text>
           <Text style={{ fontWeight: '400', color: mark === '▲' ? colors.warnText : mark === '▼' ? colors.primaryText : colors.danger }}>
-            {mark} {formatAmd(c.old_price)} → {formatAmd(c.new_price)} / {c.unit}
+            {mark} {formatAmd(c.old_price)} → {formatAmd(c.new_price)} / {t(c.unit ?? '')}
             {c.kind === 'sale' && c.sale_until ? ` · ${saleUntilText(c.sale_until)}` : ''}
           </Text>
         </View>

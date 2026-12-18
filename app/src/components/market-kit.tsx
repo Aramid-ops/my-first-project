@@ -148,10 +148,10 @@ export function PostForm({ isShop, folder, onSubmit }: {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <TextInput value={qty} onChangeText={(v) => setQty(v.replace(/[^\d.,]/g, ''))} placeholder={t("Քանակ")} placeholderTextColor={colors.textMuted} keyboardType="decimal-pad"
           accessibilityLabel={t("Քանակ")} importantForAutofill="no" style={[field(), { flex: 1 }]} />
-        <TextInput value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} placeholder={`${isShop ? t('Ցանկալի գին') : t('Գին')}, ֏/${unit}`} placeholderTextColor={colors.textMuted}
+        <TextInput value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} placeholder={`${isShop ? t('Ցանկալի գին') : t('Գին')}, ֏/${t(unit)}`} placeholderTextColor={colors.textMuted}
           keyboardType="number-pad" accessibilityLabel={t("Գին")} importantForAutofill="no" style={[field(), { flex: 1.3 }]} />
       </View>
-      <Chips options={units.map((u) => ({ value: u, label: u }))} value={unit} onChange={setUnit} />
+      <Chips options={units.map((u) => ({ value: u, label: t(u) }))} value={unit} onChange={setUnit} />
       {!isShop ? (
         <Chips options={[{ value: 'all', label: t('🌍 Բոլոր գնորդներին') }, { value: 'clients', label: t('🤝 Միայն իմ հաճախորդներին') }]} value={audience} onChange={setAudience} />
       ) : null}
@@ -190,7 +190,7 @@ export function OfferForm({ req, onSubmit }: { req: Req; onSubmit: (text: string
       <Text style={[styles.strong, { fontSize: 18 }]}>{t('🏷 Առաջարկ՝ «{a}»', { a: req.text })}</Text>
       <TextInput value={text} onChangeText={setText} placeholder={t("Օր.՝ Ունենք, առաքում վաղը")} placeholderTextColor={colors.textMuted} multiline autoFocus
         accessibilityLabel={t("Ձեր առաջարկը")} importantForAutofill="no" style={[field(), { minHeight: 80, paddingVertical: 10, textAlignVertical: 'top' }]} />
-      <TextInput value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} placeholder={`${t('Գին')}, ֏${req.unit ? `/${req.unit}` : ''} (${t('ըստ ցանկ.')})`} placeholderTextColor={colors.textMuted}
+      <TextInput value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} placeholder={`${t('Գին')}, ֏${req.unit ? `/${t(req.unit ?? '')}` : ''} (${t('ըստ ցանկ.')})`} placeholderTextColor={colors.textMuted}
         keyboardType="number-pad" accessibilityLabel={t("Առաջարկի գինը")} importantForAutofill="no" style={field()} />
       {msg ? <Text style={{ color: colors.warnText }}>{msg}</Text> : null}
       <Button label={busy ? t('Ուղարկվում է…') : t('Ուղարկել')} disabled={busy || !text.trim()}

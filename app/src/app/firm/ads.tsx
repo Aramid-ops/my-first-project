@@ -181,7 +181,7 @@ export default function Ads() {
             { value: 'product', label: t('🏷 Ապրանք') },
           ]} />
           {target === 'category' ? (
-            cats.length ? <Chips value={category} onChange={reset(setCategory)} options={cats.map((c) => ({ value: c, label: c }))} />
+            cats.length ? <Chips value={category} onChange={reset(setCategory)} options={cats.map((c) => ({ value: c, label: t(c) }))} />
               : <Text style={{ color: colors.warnText }}>{t('Ձեր ապրանքներին կատեգորիա նշված չէ')}</Text>
           ) : null}
           {target === 'product' ? (

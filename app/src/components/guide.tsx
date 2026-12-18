@@ -1,6 +1,7 @@
 // SPEC §130. 🧭 Ուղեցույց.
 // HelpBox՝ էջի վերևում «ⓘ Ինչպես է աշխատում» (առաջին անգամ՝ բաց, հետո՝ ծալված)։
 // TourCard՝ «Ծանոթացեք հնարավորություններին» (մատակարար / տնօրեն)։ Էջը բացվեց → տողը ✓։
+import { t } from '@/lib/i18n';
 import { AppIcon } from '@/components/app-icon';
 import { cap, thin } from '@/components/thin';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -68,7 +69,7 @@ export function HelpBox({ id, closed, brief, noSteps }: { id: GuideId; /** մի�
   return (
     <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: 12, gap: 6, marginBottom: 8 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: shown }} onPress={() => setOpen(!shown)} style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ flex: 1, fontWeight: '400', color: colors.primaryText }}>ⓘ Ինչպես է աշխատում «{g.title}»</Text>
+        <Text style={{ flex: 1, fontWeight: '400', color: colors.primaryText }}>{t('ⓘ Ինչպես է աշխատում «{a}»', { a: g.title })}</Text>
         <Text style={{ color: colors.primaryText, fontSize: 16 }}>{shown ? '⌃' : '⌄'}</Text>
       </Pressable>
       {shown ? (
@@ -96,9 +97,9 @@ export function TourCard({ who, groups, always }: { who: string; groups: TourGro
   return (
     <View style={{ ...thin(), gap: 4, marginVertical: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ flex: 1, fontSize: 19, fontWeight: '300', color: colors.text }}>Ծանոթացեք հնարավորություններին</Text>
+        <Text style={{ flex: 1, fontSize: 19, fontWeight: '300', color: colors.text }}>{t('Ծանոթացեք հնարավորություններին')}</Text>
         {always ? null : (
-          <Pressable accessibilityRole="button" accessibilityLabel="Փակել ուղեցույցը" hitSlop={12}
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Փակել ուղեցույցը")} hitSlop={12}
             onPress={() => { setHidden(true); AsyncStorage.setItem(hideKey, '1').catch(() => {}); }}>
             <Text style={{ color: colors.textMuted, fontSize: 18 }}>✕</Text>
           </Pressable>
@@ -107,10 +108,10 @@ export function TourCard({ who, groups, always }: { who: string; groups: TourGro
       <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.border, marginTop: 6 }}>
         <View style={{ height: 3, borderRadius: 2, width: `${(done / items.length) * 100}%`, backgroundColor: colors.primaryText }} />
       </View>
-      <Text style={styles.muted}>{done} / {items.length} ծանոթացա{always ? '' : ' · «Ես»-ում՝ միշտ'}</Text>
+      <Text style={styles.muted}>{t('{done} / {a} ծանոթացա{b}', { done, a: items.length, b: always ? '' : t(' · «Ես»-ում՝ միշտ') })}</Text>
       {groups.map((g) => (
         <View key={g.title}>
-          <Text style={[cap(), { marginTop: 12, marginBottom: 2 }]}>{g.title.replace(/^[^\p{L}«]+/u, '').toUpperCase()}</Text>
+          <Text style={[cap(), { marginTop: 12, marginBottom: 2 }]}>{t(g.title).replace(/^[^\p{L}«]+/u, '').toUpperCase()}</Text>
           {g.items.map((x) => {
             const p = guidePage(x.id, boss);
             const ok = all.has(x.id);

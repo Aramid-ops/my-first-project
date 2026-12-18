@@ -65,7 +65,7 @@ export function OrderCard({ order: o, action, withInvoice, focus }: { order: Ord
                 <Text style={[styles.body, { flex: 1 }]}>{p?.name}</Text>
                 <Text style={styles.muted}>{p ? formatQty(p, it.sentQty ?? it.qty) : it.qty}</Text>
               </View>
-              <ItemChange item={it} unit={p?.unit} />
+              <ItemChange item={it} unit={t(p?.unit ?? '')} />
               {it.subStatus === 'proposed' ? <Text style={styles.muted}>{t('🔄 Փոխարինումը սպասում է գնորդի պատասխանին')}</Text> : null}
               {it.subStatus === 'rejected' ? <Text style={{ color: colors.warnText, fontSize: 13 }}>{t('❌ Գնորդը մերժեց փոխարինումը')}</Text> : null}
             </View>

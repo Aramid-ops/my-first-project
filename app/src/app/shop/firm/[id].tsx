@@ -87,7 +87,7 @@ export default function FirmProfile() {
                 {hit.image_url ? <ProductPhoto uri={hit.image_url} width={76} height={76} label={hit.name} off={offPct(Number(hit.price), Number(hit.old_price))} /> : null}
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.strong}>{hit.name}</Text>
-                  <Text style={styles.muted}>{hit.unit}{hit.pack_note ? ` · ${hit.pack_note}` : ''}{hit.in_stock ? '' : t(' · Չկա')}</Text>
+                  <Text style={styles.muted}>{t(hit.unit ?? '')}{hit.pack_note ? ` · ${hit.pack_note}` : ''}{hit.in_stock ? '' : t(' · Չկա')}</Text>
                   <View style={{ alignSelf: 'flex-start' }}><PriceTag price={Number(hit.price)} base={Number(hit.old_price)} /></View>
                 </View>
               </View>
@@ -125,7 +125,7 @@ export default function FirmProfile() {
                 <ProductPhoto uri={p.image_url} width="100%" height={90} radius={radius.sm} label={p.name} off={offPct(Number(p.price), Number(p.old_price))} />
               ) : null}
               <Text style={styles.body} numberOfLines={3}>{p.name}{healthy.has(p.id) ? <> <HeartMark size={13} /></> : null}</Text>
-              <View style={{ alignSelf: 'flex-start' }}><PriceTag price={Number(p.price)} base={Number(p.old_price)} suffix={` / ${p.unit}`} /></View>
+              <View style={{ alignSelf: 'flex-start' }}><PriceTag price={Number(p.price)} base={Number(p.old_price)} suffix={` / ${t(p.unit ?? '')}`} /></View>
               <Text style={styles.muted}>
                 {p.pack_note ?? ''}
                 {p.in_stock ? '' : t(' · Չկա')}
