@@ -42,7 +42,7 @@ export function Screen({ children, bg }: { children: ReactNode; bg?: string }) {
 
 /** §195. Էջի վերնագիր՝ «նուրբ» (բարակ, առանց էմոջիի) բոլոր էջերում */
 export function Title({ children, sub }: { children: ReactNode; sub?: string }) {
-  const text = typeof children === 'string' ? children.replace(/^[^\p{L}«]+/u, '') : children;
+  const text = typeof children === 'string' ? children.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '') : children;
   return (
     <View style={{ gap: 2, marginBottom: 12, flexShrink: 1 }}>
       {sub ? <Text style={styles.sub}>{sub}</Text> : null}

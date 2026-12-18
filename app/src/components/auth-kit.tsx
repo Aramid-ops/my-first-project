@@ -4,6 +4,7 @@ import { currentLang, setLang, t, type Lang } from '@/lib/i18n';
 import { Image } from 'expo-image';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { useStore } from '@/lib/store';
 
 const W = '#FFFFFF';
 const MUTED = 'rgba(255,255,255,0.65)';
@@ -12,6 +13,7 @@ const GREEN = '#3DBA72';
 
 /** §201. ՀԱՅ · РУС՝ մուտքի/գրանցման էջի վերևի աջ անկյունում */
 export function LangPill() {
+  useStore(); // §205. թեմա/լեզու փոխելիս՝ վերանկարվի
   const cur = currentLang();
   const opt = (l: Lang, label: string) => (
     <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected: cur === l }} accessibilityLabel={label} hitSlop={8}

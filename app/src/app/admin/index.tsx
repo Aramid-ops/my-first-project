@@ -48,6 +48,7 @@ const STAFF_COLS: Col[] = [
 /** Excel-ի պաշտոն → դեր + պաշտոն առաքման խմբում (SPEC §70) */
 const ROLE_OF: Record<string, ['manager' | 'staff' | 'driver', string]> = {
   'մենեջեր': ['manager', ''], 'աշխատող': ['staff', ''], 'ներքին աշխատող': ['staff', ''], 'վարորդ': ['driver', ''], 'առաքիչ': ['driver', 'Առաքիչ'], 'բանվոր': ['driver', 'Բանվոր'],
+  'менеджер': ['manager', ''], 'сотрудник': ['staff', ''], 'водитель': ['driver', ''], 'курьер': ['driver', 'Առաքիչ'], 'грузчик': ['driver', 'Բանվոր'],
 };
 
 export default function Admin() {

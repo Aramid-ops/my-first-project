@@ -10,11 +10,13 @@ import { MyCodes } from '@/components/my-code';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { Card, Field, Screen, styles, Title } from '@/lib/ui';
+import { useStore } from '@/lib/store';
 
 type Row = { kind: 'shop' | 'firm' | 'person'; id: string; name: string; subtitle: string | null; code: string | null };
 const icon = { shop: '🏪', firm: '🏢', person: '👤' };
 
 export default function Work() {
+  useStore(); // §205. թեմա/լեզու փոխելիս՝ վերանկարվի
   // հղումով (?invite=123456)՝ կոդը դաշտում, միանում է ինքնաբերաբար (SPEC §94)
   const { invite } = useLocalSearchParams<{ invite?: string | string[] }>();
   const [q, setQ] = useState(String((Array.isArray(invite) ? invite[0] : invite) ?? '').replace(/\D/g, '').slice(0, 6));

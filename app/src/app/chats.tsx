@@ -12,8 +12,10 @@ import { startsWithWord } from '@/lib/search';
 import { colors } from '@/lib/theme';
 import { Chips, Field, Screen, styles, Title } from '@/lib/ui';
 import { HelpBox } from '@/components/guide';
+import { useStore } from '@/lib/store';
 
 export default function Chats() {
+  useStore(); // §205. թեմա/լեզու փոխելիս՝ վերանկարվի
   const { list, reload: reloadChats } = useConversations();
   const [tab, setTab] = useState<'chats' | 'new' | 'team'>('chats');
   const [contacts, setContacts] = useState<Contact[]>([]);
