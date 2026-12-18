@@ -3211,4 +3211,16 @@ do $$ begin
 end $$;
 reset role;
 
+-- §213. կոդով միացողի անունը՝ գրանցումից, ոչ P-կոդ
+insert into auth.users values ('00000000-0000-0000-0000-000000000094','fs@x.am','{"kind":"employee","name":"Թեստ Պահեստապետ"}');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000092');
+create temp table _c as select business_invite((select id from businesses where name = 'Թեստ Ճաշարան'), 'storekeeper') c;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000094');
+select accept_invite((select c from _c));
+reset role;
+do $$ begin
+  assert (select name from business_staff where user_id = '00000000-0000-0000-0000-000000000094') = 'Թեստ Պահեստապետ', 'անունը՝ գրանցումից';
+end $$;
+
 \echo ✅ Բազայի բոլոր ստուգումներն անցան
