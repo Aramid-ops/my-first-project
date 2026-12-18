@@ -95,7 +95,7 @@ export default function Recipients() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.strong} numberOfLines={1}>{e.name}</Text>
-                  <Text style={styles.muted}>{e.department ?? t('ներքին աշխատող')} · {isAdmin ? summary(e) : mineLocked ? t('ղեկավարը նշել է բոլորի համար') : !any ? t('ստանում է (լռելյայն՝ բոլորը)') : on ? t('ստանում է ձեր պատվերները') : t('չի ստանում')}</Text>
+                  <Text style={styles.muted}>{e.department ? t(e.department) : t('ներքին աշխատող')} · {isAdmin ? summary(e) : mineLocked ? t('ղեկավարը նշել է բոլորի համար') : !any ? t('ստանում է (լռելյայն՝ բոլորը)') : on ? t('ստանում է ձեր պատվերները') : t('չի ստանում')}</Text>
                 </View>
                 <Switch
                   value={on}

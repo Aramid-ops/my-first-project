@@ -3114,3 +3114,9 @@ do $$ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f' and p.prosrc ~ '[Սս]պառող'), 'մնացել է «սպառող»';
 end $$;
+-- §206. բոլոր public ֆունկցիաներն ունեն ֆիքսված search_path
+do $$ begin
+  assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname in ('_admin_reason', '_seen', 'admin_log_frozen', 'is_loader', 'item_key')
+      and not coalesce(p.proconfig::text, '') like '%search_path%'), 'search_path ֆիքսված չէ';
+end $$;

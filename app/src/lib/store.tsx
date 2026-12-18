@@ -38,7 +38,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setAuth(data.session);
       if (!data.session) setReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setAuth(s));
+    // §206. նույն մարդու նոր token-ը (SIGNED_IN կրկնակի, TOKEN_REFRESHED)՝ տվյալները նորից չբեռնել
+    const { data } = supabase.auth.onAuthStateChange((_e, s) =>
+      setAuth((prev) => (prev && s && prev.user.id === s.user.id && prev.user.email === s.user.email ? prev : s)));
     return () => data.subscription.unsubscribe();
   }, []);
 

@@ -24,7 +24,7 @@ export function InvitesCard() {
       supabase.rpc('my_business_invites'),
     ]);
     setList([
-      ...(f ?? []).map((x: any) => ({ id: x.id, kind: 'firm' as const, from: x.firms?.name ?? '', what: x.department ?? t(firmRole[x.role] ?? x.role) })),
+      ...(f ?? []).map((x: any) => ({ id: x.id, kind: 'firm' as const, from: x.firms?.name ?? '', what: x.department ? t(x.department) : t(firmRole[x.role] ?? x.role) })),
       ...((b ?? []) as { id: string; business: string; role: string; place: string | null; code: string }[]).map((x) => ({
         id: x.id, kind: 'biz' as const, from: x.business, what: `${t(bizRole[x.role] ?? x.role)}${x.place ? ` · ${x.place}` : ''}`, code: x.code,
       })),

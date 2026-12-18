@@ -74,7 +74,7 @@ export default function Admin() {
   const managers = staff.filter((e) => e.role === 'manager');
   const firmLines = lines.filter((l) => l.firmId === me.firmId);
   const firmLinks = links.filter((l) => l.firmId === me.firmId);
-  const roleName = (r: string, d?: string) => d ?? ({ manager: t('մենեջեր'), driver: t('վարորդ'), staff: t('աշխատող'), admin: t('ղեկավար') } as Record<string, string>)[r];
+  const roleName = (r: string, d?: string) => (d ? t(d) : undefined) ?? ({ manager: t('մենեջեր'), driver: t('վարորդ'), staff: t('աշխատող'), admin: t('ղեկավար') } as Record<string, string>)[r];
 
   // Նոր ֆիրմա. գործիքները բաց են միայն բանկային ստուգումից հետո
   if (firm.verified === false) {
@@ -247,7 +247,7 @@ export default function Admin() {
                 departments.length ? (
                   <>
                     <Text style={styles.muted}>{t('Բաժին')}</Text>
-                    <Chips options={[...departments.map((d) => ({ value: d, label: d })), { value: '', label: t('Առանց բաժնի') }]} value={inv.department} onChange={(v) => setInv({ ...inv, department: v })} />
+                    <Chips options={[...departments.map((d) => ({ value: d, label: t(d) })), { value: '', label: t('Առանց բաժնի') }]} value={inv.department} onChange={(v) => setInv({ ...inv, department: v })} />
                   </>
                 ) : (
                   <Field label={t("Բաժին (օր.՝ Պահեստ, Հաշվապահություն)")} value={inv.department} onChangeText={(v) => setInv({ ...inv, department: v })} />

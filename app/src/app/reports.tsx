@@ -120,7 +120,7 @@ export default function Reports() {
   const day = (iso: string) => toISODate(new Date(iso)).split('-').reverse().join('.');
   return (
     <Screen>
-      <PageHead title={t("Հաշվետվություն")} sub={rep?.title} />
+      <PageHead title={t("Հաշվետվություն")} sub={rep?.title ? t(rep.title) : undefined} />
       <RefreshScroll onRefresh={() => setTick((x) => x + 1)} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
         <HelpBox id="reports" />
         <PeriodPicker value={range} onChange={setRange} />
@@ -173,12 +173,12 @@ export default function Reports() {
 
             {rep.groups.map((g) => (
               <Card key={g.title} style={{ ...thin(), gap: 6 }}>
-                <Text style={head()}>{g.title}</Text>
+                <Text style={head()}>{t(g.title)}</Text>
                 {g.rows.length === 0 ? <Text style={styles.muted}>{t('Չկա')}</Text> : null}
                 {g.rows.filter((x) => !needle || isNo || !x.id || x.name.toLowerCase().includes(needle)).map((x) => (
                   <Pressable key={x.name} accessibilityRole={x.id && g.money ? 'button' : undefined} disabled={!x.id || !g.money} onPress={() => x.id && openRow(x.id)}
                     style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, gap: 2 }}>
-                    <Text style={[styles.body, { fontWeight: '500' }]} numberOfLines={1}>{x.name}{x.id && g.money ? ' ›' : ''}</Text>
+                    <Text style={[styles.body, { fontWeight: '500' }]} numberOfLines={1}>{t(x.name)}{x.id && g.money ? ' ›' : ''}</Text>
                     <Text style={styles.muted}>
                       {t('{a} պատվեր · {b} · առաքված {c}', { a: x.orders, b: formatAmd(n(x.ordered)), c: formatAmd(n(x.delivered)) })}
                       {g.money ? t(' · վճարված {a} · պարտք {b}', { a: formatAmd(n(x.paid)), b: formatAmd(n(x.debt)) }) : ''}

@@ -109,7 +109,7 @@ export default function Permissions() {
           {row([chip('role:staff', t('Բոլոր ներքին աշխատողները ({a})', { a: staffAll.length }), true)])}
           {depts.map((d) => (
             <View key={d} style={{ gap: 6, paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: colors.border }}>
-              {row([chip(`dept:${d}`, t('{d} բաժին', { d }), true), ...staffAll.filter((e) => e.department === d).map((e) => chip(`emp:${e.id}`, name(e)))])}
+              {row([chip(`dept:${d}`, t('{d} բաժին', { d: t(d) }), true), ...staffAll.filter((e) => e.department === d).map((e) => chip(`emp:${e.id}`, name(e)))])}
             </View>
           ))}
           {staffAll.some((e) => !e.department) ? row(staffAll.filter((e) => !e.department).map((e) => chip(`emp:${e.id}`, name(e)))) : null}

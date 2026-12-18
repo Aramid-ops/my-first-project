@@ -105,9 +105,9 @@ export function ForwardPicker({ order, label = t('Փոխանցել…') }: { ord
                 <Text style={[styles.strong, { flex: 1 }]}>
                   {s ? '⭐ ' : ''}
                   {e.name}
-                  {e.department ? <Text style={styles.muted}> · {e.department}</Text> : null}
+                  {e.department ? <Text style={styles.muted}> · {t(e.department)}</Text> : null}
                 </Text>
-                <Text style={styles.muted}>{e.department ?? t('աշխատող')}</Text>
+                <Text style={styles.muted}>{e.department ? t(e.department) : t('աշխատող')}</Text>
               </Pressable>
             ))}
           </ScrollView>

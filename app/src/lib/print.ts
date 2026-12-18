@@ -1,6 +1,7 @@
 // 🖨 Տպել (կայքում՝ տպելու պատուհան / PDF, հեռախոսում՝ կիսվել տեքստով). SPEC §82
 import { Platform, Share } from 'react-native';
-import { currentLang, t } from './i18n';
+import { t } from './i18n';
+import { dmyTime } from './rules';
 
 export const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] as string);
 
@@ -21,7 +22,7 @@ ${pages.map((p) => `<div class="page">${p}</div>`).join('')}`);
 
 export type PrintOrder = { shop: string; warehouse: string; created_at: string; items: { name: string; unit: string | null; qty: number }[] };
 
-const when = (iso: string) => new Date(iso).toLocaleString(currentLang() === 'ru' ? 'ru-RU' : 'hy-AM', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const when = (iso: string) => dmyTime(iso);
 
 /** Ներքին պատվերի թերթիկ՝ «Տրված» և «Ստորագրություն» դատարկ սյուներով */
 export function printInternalOrders(orders: PrintOrder[]) {

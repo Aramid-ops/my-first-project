@@ -50,7 +50,8 @@ export default function AllSuppliers() {
   }, [curId]);
   const [ext, setExt] = useState<{ id: string; name: string; category: string | null; phone: string }[]>([]);
   useFocusEffect(useCallback(() => {
-    supabase.from('external_suppliers').select('id, name, category, phone').eq('shop_id', curId ?? '').order('name').then(({ data }) => setExt((data ?? []) as typeof ext));
+    if (!curId) return;
+    supabase.from('external_suppliers').select('id, name, category, phone').eq('shop_id', curId).order('name').then(({ data }) => setExt((data ?? []) as typeof ext));
   }, [curId]));
   const badge = useBadges('firm', firms.map((f) => f.id));
   if (session?.kind !== 'shop') return <Redirect href="/" />;
