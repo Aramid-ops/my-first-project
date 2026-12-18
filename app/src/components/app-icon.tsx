@@ -9,7 +9,7 @@ import { colors } from '@/lib/theme';
 type Tone = keyof typeof PAL | 'truck' | 'green';
 // §183. ամեն հիմնական կոճակ՝ իր գույնով (մուգ և բաց թեմայում՝ նույնը)
 const PAL = { blue: '#2563EB', sky: '#0EA5E9', teal: '#0D9488', purple: '#7C3AED', indigo: '#4F46E5', pink: '#DB2777', orange: '#F97316', amber: '#D97706', yellow: '#EAB308', red: '#DC2626', lime: '#65A30D' };
-type Spec = { tone: Tone; a: string; b?: string; dots?: [number, number][] } | 'truck' | 'live';
+type Spec = { tone: Tone; a: string; b?: string; dots?: [number, number][] } | 'truck' | 'live' | 'pin';
 
 const o = (cx: number, cy: number, r: number) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 
@@ -19,10 +19,8 @@ const MAP: Record<string, Spec> = {
   '🛒': { tone: 'red', a: o(9, 19.5, 1.5) + o(17, 19.5, 1.5), b: 'M2.5 4H5l2.5 11H18l2.5-7.5H6' },
   '💬': { tone: 'blue', a: '', b: 'M12 4c5 0 8.5 3.2 8.5 7.2s-3.5 7.2-8.5 7.2c-1 0-2-.1-2.8-.4L4.5 20l1.1-4c-1.3-1.3-2.1-3-2.1-4.8C3.5 7.2 7 4 12 4Z', dots: [[8.5, 11.2], [12, 11.2], [15.5, 11.2]] },
   '👤': { tone: 'purple', a: o(12, 8, 3.8), b: 'M4.5 20.5c0-4.5 3.5-7 7.5-7s7.5 2.5 7.5 7' },
-  // §199. մատակարարներ (գնորդի մոտ)՝ մեր սլաքները քարտեզի նշիչում
-  '🏭': { tone: 'truck', a: 'M8.5 7.5l2.5 2.5-2.5 2.5M12.5 7.5l2.5 2.5-2.5 2.5', b: 'M12 21.5s-7-6.3-7-11.5a7 7 0 0 1 14 0c0 5.2-7 11.5-7 11.5Z' },
-  // §199. ֆիրմա (ղեկավարի մոտ)՝ շենք մեր սլաքներով
-  '🏬': { tone: 'truck', a: 'M8 11l3 3-3 3M12.5 11l3 3-3 3', b: 'M4 21V7l8-4 8 4v14M2.5 21h19' },
+  // §199, §200. մատակարարներ (գնորդի մոտ)՝ մեծ նշիչ, մեջտեղում՝ լոգոյի պես երկգույն սլաքներ
+  '🏭': 'pin',
   '🚚': 'truck',
   '🟢': 'live',
   '💳': { tone: 'sky', a: 'M15 11.5h5v4h-5Z', b: 'M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM4 7l11-3v3' },
@@ -81,7 +79,7 @@ const toneColor = (t: Tone) => (t === 'truck' ? colors.iconTruck : t === 'green'
 /** Իկոնի գույնը (ներքևի գոտու ակտիվ անվան համար) */
 export function iconColor(emoji: string): string {
   const spec = MAP[emoji];
-  return !spec || spec === 'live' ? colors.primaryText : spec === 'truck' ? colors.iconTruck : toneColor(spec.tone);
+  return !spec || spec === 'live' || spec === 'pin' ? colors.primaryText : spec === 'truck' ? colors.iconTruck : toneColor(spec.tone);
 }
 
 /** color՝ ամբողջը մեկ գույն; active՝ ամբողջը իր գույնով; այլապես՝ երկգույն */
@@ -90,6 +88,7 @@ export function AppIcon({ emoji, size = 26, color, active }: { emoji: string; si
   if (!spec) return <Text style={{ fontSize: size * 0.8, color }}>{emoji}</Text>;
   if (spec === 'truck') return <Truck size={size} color={color} />;
   if (spec === 'live') return <LiveDot size={size} color={color} />;
+  if (spec === 'pin') return <PinArrows size={size} color={color} active={active} />;
   const a = color ?? toneColor(spec.tone);
   const b = color ?? (active ? a : colors.textMuted);
   return (
@@ -102,6 +101,17 @@ export function AppIcon({ emoji, size = 26, color, active }: { emoji: string; si
 }
 
 /** 🟢 Live՝ կանաչ կետ, շուրջը բաց օղակ */
+/** §200. նշիչ + մեր սլաքները (առաջինը՝ բորդո / մուգում սպիտակ, երկրորդը՝ կանաչ), միշտ գունավոր */
+function PinArrows({ size, color, active }: { size: number; color?: string; active?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M12 22.5c-1.2-1.2-8.5-7.4-8.5-12.5a8.5 8.5 0 0 1 17 0c0 5.1-7.3 11.3-8.5 12.5Z" stroke={color ?? (active ? colors.primaryText : colors.textMuted)} />
+      <Path d="M8.3 7l3 3-3 3" stroke={color ?? colors.iconTruck} />
+      <Path d="M12.7 7l3 3-3 3" stroke={color ?? colors.primaryText} />
+    </Svg>
+  );
+}
+
 function LiveDot({ size, color }: { size: number; color?: string }) {
   const c = color ?? colors.primaryText;
   return (
