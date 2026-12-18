@@ -60,7 +60,7 @@ export function Logo({ name, bg, fg, size = 52, uri }: { name: string; bg: strin
   if (uri) return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size * 0.28 }} contentFit="cover" accessibilityLabel={name} />;
   return (
     <View style={[styles.logo, { width: size, height: size, borderRadius: size * 0.28, backgroundColor: bg }]}>
-      <Text style={{ color: fg, fontWeight: '700', fontSize: size * 0.4 }}>{name.slice(0, 1)}</Text>
+      <Text style={{ color: fg, fontWeight: '700', fontSize: size * 0.4 }}>{(name ?? '').slice(0, 1)}</Text>
     </View>
   );
 }

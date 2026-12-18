@@ -1,6 +1,6 @@
 // Գրանցում (SPEC §39–41). Քայլ 1՝ «Ո՞վ եք», քայլ 2՝ միայն նվազագույնը + մուտքի տվյալներ։
-// ՀՎՀՀ, նկար, վարորդական կարգեր և այլն՝ հետո («բարեխիղճ օղակի» ցանկ)։ Հրավերի հղումով (?code=)՝ միանգամից քայլ 2։
-//   🏪 Գնորդ — տեսակ, ցուցանակի անուն (կամ ֆիրմայի/ԱՁ-ի անուն), հասցե [Երևան → թաղամաս] / [Մարզ → քաղաք]
+// ՀՎՀՀ, նկար, վարորդական կարգեր և այլն՝ հետո։ §209. գնորդ՝ միայն անձը, ֆիրման (խանութը) բացում է ներսում։ Հրավերի հղումով (?code=)՝ միանգամից քայլ 2։
+//   🏪 Գնորդ — տեսակ (ֆիրմայի տվյալները՝ ներսում)
 //   👔 Մենեջեր — թաղամասեր; ֆիրմա ցանկից (ղեկավարը հաստատում է), նոր, կամ «ինքնուրույն եմ»
 //   🏢 Ֆիրմա — անուն (կարող է «վերցնել» մենեջերների ստեղծածը)
 //   🚗 Վարորդ, 🧮 Հաշվետար — միայն անուն և հեռախոս
@@ -13,15 +13,14 @@ import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { CategorySelect, suggestCategory } from '@/components/category-select';
 import { categories } from '@/lib/categories';
 import { districts, regions } from '@/lib/districts';
-import { currentPoint, type Point } from '@/lib/geo';
 import { authError, isValidPhone, normalizePhone } from '@/lib/rules';
 import { startsWithWord } from '@/lib/search';
 import { supabase } from '@/lib/supabase';
+import { shopKinds } from '@/lib/types';
 import { colors } from '@/lib/theme';
 import { StatusBar } from 'expo-status-bar';
 import { AuthTitle, GhostButton, LangPill, OrLine } from '@/components/auth-kit';
 import { Button, Card, Chips, Field, MultiChips, Screen, styles, Title } from '@/lib/ui';
-import { AddressField } from '@/components/address-field';
 import { useStore } from '@/lib/store';
 
 type Kind = 'shop' | 'manager' | 'firm' | 'driver' | 'accountant' | 'employee';
@@ -35,7 +34,6 @@ const kinds = (): { value: Kind; icon: string; label: string; hint: string }[] =
   { value: 'accountant', icon: '🧮', label: t('Հաշվետար'), hint: t('ազատ մասնագետ') },
   { value: 'employee', icon: '🔑', label: t('Ֆիրմայի աշխատող'), hint: t('հրավերի կոդով') },
 ];
-const shopKinds = ['Խանութ', 'Սուպերմարկետ', 'Ռեստորան', 'Սրճարան', 'Ճաշարան', 'Ընկերություն', 'Այլ'];   // §147. գնորդի տեսակը (տվյալ, ոչ դեր)
 
 const emailOk = (e: string) => /^\S+@\S+\.\S+$/.test(e);
 
@@ -46,15 +44,11 @@ export default function SignUp() {
   // 👑 Տնօրենի կոդով (§63)՝ միանգամից «Ֆիրմա», մենեջերի ֆիրման ընտրված
   const [kind, setKind] = useState<Kind | null>(linkCode ? 'employee' : dcode ? 'firm' : mgr ? 'shop' : null);
   const [dFirm, setDFirm] = useState<{ firm_id: string; name: string } | null | undefined>(dcode ? undefined : null);
-  const [point, setPoint] = useState<Point | null>(null);
-  const [locating, setLocating] = useState(false);
   const [f, setF] = useState({
     name: '', phone: '', email: '', password: '',
-    shop_kind: '', shop_name: '', legal_name: '', region: '', city: '', district: '', address: '',
+    shop_kind: '',
     firm_id: '', firm_name: '', category: '', tax_id: '', firm_address: '', firm_phone: '', code: (linkCode ?? '').replace(/\D/g, '').slice(0, 6),
   });
-  const [noName, setNoName] = useState(false);
-  const [inYerevan, setInYerevan] = useState(true);
   const [solo, setSolo] = useState(false);
   const [areas, setAreas] = useState<string[]>([]);
   const [firms, setFirms] = useState<PubFirm[]>([]);
@@ -63,8 +57,6 @@ export default function SignUp() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [sentTo, setSentTo] = useState('');
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
-  // §131. հասցեն՝ ցանկից (Photon). ընտրվածի տեքստը, որ խմբագրելիս տեղը չմնա սխալ
-  const [picked, setPicked] = useState('');
   // §131. կոդով՝ «Բարև, Անի». անունը (և հեռախոսը) հրավերից, նորից չենք հարցնում
   const [invite, setInvite] = useState<{ name: string; firm: string; role: string; has_phone: boolean } | null>(null);
   useEffect(() => {
@@ -93,10 +85,7 @@ export default function SignUp() {
   const problem = !kind
     ? t('Ընտրեք, թե ով եք')
     : kind === 'employee' ? (f.code.length !== 6 ? t('Գրեք 6-նիշ կոդը') : account)
-    : kind === 'shop'
-      ? (!f.shop_kind ? t('Ընտրեք տեսակը') : noName ? (!f.legal_name.trim() ? t('Գրեք ֆիրմայի կամ ԱՁ-ի անունը') : null) : !f.shop_name.trim() ? t('Գրեք ցուցանակի անունը') : null)
-        ?? (inYerevan ? (!f.district ? t('Ընտրեք թաղամասը') : null) : !f.region || !f.city.trim() ? t('Ընտրեք մարզը և գրեք քաղաքը') : null)
-        ?? (!f.address.trim() ? t('Գրեք փողոցը և տունը') : account)
+    : kind === 'shop' ? (!f.shop_kind ? t('Ընտրեք տեսակը') : account)
     : kind === 'manager' ? (areas.length === 0 ? t('Ընտրեք, որտեղ եք աշխատում') : !solo && !f.firm_id && !f.firm_name.trim() ? t('Ընտրեք կամ գրեք ֆիրման, կամ նշեք «ինքնուրույն եմ»') : account)
     : kind === 'firm' ? (!f.firm_name.trim() ? t('Լրացրեք ֆիրմայի անունը')
       : dFirm ? (f.tax_id.replace(/\D/g, '').length !== 8 ? t('ՀՎՀՀ-ն՝ 8 թիվ') : f.firm_address.trim().length < 3 ? t('Գրեք ֆիրմայի հասցեն') : !isValidPhone(f.firm_phone) ? t('Գրեք ֆիրմային պատկանող հեռախոսը') : account)
@@ -106,12 +95,9 @@ export default function SignUp() {
   const metadata = () => {
     const phone = normalizePhone(f.phone);
     switch (kind) {
+      // §209. գնորդ՝ միայն անձը. ֆիրման (խանութը)՝ ներսից (open_buyer_firm)
       case 'shop':
-        return {
-          kind, shop_kind: f.shop_kind, name: noName ? '' : f.shop_name.trim(), legal_name: noName ? f.legal_name.trim() : '',
-          city: inYerevan ? 'Երևան' : `${f.city.trim()}, ${f.region}`, district: inYerevan ? f.district : f.region, address: f.address.trim(),
-          phone, email: f.email, contact_person: f.name, lat: point?.lat ?? null, lng: point?.lng ?? null, mgr: mgr ?? null,
-        };
+        return { kind: 'buyer', shop_kind: f.shop_kind, name: f.name, phone, mgr: mgr ?? null };
       case 'manager':
         return { kind, name: f.name, phone, firm_id: solo ? null : f.firm_id || null, firm_name: solo ? '' : f.firm_name, category: f.category, districts: areas };
       case 'firm':
@@ -184,47 +170,11 @@ export default function SignUp() {
         ) : null}
 
         {kind === 'shop' ? (
-          <>
-            <Card style={{ gap: 12 }}>
-              <Text style={styles.muted}>{t('Տեսակ')}</Text>
-              <Chips options={shopKinds.map((x) => ({ value: x, label: t(x) }))} value={f.shop_kind} onChange={set('shop_kind')} />
-              {!noName ? <Field label={t("Ի՞նչ է գրված ձեր ցուցանակին")} value={f.shop_name} onChangeText={set('shop_name')} placeholder={t("օր.՝ Կետ")} /> : null}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <Text style={[styles.body, { flex: 1 }]}>{t('Անուն / ցուցանակ չունենք')}</Text>
-                <Switch value={noName} onValueChange={setNoName} accessibilityLabel={t("Անուն չունենք")} />
-              </View>
-              {noName ? <Field label={t("Ձեր ֆիրմայի կամ ԱՁ-ի անունը")} value={f.legal_name} onChangeText={set('legal_name')} placeholder={t("օր.՝ ԱՁ Արամ Պետրոսյան")} /> : null}
-            </Card>
-            <Card style={{ gap: 12 }}>
-              <Text style={styles.muted}>{t('Հասցե')}</Text>
-              <Chips options={[{ value: 'y', label: t('Երևան') }, { value: 'm', label: t('Մարզ') }]} value={inYerevan ? 'y' : 'm'} onChange={(v) => setInYerevan(v === 'y')} />
-              {inYerevan ? (
-                <>
-                  <Text style={styles.muted}>{t('Թաղամաս')}</Text>
-                  <Chips options={districts.map((d) => ({ value: d, label: t(d) }))} value={f.district} onChange={set('district')} />
-                </>
-              ) : (
-                <>
-                  <Text style={styles.muted}>{t('Մարզ')}</Text>
-                  <Chips options={regions.map((d) => ({ value: d, label: t(d) }))} value={f.region} onChange={set('region')} />
-                  <Field label={t("Քաղաք / գյուղ")} value={f.city} onChangeText={set('city')} placeholder={t("օր.՝ Վանաձոր")} />
-                </>
-              )}
-              <AddressField value={f.address} picked={!!picked && picked === f.address}
-                onChangeText={(v) => { if (picked) { setPicked(''); setPoint(null); } set('address')(v); }}
-                onPick={(a) => {
-                  setPicked(a.address);
-                  setPoint({ lat: a.lat, lng: a.lng });
-                  setInYerevan(!!a.district);
-                  setF((x) => ({ ...x, address: a.address, district: a.district ?? x.district, city: a.district ? x.city : a.city, region: a.region ?? x.region }));
-                }} />
-              {picked && picked === f.address ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Text style={[styles.body, { flex: 1 }]}>{point ? t('📍 Տեղը նշված է ✓') : t('📍 Եթե հիմա տեղում եք՝ նշեք տեղը')}</Text>
-                <Button kind="outline" label={locating ? t('Որոշվում է…') : point ? t('Թարմացնել') : t('Ես այստեղ եմ')} disabled={locating}
-                  onPress={async () => { setLocating(true); setPoint(await currentPoint()); setLocating(false); }} />
-              </View>}
-            </Card>
-          </>
+          <Card style={{ gap: 12 }}>
+            <Text style={styles.muted}>{t('Տեսակ')}</Text>
+            <Chips options={shopKinds.map((x) => ({ value: x, label: t(x) }))} value={f.shop_kind} onChange={set('shop_kind')} />
+            <Text style={styles.muted}>{t('Ֆիրմայի (խանութի) տվյալները կլրացնեք ներսում՝ երբ պետք լինի')}</Text>
+          </Card>
         ) : null}
 
         {kind === 'manager' ? (
@@ -331,7 +281,11 @@ export default function SignUp() {
             // §169. հաստատումը միացված լինելիս Supabase-ը զբաղված փոստի դեպքում սխալ չի տալիս, այլ դատարկ identities
             else if (res.user && !res.user.identities?.length) setMsg({ ok: false, text: authError({ message: 'already registered' }) });
             else if (!res.session) { setSentTo(f.email.trim()); setMsg({ ok: true, text: t('📩 Գրեթե պատրաստ է. բացեք նամակը և հաստատեք փոստը (ստուգեք նաև Spam-ը), հետո մուտք գործեք') }); }
-            else router.replace('/');
+            else {
+              // §209. բիզնեսի աշխատողի/տնօրենի կոդ՝ միանում է մուտքից հետո (ֆիրմայինը՝ արդեն գրանցվելիս)
+              if (kind === 'employee') await supabase.rpc('accept_invite', { p_code: f.code });
+              router.replace('/');
+            }
           }}
         />
       </ScrollView>

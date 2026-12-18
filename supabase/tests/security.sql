@@ -23,6 +23,15 @@ update shop_firm_links set discount_pct = 10 where shop_id = '30000000-0000-0000
 
 create or replace function pg_temp.as_user(uid text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', uid, false); $$;
+-- §209. գրանցվելիս խանութ այլևս չի ստեղծվում → թեստերում՝ ձեռքով (ինչպես առաջ էր տրիգերը)
+create or replace function pg_temp.mkshop(uid text) returns void language plpgsql as $$
+declare m jsonb := (select raw_user_meta_data from auth.users where id = uid::uuid); sid uuid;
+begin
+  insert into shops (name, kind, legal_name, tax_id, city, district, email)
+    values (m->>'name', m->>'shop_kind', m->>'legal_name', coalesce(m->>'tax_id', ''), 'Երևան', m->>'district', (select email from auth.users where id = uid::uuid))
+    returning id into sid;
+  insert into shop_members (shop_id, user_id) values (sid, uid::uuid);
+end $$;
 
 set role authenticated;
 
@@ -47,6 +56,7 @@ end $$;
 -- 3. Ուրիշ խանութը չի տեսնում այս պատվերը (նոր խանութ՝ գրանցմամբ)
 reset role;
 insert into auth.users values ('00000000-0000-0000-0000-000000000010','new@x.am','{"kind":"shop","name":"Ուրիշ","tax_id":"12345678","district":"Ավան"}');
+select pg_temp.mkshop('00000000-0000-0000-0000-000000000010');
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000010');
 do $$ begin assert (select count(*) from orders) = 0, 'ուրիշ խանութը չպետք է տեսներ պատվերը'; end $$;
@@ -459,6 +469,7 @@ do $$ begin assert exists (select 1 from live_deals() where text = 'Ակցիա �
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 insert into auth.users values ('00000000-0000-0000-0000-000000000050','other-shop@x.am','{"kind":"shop","name":"Ուրիշ խանութ"}');
+select pg_temp.mkshop('00000000-0000-0000-0000-000000000050');
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000050');
 do $$ begin assert not exists (select 1 from live_deals() where text = 'Ակցիա իմ հաճախորդներին'), 'ուրիշը չպետք է տեսներ'; end $$;
@@ -952,6 +963,7 @@ select set_config('request.jwt.claim.sub', '', false);
 reset role;
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000060', 't-logo@demo.matakarar.com', '{"kind":"shop","name":"Թեստ Լոգո խանութ"}');
+select pg_temp.mkshop('00000000-0000-0000-0000-000000000060');
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000060');
 update shops set logo_url = 'https://x/logo.png' where id in (select shop_id from shop_members where user_id = auth.uid());
@@ -1000,6 +1012,7 @@ reset role;
 reset role;
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000063', 't-s55@demo.matakarar.com', '{"kind":"shop","name":"Թեստ խանութ 55"}');
+select pg_temp.mkshop('00000000-0000-0000-0000-000000000063');
 insert into products (id, firm_id, name, unit, price)
   select '00000000-0000-0000-0000-0000000000a1', firm_id, 'Թեստ ապրանք 55', 'pcs', 100 from employees where user_id = '00000000-0000-0000-0000-000000000061';
 insert into shop_firm_links (shop_id, firm_id, status)
@@ -2360,7 +2373,7 @@ do $$ begin
   begin perform close_my_firm('XXXX'); raise exception 'պետք է մերժվեր'; exception when raise_exception then if sqlerrm = 'պետք է մերժվեր' then raise; end if; end;
   perform close_my_firm(current_setting('test.c120'));
   assert not exists (select 1 from employees where user_id = auth.uid() and active), 'հաշիվը դատարկ է';
-  perform start_my_place('shop', 'Թեստ իմ խանութ');
+  perform open_buyer_firm('Թեստ իմ խանութ', '', '', true);
   assert exists (select 1 from shop_members where user_id = auth.uid()), 'խանութ բացեց';
   assert (select count(*) from manager_shop_history) = 0, 'ուրիշի պատմությունը չի տեսնում';
 end $$;
@@ -2891,6 +2904,9 @@ insert into auth.users values ('00000000-0000-0000-0000-000000000154', 't-154@de
   jsonb_build_object('kind', 'shop', 'name', 'Թեստ Հրավեր', 'district', 'Ավան', 'mgr', :'mgr154'));
 insert into auth.users values ('00000000-0000-0000-0000-000000000155', 't-155@demo.matakarar.com',
   '{"kind":"shop","name":"Թեստ Հրավեր 2","district":"Ավան","mgr":"00000000-0000-0000-0000-000000000999"}');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000154'); select open_buyer_firm('Թեստ Հրավեր', '', 'Ավան', true);
+select pg_temp.as_user('00000000-0000-0000-0000-000000000155'); select open_buyer_firm('Թեստ Հրավեր 2', '', 'Ավան', true);
+select pg_temp.as_user('');
 select set_config('test.mgr154', :'mgr154', false);
 do $$ begin
   assert exists (select 1 from shop_firm_links l join shop_members m on m.shop_id = l.shop_id
@@ -3123,3 +3139,30 @@ do $$ begin
     where n.nspname = 'public' and p.proname in ('_admin_reason', '_seen', 'admin_log_frozen', 'is_loader', 'item_key')
       and not coalesce(p.proconfig::text, '') like '%search_path%'), 'search_path ֆիքսված չէ';
 end $$;
+
+-- §209. Գնորդի ֆիրման ներսից. A-ն բացում է՝ «տնօրենին կհրավիրեմ», B-ն կոդով դառնում է տնօրեն, A-ն՝ աշխատող
+reset role;
+insert into auth.users values ('00000000-0000-0000-0000-000000000091','fa@x.am','{"kind":"buyer","name":"Ա"}'),
+  ('00000000-0000-0000-0000-000000000092','fb@x.am','{"kind":"employee"}');
+do $$ begin assert not exists (select 1 from shop_members where user_id = '00000000-0000-0000-0000-000000000091'), 'գրանցվելիս խանութ չի ստեղծվում'; end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000091');
+select open_buyer_firm('Թեստ Ճաշարան', 'Ճաշարան', 'Ավան', false) as dcode \gset
+do $$ begin
+  assert (select count(*) from shop_members m join shops s on s.id = m.shop_id where s.name = 'Թեստ Ճաշարան') = 1, 'ֆիրման բացվեց';
+  begin perform open_buyer_firm('Երկրորդ', '', '', true); assert false, 'երկրորդ անգամ՝ ոչ';
+  exception when others then if sqlerrm like '%assert%' then raise; end if; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000092');
+select accept_invite(:'dcode');
+reset role;
+update scores set shield_override = null where kind = 'shop' and id = (select id from shops where name = 'Թեստ Ճաշարան');   -- թեստի տրիգերը միացնում է
+do $$ begin
+  assert (select owner from businesses where name = 'Թեստ Ճաշարան') = '00000000-0000-0000-0000-000000000092', 'B-ն տնօրեն է';
+  assert exists (select 1 from business_staff bs join businesses b on b.id = bs.business_id
+    where b.name = 'Թեստ Ճաշարան' and bs.user_id = '00000000-0000-0000-0000-000000000091' and bs.role = 'worker' and bs.archived_at is null), 'A-ն աշխատող է';
+  assert (select director_code from businesses where name = 'Թեստ Ճաշարան') is null, 'կոդը միանգամյա է';
+  assert not is_verified('shop', (select id from shops where name = 'Թեստ Ճաշարան')), 'նոր ֆիրման դեռ ստուգված չէ';
+end $$;
+update shops set tax_id = '12345678', legal_name = 'ՍՊԸ Թեստ', address = 'Ավան 1', phone = '+37477000000', email = 'firm@x.am' where name = 'Թեստ Ճաշարան';
+do $$ begin assert is_verified('shop', (select id from shops where name = 'Թեստ Ճաշարան')), '5 կետ → ստուգված (առանց լոգոյի/քարտեզի)'; end $$;

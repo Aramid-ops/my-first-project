@@ -30,7 +30,8 @@ const TONES: Record<HeroTone, Tone> = {
   ceoShop: { bg: '#125C3A', hi: '#3DBA72', lo: '#020A06', fg: '#fff', accent: '#9BE7C0', edge: '#3DBE82' },
 };
 const GOLD = '#D4A537';
-const RED = '#B3261E';
+/** §209. օղակի և «Այսօր»-ի բարակ շրջանակը. գնորդ՝ կանաչ, մատակարարի կողմ՝ բորդո (երկու թեմայում նույնը) */
+const frameOf = (tone: HeroTone) => (tone === 'shop' || tone === 'ceoShop' ? '#228E5C' : '#9B3A4E');
 const ORANGE = '#F28C28'; // նարնջագույն՝ պարտք / սպասող
 export type HeroChip = { value: string | number; label: string; onPress?: () => void; warn?: boolean };
 /** §128. 1-ին դիրքի «Այսօր» տողերը (կետի գույն, թիվ, անուն) */
@@ -55,7 +56,8 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   const tn = TONES[tone];
   // 👑 տնօրենը՝ ստուգվելուց հետո միանգամից սև քարտ (առանց 1/2 դիրքերի)
   const ceo = tone === 'ceoFirm' || tone === 'ceoShop';
-  const level = card?.level == null ? 2 : ceo && card.level > 0 ? Math.max(2, card.level) : card.level;
+  // §209. գնորդի «չստուգված»-ը՝ սովորական օղակ (նույնականացման հրավերը՝ գլխավոր էջի ներքևում)
+  const level = card?.level == null ? 2 : ceo && card.level > 0 ? Math.max(2, card.level) : subject.kind === 'shop' ? Math.max(1, card.level) : card.level;
   const moneyHidden = hide || !!countLabel;
   const val = moneyHidden ? stats?.count ?? 0 : stats?.amount ?? 0;
   const prev = moneyHidden ? stats?.prevCount ?? 0 : stats?.prev ?? 0;
@@ -105,11 +107,11 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   if (card && level === 0) {
     const left = card.items.filter((i) => !i.done);
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={t("Դուք դեռ ստուգված չեք. լրացնել")} onPress={subject.fix}
-        style={{ backgroundColor: RED, borderRadius: 28, padding: 18, gap: 8, marginVertical: 8, overflow: 'hidden' }}>
-        <MaterialCommunityIcons name="shield-lock-outline" size={130} color="#fff" style={{ position: 'absolute', right: -14, bottom: -14, opacity: 0.14 }} />
-        <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800' }}>{t('🔒 Դուք դեռ ստուգված չեք')}</Text>
-        <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 14 }}>{t('Կարող եք միայն դիտել։ Լրացրեք կետերը՝ պատվիրելու և առաջարկելու համար։')}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("Անցնել նույնականացում")} onPress={subject.fix}
+        style={{ backgroundColor: colors.primary, borderRadius: 28, padding: 18, gap: 8, marginVertical: 8, overflow: 'hidden' }}>
+        <MaterialCommunityIcons name="shield-check-outline" size={130} color="#fff" style={{ position: 'absolute', right: -14, bottom: -14, opacity: 0.14 }} />
+        <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800' }}>{t('🪪 Եկեք նույնականացնենք ձեզ')}</Text>
+        <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 14 }}>{t('Որպեսզի օգնենք ձեզ գտնել լավագույն գնորդներին, խնդրում ենք անցնել նույնականացում։')}</Text>
         <View style={{ gap: 4, marginTop: 4 }}>
           {card.items.map((i) => (
             <Text key={i.item} style={{ color: '#fff', fontSize: 14, opacity: i.done ? 0.7 : 1 }}>{i.done ? '✓' : '○'} {shieldItemLabel[i.item] ?? i.item}</Text>
@@ -117,7 +119,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
         </View>
         {subject.fix ? (
           <View style={{ alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 16, marginTop: 6 }}>
-            <Text style={{ color: RED, fontWeight: '800' }}>{t('Լրացնել')} {left.length ? `(${left.length})` : ''} →</Text>
+            <Text style={{ color: colors.primary, fontWeight: '800' }}>{t('Անցնել նույնականացում')} {left.length ? `(${left.length})` : ''} →</Text>
           </View>
         ) : null}
       </Pressable>
@@ -132,7 +134,7 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
     return (
       <View style={{ marginVertical: 8 }}>
         <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${title}. ${stats ? fmt(val) : ''}`} disabled={!onPress} onPress={onPress}
-          style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
+          style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch', borderWidth: 1.5, borderColor: frameOf(tone), borderRadius: 26, borderCurve: 'continuous', padding: 8 }}>
           <View style={{ width: R, height: R }}>
             {Array.from({ length: N }, (_, i) => (
               <View key={i} style={{ position: 'absolute', left: R / 2 - 1.5, top: 0, width: 3, height: R, alignItems: 'center', transform: [{ rotate: `${(i * 360) / N}deg` }] }}>

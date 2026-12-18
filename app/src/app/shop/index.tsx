@@ -20,7 +20,8 @@ import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
 import { Button, Screen, styles } from '@/lib/ui';
-import { RoleStart } from '@/components/guide';
+import { DirectorWait, IdentifyCard } from '@/components/identify-card';
+import { useScoreCard } from '@/lib/scores';
 
 
 export default function ShopHome() {
@@ -29,6 +30,7 @@ export default function ShopHome() {
   const [ownItems, setOwnItems] = useState<{ id: string; name: string; created_at: string }[]>([]);
   const [liveNew, setLiveNew] = useState(0);
   const month = useMonthStats();
+  const card = useScoreCard('shop', session?.kind === 'shop' ? session.shopId : undefined);
   // Live շուկայի թարմ առաջարկներ՝ ամեն անգամ էջ վերադառնալիս
   useFocusEffect(
     useCallback(() => {
@@ -161,13 +163,7 @@ export default function ShopHome() {
           <Text style={[styles.muted, { fontSize: 15 }]} numberOfLines={1}>{t('Ի՞նչ եք փնտրում (օր.՝ ձու, կաթ)')}</Text>
         </Pressable>
 
-        {/* §131. նոր գնորդ՝ առաջին քայլերը (հասցեն գրանցվելիս է գրված. նորից չենք հարցնում) */}
-        <RoleStart who="shop" action={t("🏭 Գտնել մատակարար")} steps={[
-          ...(shop.lat == null ? [{ label: t('📍 Նշեք ձեր տեղը'), sub: t('երբ տեղում լինեք · կարող եք բաց թողնել'), done: false, soft: true, onPress: () => router.push('/shop/profile') }] : []),
-          { label: t('🏭 Գտեք մատակարար և միացեք'), done: myLinks.length > 0, onPress: () => router.push('/shop/suppliers') },
-          { label: t('🛒 Ուղարկեք առաջին պատվերը'), done: mine.length > 0, onPress: () => router.push(myLinks[0] ? `/shop/supplier/${myLinks[0].firmId}` : '/shop/suppliers') },
-          { label: t('📥 Ստացեք պատվերը («✓ Ստացա»)'), done: mine.some((o) => o.status === 'delivered'), onPress: () => router.push('/shop/orders') },
-        ]} />
+        <DirectorWait businessId={shop.businessId} />
         {/* §131. վարորդը իջեցրեց հեռու՝ հասցեն ստուգել */}
         {shop.addrOffM ? (
           <View style={[styles.card, { backgroundColor: colors.warnBg, borderColor: colors.warnBg, gap: 8 }]}>
@@ -186,7 +182,7 @@ export default function ShopHome() {
             { color: '#E08A1E', value: mine.filter((o) => o.status === 'sent' || o.status === 'accepted' || o.status === 'preparing').length, label: t('սպասում են'), onPress: () => router.push('/shop/orders') },
           ]}
           avg={!moneyHidden && month?.count ? t('միջին պատվեր՝ {sum}', { sum: formatAmd(Math.round(month.amount / month.count)) }) : undefined}
-          subject={{ kind: 'shop', id: shop.id, fix: () => router.push('/shop/profile') }}
+          subject={{ kind: 'shop', id: shop.id }}
           chips={[
             { value: month?.count ?? 0, label: t('պատվեր'), onPress: () => router.push('/shop/orders') },
             { value: monthDistinct(orders.filter((o) => o.shopId === shop.id), (o) => o.createdAt, (o) => o.firmId), label: t('մատակարար'), onPress: () => router.push('/shop/suppliers') },
@@ -205,8 +201,13 @@ export default function ShopHome() {
           // մնացածը (Հաշիվներ, Դրսի, Մուտքեր, Իմ բիզնեսը)՝ ներքևի սահող գոտում (SPEC §52)
         ]} />
         {/* §164. ⭐ վստահության ցուցակի առաջին 10-ը (ավտոմատ), 🔥 գովազդները */}
-        <TrustedFirms />
-        <ShopHomeAds />
+        {/* §209. չնույնականացված նորեկ՝ ցուցակների փոխարեն՝ նույնականացման հրավեր */}
+        {card && !card.verified ? <IdentifyCard text={t('Որպեսզի առաջարկենք ձեզ լավագույն մատակարարներին, խնդրում ենք անցնել նույնականացում։')} onPress={() => router.push('/shop/profile')} /> : (
+          <>
+            <TrustedFirms />
+            <ShopHomeAds />
+          </>
+        )}
       </RefreshScroll>
 
     </Screen>
