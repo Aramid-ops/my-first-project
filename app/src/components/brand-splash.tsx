@@ -1,8 +1,8 @@
-// Բացման էկրան (SPEC §196). բորդո ֆոն, սլաքներ և «Մատակարար»։ Պատրաստ լինելուն պես՝ սլաքները թափ են առնում,
+// Բացման էկրան (SPEC §196, §197). բորդո ֆոն և սլաքներ (առանց գրության)։ Պատրաստ լինելուն պես՝ սլաքները թափ են առնում,
 // մեծանում և «թռչում» դեպի օգտատերը (1.8 վրկ), բորդոն բացվում է, և երևում է էջը։
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Animated, Easing, StyleSheet } from 'react-native';
 
 import { colors } from '@/lib/theme';
 
@@ -37,10 +37,7 @@ export function BrandSplash({ visible = true, main }: { visible?: boolean; main?
       <Animated.View style={{ opacity: at([0, 0.25, 1], [1, 1, 0]), transform: [{ scale: at([0, 0.25, 1], [1, 0.85, 16]) }, { translateX: at([0, 0.25, 1], [0, -6, 6]) }] }}>
         <Image source={require('../../assets/images/splash-icon.png')} style={s.logo} contentFit="contain" accessibilityLabel="Մատակարար" />
       </Animated.View>
-      <Animated.View style={{ alignItems: 'center', opacity: at([0, 0.3], [1, 0]), transform: [{ translateY: at([0, 0.3], [0, 14]) }] }}>
-        <Text style={s.name}>Մատակարար</Text>
-        {visible ? <ActivityIndicator color="#FFFFFF" style={{ marginTop: 28 }} /> : null}
-      </Animated.View>
+      {visible ? <ActivityIndicator color="#FFFFFF" style={{ position: 'absolute', bottom: '30%' }} /> : null}
     </Animated.View>
   );
 }
@@ -48,5 +45,4 @@ export function BrandSplash({ visible = true, main }: { visible?: boolean; main?
 const s = StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center', zIndex: 100 },
   logo: { width: 96, height: 96 },
-  name: { color: '#FFFFFF', fontSize: 26, fontWeight: '300', marginTop: 18, letterSpacing: 0.5 },
 });
