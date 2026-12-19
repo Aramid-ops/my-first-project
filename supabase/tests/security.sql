@@ -3233,4 +3233,24 @@ do $$ begin
   assert (select name from business_staff where user_id = '00000000-0000-0000-0000-000000000094') = 'Թեստ Պահեստապետ', 'անունը՝ գրանցումից';
 end $$;
 
+-- §217. ինքնուրույն մենեջերը՝ «Ստեղծել ֆիրմա» → ադմինը հաստատում է → նա տնօրեն է
+reset role;
+insert into auth.users values ('00000000-0000-0000-0000-000000000217','t-self@x.am','{"kind":"supplier","name":"Թեստ Ինքնատնօրեն"}');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000217');
+select start_supplier('Կաթնամթերք', array['Ավան']);
+do $$ begin
+  begin perform claim_my_firm('{"firm_name":"Թ","tax_id":"1","address":"","firm_phone":""}'); assert false, 'սխալ տվյալներ';
+  exception when others then if sqlerrm like '%assert%' then raise; end if; end;
+end $$;
+select claim_my_firm('{"firm_name":"Թեստ Ինքն ՍՊԸ","tax_id":"12345678","address":"Երևան, Ավան 1","firm_phone":"+37410123456"}');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select decide_firm_claim((select id from firm_claims where user_id = '00000000-0000-0000-0000-000000000217' and status = 'pending'), true);
+do $$ begin
+  assert (select count(*) from employees where user_id = '00000000-0000-0000-0000-000000000217' or parked_user_id = '00000000-0000-0000-0000-000000000217') = 1, 'մեկ տող';
+  assert (select role from employees where user_id = '00000000-0000-0000-0000-000000000217') = 'admin', 'դարձավ տնօրեն';
+  assert (select f.status = 'active' and f.name = 'Թեստ Ինքն ՍՊԸ' from firms f join employees e on e.firm_id = f.id where e.user_id = '00000000-0000-0000-0000-000000000217'), 'ֆիրման ակտիվ է';
+end $$;
+
 \echo ✅ Բազայի բոլոր ստուգումներն անցան

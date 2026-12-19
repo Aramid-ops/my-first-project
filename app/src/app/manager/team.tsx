@@ -1,6 +1,6 @@
 // SPEC §63. 👥 Իմ թիմը՝ ինքնուրույն մենեջերի համար (ֆիրմայում ստուգված ղեկավար չկա)։
 // 1) Ինչ է տալիս թիմը, 2) հրավիրել կոդով (պահեստ, հաշվետար, առաքման բաժին, վարորդ), 3) թիմի ցանկը,
-// 4) 👑 Տնօրենի կոդ՝ տնօրենը ուղարկում է ֆիրմայի տվյալները → մենք ստուգում ենք → «✓ Ստուգված»։
+// 4) §217 🏢 Ստեղծել ֆիրմա (ես եմ տնօրենը), 5) 👑 Տնօրենի կոդ՝ տնօրենը ուղարկում է ֆիրմայի տվյալները → մենք ստուգում ենք → «✓ Ստուգված»։
 import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { RewardBadge, useTeamBadges } from '@/components/reward';
@@ -19,6 +19,7 @@ import { colors } from '@/lib/theme';
 import type { EmployeeRole } from '@/lib/types';
 import { Button, Card, Chips, CopyRow, Field, Screen, styles, Title } from '@/lib/ui';
 import { HelpBox } from '@/components/guide';
+import { SelfFirmCard } from '@/components/self-firm';
 import { Focus, head } from '@/components/thin';
 
 // §127. «🚚 Առաքման բաժին»-ը խումբ է (առանձին ղեկավար չունի). բացվում են վարորդ / առաքիչ / բանվոր
@@ -51,6 +52,7 @@ export default function Team() {
   const [claim, setClaim] = useState<Claim | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
+  const [ver, setVer] = useState(0);
   useEffect(() => {
     let live = true;
     supabase.rpc('my_firm_claim').then(({ data }) => {
@@ -59,7 +61,7 @@ export default function Team() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [ver]);
 
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
@@ -142,6 +144,7 @@ export default function Team() {
           </View>
         ))}
 
+        {claim?.status !== 'pending' ? <SelfFirmCard onSent={() => setVer((v) => v + 1)} /> : null}
         <Card style={{ gap: 10 }}>
           <Text style={head()}>{t('Տնօրենի կոդ')}</Text>
           <Text style={styles.muted}>
