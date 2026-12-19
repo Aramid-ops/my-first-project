@@ -21,11 +21,10 @@ import { IssueCard, RowCard } from '@/components/home-kit';
 import { Shortcuts, StartCard, type StartStep } from '@/components/manager-home';
 import { DHeader, FocusCards, monthCount, monthDistinct, useMonthStats, type Focus } from '@/components/d-home';
 import { MonthRing } from '@/components/hero-card';
-import { districts } from '@/lib/districts';
 import { flowLine, staffKind } from '@/lib/flow';
 import { useStore } from '@/lib/store';
 import { SupplierGuestHome } from '@/components/supplier-guest-home';
-import { supabase } from '@/lib/supabase';
+import { MyDistricts } from '@/components/my-districts';
 import { colors, radius } from '@/lib/theme';
 import { issueLabel, type Order } from '@/lib/types';
 import { Button, Card, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
@@ -492,27 +491,7 @@ export default function Inbox() {
           <View style={[styles.card, { gap: 8 }]}>
             <Text style={head()}>{t('Իմ թաղամասերը')}</Text>
             <Text style={styles.muted}>{t('Այս թաղամասերի գնորդների հայտերը կգան ձեզ, և գնորդները որոնման մեջ ձեզ կտեսնեն որպես իրենց մենեջեր')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {districts.map((d) => {
-                const on = (me.districts ?? []).includes(d);
-                return (
-                  <Pressable
-                    key={d}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    onPress={async () => {
-                      const next = on ? (me.districts ?? []).filter((x) => x !== d) : [...(me.districts ?? []), d];
-                      s.patch((x) => ({ employees: x.employees.map((e) => (e.id === me.id ? { ...e, districts: next } : e)) }));
-                      const { error } = await supabase.rpc('set_my_districts', { p_districts: next });
-                      if (error) s.reload();
-                      else s.sync();
-                    }}
-                    style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? colors.dark : colors.card, borderWidth: 1, borderColor: on ? colors.dark : colors.borderStrong }}>
-                    <Text style={{ color: on ? '#FFFFFF' : colors.text }}>{on ? '✓ ' : ''}{t(d)}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <MyDistricts key={(me.districts ?? []).join()} employeeId={me.id} saved={me.districts ?? []} />
             {s.perms.includes('lines') ? <Button kind="dark" label={t("⚙️ Գծեր, առաքման օրեր և վերջնաժամ")} onPress={() => router.push('/firm/lines')} /> : null}
           </View>
         ) : null}

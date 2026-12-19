@@ -64,9 +64,9 @@ export function refreshScores() {
 }
 export function useScoreCard(kind: ScoreKind, id: string | undefined) {
   const key = id ? `${kind}:${id}` : '';
-  // ուրիշ subject-ի քարտը չմնա (key-ով պահված վիճակ)
-  const [st, setSt] = useState<{ key: string; c: ScoreCard | null }>({ key, c: key ? cards.get(key) ?? null : null });
-  const c = st.key === key ? st.c : key ? cards.get(key) ?? null : null;
+  // ուրիշ subject-ի քարտը չմնա (key-ով պահված վիճակ). §219. undefined՝ դեռ բեռնվում է, null՝ չկա
+  const [st, setSt] = useState<{ key: string; c: ScoreCard | null | undefined }>({ key, c: key ? cards.get(key) : null });
+  const c = st.key === key ? st.c : key ? cards.get(key) : null;
   const [v, setV] = useState(ver);
   useEffect(() => {
     subs.add(setV);
@@ -76,7 +76,8 @@ export function useScoreCard(kind: ScoreKind, id: string | undefined) {
     if (!id) return;
     let live = true;
     supabase.rpc('score_card', { p_kind: kind, p_id: id }).then(({ data }) => {
-      if (!live || !data) return;
+      if (!live) return;
+      if (!data) { setSt({ key: `${kind}:${id}`, c: null }); return; }
       cards.set(`${kind}:${id}`, data as ScoreCard);
       setSt({ key: `${kind}:${id}`, c: data as ScoreCard });
     });

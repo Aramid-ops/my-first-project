@@ -121,9 +121,6 @@ export interface FirmActions {
   setLinkManager: (shopId: string, firmId: string, managerId: string) => Result;
   setLinkBlocked: (shopId: string, firmId: string, blocked: boolean, reason: string | null) => Result;
   offerPartnership: (shopId: string) => Result;
-  setLineDriver: (lineId: string, driverId: string | null) => Result;
-  setLineCutoff: (lineId: string, cutoff: string | null) => Result;
-  setLineReminder: (lineId: string, minutes: number | null) => Result;
   forwardPayment: (paymentId: string, toEmployeeId: string) => Result;
   markVerificationPaid: () => Result;
   finishTextOrder: (id: string) => Result;

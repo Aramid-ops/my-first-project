@@ -105,6 +105,8 @@ export function MonthRing({ stats, moneyHidden: hide, onPress, countLabel, tone,
   }));
 
   // 0 🔒 չստուգված. միայն դիտել (կոճակները կողպված են նաև բազայում)
+  // §219. քարտը դեռ բեռնվում է՝ դատարկ տեղ (առանց ակնթարթային կարմիր/մեծ քարտի)
+  if (subject.id && card === undefined) return <View style={{ marginVertical: 8, height: 152 }} />;
   if (card && level === 0) {
     const left = card.items.filter((i) => !i.done);
     return (
