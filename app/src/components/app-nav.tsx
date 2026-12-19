@@ -29,7 +29,8 @@ const PARENT: [string, string][] = [
 const hidden = (path: string) => ['/', '/signup', '/reset', '/verify'].includes(path) || path.startsWith('/chat/');
 
 /** §168. նորեկին՝ առաջին պատվերից հետո */
-const LATER = new Set(['log', 'rep', 'compl', 'stock']);
+// §217. 📊 Հաշվետվություն և 📒 Մատյան՝ միանգամից
+const LATER = new Set(['compl', 'stock']);
 
 export function AppNav() {
   const { session, shops, orders, payments, cart, employees, textOrders, perms, moneyHidden, firms } = useStore();
