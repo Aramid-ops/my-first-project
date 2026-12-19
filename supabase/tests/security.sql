@@ -2552,7 +2552,17 @@ reset role;
 update employees set active = false where user_id = '00000000-0000-0000-0000-000000000022';   -- ֆիրման մնաց առանց տնօրենի
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000020');
-do $$ begin assert (select count(*) from shop_directory()) > 0, '§220. Հետախույզ՝ նաև առանց տնօրենի'; end $$;
+-- §221. առանց տնօրենի՝ միայն իր թաղամասերի խանութները, առանց «ով ինչ գնով»
+do $$ begin assert (select count(*) from shop_demand('կա')) = 0, 'shop_demand՝ միայն տնօրենով ֆիրմային'; end $$;
+reset role;
+update employees set districts = array['Ավան'] where user_id = '00000000-0000-0000-0000-000000000020';
+update shops set district = 'Ավան' where id = (select id from shops where listed order by name limit 1);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000020');
+do $$ begin
+  assert (select count(*) from shop_directory()) > 0, 'առանց տնօրենի՝ իր թաղամասի խանութները երևում են';
+  assert not exists (select 1 from shop_directory() where district is distinct from 'Ավան'), 'առանց տնօրենի՝ միայն իր թաղամասերը';
+end $$;
 reset role;
 update employees set active = true where user_id = '00000000-0000-0000-0000-000000000022';
 set role authenticated;

@@ -30,6 +30,7 @@ import { issueLabel, type Order } from '@/lib/types';
 import { Button, Card, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 import { Focus as FocusCard, head } from '@/components/thin';
 import { InviteSend } from '@/components/invite-send';
+import { MyCodeCard } from '@/components/my-code';
 import { shopInviteText } from '@/lib/links';
 import { HelpBox, RoleStart, TourCard } from '@/components/guide';
 import { managerTour } from '@/lib/guide';
@@ -305,7 +306,7 @@ export default function Inbox() {
               items={isManager ? [
                 { icon: '🏪', label: t('Իմ գնորդները'), sub: `${myLinks.length ? t('{n} գնորդ', { n: myLinks.length }) : t('դեռ չկա')}${requests.length ? t(' · {n} հայտ', { n: requests.length }) : ''}`, badge: requests.length, onPress: () => setTab('shops') },
                 // §134. Հետախույզը՝ միշտ (առանց տնօրենի՝ 🔒 և «Հրավիրել տնօրենին»)
-                { icon: '🕵️', label: t('Հետախույզ օգնական'), sub: t('նոր գնորդներ'), onPress: () => router.push('/firm/shops?demand=1') },
+                { icon: '🕵️', label: t('Հետախույզ օգնական'), sub: firmHasAdmin(s.employees, firm) ? t('նոր գնորդներ') : t('խանութներ իմ թաղամասերում'), onPress: () => router.push('/firm/shops?demand=1') },
                 ...(start ? [] : [
                   { icon: '🟢', label: t('Live շուկա'), sub: t('առաջարկ և պահանջարկ'), onPress: () => router.push('/market') },
                 ]),
@@ -466,11 +467,13 @@ export default function Inbox() {
                 <Text style={head()}>{t('Հրավիրել գնորդին')}</Text>
                 <Text style={[styles.muted, { fontSize: 13 }]}>{t('Ուղարկեք հղումը։ Գրանցվելուն պես նա կհայտնվի այստեղ՝ որպես միանալու հայտ։')}</Text>
                 <InviteSend code="" phone="" firm={firm.name} text={shopInviteText(firm.name, firm.id, me.id)} />
+                {/* §221. կամ ֆիրմայի կոդը. գնորդը գրում է «Մատակարարներ»-ի որոնման մեջ */}
+                <MyCodeCard code={firm.code} label={t('Կամ տվեք ֆիրմայի կոդը')} hint={t('Գնորդը կգրի այն «Մատակարարներ» էջի որոնման մեջ')} />
               </Card>
             ) : null}
             <TextInput accessibilityLabel={t("Փնտրել գնորդ")} value={shopQ} onChangeText={setShopQ} placeholder={t("🔎 Փնտրել գնորդ…")} placeholderTextColor={colors.textMuted} importantForAutofill="no"
               style={{ minHeight: 44, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.card, color: colors.text, fontSize: 15 }} />
-            {myLinks.length === 0 ? <Text style={styles.muted}>{t('Դեռ գնորդ չունեք։ Հրավիրեք հղումով կամ գտեք նոր գնորդներ ներքևի կոճակով')}</Text> : null}
+            {myLinks.length === 0 ? <Text style={styles.muted}>{t('Դեռ գնորդ չունեք։ Հրավիրեք հղումով կամ գտեք խանութներ «🕵️ Հետախույզ»-ում (գլխավոր էջ)')}</Text> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {myShops.map(({ link: l, shop, debt }) => (
                 <Pressable key={l.shopId} accessibilityRole="button" accessibilityLabel={shop?.name} onPress={() => router.push(`/firm/shop/${l.shopId}`)}
@@ -483,8 +486,6 @@ export default function Inbox() {
               ))}
             </View>
             {shopQ && !myShops.length && myLinks.length ? <Text style={styles.muted}>{t('Չգտնվեց')}</Text> : null}
-            {/* §220. նոր գնորդներ՝ Հետախույզ (նաև միայնակ մենեջերին) */}
-            {s.perms.includes('shops_new') ? <Button kind="dark" label={t('🔎 Գտնել նոր գնորդներ')} onPress={() => router.push('/firm/shops?demand=1')} /> : null}
           </>
         ) : null}
 
