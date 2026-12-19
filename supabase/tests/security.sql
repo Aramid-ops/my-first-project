@@ -2552,7 +2552,7 @@ reset role;
 update employees set active = false where user_id = '00000000-0000-0000-0000-000000000022';   -- ֆիրման մնաց առանց տնօրենի
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000020');
-do $$ begin assert (select count(*) from shop_directory()) = 0, 'Հետախույզ՝ միայն տնօրեն ունեցող ֆիրմային'; end $$;
+do $$ begin assert (select count(*) from shop_directory()) > 0, '§220. Հետախույզ՝ նաև առանց տնօրենի'; end $$;
 reset role;
 update employees set active = true where user_id = '00000000-0000-0000-0000-000000000022';
 set role authenticated;

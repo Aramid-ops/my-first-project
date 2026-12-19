@@ -4,7 +4,7 @@ import { RefreshScroll } from '@/components/refresh-scroll';
 import { BadgeLine } from '@/components/score';
 import { useBadges } from '@/lib/scores';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { firmHasAdmin, placeLine } from '@/lib/rules';
+import { placeLine } from '@/lib/rules';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -38,13 +38,12 @@ const bandRank = (b: string | null | undefined) => (b ? bands.indexOf(b) : -1);
 const DAY_OFFERS = 3;
 
 export default function AllShops() {
-  const { session, perms, offerPartnership, links, shops, employees, firms, products } = useStore();
+  const { session, perms, offerPartnership, links, shops, employees, products } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
   // լռելյայն՝ «Բոլորը», մենեջերի թաղամասերի գնորդները՝ վերևում ⭐-ով (SPEC §86)
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const myDistricts = me?.role === 'manager' ? (me.districts ?? []) : [];
   // §125. Հետախույզ՝ միայն տնօրեն ունեցող ֆիրմային (բազան էլ է փակում)
-  const locked = !!me && !firmHasAdmin(employees, firms.find((f) => f.id === me.firmId));
   // §136. Փնտրել կարելի է միայն իր ապրանքները (բազան էլ է փակում)
   const own = products.filter((p) => p.firmId === me?.firmId && !p.archived);
   const ownCats = [...new Set(own.map((p) => p.category).filter((c): c is string => !!c))];
@@ -97,25 +96,6 @@ export default function AllShops() {
   // ինչու միայն N (SPEC §88.7)
   const clients = list.filter((r) => r.is_client).length;
   const waiting = list.filter((r) => !r.is_client && (links.some((l) => l.shopId === r.id) || sent[r.id])).length;
-  if (locked) {
-    return (
-      <Screen>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
-        </Pressable>
-        {/* §150. փակ էջում՝ միայն բացատրությունը, քայլերը՝ բացվելուց հետո */}
-        <HelpBox id="scout" brief />
-        <Card style={{ ...thin(), gap: 8, alignItems: 'center', paddingVertical: 24 }}>
-          <Text style={{ fontSize: 40 }}>🔒</Text>
-          <Text style={[styles.strong, { fontSize: 18, textAlign: 'center' }]}>{t('Հետախույզը՝ թիմով ընկերությունների համար')}</Text>
-          <Text style={[styles.muted, { textAlign: 'center' }]}>{t('Հրավիրեք ընկերության տնօրենին, և Հետախույզը կբացվի ձեր բոլոր մենեջերների մոտ։')}</Text>
-          {/* §134. տնօրենի կոդը՝ «Իմ թիմը»-ում */}
-          <Button label={t("👑 Հրավիրել տնօրենին")} onPress={() => router.push('/manager/team')} />
-        </Card>
-      </Screen>
-    );
-  }
-
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
