@@ -1,10 +1,10 @@
-// SPEC §63. 👥 Իմ թիմը՝ ինքնուրույն մենեջերի համար (ֆիրմայում ստուգված ղեկավար չկա)։
-// 1) Ինչ է տալիս թիմը, 2) հրավիրել կոդով (պահեստ, հաշվետար, առաքման բաժին, վարորդ), 3) թիմի ցանկը,
-// 4) §217 🏢 Ստեղծել ֆիրմա (ես եմ տնօրենը), 5) 👑 Տնօրենի կոդ՝ տնօրենը ուղարկում է ֆիրմայի տվյալները → մենք ստուգում ենք → «✓ Ստուգված»։
+// SPEC §63, §222. 🏢 Ֆիրմա և թիմ՝ ինքնուրույն մենեջերի համար (ֆիրմայում ստուգված ղեկավար չկա)։
+// 1) 🏢 Գրանցեք ֆիրման (ինքը՝ տնօրեն, կամ 👑 տնօրենի կոդ) → մենք ստուգում ենք, 2) Ինչ է տալիս թիմը,
+// 3) հրավիրել կոդով (պահեստ, հաշվետար, առաքման բաժին, վարորդ), 4) թիմի ցանկը
 import { t } from '@/lib/i18n';
 import { Redirect, router } from 'expo-router';
 import { RewardBadge, useTeamBadges } from '@/components/reward';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ArchiveButton } from '@/components/archive-kit';
@@ -19,7 +19,7 @@ import { colors } from '@/lib/theme';
 import type { EmployeeRole } from '@/lib/types';
 import { Button, Card, Chips, CopyRow, Field, Screen, styles, Title } from '@/lib/ui';
 import { HelpBox } from '@/components/guide';
-import { SelfFirmCard } from '@/components/self-firm';
+import { SelfFirmCard, useFirmClaim } from '@/components/self-firm';
 import { Focus, head } from '@/components/thin';
 
 // §127. «🚚 Առաքման բաժին»-ը խումբ է (առանձին ղեկավար չունի). բացվում են վարորդ / առաքիչ / բանվոր
@@ -41,27 +41,16 @@ const BENEFITS = [
   '🗂 Ձեր սեփական վիրտուալ կառավարման համակարգը՝ առանց թղթերի և զանգերի',
 ];
 
-type Claim = { status: 'pending' | 'approved' | 'rejected'; name: string | null; created_at: string };
-
 export default function Team() {
   const badges = useTeamBadges();   // §142. ⭐ աստղերը
   const s = useStore();
   const [inv, setInv] = useState<{ name: string; who: Who; phone: string }>({ name: '', who: 'store', phone: '' });
   const [code, setCode] = useState<{ code: string; phone: string; name: string } | null>(null);
   const [dcode, setDcode] = useState<string | null>(null);
-  const [claim, setClaim] = useState<Claim | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const [ver, setVer] = useState(0);
-  useEffect(() => {
-    let live = true;
-    supabase.rpc('my_firm_claim').then(({ data }) => {
-      if (live) setClaim(((data ?? []) as Claim[])[0] ?? null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [ver]);
+  const claim = useFirmClaim(ver);
 
   if (s.session?.kind !== 'employee') return <Redirect href="/" />;
   const me = s.employees.find((e) => e.id === (s.session as { employeeId: string }).employeeId);
@@ -92,11 +81,39 @@ export default function Team() {
         <Pressable accessibilityRole="button" accessibilityLabel={t("Հետ")} onPress={() => router.replace('/manager')} hitSlop={12}>
           <Text style={{ fontSize: 24, color: colors.text }}>‹</Text>
         </Pressable>
-        <Title sub={firm.name}>{t('👥 Իմ թիմը')}</Title>
+        <Title sub={firm.name}>{t('🏢 Ֆիրմա և թիմ')}</Title>
       </View>
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 32 }}>
-        <HelpBox id="team" />
+        {/* §222. ամենավերևում՝ ֆիրմայի գրանցումը (առանց դրա՝ մասնակի հնարավորություններ) */}
+        <Card style={{ gap: 8, borderWidth: 1.5, borderColor: colors.brandText }}>
+          <Text style={head()}>{t('🏢 Գրանցեք ֆիրման')}</Text>
+          <Text style={styles.body}>{t('Հիմա աշխատում եք որպես ինքնուրույն մենեջեր։ Լրիվ հնարավորությունները՝ Հետախույզ (ով ինչ գնով է գնում), թիմի իրավունքներ, գծերի կառավարում և այլն, բացվում են ֆիրման գրանցելուց հետո։')}</Text>
+          {claim?.status === 'pending' ? (
+            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{t('⏳ {a} ուղարկել է տվյալները. ստուգում ենք (մինչև 24 ժամ)', { a: claim.name ?? t('Տնօրենը') })}</Text>
+          ) : null}
+        </Card>
+        {claim?.status !== 'pending' ? <SelfFirmCard onSent={() => setVer((v) => v + 1)} /> : null}
+        <Card style={{ gap: 10 }}>
+          <Text style={head()}>{t('2. Կամ հրավիրեք տնօրենին')}</Text>
+          <Text style={styles.muted}>
+            {t('Հրավիրեք ֆիրմայի տնօրենին կամ ձեր անմիջական ղեկավարին։ Նա լրացնում է ֆիրմայի անունը, ՀՎՀՀ-ն, հասցեն և ֆիրմային պատկանող հեռախոսը։ Մենք ստուգում ենք 24 ժամում → ֆիրման ստանում է «✓ Ստուգված» նշանը և որոնման մեջ հայտնվում է վերևում։')}
+          </Text>
+          <Text style={styles.muted}>{t('Տնօրենից հետո գծերը, օրերը, ժամերը և ով որ գծում է՝ որոշում է տնօրենը։')}</Text>
+          {claim?.status === 'rejected' ? <Text style={{ color: colors.warnText }}>{t('Նախորդ հայտը չհաստատվեց. տվեք նոր կոդ')}</Text> : null}
+          {dcode ? (
+            <View style={{ backgroundColor: colors.primarySoft, borderRadius: 12, padding: 12, gap: 8 }}>
+              <InviteSend code={dcode} phone="" firm={firm.name}
+                text={t('Բարև։ Հրավիրում եմ ձեզ որպես «{a}»-ի տնօրեն «Մատակարար» հավելվածում։ Բացեք հղումը (գործում է 7 օր)՝ {b}', { a: firm.name, b: directorLink(dcode) })} />
+              <CopyRow label={t("Հղում")} value={directorLink(dcode)} />
+              <CopyRow label={t("Կոդ")} value={dcode} />
+              <Text style={styles.muted}>{t('Գործում է 7 օր։')}</Text>
+            </View>
+          ) : (
+            <Button kind="dark" label={t("👑 Ստանալ տնօրենի կոդ")} onPress={getDirectorCode} />
+          )}
+        </Card>
         {/* §195. գլխավորը՝ թիմի չափը (բորդո) */}
+        <HelpBox id="team" />
         <Focus side="firm" label={t("Իմ թիմը")} value={`${team.length + 1}`} sub={team.length ? t('մարդ՝ ձեզ հետ միասին') : t('դեռ միայն դուք եք')} />
         <Card style={{ gap: 8 }}>
           <Text style={head()}>{t('Ինչ է տալիս թիմը')}</Text>
@@ -144,29 +161,6 @@ export default function Team() {
           </View>
         ))}
 
-        {claim?.status !== 'pending' ? <SelfFirmCard onSent={() => setVer((v) => v + 1)} /> : null}
-        <Card style={{ gap: 10 }}>
-          <Text style={head()}>{t('Տնօրենի կոդ')}</Text>
-          <Text style={styles.muted}>
-            {t('Հրավիրեք ֆիրմայի տնօրենին կամ ձեր անմիջական ղեկավարին։ Նա լրացնում է ֆիրմայի անունը, ՀՎՀՀ-ն, հասցեն և ֆիրմային պատկանող հեռախոսը։ Մենք ստուգում ենք 24 ժամում → ֆիրման ստանում է «✓ Ստուգված» նշանը և որոնման մեջ հայտնվում է վերևում։')}
-          </Text>
-          <Text style={styles.muted}>{t('Տնօրենից հետո գծերը, օրերը, ժամերը և ով որ գծում է՝ որոշում է տնօրենը։')}</Text>
-          {claim?.status === 'pending' ? (
-            <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{t('⏳ {a} ուղարկել է տվյալները. ստուգում ենք (մինչև 24 ժամ)', { a: claim.name ?? t('Տնօրենը') })}</Text>
-          ) : null}
-          {claim?.status === 'rejected' ? <Text style={{ color: colors.warnText }}>{t('Նախորդ հայտը չհաստատվեց. տվեք նոր կոդ')}</Text> : null}
-          {dcode ? (
-            <View style={{ backgroundColor: colors.primarySoft, borderRadius: 12, padding: 12, gap: 8 }}>
-              <InviteSend code={dcode} phone="" firm={firm.name}
-                text={t('Բարև։ Հրավիրում եմ ձեզ որպես «{a}»-ի տնօրեն «Մատակարար» հավելվածում։ Բացեք հղումը (գործում է 7 օր)՝ {b}', { a: firm.name, b: directorLink(dcode) })} />
-              <CopyRow label={t("Հղում")} value={directorLink(dcode)} />
-              <CopyRow label={t("Կոդ")} value={dcode} />
-              <Text style={styles.muted}>{t('Գործում է 7 օր։')}</Text>
-            </View>
-          ) : (
-            <Button kind="dark" label={t("👑 Ստանալ տնօրենի կոդ")} onPress={getDirectorCode} />
-          )}
-        </Card>
         {err ? <Text style={{ color: colors.danger }}>{err}</Text> : null}
       </ScrollView>
     </Screen>

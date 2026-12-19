@@ -45,6 +45,8 @@ export default function Account() {
       {me.role === 'manager' && firmHasAdmin(employees, firms.find((f) => f.id === me.firmId)) ? <View style={{ marginTop: 12 }}><RowCard title={t("📥 Ով է ստանում ընդունված պատվերը")} sub={t("ձեր պատվերները՝ «Ընդունել»-ից հետո")} onPress={() => router.push('/firm/recipients')} /></View> : null}
       {/* §130 */}
       {me.role === 'admin' || me.role === 'manager' ? <View style={{ marginTop: 12 }}><RowCard title={t("🧭 Ուղեցույց")} sub={t("ինչ կարող եք անել և ինչպես")} onPress={() => router.push('/guide')} /></View> : null}
+      {/* §222. ֆիրման գրանցել / թիմ՝ ինքնուրույն մենեջերին («Փակել ֆիրման»-ի կողքին՝ նաև բացելը) */}
+      {me.role === 'manager' && !firmHasAdmin(employees, firms.find((f) => f.id === me.firmId)) ? <View style={{ marginTop: 12 }}><RowCard title={t('🏢 Ֆիրմա և թիմ')} sub={t('գրանցել ֆիրման, հրավիրել տնօրենին, թիմ')} onPress={() => router.push('/manager/team')} /></View> : null}
       {/* §171. տնօրենը՝ «Ֆիրմա» էջից և գլխավորից */}
       {me.role === 'manager' && !firmHasAdmin(employees, firms.find((f) => f.id === me.firmId)) ? <View style={{ marginTop: 12 }}><RowCard title={t("📣 Գովազդ")} sub={t("միավորներ, ցուցադրում, ծանուցում")} onPress={() => router.push('/firm/ads')} /><RowCard title={t("⭐ Առաջադրել լավագույնին")} sub={t("աշխատող կամ գնորդ՝ ադմինին")} onPress={() => router.push('/firm/nominate')} /></View> : null}
       {/* 📒 Մատյան՝ ներքևի գոտում; վարորդը այնտեղ չունի */}
