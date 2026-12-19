@@ -514,7 +514,6 @@ export default function Inbox() {
               })}
             </View>
             {s.perms.includes('lines') ? <Button kind="dark" label={t("⚙️ Գծեր, առաքման օրեր և վերջնաժամ")} onPress={() => router.push('/firm/lines')} /> : null}
-            <Button kind="outline" label={t("🔍 Գտնել վարորդ")} onPress={() => router.push('/firm/drivers')} />
           </View>
         ) : null}
         {/* §58. գծերը՝ փակ քարտեր; սեղմելիս՝ գծի գնորդները (միայն դիտելու, գիծը դնում են գնորդի էջից) */}

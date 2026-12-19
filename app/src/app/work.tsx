@@ -1,10 +1,11 @@
 // 💼 Աշխատանք — որոնում գնորդի/ֆիրմայի անունով կամ կոդով, մարդ՝ միայն ճշգրիտ P- կոդով → չաթ (SPEC §39)
-// + 🔑 Հրավերի կոդ և «Իմ կոդերը»՝ բացատրությամբ (SPEC §80)
+// + 🔑 Հրավերի կոդ և «Իմ կոդերը»՝ բացատրությամբ (SPEC §80), §218 «🔍 Գտնել վարորդ» (տնօրեն, մենեջեր)
 import { t } from '@/lib/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { RowCard } from '@/components/home-kit';
 import { InviteCodeCard } from '@/components/invite-button';
 import { MyCodes } from '@/components/my-code';
 import { supabase } from '@/lib/supabase';
@@ -16,7 +17,8 @@ type Row = { kind: 'shop' | 'firm' | 'person'; id: string; name: string; subtitl
 const icon = { shop: '🏪', firm: '🏢', person: '👤' };
 
 export default function Work() {
-  useStore(); // §205. թեմա/լեզու փոխելիս՝ վերանկարվի
+  const { session, employees } = useStore(); // §205. թեմա/լեզու փոխելիս՝ վերանկարվի
+  const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   // հղումով (?invite=123456)՝ կոդը դաշտում, միանում է ինքնաբերաբար (SPEC §94)
   const { invite } = useLocalSearchParams<{ invite?: string | string[] }>();
   const [q, setQ] = useState(String((Array.isArray(invite) ? invite[0] : invite) ?? '').replace(/\D/g, '').slice(0, 6));
@@ -78,6 +80,9 @@ export default function Work() {
             {q.trim().length >= 2 ? t('Ոչինչ չգտնվեց։ ') : ''}{t('Մարդուն կարելի է գտնել միայն իր ճշգրիտ կոդով (P-…), որ անձնական տվյալները պաշտպանված լինեն։')}
           </Text>
         )}
+        {me?.role === 'admin' || me?.role === 'manager' ? (
+          <RowCard title={t('🔍 Գտնել վարորդ')} sub={t('Վարորդներ, որոնք փնտրում են աշխատանք')} onPress={() => router.push('/firm/drivers')} />
+        ) : null}
         <MyCodes />
       </ScrollView>
     </Screen>
