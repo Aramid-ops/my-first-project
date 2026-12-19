@@ -7,7 +7,6 @@ import { t } from '../i18n';
 export function firmActions(c: ActionCtx): FirmActions {
   const link = (shopId: string, firmId: string, patch: Record<string, unknown>) =>
     run(c, supabase.from('shop_firm_links').update(patch).eq('shop_id', shopId).eq('firm_id', firmId), local('links', (l) => l.shopId === shopId && l.firmId === firmId, patch));
-  const line = (lineId: string, patch: Record<string, unknown>) => run(c, supabase.from('lines').update(patch).eq('id', lineId), local('lines', (l) => l.id === lineId, patch));
 
   return {
     saveProduct: (p) => {
@@ -56,9 +55,6 @@ export function firmActions(c: ActionCtx): FirmActions {
       return link(shopId, firmId, { blocked });
     },
     offerPartnership: (shopId) => run(c, supabase.rpc('offer_partnership', { p_shop: shopId })),
-    setLineDriver: (lineId, driverId) => line(lineId, { driver_id: driverId }),
-    setLineCutoff: (lineId, cutoff) => line(lineId, { order_cutoff: cutoff }),
-    setLineReminder: (lineId, minutes) => line(lineId, { reminder_minutes: minutes }),
     forwardPayment: (paymentId, to) => run(c, supabase.rpc('forward_payment', { p_payment: paymentId, p_to: to })),
     markVerificationPaid: () => run(c, supabase.rpc('mark_verification_paid')),
     finishTextOrder: (id) => run(c, supabase.rpc('finish_text_order', { p_id: id })),
