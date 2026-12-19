@@ -31,6 +31,7 @@ import { Button, Card, Pill, Screen, ShopLogo, styles, Title } from '@/lib/ui';
 import { Focus as FocusCard, head } from '@/components/thin';
 import { InviteSend } from '@/components/invite-send';
 import { MyCodeCard } from '@/components/my-code';
+import { useFirmClaim } from '@/components/self-firm';
 import { shopInviteText } from '@/lib/links';
 import { HelpBox, RoleStart, TourCard } from '@/components/guide';
 import { managerTour } from '@/lib/guide';
@@ -42,6 +43,7 @@ type Tab = (typeof TABS)[number];
 
 export default function Inbox() {
   const s = useStore();
+  const claim = useFirmClaim(0, s.session?.kind === 'employee');   // §222
   // ներդիրը պահվում է հասցեում (?tab=…), որ ներքևի գոտին և էջի կոճակները համաձայն լինեն (SPEC §52)
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : 'home';
@@ -311,8 +313,9 @@ export default function Inbox() {
                   { icon: '🟢', label: t('Live շուկա'), sub: t('առաջարկ և պահանջարկ'), onPress: () => router.push('/market') },
                 ]),
                 // 4-րդը. թիմ ունի՝ 👥 Իմ թիմը, չունի՝ 🛒 Իմ ապրանքները (թիմը՝ ներքևի գոտում)
-                ...(solo && hasTeam && !start
-                  ? [{ icon: '👥', label: t('Իմ թիմը'), sub: t('աշխատակիցներ, հրավեր'), onPress: () => router.push('/manager/team') }]
+                // §222. առանց տնօրենի՝ միշտ «Ֆիրմա և թիմ» (գրանցել ֆիրման, թիմ)
+                ...(solo
+                  ? [{ icon: '🏢', label: t('Ֆիրմա և թիմ'), sub: claim?.status === 'pending' ? t('⏳ ստուգվում է') : t('🔒 գրանցեք ֆիրման'), onPress: () => router.push('/manager/team') }]
                   : s.perms.includes('products')
                     ? [{ icon: '🛒', label: t('Իմ ապրանքները'), sub: firmProducts ? t('{a} ապրանք', { a: firmProducts }) : t('+ Ավելացնել'), onPress: () => router.push('/firm/products') }]
                     : [{ icon: '🛣', label: t('Իմ գիծը'), sub: t('թաղամասեր, առաքման օրեր'), onPress: () => setTab('line') }]),
