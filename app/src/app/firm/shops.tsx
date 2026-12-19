@@ -4,7 +4,7 @@ import { RefreshScroll } from '@/components/refresh-scroll';
 import { BadgeLine } from '@/components/score';
 import { useBadges } from '@/lib/scores';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { placeLine } from '@/lib/rules';
+import { firmHasAdmin, placeLine } from '@/lib/rules';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -38,12 +38,13 @@ const bandRank = (b: string | null | undefined) => (b ? bands.indexOf(b) : -1);
 const DAY_OFFERS = 3;
 
 export default function AllShops() {
-  const { session, perms, offerPartnership, links, shops, employees, products } = useStore();
+  const { session, perms, offerPartnership, links, shops, employees, firms, products } = useStore();
   const { demand: fromHome } = useLocalSearchParams<{ demand?: string }>();
   // լռելյայն՝ «Բոլորը», մենեջերի թաղամասերի գնորդները՝ վերևում ⭐-ով (SPEC §86)
   const me = session?.kind === 'employee' ? employees.find((e) => e.id === session.employeeId) : undefined;
   const myDistricts = me?.role === 'manager' ? (me.districts ?? []) : [];
-  // §125. Հետախույզ՝ միայն տնօրեն ունեցող ֆիրմային (բազան էլ է փակում)
+  // §221. առանց տնօրենի՝ միայն իր թաղամասերի խանութները (առաջարկի համար), «ով ինչ գնով»-ը՝ 🔒 (բազան էլ է փակում)
+  const solo = !!me && !firmHasAdmin(employees, firms.find((f) => f.id === me.firmId));
   // §136. Փնտրել կարելի է միայն իր ապրանքները (բազան էլ է փակում)
   const own = products.filter((p) => p.firmId === me?.firmId && !p.archived);
   const ownCats = [...new Set(own.map((p) => p.category).filter((c): c is string => !!c))];
@@ -104,42 +105,52 @@ export default function AllShops() {
         </Pressable>
         <Title sub={rows ? t('{a} գնորդ (գնորդ, ռեստորան, սրճարան…)', { a: rows.length }) : undefined}>{t('🕵️ Հետախույզ օգնական')}</Title>
       </View>
-      <TextInput placeholderTextColor={colors.textMuted}
-        importantForAutofill="no"
-        value={product}
-        onChangeText={setProduct}
-        placeholder={t("🔎 Ո՞վ է գնում ձեր ապրանքը… (օր.՝ ձեթ)")}
-        autoFocus={fromHome === '1'}
-        accessibilityLabel={t("Ով է գնում ապրանքը")}
-        autoCorrect={false}
-        style={{ minHeight: 46, borderWidth: 1, borderColor: colors.dark, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, color: colors.text, marginBottom: 8 }}
-      />
-      {!product.trim() ? (
-        <View style={{ marginBottom: 8 }}>
-          <CategorySelect value={[]} onChange={(v) => setProduct(v[0] ?? '')} only={ownCats} label={t("Կամ ընտրեք ձեր ապրանքների կատեգորիան")} />
-        </View>
-      ) : null}
-      {hints.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-          {hints.map((h) => (
-            <Pressable key={h.id} accessibilityRole="button" onPress={() => setProduct(h.name)}
-              style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.md, backgroundColor: colors.primarySoft }}>
-              <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{h.name}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-      {demand && demand.length === 0 ? (
-        <Card style={{ ...thin(), gap: 8, marginBottom: 8, borderColor: '#D99A1E', borderWidth: 1 }}>
-          <Text style={styles.body}>{t('⚠️ «{a}» ապրանքը դուք չեք վաճառում, դրա համար չենք կարող ցույց տալ, թե ով է այն գնում։ Ավելացրեք այն «Իմ ապրանքներ»-ում, և Հետախույզը կաշխատի։', { a: product.trim() })}</Text>
-          <Button label={t("+ Ավելացնել ապրանք")} onPress={() => router.push('/firm/products')} />
+      {solo ? (
+        <Card style={{ ...thin(), gap: 8, marginBottom: 8, alignItems: 'center' }}>
+          <Text style={[styles.strong, { textAlign: 'center' }]}>{t('🔒 Ով է գնում ձեր ապրանքը և ինչ գնով՝ տնօրենով ընկերությունների համար')}</Text>
+          <Text style={[styles.muted, { textAlign: 'center' }]}>{t('Ստորև՝ ձեր թաղամասերի խանութները. կարող եք առաջարկ ուղարկել։')}</Text>
+          <Button kind="outline" label={t('👑 Հրավիրել տնօրենին')} onPress={() => router.push('/manager/team')} />
         </Card>
-      ) : null}
-      {demand && demand.length ? (
-        <Text style={[styles.muted, { marginBottom: 8 }]}>
-          {t('{a} կետ գնում է «{p}», {b}-ը՝ ոչ (վերջին 3 ամիս, հավելվածի պատվերներով)։ Ծավալը՝ մոտավոր, ամսական', { a: demand.filter((d) => d.qty_band).length, p: product.trim(), b: demand.filter((d) => d.price_status === 'none').length })}։
-        </Text>
-      ) : null}
+      ) : (
+        <>
+        <TextInput placeholderTextColor={colors.textMuted}
+          importantForAutofill="no"
+          value={product}
+          onChangeText={setProduct}
+          placeholder={t("🔎 Ո՞վ է գնում ձեր ապրանքը… (օր.՝ ձեթ)")}
+          autoFocus={fromHome === '1'}
+          accessibilityLabel={t("Ով է գնում ապրանքը")}
+          autoCorrect={false}
+          style={{ minHeight: 46, borderWidth: 1, borderColor: colors.dark, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, backgroundColor: colors.card, color: colors.text, marginBottom: 8 }}
+        />
+        {!product.trim() ? (
+          <View style={{ marginBottom: 8 }}>
+            <CategorySelect value={[]} onChange={(v) => setProduct(v[0] ?? '')} only={ownCats} label={t("Կամ ընտրեք ձեր ապրանքների կատեգորիան")} />
+          </View>
+        ) : null}
+        {hints.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+            {hints.map((h) => (
+              <Pressable key={h.id} accessibilityRole="button" onPress={() => setProduct(h.name)}
+                style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.md, backgroundColor: colors.primarySoft }}>
+                <Text style={{ color: colors.primaryText, fontWeight: '400' }}>{h.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        {demand && demand.length === 0 ? (
+          <Card style={{ ...thin(), gap: 8, marginBottom: 8, borderColor: '#D99A1E', borderWidth: 1 }}>
+            <Text style={styles.body}>{t('⚠️ «{a}» ապրանքը դուք չեք վաճառում, դրա համար չենք կարող ցույց տալ, թե ով է այն գնում։ Ավելացրեք այն «Իմ ապրանքներ»-ում, և Հետախույզը կաշխատի։', { a: product.trim() })}</Text>
+            <Button label={t("+ Ավելացնել ապրանք")} onPress={() => router.push('/firm/products')} />
+          </Card>
+        ) : null}
+        {demand && demand.length ? (
+          <Text style={[styles.muted, { marginBottom: 8 }]}>
+            {t('{a} կետ գնում է «{p}», {b}-ը՝ ոչ (վերջին 3 ամիս, հավելվածի պատվերներով)։ Ծավալը՝ մոտավոր, ամսական', { a: demand.filter((d) => d.qty_band).length, p: product.trim(), b: demand.filter((d) => d.price_status === 'none').length })}։
+          </Text>
+        ) : null}
+        </>
+      )}
       {/* §152. ամեն ֆիլտր՝ մեկ սահող շարքում (ոչ 3 շարք) */}
       <View style={{ gap: 8, marginBottom: 10 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -173,7 +184,7 @@ export default function AllShops() {
       </View>
       <RefreshScroll onRefresh={loadDirectory} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
         {/* §159. առանց 1–4 քայլերի; 💡 «հրավիրեք տնօրենին»՝ միայն մենեջերին */}
-        <HelpBox id="scout" noSteps brief={me?.role === 'admin'} />
+        {solo ? null : <HelpBox id="scout" noSteps brief={me?.role === 'admin'} />}
         {rows && list.length === 0 && !(demand && !demand.length) ? <Text style={styles.muted}>{t('Ոչինչ չգտնվեց')}</Text> : null}
         {/* §152. ամփոփումը՝ վերևում (ներքևում կտրվում էր) */}
         {list.length > 0 && perms.includes('shops_new') ? (
